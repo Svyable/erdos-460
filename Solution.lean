@@ -43,6 +43,76 @@ noncomputable def properWeight (n : ℕ) (A : Finset ℕ) : ℝ :=
 
 open ErdosAverageCertificates
 
+private theorem exists_greedyOn (k : ℕ) :
+    ∀ U : Finset ℕ, (∀ x ∈ U, x < k) →
+      ∃ A : Finset ℕ, A ⊆ U ∧ (A : Set ℕ).Pairwise Nat.Coprime ∧
+        ∀ x ∈ U, (∀ y ∈ A, x < y → Nat.Coprime x y) → x ∈ A := by
+  classical
+  induction k with
+  | zero =>
+    intro U hU
+    refine ⟨∅, by simp, ?_, ?_⟩
+    · simp
+    · intro x hx _
+      exact (Nat.not_lt_zero x (hU x hx)).elim
+  | succ k ih =>
+    intro U hU
+    by_cases hk : k ∈ U
+    · let V := U.filter (fun x ↦ x < k ∧ Nat.Coprime x k)
+      have hv : ∀ x ∈ V, x < k := by
+        intro x hx
+        exact (Finset.mem_filter.mp hx).2.1
+      obtain ⟨A, hAs, hAp, hAg⟩ := ih V hv
+      have hAU : A ⊆ U := fun x hx ↦ (Finset.mem_filter.mp (hAs hx)).1
+      have hAc : ∀ x ∈ A, Nat.Coprime x k := fun x hx ↦
+        (Finset.mem_filter.mp (hAs hx)).2.2
+      refine ⟨insert k A, ?_, ?_, ?_⟩
+      · intro x hx
+        rcases Finset.mem_insert.mp hx with rfl | hx
+        · exact hk
+        · exact hAU hx
+      · intro x hx y hy hxy
+        change x ∈ insert k A at hx
+        change y ∈ insert k A at hy
+        rcases Finset.mem_insert.mp hx with rfl | hx
+        · rcases Finset.mem_insert.mp hy with rfl | hy
+          · exact (hxy rfl).elim
+          · exact (hAc y hy).symm
+        · rcases Finset.mem_insert.mp hy with rfl | hy
+          · exact hAc x hx
+          · exact hAp hx hy hxy
+      · intro x hx hcop
+        by_cases heq : x = k
+        · simp [heq]
+        have hxk : x < k := by have := hU x hx; omega
+        have hxc : Nat.Coprime x k :=
+          hcop k (Finset.mem_insert_self _ _) hxk
+        have hxV : x ∈ V := Finset.mem_filter.mpr ⟨hx, hxk, hxc⟩
+        exact Finset.mem_insert_of_mem
+          (hAg x hxV (fun y hy hxy ↦ hcop y (Finset.mem_insert_of_mem hy) hxy))
+    · apply ih U
+      intro x hx
+      have h := hU x hx
+      have hne : x ≠ k := fun he ↦ hk (he ▸ hx)
+      omega
+
+/-- A finite greedy set exists for every input and both initial conventions. -/
+theorem greedy_exists (b : Bool) (n : ℕ) : ∃ A : Finset ℕ, Greedy b n A := by
+  classical
+  let U := (Finset.Ico 1 n).filter (fun m ↦ b = true → Nat.Coprime m n)
+  have hU : ∀ x ∈ U, x < n := by
+    intro x hx
+    exact (Finset.mem_Ico.mp (Finset.mem_filter.mp hx).1).2
+  obtain ⟨A, hAs, hAp, hAg⟩ := exists_greedyOn n U hU
+  refine ⟨A, ⟨?_, hAp⟩, ?_, ?_⟩
+  · intro x hx
+    exact (Finset.mem_filter.mp (hAs hx)).1
+  · intro x hx
+    exact (Finset.mem_filter.mp (hAs hx)).2
+  · intro x hx hzero hcop
+    exact hAg x (Finset.mem_filter.mpr ⟨hx, hzero⟩) hcop
+
+
 private theorem rough_coprime_later {n m b : ℕ} (hm : Rough m (n-m))
     (hmb : m < b) (hbn : b ≤ n) : Nat.Coprime m b := by
   by_contra hc

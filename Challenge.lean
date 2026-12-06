@@ -40,6 +40,10 @@ their translate no larger than the offset. -/
 noncomputable def properWeight (n : ℕ) (A : Finset ℕ) : ℝ :=
   weight n (A \ roughSet n)
 
+/-- A finite greedy set exists for every input and both initial conventions. -/
+theorem greedy_exists (b : Bool) (n : ℕ) : ∃ A : Finset ℕ, Greedy b n A := by
+  sorry
+
 theorem rough_forced {b : Bool} {n : ℕ} {A : Finset ℕ}
     (h : Greedy b n A) : roughSet n ⊆ A := by
   sorry

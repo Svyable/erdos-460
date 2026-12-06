@@ -4,7 +4,7 @@
 
 ## Mathematical statement and proof
 
-Fix n. In translated coordinates m=n-a, the finite greedy set A consists of pairwise coprime elements of [1,n). Scan m from n-1 down to 1, adding each element coprime to the previously selected ones; in the database convention require coprimality with n as well. This is equivalent to scanning offsets upward from 1. The Boolean includeZero selects the convention. The predicate Greedy expresses both acceptance and pairwise admissibility, without involving the irrelevant tail a>=n. A finite scan exists for each n; formal existence/uniqueness and direct sequence-to-finset transport are separate audit targets.
+Fix n. In translated coordinates m=n-a, the finite greedy set A consists of pairwise coprime elements of [1,n). Scan m from n-1 down to 1, adding each element coprime to the previously selected ones; in the database convention require coprimality with n as well. This is equivalent to scanning offsets upward from 1. The Boolean includeZero selects the convention. The predicate Greedy expresses both acceptance and pairwise admissibility, without involving the irrelevant tail a>=n. A finite scan exists for each n. The new `greedy_exists` proof candidate establishes nonvacuity by finite descending induction, independently of the analytic estimates. Formal uniqueness and direct infinite-sequence-to-finset transport remain separate audit targets.
 
 Let R(n) be all m in [1,n) with no prime divisor <=n-m. Every m in R(n) is forced: if m<b<=n and a prime p divides both m and b, then p divides b-m, so p<=b-m<=n-m, a contradiction. This also handles the optional initial n. The translate 1 is always rough.
 
@@ -16,9 +16,9 @@ This gives a negative answer to the proper-only subsidiary question, not the ful
 
 ## Formal verification and submission gates
 
-- Challenge imports Mathlib only; Solution imports the pinned analytic theorem dependency. Four theorem targets and six definition targets are listed for Comparator. The candidate Lean proof is authored without admissions, but has not yet passed CI.
+- Challenge imports Mathlib only; Solution imports the pinned analytic theorem dependency. Five theorem targets and six definition targets are listed for Comparator. The candidate Lean proof is authored without admissions, but has not yet passed CI.
 - Initial branch builds on the source's Lean/Mathlib 4.32.0 pin to avoid confusing a port failure with a mathematical failure. Palomar currently requires at least 4.35.0-rc2. A compatible dependency port, regenerated immutable manifest, exact-head standard-axiom audit and independent Comparator replay are mandatory before submission.
-- No proof escapes or custom axioms are intended. Challenge's four deliberate statement holes are separate from Solution. Verify the exact transitive axioms rather than relying on the source README's claims.
+- No proof escapes or custom axioms are intended. Challenge's five deliberate statement holes are separate from Solution. Verify the exact transitive axioms rather than relying on the source README's claims.
 - Record substantive formalization provenance and authorization accurately. The imported analytic development is Li's; the new bridge and corollary are developed here with AI assistance. If registry policy requires source maintainer approval, obtain it before submitting. No approval has been claimed.
 - Submit only a verified public full commit SHA at https://submit.palomar-registry.org/ after these gates; retain the private status URL. Registration follows successful mechanical/editorial review and an explicit registration action.
 

@@ -26,7 +26,7 @@ jobs:
           text = open("audit.log").read()
           rows = re.findall(r"depends on axioms: \[([^\]]*)\]", text)
           no_axioms = text.count("does not depend on any axioms")
-          assert len(rows) + no_axioms == 4, text
+          assert len(rows) + no_axioms == 5, text
           allowed = {"propext", "Classical.choice", "Quot.sound"}
           for row in rows:
               assert {x.strip() for x in row.split(",")} <= allowed, row
