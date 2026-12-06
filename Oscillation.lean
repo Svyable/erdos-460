@@ -191,4 +191,39 @@ theorem greedy_proper_unbounded_above (b : Bool) (C : ℝ) (K : ℕ) :
   have hlower := proper_prime_lower b hQ hdiv hA
   linarith
 
+
+/-- Every prescribed proper-weight threshold is exceeded on an entire
+eventual arithmetic progression, not just on isolated factorial inputs. -/
+theorem greedy_proper_large_on_progression (b : Bool) (C : ℝ) :
+    ∃ M : ℕ, 0 < M ∧ ∀ Q : ℕ, M ∣ Q → M ≤ Q →
+      ∀ A : Finset ℕ, Greedy b (Q+shift b) A →
+        C < properWeight (Q+shift b) A := by
+  classical
+  obtain ⟨y,hy⟩ := oddPrimeSum_unbounded (2*C)
+  let M := (y+3).factorial
+  have hM : y+2 < M := by
+    have h := Nat.self_le_factorial (y+3)
+    dsimp [M]
+    omega
+  refine ⟨M, by omega, ?_⟩
+  intro Q hMQ hle A hA
+  have hQ : y+2 < Q := by omega
+  have hdiv : ∀ q : ℕ, 0 < q → q ≤ y+2 → q ∣ Q := by
+    intro q hq hql
+    exact (Nat.dvd_factorial hq (by omega : q ≤ y+3)).trans hMQ
+  have hhalf :
+      (∑ p ∈ (Finset.Icc 3 y).filter Nat.Prime, 1/(p:ℝ))/2 ≤
+      ∑ p ∈ (Finset.Icc 3 y).filter Nat.Prime, 1/((p+shift b:ℕ):ℝ) := by
+    rw [Finset.sum_div]
+    apply Finset.sum_le_sum
+    intro p hp
+    have hp3 := (Finset.mem_Icc.mp (Finset.mem_filter.mp hp).1).1
+    have hpR : (3:ℝ) ≤ p := by exact_mod_cast hp3
+    have hsR : (shift b : ℝ) ≤ 2 := by exact_mod_cast shift_le b
+    rw [div_div, Nat.cast_add]
+    exact one_div_le_one_div_of_le (by positivity) (by linarith)
+  have hlower := proper_prime_lower b hQ hdiv hA
+  linarith
+
+
 end Erdos460
