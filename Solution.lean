@@ -149,8 +149,8 @@ private theorem roughSet_eq (n : ℕ) :
     roughSet n = ErdosAverageCertificates.selfRoughSet n := by
   classical
   ext m
-  simp [roughSet, ErdosAverageCertificates.selfRoughSet, Rough,
-    ErdosAverageCertificates.IsRough]
+  simp only [roughSet, ErdosAverageCertificates.selfRoughSet, Finset.mem_filter,
+    Rough, ErdosAverageCertificates.IsRough]
 
 private theorem rough_weight_eq (n : ℕ) :
     weight n (roughSet n) = ErdosAverageCertificates.selfRoughSum n := by
