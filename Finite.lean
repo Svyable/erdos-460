@@ -293,7 +293,7 @@ theorem proper_offsets_periodic {b : Bool} {n D Q : ℕ} {A A' : Finset ℕ}
       · exact h
     · exact Or.inr
   have hr : Rough (n-d) d ↔ Rough (n+Q-d) d := by
-    rw [hR, hR]
+    simp only [hR]
     constructor
     · intro h p hp hp'
       by_contra hc
