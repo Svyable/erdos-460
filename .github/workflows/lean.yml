@@ -1,12 +1,15 @@
-name: Lean candidate audit
+name: Lean 4.36 port audit
 on:
   push:
   pull_request:
   workflow_dispatch:
 permissions:
   contents: read
+concurrency:
+  group: lean436-${{ github.ref }}
+  cancel-in-progress: true
 jobs:
-  source-version:
+  verify:
     runs-on: ubuntu-latest
     timeout-minutes: 360
     steps:
@@ -15,9 +18,9 @@ jobs:
         with:
           build: false
           test: false
-      - name: Build candidate at source dependency version
+      - name: Build solution
         run: lake build Solution
-      - name: Standard-axiom audit
+      - name: Audit standard axioms
         run: |
           set -o pipefail
           lake env lean Audit.lean | tee audit.log
@@ -25,12 +28,24 @@ jobs:
           import re
           text = open("audit.log").read()
           rows = re.findall(r"depends on axioms: \[([^\]]*)\]", text)
-          no_axioms = text.count("does not depend on any axioms")
-          assert len(rows) + no_axioms == 5, text
-          allowed = {"propext", "Classical.choice", "Quot.sound"}
+          assert len(rows) + text.count("does not depend on any axioms") == 5, text
           for row in rows:
-              assert {x.strip() for x in row.split(",")} <= allowed, row
+              assert {x.strip() for x in row.split(",")} <= {"propext", "Classical.choice", "Quot.sound"}, row
           PY
+      - name: Independent Comparator replay
+        run: |
+          set -euxo pipefail
+          prefix=$(lean --print-prefix)
+          sudo apt-get update
+          sudo apt-get install -y bubblewrap
+          python3 - "$prefix" <<'PY'
+          import json, sys
+          cfg = json.load(open("comparator.json"))
+          cfg.pop("enable_nanoda", None)
+          cfg["external_kernels"] = {"nanoda": [sys.argv[1]+"/bin/nanoda_bin"], "con-ron": [sys.argv[1]+"/bin/con-ron"]}
+          json.dump(cfg, open("/tmp/comparator-460.json", "w"))
+          PY
+          lake comparator --config /tmp/comparator-460.json
       - uses: actions/upload-artifact@v4
         if: always()
         with:

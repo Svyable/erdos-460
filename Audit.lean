@@ -1,3 +1,4 @@
+module
 import Solution
 
 #print axioms Erdos460.greedy_exists

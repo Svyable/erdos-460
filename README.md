@@ -1,6 +1,6 @@
 # Erdős 460: proper-only nondivergence
 
-**Research candidate, not a registered result.** The analytic input is Eric Li's June 2026 paper, [An Average-Order Theorem for a Shifted Pairwise-Coprime Extremal Problem](https://arxiv.org/abs/2606.17955), and its [MIT-licensed Lean formalization at 2fb556fbe1d9ed4ff30eaf6cf4924d641a63cbc7](https://github.com/ericlisg/erdos1210partial-lean/tree/2fb556fbe1d9ed4ff30eaf6cf4924d641a63cbc7). No analytic priority or source author endorsement is asserted.
+**Lean 4.36 migration candidate, not a registered result.** The analytic input is Eric Li's June 2026 paper, [An Average-Order Theorem for a Shifted Pairwise-Coprime Extremal Problem](https://arxiv.org/abs/2606.17955), and its [MIT-licensed Lean formalization at 2fb556fbe1d9ed4ff30eaf6cf4924d641a63cbc7](https://github.com/ericlisg/erdos1210partial-lean/tree/2fb556fbe1d9ed4ff30eaf6cf4924d641a63cbc7). No analytic priority or source author endorsement is asserted.
 
 ## Mathematical statement and proof
 
@@ -17,9 +17,13 @@ This gives a negative answer to the proper-only subsidiary question, not the ful
 ## Formal verification and submission gates
 
 - Challenge imports Mathlib only; Solution imports the pinned analytic theorem dependency. Five theorem targets and six definition targets are listed for Comparator. The candidate Lean proof is authored without admissions, but has not yet passed CI.
-- Initial branch builds on the source's Lean/Mathlib 4.32.0 pin to avoid confusing a port failure with a mathematical failure. Palomar currently requires at least 4.35.0-rc2. A compatible dependency port, regenerated immutable manifest, exact-head standard-axiom audit and independent Comparator replay are mandatory before submission.
+- This separate branch ports the necessary analytic import graph to Lean/Mathlib 4.36.0 and pins PrimeNumberTheoremAnd to its exact matching release commit. Its candidate proofs, manifest and module visibility still require exact-head CI and independent Comparator replay. The source-version PR remains separate.
 - No proof escapes or custom axioms are intended. Challenge's five deliberate statement holes are separate from Solution. Verify the exact transitive axioms rather than relying on the source README's claims.
 - Record substantive formalization provenance and authorization accurately. The imported analytic development is Li's; the new bridge and corollary are developed here with AI assistance. If registry policy requires source maintainer approval, obtain it before submitting. No approval has been claimed.
 - Submit only a verified public full commit SHA at https://submit.palomar-registry.org/ after these gates; retain the private status URL. Registration follows successful mechanical/editorial review and an explicit registration action.
 
 Sources: [Erdős 460 and its discussion](https://www.erdosproblems.com/forum/thread/460), [Erdős 1210](https://www.erdosproblems.com/1210), [Li's paper](https://arxiv.org/abs/2606.17955), [our earlier #460 working note](https://erdos460paper.lovable.app/), [Palomar instructions](https://palomar-registry.org/how-to-submit).
+
+## Port scope
+
+Copied 35 analytic modules used by the observed source-version build, with public module interfaces. Adapted the finite-product comparison to Mathlib 4.36. Copied one Apache-2.0 upstream module with two elaboration fixes, to avoid rebuilding or modifying the entire external dependency. The source copies and license notices are committed; no generated proof or hidden build-time patch is required. No Lean 4.36 certification is asserted until the CI evidence passes.

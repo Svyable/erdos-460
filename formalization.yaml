@@ -8,7 +8,7 @@ project:
     The full truncated divergence problem is not resolved.
   authors: ["Sven Hardy Benson"]
   responsible_maintainers: ["Sven Hardy Benson"]
-  license: "MIT"
+  license: "MIT AND Apache-2.0"
 classification:
   arxiv: ["math.NT"]
   msc2020: ["11N25", "11N36", "11A05", "68V15"]
@@ -36,7 +36,7 @@ sources:
     relationship: "adapts"
     license: "MIT"
     author_endorsement: "not-contacted"
-    note: "Pinned external Lean dependency supplies unconditional analytic inputs; new proof is the finite greedy bridge and proper-only corollary."
+    note: "Pinned and attributed local port of the Lean dependency supplies unconditional analytic inputs; new proof is the finite greedy bridge and proper-only corollary."
 related_formalizations:
   - id: "https://github.com/ericlisg/erdos1210partial-lean/tree/2fb556fbe1d9ed4ff30eaf6cf4924d641a63cbc7"
     relationship: "builds-on"
@@ -49,7 +49,7 @@ automation:
       models: ["ChatGPT"]
       framework: "AI-assisted theorem transfer and Lean proof development"
 review:
-  status: "Candidate; source-version CI, supported-toolchain port, independent replay and provenance review pending."
+  status: "Candidate; ported-toolchain CI, independent replay and provenance review pending."
   notes: "No priority, source author approval, or Palomar registration claimed."
 fidelity:
   divergences: >-

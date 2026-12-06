@@ -1,5 +1,9 @@
-import Mathlib
-import ErdosAverageCertificates.Main.UnconditionalAverageOrder
+module
+public import Mathlib
+public import ErdosAverageCertificates.Main.UnconditionalAverageOrder
+
+@[expose] public section
+
 
 /-! Erdős 460: proper-only truncated reciprocal sums.
 The finite translated greedy rule covers both conventions described in
