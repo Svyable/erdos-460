@@ -532,7 +532,7 @@ theorem finite_zero_count_second_moment {α : Type*} (S : Finset α)
     calc
       (T.card:ℝ)*μ^2 ≤ ∑ a ∈ S, (Z a-μ)^2 := hlow
       _ ≤ (S.card:ℝ)*(μ+δ*μ^2) := by rw [hvar]; linarith only [hsecond]
-      _ = (S.card:ℝ)*(1/μ+δ)*μ^2 := by field_simp; ring
+      _ = (S.card:ℝ)*(1/μ+δ)*μ^2 := by field_simp <;> ring
   by_contra hn
   have hlt := mul_lt_mul_of_pos_right (lt_of_not_ge hn) (sq_pos_of_pos hμ)
   exact (not_lt_of_ge hbound) hlt
