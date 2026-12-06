@@ -375,7 +375,7 @@ theorem nonreserved_witness_forces_proper {b : Bool} {n p m : ℕ}
     (hp : p.Prime) (hpm : p ∣ m) (hpd : p ≤ n-m)
     (hnot : ¬ ReservedPrime b n p)
     (honly : ∀ q : ℕ, q.Prime → q ∣ m → q ≤ n-m → q = p) :
-    ∃ t ∈ A \\ roughSet n, m ≤ t := by
+    ∃ t ∈ A \ roughSet n, m ≤ t := by
   classical
   by_contra hno
   have hroughEarlier : ∀ t ∈ A, m ≤ t → t ∈ roughSet n := by
@@ -404,5 +404,132 @@ theorem nonreserved_witness_forces_proper {b : Bool} {n p m : ℕ}
       exact hnot (Or.inr ⟨t,hroughEarlier t ht hmt.le,hqt⟩)
   have hmR := hroughEarlier m hmA le_rfl
   exact hnot (Or.inr ⟨m,hmR,hpm⟩)
+
+
+/-- Every prime below n is used by a selected translate unless it is
+already used by the initial zero offset. -/
+theorem prime_used {b : Bool} {n p : ℕ} {A : Finset ℕ}
+    (hG : Greedy b n A) (hp : p.Prime) (hpn : p < n)
+    (hinit : b = true → ¬ p ∣ n) :
+    ∃ m ∈ A, p ∣ m := by
+  classical
+  by_contra hn
+  have hmem : p ∈ Finset.Ico 1 n := Finset.mem_Ico.mpr ⟨hp.one_le, hpn⟩
+  have hA : p ∈ A := by
+    apply hG.2.2 p hmem
+    · intro hb
+      by_contra hc
+      obtain ⟨q,hq,hqp,hqn⟩ := Nat.Prime.not_coprime_iff_dvd.mp hc
+      have he := (hp.dvd_iff_eq hq.ne_one).mp hqp
+      exact hinit hb (by simpa only [he] using hqn)
+    · intro m hm _
+      by_contra hc
+      obtain ⟨q,hq,hqp,hqm⟩ := Nat.Prime.not_coprime_iff_dvd.mp hc
+      have he := (hp.dvd_iff_eq hq.ne_one).mp hqp
+      exact hn ⟨m,hm,by simpa only [he] using hqm⟩
+  exact hn ⟨p,hA,dvd_rfl⟩
+
+private theorem only_two_multiples {p t : ℕ} (hp : 0 < p)
+    (ht : 0 < t) (hsmall : t < 3*p) (hdiv : p ∣ t) :
+    t = p ∨ t = 2*p := by
+  obtain ⟨k,hk⟩ := hdiv
+  have hk0 : k ≠ 0 := by
+    intro he
+    simp [he] at hk
+    omega
+  have hk3 : k < 3 := by
+    by_contra he
+    have hle : p*3 ≤ p*k := Nat.mul_le_mul_left p (by omega)
+    omega
+  have hcases : k = 1 ∨ k = 2 := by omega
+  rcases hcases with h | h <;> simp [hk,h,mul_comm]
+
+/-- Every prime strictly between n/3 and (n-2)/2 is used by a proper
+translate. The prime is not used by the initial offset, in either
+convention, and neither of its two possible multiples is rough. -/
+theorem prime_interval_forces_proper {b : Bool} {n p : ℕ} {A : Finset ℕ}
+    (hG : Greedy b n A) (hp : p.Prime)
+    (hlo : 2*p+2 ≤ n) (hhi : n < 3*p) :
+    ∃ m ∈ A \ roughSet n, p ∣ m := by
+  classical
+  have hpn : p < n := by omega
+  have hn : ¬ p ∣ n := by
+    intro hd
+    rcases only_two_multiples hp.pos (by omega : 0 < n) hhi hd with h | h <;> omega
+  obtain ⟨m,hm,hpm⟩ := prime_used hG hp hpn (fun _ ↦ hn)
+  have hmi := Finset.mem_Ico.mp (hG.1.1 hm)
+  refine ⟨m,Finset.mem_sdiff.mpr ⟨hm,?_⟩,hpm⟩
+  intro hr
+  have hr' := (Finset.mem_filter.mp hr).2
+  rcases only_two_multiples hp.pos (by omega : 0 < m) (by omega : m < 3*p) hpm with h | h
+  · have hp2 := hp.two_le
+    rcases hr' with he | hh
+    · omega
+    · have hbad := hh p hp hpm
+      omega
+  · have hp2 := hp.two_le
+    rcases hr' with he | hh
+    · omega
+    · have hd2 : 2 ∣ m := by rw [h]; exact dvd_mul_right _ _
+      have hbad := hh 2 Nat.prime_two hd2
+      omega
+
+/-- A prime in the indicated interval certifies strictly positive
+proper weight, quantitatively at least 1/n. -/
+theorem proper_weight_ge_inv_of_interval {b : Bool} {n p : ℕ} {A : Finset ℕ}
+    (hG : Greedy b n A) (hp : p.Prime)
+    (hlo : 2*p+2 ≤ n) (hhi : n < 3*p) :
+    1/(n:ℝ) ≤ properWeight n A := by
+  classical
+  obtain ⟨m,hm,_⟩ := prime_interval_forces_proper hG hp hlo hhi
+  have hmi := Finset.mem_Ico.mp (hG.1.1 (Finset.mem_sdiff.mp hm).1)
+  unfold properWeight weight
+  calc
+    1/(n:ℝ) ≤ 1/((n-m:ℕ):ℝ) := by
+      apply one_div_le_one_div_of_le
+      · exact_mod_cast (show 0 < n-m by omega)
+      · exact_mod_cast (Nat.sub_le n m)
+    _ ≤ _ := Finset.single_le_sum (fun _ _ ↦ by positivity) hm
+
+/-- Finite second-moment reduction: no probability-space machinery is
+required. Given an upper bound for the sum of squares of witness
+counts, bound the number of outcomes with no witness. -/
+theorem finite_zero_count_second_moment {α : Type*} (S : Finset α)
+    (Z : α → ℝ) (μ δ : ℝ) (hμ : 0 < μ)
+    (hmean : ∑ a ∈ S, Z a = (S.card:ℝ)*μ)
+    (hsecond : ∑ a ∈ S, Z a ^ 2 ≤ (S.card:ℝ)*(μ+(1+δ)*μ^2)) :
+    (((S.filter fun a ↦ Z a = 0).card:ℕ):ℝ)
+      ≤ (S.card:ℝ)*(1/μ+δ) := by
+  classical
+  let T := S.filter fun a ↦ Z a = 0
+  have hlow : (T.card:ℝ)*μ^2 ≤ ∑ a ∈ S, (Z a-μ)^2 := by
+    calc
+      (T.card:ℝ)*μ^2 = ∑ _a ∈ T, μ^2 := by
+        simp [Finset.sum_const,nsmul_eq_mul]
+      _ = ∑ a ∈ T, (Z a-μ)^2 := by
+        apply Finset.sum_congr rfl
+        intro a ha
+        have hz := (Finset.mem_filter.mp ha).2
+        simp [hz]
+      _ ≤ _ := Finset.sum_le_sum_of_subset_of_nonneg
+        (Finset.filter_subset _ _) (fun _ _ _ ↦ sq_nonneg _)
+  have hvar : (∑ a ∈ S, (Z a-μ)^2) =
+      (∑ a ∈ S, Z a ^ 2) - (S.card:ℝ)*μ^2 := by
+    calc
+      (∑ a ∈ S, (Z a-μ)^2) =
+          ∑ a ∈ S, (Z a^2-(2*μ)*Z a+μ^2) := by
+        apply Finset.sum_congr rfl
+        intro a _
+        ring
+      _ = _ := by
+        rw [Finset.sum_add_distrib, Finset.sum_sub_distrib, ← Finset.mul_sum,
+          hmean, Finset.sum_const,nsmul_eq_mul]
+        ring
+  change (T.card:ℝ) ≤ _
+  apply (mul_le_mul_right₀ (sq_pos_of_pos hμ)).mp
+  calc
+    (T.card:ℝ)*μ^2 ≤ ∑ a ∈ S, (Z a-μ)^2 := hlow
+    _ ≤ (S.card:ℝ)*(μ+δ*μ^2) := by rw [hvar]; linarith only [hsecond]
+    _ = (S.card:ℝ)*(1/μ+δ)*μ^2 := by field_simp; ring
 
 end Erdos460

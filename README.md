@@ -15,3 +15,7 @@ See [complete written argument and prior art](research/ElementaryProper.md). The
 ## No atom at zero
 
 [Finite random-sieve second-moment reduction](research/NoAtomAtZero.md): written proof candidate of zero mass at zero and a direct finite-density small-value bound, using only finite CRT, elementary prime products, and a pair-correlation estimate. Deterministic witness and reservation lemmas have Lean candidates; second moment and density formalization remain outstanding. No novelty or registration claim.
+
+## Exact-zero classification
+
+[Deterministic prime-interval reduction](research/ExactZero.md): eventual strict positivity and exact finite zero lists using Nagura's classical interval theorem plus a small reproducible computation; the interval implication and abstract finite second-moment inequality are Mathlib-only Lean candidates. The full classification is not yet formalized.

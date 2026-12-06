@@ -15,3 +15,7 @@ import Oscillation
 #print axioms Erdos460.greedy_proper_large_on_progression
 #print axioms Erdos460.reservedPrime_iff
 #print axioms Erdos460.nonreserved_witness_forces_proper
+#print axioms Erdos460.prime_used
+#print axioms Erdos460.prime_interval_forces_proper
+#print axioms Erdos460.proper_weight_ge_inv_of_interval
+#print axioms Erdos460.finite_zero_count_second_moment
