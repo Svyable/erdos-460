@@ -386,7 +386,7 @@ theorem primeMertensProduct_nonneg_all (d : ℕ) :
 theorem primeMertensProduct_le_one_all (d : ℕ) :
     primeMertensProduct d ≤ 1 := by
   unfold primeMertensProduct
-  apply Finset.prod_le_one
+  apply Finset.prod_le_one₀
   · intro p hp
     have hp' := (mem_primesUpTo.mp hp).1
     exact sub_nonneg.mpr (by
