@@ -4,8 +4,8 @@ Toolchain: `leanprover/lean4:v4.36.0`, Mathlib `v4.36.0` (from the repo's lake-m
 New files: `MeanLemmas.lean` (8 lemmas) and `Mean42.lean` (the 42N theorem and its pieces).
 Audit file: `Mean42Audit.lean`. `lakefile.toml` gains `lean_lib`s `MeanLemmas` and `Mean42`.
 
-**Status: compiled in our local build on the box (`lake build Mean42`: "Build completed
-successfully"). No `sorry`, `admit`, `native_decide` or custom axioms.** Every audited theorem
+**Status: compiled in our local build on the box, on both the frozen base 4e482b4 and the
+rebased head 5cdef15 (`lake build Mean42`: "Build completed successfully"). No `sorry`, `admit`, `native_decide` or custom axioms.** Every audited theorem
 depends only on `[propext, Classical.choice, Quot.sound]`. GitHub CI does **not** yet build these
 files, because the existing workflow only builds `Oscillation` (see 07 R5). Until CI passes,
 call this "locally compiled", not "CI-verified".

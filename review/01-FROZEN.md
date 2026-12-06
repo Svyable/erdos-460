@@ -1,7 +1,7 @@
 # 1. Frozen statements, definitions, accepted background
 
 Frozen against PR #3 head `4e482b4` (branch `research/elementary-oscillation`,
-2026-12-06 16:34 CST). Any later commit to that branch is out of scope for this review.
+2026-12-06 16:34 CST). The branch was later rebased onto the 4.36 integration base (head `5cdef15`). Between `4e482b4` and `5cdef15` the files `research/*.md` (apart from the new PORT.md), `Finite.lean`, `Oscillation.lean` and `Audit.lean` are byte-identical (`git diff --stat`), so the review applies unchanged. This review branch sits on `5cdef15`.
 
 ## Definitions (shared by all notes)
 

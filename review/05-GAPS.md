@@ -13,7 +13,7 @@ citations, and exposition issues.
 | G6 | C3 §1, central-binomial prime bound | formalisation | low | Mathlib has the ingredients (`Nat.centralBinom`, `primorial_lt_four_pow`). Easy target. |
 | G7 | conventions: s (ElementaryProper) vs c (ZeroLiminf) vs b (Lean) | exposition | low | Add a notation table (REPAIRS R2). |
 | G8 | ElementaryProper §1 text: "H_y ≥ 1+ℓ/2" | exposition | none | True; the Lean proof uses the weaker H_y ≥ ℓ/2, which suffices. |
-| G9 | `Finite sieve count audit` workflow fails at PR head 4e482b4 (run 47710891931) | CI | medium | SieveCounts.lean:27 uses the unknown constant `Finset.erase_erase`. We did not touch SieveCounts.lean; another process is editing that branch. |
+| G9 | `Finite sieve count audit` workflow failed at 4e482b4 (run 47710891931) | CI | medium | SieveCounts.lean:27 used the removed constant `Finset.erase_erase`. A later branch commit (b1c3b96, "replace removed Finset.erase_erase") targets this; check its CI. We did not touch SieveCounts.lean. |
 | G10 | README of PR #3 says the 42N argument is "not yet formalized" | stale text | low | True at 4e482b4. Update it once this branch's Lean passes CI (REPAIRS R1). |
 | G11 | C6/C8 Lean pieces vs written statements | statement fidelity | low | Spot-checked `ReservedPrime` and `prime_used`; not exhaustively compared with the prose. |
 
