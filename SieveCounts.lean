@@ -24,8 +24,11 @@ theorem card_twoAllowed {q d e : ℕ} (hq : 0 < q) :
   unfold twoAllowed
   by_cases h : d%q = e%q
   · rw [if_pos h, ← h]
-    simp [oneAllowed, Finset.erase_erase, Finset.card_erase_of_mem
-      (Finset.mem_range.mpr (Nat.mod_lt d hq))]
+    have hnot : d % q ∉ oneAllowed q d := by
+      unfold oneAllowed
+      exact Finset.notMem_erase _ _
+    rw [Finset.erase_eq_of_notMem hnot]
+    exact card_oneAllowed hq
   · rw [if_neg h]
     have hm : e%q ∈ oneAllowed q d := by
       unfold oneAllowed
