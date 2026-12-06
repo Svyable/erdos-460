@@ -194,4 +194,121 @@ theorem proper_avoids_prime_of_dvd_succ {n y m p : ℕ} {A : Finset ℕ}
   exact (Nat.Prime.not_coprime_iff_dvd.mpr ⟨p,hp,hpm,hpt⟩)
     (hG.1.2 hmA htA hmt)
 
+
+/-- The small-prime divisibility pattern survives translation of n by
+a multiple of every prime through D. -/
+theorem prime_pattern_add {n D Q : ℕ} (hn : D < n)
+    (hQ : ∀ p : ℕ, p.Prime → p ≤ D → p ∣ Q) :
+    ∀ p d : ℕ, p.Prime → p ≤ D → d ≤ D →
+      (p ∣ n-d ↔ p ∣ (n+Q)-d) := by
+  intro p d hp hpD hd
+  have he : n+Q-d = (n-d)+Q := by omega
+  rw [he]
+  exact ⟨fun h ↦ Nat.dvd_add h (hQ p hp hpD), fun h ↦ by
+    have h' := Nat.dvd_sub h (hQ p hp hpD)
+    simpa using h'⟩
+
+/-- All compatibility tests involving offsets at most D are determined
+by the divisibility pattern of primes at most D. Offset zero is allowed. -/
+theorem coprime_offsets_of_pattern {n n' D d e : ℕ}
+    (hn : D < n) (hn' : D < n') (hed : e < d) (hd : d ≤ D)
+    (hpat : ∀ p t : ℕ, p.Prime → p ≤ D → t ≤ D →
+      (p ∣ n-t ↔ p ∣ n'-t)) :
+    Nat.Coprime (n-d) (n-e) ↔ Nat.Coprime (n'-d) (n'-e) := by
+  have aux : ∀ a b : ℕ, D < b →
+      (∀ p t : ℕ, p.Prime → p ≤ D → t ≤ D → (p ∣ b-t → p ∣ a-t)) →
+      Nat.Coprime (a-d) (a-e) → Nat.Coprime (b-d) (b-e) := by
+    intro a b hb hba hcop
+    by_contra hc
+    obtain ⟨p,hp,hpd,hpe⟩ := Nat.Prime.not_coprime_iff_dvd.mp hc
+    have hgap := Nat.dvd_sub hpe hpd
+    have heq : b-e-(b-d) = d-e := by omega
+    rw [heq] at hgap
+    have hpD : p ≤ D := (Nat.le_of_dvd (Nat.sub_pos_of_lt hed) hgap).trans (by omega)
+    exact (Nat.Prime.not_coprime_iff_dvd.mpr
+      ⟨p,hp,hba p d hp hpD hd hpd,hba p e hp hpD (by omega) hpe⟩) hcop
+  exact ⟨aux n n' hn' (fun p t hp hpd ht ↦ (hpat p t hp hpd ht).mpr),
+    aux n' n hn (fun p t hp hpd ht ↦ (hpat p t hp hpd ht).mp)⟩
+
+/-- Finite greedy membership through D depends only on the small-prime
+pattern, simultaneously for both initial conventions. -/
+theorem greedy_offsets_of_pattern {b : Bool} {n n' D : ℕ} {A A' : Finset ℕ}
+    (hn : D < n) (hn' : D < n')
+    (hG : Greedy b n A) (hG' : Greedy b n' A')
+    (hpat : ∀ p t : ℕ, p.Prime → p ≤ D → t ≤ D →
+      (p ∣ n-t ↔ p ∣ n'-t)) :
+    ∀ d : ℕ, 0 < d → d ≤ D → (n-d ∈ A ↔ n'-d ∈ A') := by
+  intro d
+  induction d using Nat.strong_induction_on with
+  | h d ih =>
+    intro hd hdD
+    have step : ∀ a a' : ℕ, D < a → D < a' →
+        ∀ S S' : Finset ℕ, Greedy b a S → Greedy b a' S' →
+        (∀ p t : ℕ, p.Prime → p ≤ D → t ≤ D → (p ∣ a-t ↔ p ∣ a'-t)) →
+        (∀ e : ℕ, e < d → 0 < e → e ≤ D → (a-e ∈ S ↔ a'-e ∈ S')) →
+        a-d ∈ S → a'-d ∈ S' := by
+      intro a a' ha ha' S S' hS hS' hP hI hmem
+      have hmem' : a'-d ∈ Finset.Ico 1 a' := Finset.mem_Ico.mpr (by omega)
+      apply hS'.2.2 (a'-d) hmem'
+      · intro hb
+        have hcop := hS.2.1 (a-d) hmem hb
+        have h := (coprime_offsets_of_pattern ha ha' hd hdD hP).mp
+        simpa using h (by simpa using hcop)
+      · intro t ht hdt
+        have ht' := Finset.mem_Ico.mp (hS'.1.1 ht)
+        let e := a'-t
+        have he : 0 < e := by dsimp [e]; omega
+        have hed : e < d := by dsimp [e]; omega
+        have heD : e ≤ D := by omega
+        have heq : a'-e = t := by dsimp [e]; omega
+        have hS'e : a'-e ∈ S' := by simpa only [heq] using ht
+        have hSe := (hI e hed he heD).mpr hS'e
+        have hne : a-d ≠ a-e := by omega
+        have hcop := hS.1.2 hmem hSe hne
+        have hcop' := (coprime_offsets_of_pattern ha ha' hed hdD hP).mp hcop
+        simpa only [heq] using hcop'
+    exact ⟨step n n' hn hn' A A' hG hG' hpat ih,
+      step n' n hn' hn A' A hG' hG
+        (fun p t hp hpD ht ↦ (hpat p t hp hpD ht).symm)
+        (fun e he he0 heD ↦ (ih e he he0 heD).symm)⟩
+
+/-- The selected proper offsets through D are periodic under translation
+by any common multiple of the primes through D. -/
+theorem proper_offsets_periodic {b : Bool} {n D Q : ℕ} {A A' : Finset ℕ}
+    (hn : D < n) (hQ : ∀ p : ℕ, p.Prime → p ≤ D → p ∣ Q)
+    (hG : Greedy b n A) (hG' : Greedy b (n+Q) A') :
+    ∀ d : ℕ, 0 < d → d ≤ D →
+      (n-d ∈ A \ roughSet n ↔ n+Q-d ∈ A' \ roughSet (n+Q)) := by
+  classical
+  intro d hd hdD
+  have hn' : D < n+Q := by omega
+  have hpat := prime_pattern_add hn hQ
+  have hmem := greedy_offsets_of_pattern hn hn' hG hG' hpat d hd hdD
+  have hR : ∀ m : ℕ, Rough m d ↔ ∀ p : ℕ, p.Prime → p ∣ m → d < p := by
+    intro m
+    constructor
+    · rintro (rfl | h)
+      · intro p hp hp1
+        exact (hp.not_dvd_one hp1).elim
+      · exact h
+    · exact Or.inr
+  have hr : Rough (n-d) d ↔ Rough (n+Q-d) d := by
+    rw [hR, hR]
+    constructor
+    · intro h p hp hp'
+      by_contra hc
+      have hpD : p ≤ D := by omega
+      exact hc (h p hp ((hpat p d hp hpD hdD).mpr hp'))
+    · intro h p hp hp'
+      by_contra hc
+      have hpD : p ≤ D := by omega
+      exact hc (h p hp ((hpat p d hp hpD hdD).mp hp'))
+  have hm : n-d ∈ Finset.Ico 1 n := Finset.mem_Ico.mpr (by omega)
+  have hm' : n+Q-d ∈ Finset.Ico 1 (n+Q) := Finset.mem_Ico.mpr (by omega)
+  have hd1 : n-(n-d)=d := by omega
+  have hd2 : n+Q-(n+Q-d)=d := by omega
+  simp only [Finset.mem_sdiff, roughSet, Finset.mem_filter, hm, hm', true_and, hd1, hd2]
+  exact and_congr hmem (not_congr hr)
+
+
 end Erdos460
