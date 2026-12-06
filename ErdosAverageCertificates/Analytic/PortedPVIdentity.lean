@@ -324,6 +324,8 @@ lemma eulerMascheroni_eq_integral :
               (fun y : ℝ => if y ≤ x then Real.exp (-y) / x else 0) := by
             funext y
             simp only [Set.indicator_apply, Set.mem_Iic]
+          change MeasureTheory.Integrable
+            (fun y : ℝ => if y ≤ x then Real.exp (-y) / x else 0) _
           rw [← heq]
           exact hi.indicator measurableSet_Iic
         · refine' MeasureTheory.Integrable.congr _ _;
