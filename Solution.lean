@@ -74,13 +74,15 @@ private theorem exists_greedyOn (k : ℕ) :
       · intro x hx y hy hxy
         change x ∈ insert k A at hx
         change y ∈ insert k A at hy
-        rcases Finset.mem_insert.mp hx with rfl | hx
-        · rcases Finset.mem_insert.mp hy with rfl | hy
-          · exact (hxy rfl).elim
-          · exact (hAc y hy).symm
-        · rcases Finset.mem_insert.mp hy with rfl | hy
-          · exact hAc x hx
-          · exact hAp hx hy hxy
+        rcases Finset.mem_insert.mp hx with hxe | hxA
+        · rcases Finset.mem_insert.mp hy with hye | hyA
+          · exact (hxy (hxe.trans hye.symm)).elim
+          · rw [hxe]
+            exact (hAc y hyA).symm
+        · rcases Finset.mem_insert.mp hy with hye | hyA
+          · rw [hye]
+            exact hAc x hxA
+          · exact hAp hxA hyA hxy
       · intro x hx hcop
         by_cases heq : x = k
         · simp [heq]
@@ -215,7 +217,7 @@ theorem greedy_proper_bounded_subsequence :
       ∑ n ∈ Finset.Ioc m (2*m), properWeight n (A n) := by
     calc
       (m : ℝ) * (2*C+1) = ∑ _n ∈ Finset.Ioc m (2*m), (2*C+1) := by
-        simp [show 2*m-m=m by omega, nsmul_eq_mul]
+        simp [show 2*m-m=m by omega, nsmul_eq_mul] <;> ring
       _ ≤ _ := by
         apply Finset.sum_le_sum
         intro n hmem
