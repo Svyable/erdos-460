@@ -311,4 +311,98 @@ theorem proper_offsets_periodic {b : Bool} {n D Q : ℕ} {A A' : Finset ℕ}
   exact and_congr hmem (not_congr hr)
 
 
+
+/-- A prime is reserved if it is used by the initial zero offset or
+by some rough positive translate. The latter is forced in any greedy set. -/
+def ReservedPrime (b : Bool) (n p : ℕ) : Prop :=
+  (b = true ∧ p ∣ n) ∨ ∃ t ∈ roughSet n, p ∣ t
+
+/-- Reservation is determined by the residue modulo p and the small
+prime pattern through that residue. -/
+theorem reservedPrime_iff {b : Bool} {n p : ℕ} (hp : p.Prime)
+    (hpn : p < n) :
+    ReservedPrime b n p ↔
+      (b = true ∧ p ∣ n) ∨
+        (0 < n % p ∧ Rough (n - n % p) (n % p)) := by
+  classical
+  have hrp := Nat.mod_lt n hp.pos
+  have hrn : n % p < n := hrp.trans hpn
+  unfold ReservedPrime
+  apply or_congr Iff.rfl
+  constructor
+  · rintro ⟨t, ht, hpt⟩
+    have ht' := Finset.mem_filter.mp ht
+    have hti := Finset.mem_Ico.mp ht'.1
+    have hdpos : 0 < n-t := by omega
+    have hdlt : n-t < p := by
+      rcases ht'.2 with he | h
+      · rw [he] at hpt
+        exact (hp.not_dvd_one hpt).elim
+      · exact h p hp hpt
+    have hmod : n % p = n-t := by
+      calc
+        n % p = (t+(n-t)) % p := by
+          congr 1
+          omega
+        _ = n-t := by
+          rw [Nat.add_mod, Nat.mod_eq_zero_of_dvd hpt, zero_add,
+            Nat.mod_eq_of_lt hdlt, Nat.mod_eq_of_lt hdlt]
+    refine ⟨by omega, ?_⟩
+    have hsub : n - n % p = t := by omega
+    rw [hsub, hmod]
+    exact ht'.2
+  · rintro ⟨hr, hrough⟩
+    let t := n-n%p
+    have htd : n-t = n%p := by dsimp [t]; omega
+    have ht : t ∈ Finset.Ico 1 n := Finset.mem_Ico.mpr (by dsimp [t]; omega)
+    have hpt : p ∣ t := by
+      dsimp [t]
+      have he : n - n % p = p * (n / p) := by
+        have h := Nat.mod_add_div n p
+        omega
+      rw [he]
+      exact dvd_mul_right _ _
+    refine ⟨t, Finset.mem_filter.mpr ⟨ht, ?_⟩, hpt⟩
+    rw [htd]
+    exact hrough
+
+/-- If a nonreserved prime is the only prime divisor of a translated
+integer below its positive offset, there is a selected proper offset
+no later than this witness. No probability or sieve hypothesis is used. -/
+theorem nonreserved_witness_forces_proper {b : Bool} {n p m : ℕ}
+    {A : Finset ℕ} (hG : Greedy b n A)
+    (hm : m ∈ Finset.Ico 1 n)
+    (hp : p.Prime) (hpm : p ∣ m) (hpd : p ≤ n-m)
+    (hnot : ¬ ReservedPrime b n p)
+    (honly : ∀ q : ℕ, q.Prime → q ∣ m → q ≤ n-m → q = p) :
+    ∃ t ∈ A \\ roughSet n, m ≤ t := by
+  classical
+  by_contra hno
+  have hroughEarlier : ∀ t ∈ A, m ≤ t → t ∈ roughSet n := by
+    intro t ht hmt
+    by_contra htr
+    exact hno ⟨t, Finset.mem_sdiff.mpr ⟨ht,htr⟩, hmt⟩
+  have hm' := Finset.mem_Ico.mp hm
+  have hmA : m ∈ A := by
+    apply hG.2.2 m hm
+    · intro hb
+      by_contra hc
+      obtain ⟨q,hq,hqm,hqn⟩ := Nat.Prime.not_coprime_iff_dvd.mp hc
+      have hgap := Nat.dvd_sub hqn hqm
+      have hql := Nat.le_of_dvd (Nat.sub_pos_of_lt hm'.2) hgap
+      have hqp := honly q hq hqm hql
+      subst q
+      exact hnot (Or.inl ⟨hb,hqn⟩)
+    · intro t ht hmt
+      by_contra hc
+      obtain ⟨q,hq,hqm,hqt⟩ := Nat.Prime.not_coprime_iff_dvd.mp hc
+      have hgap := Nat.dvd_sub hqt hqm
+      have hql := Nat.le_of_dvd (Nat.sub_pos_of_lt hmt) hgap
+      have htn := (Finset.mem_Ico.mp (hG.1.1 ht)).2
+      have hqp := honly q hq hqm (by omega)
+      subst q
+      exact hnot (Or.inr ⟨t,hroughEarlier t ht hmt.le,hqt⟩)
+  have hmR := hroughEarlier m hmA le_rfl
+  exact hnot (Or.inr ⟨m,hmR,hpm⟩)
+
 end Erdos460

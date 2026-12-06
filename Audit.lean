@@ -13,3 +13,5 @@ import Oscillation
 #print axioms Erdos460.greedy_offsets_of_pattern
 #print axioms Erdos460.proper_offsets_periodic
 #print axioms Erdos460.greedy_proper_large_on_progression
+#print axioms Erdos460.reservedPrime_iff
+#print axioms Erdos460.nonreserved_witness_forces_proper
