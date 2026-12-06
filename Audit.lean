@@ -1,4 +1,3 @@
-module
 import Solution
 
 #print axioms Erdos460.rough_forced
