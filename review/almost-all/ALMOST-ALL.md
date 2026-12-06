@@ -88,3 +88,5 @@ does **not** give O(1) variance for L(n) over actual integers; Li's Remark 4.10 
 some displays were garbled.) We do not
 claim novelty for Theorem A either; this is a standard Gallagher-type computation, and we have
 not searched the sieve literature for it.
+
+Remark (sharper constant, not needed). For a = 1, C_1 ≡ 1, so the a = 1 terms vanish; for a ≥ 2, V(a) ≤ 1/2. The off-diagonal is therefore at most Σ_{a≥2} 1/(a(a+1)) = 1/2, and Var R_D ≤ 1/2 + (π²/6−1)/4 < 0.67. The exact numerical value is about 0.059.

@@ -26,4 +26,4 @@ for a in range(1,A+1):
     worst=max(worst,abs(inner)*(a+1))
     off+=V[a]/a*inner
 print(f"D={D}: E R_D={mean:.4f} diag={diag:.4f} offdiag(a<={A})={2*off:.4f} Var~{diag+2*off:.4f}")
-print(f"max_a<= {A} of |inner|*(a+1) = {worst:.4f} (claim <= 1);  proven bound Var <= pi^2/6+1 = {math.pi**2/6+1:.4f}")
+print(f"max_a<= {A} of |inner|*(a+1) = {worst:.4f} (claim <= 1);  ALMOST-ALL.md Theorem A bound Var < 2.17")
