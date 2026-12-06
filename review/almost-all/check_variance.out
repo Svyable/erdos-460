@@ -1,0 +1,2 @@
+D=3000: E R_D=2.3143 diag=0.1377 offdiag(a<=400)=-0.0787 Var~0.0590
+max_a<= 400 of |inner|*(a+1) = 0.3488 (claim <= 1);  proven bound Var <= pi^2/6+1 = 2.6449

@@ -4,11 +4,17 @@ Toolchain: `leanprover/lean4:v4.36.0`, Mathlib `v4.36.0` (from the repo's lake-m
 New files: `MeanLemmas.lean` (8 lemmas) and `Mean42.lean` (the 42N theorem and its pieces).
 Audit file: `Mean42Audit.lean`. `lakefile.toml` gains `lean_lib`s `MeanLemmas` and `Mean42`.
 
-**Status: compiled in our local build on the box, on both the frozen base 4e482b4 and the
-rebased head 5cdef15 (`lake build Mean42`: "Build completed successfully"). No `sorry`, `admit`, `native_decide` or custom axioms.** Every audited theorem
-depends only on `[propext, Classical.choice, Quot.sound]`. GitHub CI does **not** yet build these
-files, because the existing workflow only builds `Oscillation` (see 07 R5). Until CI passes,
-call this "locally compiled", not "CI-verified".
+**Status: CI-verified.** The workflow `.github/workflows/mean42.yml` ("Elementary 42N mean bound
+audit") runs `lake build MeanLemmas Mean42` and checks all 16 `#print axioms` rows in
+`Mean42Audit.lean`. It passed on branch `review/lamport-audit-pr3-v2` in runs 47716277354 (push)
+and 47716281572 (pull_request), Dec 6 2026, 17:27 CST. There is no `sorry`, `admit`,
+`native_decide` or custom axiom; every audited theorem depends only on
+`[propext, Classical.choice, Quot.sound]`. The files were also compiled locally on base 4e482b4
+and head 5cdef15.
+
+`RoughVariance.lean` (Abel lemma and local factors for the almost-all note, `review/almost-all/`)
+compiles locally. Its audit file is `RoughVarianceAudit.lean` (7 rows, standard axioms). CI for
+it uses `.github/workflows/rough-variance.yml` when present; see the PR for its status.
 
 Main statement (fidelity checked against Finite.lean definitions):
 ```lean

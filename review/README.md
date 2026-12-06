@@ -7,8 +7,8 @@ sum remain open.
 
 | Claim | Verdict | Notes |
 |---|---|---|
-| C1 uniform 42N mean, any admissible family | **SURVIVES; Lean-compiled in our local build** | `Mean42.proper_mean_le_42`, standard axioms; CI wiring pending (R5) |
-| C1a window ≤ 84 / Markov | SURVIVES; window lemma Lean-compiled locally | |
+| C1 uniform 42N mean, any admissible family | **SURVIVES; Lean, CI-verified** (mean42.yml) | `Mean42.proper_mean_le_42`, standard axioms |
+| C1a window ≤ 84 / Markov | SURVIVES; window lemma Lean, CI-verified | |
 | C2 limsup = ∞ (both conventions) | SURVIVES; Lean (PR #3 CI, rebuilt locally) | |
 | C3 limiting law, (★), exponential tail | SURVIVES (written) | (★) is the key unformalised lemma (G2) |
 | C4 zero liminf, rate (1+log log y)/log y | SURVIVES conditional on classical sieve inputs | citations unverified (G4) |
@@ -25,3 +25,12 @@ and [LEAN](LEAN.md).
 Credit: Eric Li (arXiv:2606.17955) for the #1210 average-order theorem used in PR #1; Chojecki
 for the rough-sum reduction recorded on erdosproblems.com; the PR #3 notes for the arguments
 reviewed here. No novelty or priority is claimed by this review.
+
+## Almost-all follow-up (`almost-all/`)
+
+- `NOVELTY.md`: density-one divergence of the truncated sum is **known**. It is an immediate
+  corollary of Li, arXiv:2606.17955 (unrefereed), together with forced roughness.
+- `ALMOST-ALL.md`: an elementary alternative proof (complete periods plus Abel summation), with
+  a uniform bound Var R_D < 2.17, a Lamport hierarchy and a gap register. It claims no novelty.
+- `REDTEAM.md`: a separate adversarial pass. `check_variance.py`: exact closed-form numerics.
+- Pointwise divergence (#460 itself) remains **open**.
