@@ -23,3 +23,7 @@ See [complete written argument and prior art](research/ElementaryProper.md). The
 ## Prime reservation and full-sum obstruction
 
 [Exact reservation reduction and local obstruction](research/PrimeReservationAndLocalObstruction.md): proper emptiness iff all primes below n are reserved; sharp minimum finite-prefix weights for the full question in both conventions; algebraic reduction of the second-moment pair count. Lean candidates, not yet exact-head verified.
+
+## Independent sieve-counting library
+
+`SieveCounts.lean` isolates exact one-offset and two-offset product-space cardinalities, the local pair-correlation factors, and a telescoping bound. Separate `Finite sieve count audit` CI checks it independently of the greedy proof. CRT transport, divisor expansion and global density remain unformalized; no verification claim before CI.
