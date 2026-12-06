@@ -148,9 +148,11 @@ theorem rough_forced {b : Bool} {n : ℕ} {A : Finset ℕ}
 private theorem roughSet_eq (n : ℕ) :
     roughSet n = ErdosAverageCertificates.selfRoughSet n := by
   classical
-  ext m
-  simp only [roughSet, ErdosAverageCertificates.selfRoughSet, Finset.mem_filter,
-    Rough, ErdosAverageCertificates.IsRough]
+  unfold roughSet ErdosAverageCertificates.selfRoughSet
+  apply Finset.filter_congr
+  intro m _
+  unfold Rough ErdosAverageCertificates.IsRough
+  rfl
 
 private theorem rough_weight_eq (n : ℕ) :
     weight n (roughSet n) = ErdosAverageCertificates.selfRoughSum n := by
