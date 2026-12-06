@@ -1,11 +1,9 @@
-module
-public import Mathlib
+import Mathlib
 
 /-! Erdős 460: proper-only truncated reciprocal sums.
 The finite translated greedy rule covers both conventions described in
 the problem discussion. This is not a solution of the full truncated question. -/
 
-@[expose] public section
 
 open scoped BigOperators
 open Filter
