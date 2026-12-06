@@ -5,3 +5,7 @@ See [complete written argument and prior art](research/ElementaryProper.md). The
 ## Further mathematical result
 
 [Proper-only limiting law](research/ProperLimitingLaw.md): elementary written proof of weak convergence, convergence of means, positive-density high values and an exponential upper tail of the limiting distribution in both greedy conventions. The new uniform asymptotic L1 tail estimate holds even for arbitrary admissible families. This result is not yet formalized or independently reviewed.
+
+## Zero-liminf frontier
+
+[Residue suppression and conditional progression means](research/ZeroLiminf.md): written proof candidate of liminf zero in both conventions, with quantitative bound O((1+log log y)/log y) and positive lower density of arbitrarily small values. Two finite suppression lemmas have Lean candidates; full analytic formalization and independent review pending. No novelty or Palomar registration claimed.
