@@ -19,3 +19,9 @@ import Oscillation
 #print axioms Erdos460.prime_interval_forces_proper
 #print axioms Erdos460.proper_weight_ge_inv_of_interval
 #print axioms Erdos460.finite_zero_count_second_moment
+#print axioms Erdos460.nonreserved_prime_used_proper
+#print axioms Erdos460.proper_prime_nonreserved
+#print axioms Erdos460.proper_empty_iff_all_reserved
+#print axioms Erdos460.initial_zero_prefix_blocked
+#print axioms Erdos460.no_zero_prefix_blocked
+#print axioms Erdos460.triangular_pair_bound

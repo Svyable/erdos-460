@@ -19,3 +19,7 @@ See [complete written argument and prior art](research/ElementaryProper.md). The
 ## Exact-zero classification
 
 [Deterministic prime-interval reduction](research/ExactZero.md): eventual strict positivity and exact finite zero lists using Nagura's classical interval theorem plus a small reproducible computation; the interval implication and abstract finite second-moment inequality are Mathlib-only Lean candidates. The full classification is not yet formalized.
+
+## Prime reservation and full-sum obstruction
+
+[Exact reservation reduction and local obstruction](research/PrimeReservationAndLocalObstruction.md): proper emptiness iff all primes below n are reserved; sharp minimum finite-prefix weights for the full question in both conventions; algebraic reduction of the second-moment pair count. Lean candidates, not yet exact-head verified.

@@ -489,7 +489,9 @@ theorem proper_weight_ge_inv_of_interval {b : Bool} {n p : ℕ} {A : Finset ℕ}
       apply one_div_le_one_div_of_le
       · exact_mod_cast (show 0 < n-m by omega)
       · exact_mod_cast (Nat.sub_le n m)
-    _ ≤ _ := Finset.single_le_sum (fun _ _ ↦ by positivity) hm
+    _ ≤ _ := Finset.single_le_sum
+      (f := fun t : ℕ ↦ 1 / ((n-t : ℕ) : ℝ))
+      (fun t _ ↦ one_div_nonneg.mpr (Nat.cast_nonneg (n-t))) hm
 
 /-- Finite second-moment reduction: no probability-space machinery is
 required. Given an upper bound for the sum of squares of witness
@@ -526,10 +528,115 @@ theorem finite_zero_count_second_moment {α : Type*} (S : Finset α)
           hmean, Finset.sum_const,nsmul_eq_mul]
         ring
   change (T.card:ℝ) ≤ _
-  apply (mul_le_mul_right₀ (sq_pos_of_pos hμ)).mp
-  calc
-    (T.card:ℝ)*μ^2 ≤ ∑ a ∈ S, (Z a-μ)^2 := hlow
-    _ ≤ (S.card:ℝ)*(μ+δ*μ^2) := by rw [hvar]; linarith only [hsecond]
-    _ = (S.card:ℝ)*(1/μ+δ)*μ^2 := by field_simp; ring
+  have hbound : (T.card:ℝ)*μ^2 ≤ (S.card:ℝ)*(1/μ+δ)*μ^2 := by
+    calc
+      (T.card:ℝ)*μ^2 ≤ ∑ a ∈ S, (Z a-μ)^2 := hlow
+      _ ≤ (S.card:ℝ)*(μ+δ*μ^2) := by rw [hvar]; linarith only [hsecond]
+      _ = (S.card:ℝ)*(1/μ+δ)*μ^2 := by field_simp; ring
+  by_contra hn
+  have hlt := mul_lt_mul_of_pos_right (lt_of_not_ge hn) (sq_pos_of_pos hμ)
+  exact (not_lt_of_ge hbound) hlt
+
+
+/-- Every nonreserved prime below n is assigned to exactly one proper
+translate. The existence assertion is independent of any sieve. -/
+theorem nonreserved_prime_used_proper {b : Bool} {n p : ℕ} {A : Finset ℕ}
+    (hG : Greedy b n A) (hp : p.Prime) (hpn : p < n)
+    (hnot : ¬ ReservedPrime b n p) :
+    ∃ m ∈ A \ roughSet n, p ∣ m := by
+  classical
+  obtain ⟨m, hm, hpm⟩ := prime_used hG hp hpn (fun hb hd ↦ hnot (Or.inl ⟨hb,hd⟩))
+  exact ⟨m, Finset.mem_sdiff.mpr ⟨hm, fun hr ↦ hnot (Or.inr ⟨m,hr,hpm⟩)⟩, hpm⟩
+
+/-- A prime factor of a selected proper translate cannot be reserved. -/
+theorem proper_prime_nonreserved {b : Bool} {n m p : ℕ} {A : Finset ℕ}
+    (hG : Greedy b n A) (hm : m ∈ A \ roughSet n)
+    (hp : p.Prime) (hpm : p ∣ m) :
+    ¬ ReservedPrime b n p := by
+  classical
+  intro hr
+  have hmA := (Finset.mem_sdiff.mp hm).1
+  rcases hr with ⟨hb,hn⟩ | ⟨t,ht,hpt⟩
+  · exact (Nat.Prime.not_coprime_iff_dvd.mpr ⟨p,hp,hpm,hn⟩) (hG.2.1 m hmA hb)
+  · have htA := rough_forced hG ht
+    have hne : m ≠ t := by
+      intro he
+      exact (Finset.mem_sdiff.mp hm).2 (by simpa [he] using ht)
+    exact (Nat.Prime.not_coprime_iff_dvd.mpr ⟨p,hp,hpm,hpt⟩)
+      (hG.1.2 hmA htA hne)
+
+/-- Complete history-free characterization of an empty proper part. -/
+theorem proper_empty_iff_all_reserved {b : Bool} {n : ℕ} {A : Finset ℕ}
+    (hG : Greedy b n A) :
+    A \ roughSet n = ∅ ↔ ∀ p : ℕ, p.Prime → p < n → ReservedPrime b n p := by
+  classical
+  constructor
+  · intro hempty p hp hpn
+    by_contra hn
+    obtain ⟨m,hm,_⟩ := nonreserved_prime_used_proper hG hp hpn hn
+    rw [hempty] at hm
+    exact Finset.notMem_empty m hm
+  · intro hall
+    apply Finset.eq_empty_iff_forall_notMem.mpr
+    intro m hm
+    have hmA := (Finset.mem_sdiff.mp hm).1
+    have hmi := Finset.mem_Ico.mp (hG.1.1 hmA)
+    have hm1 : m ≠ 1 := by
+      intro he
+      exact (Finset.mem_sdiff.mp hm).2
+        (Finset.mem_filter.mpr ⟨hG.1.1 hmA,Or.inl he⟩)
+    obtain ⟨p,hp,hpm⟩ := Nat.exists_prime_and_dvd hm1
+    have hpn := (Nat.le_of_dvd (by omega : 0 < m) hpm).trans_lt hmi.2
+    exact proper_prime_nonreserved hG hm hp hpm (hall p hp hpn)
+
+/-- A sharp local obstruction in the zero-included convention: when n
+is divisible by every prime through D, all offsets 2..D are forbidden. -/
+theorem initial_zero_prefix_blocked {n D : ℕ} {A : Finset ℕ}
+    (hG : Greedy true n A) (hn : D < n)
+    (hdiv : ∀ p : ℕ, p.Prime → p ≤ D → p ∣ n) :
+    ∀ d : ℕ, 2 ≤ d → d ≤ D → n-d ∉ A := by
+  intro d hd hdD hm
+  obtain ⟨p,hp,hpd⟩ := Nat.exists_prime_and_dvd (show d ≠ 1 by omega)
+  have hpD := (Nat.le_of_dvd (by omega : 0 < d) hpd).trans hdD
+  have hpn := hdiv p hp hpD
+  exact selected_avoids_prime_of_dvd_n hG hm hp hpn (Nat.dvd_sub hpn hpd)
+
+/-- In the no-zero convention offset 1 is selected, and if n-1 is a
+multiple of every prime through D, that translate blocks offsets 3..D. -/
+theorem no_zero_prefix_blocked {n D : ℕ} {A : Finset ℕ}
+    (hG : Greedy false n A) (hn : D < n)
+    (hdiv : ∀ p : ℕ, p.Prime → p ≤ D → p ∣ n-1) :
+    ∀ d : ℕ, 3 ≤ d → d ≤ D → n-d ∉ A := by
+  intro d hd hdD hm
+  have hn1 : n-1 ∈ Finset.Ico 1 n := Finset.mem_Ico.mpr (by omega)
+  have h1R : n-1 ∈ roughSet n := by
+    classical
+    apply Finset.mem_filter.mpr
+    refine ⟨hn1, Or.inr ?_⟩
+    intro p hp _
+    have hp2 := hp.two_le
+    omega
+  have h1 := rough_forced hG h1R
+  obtain ⟨p,hp,hpd⟩ := Nat.exists_prime_and_dvd (show d-1 ≠ 1 by omega)
+  have hpD := (Nat.le_of_dvd (by omega : 0 < d-1) hpd).trans (by omega : d-1 ≤ D)
+  have hpn := hdiv p hp hpD
+  have hpm := Nat.dvd_sub hpn hpd
+  have heq : n-1-(d-1)=n-d := by omega
+  rw [heq] at hpm
+  exact (Nat.Prime.not_coprime_iff_dvd.mpr ⟨p,hp,hpm,hpn⟩)
+    (hG.1.2 hm h1 (by omega))
+
+/-- Weighted triangular count behind the random-sieve pair estimate.
+If differences run through a,2a,...,ka and h≥ak+1, then the number
+of ordered pairs 2 Σ (h-aj) is at most h(h-1)/a. This algebraic form
+uses no floors or probability. -/
+theorem triangular_pair_bound (a h k : ℝ)
+    (ha : 1 ≤ a) (hk : 0 ≤ k) (hr : 1 ≤ h-a*k) :
+    a*k*(2*h-a*(k+1)) ≤ h*(h-1) := by
+  have h1 := mul_nonneg (mul_nonneg (show 0 ≤ a by linarith) hk)
+    (show 0 ≤ a-1 by linarith)
+  have h2 := mul_nonneg (show 0 ≤ h-a*k by linarith)
+    (show 0 ≤ h-a*k-1 by linarith)
+  nlinarith only [h1,h2]
 
 end Erdos460
