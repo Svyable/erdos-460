@@ -320,8 +320,12 @@ lemma eulerMascheroni_eq_integral :
               (volume.restrict (Set.Ioc 0 1)) :=
             Continuous.integrableOn_Ioc
               (Continuous.div_const (Real.continuous_exp.comp continuous_neg) _)
-          simpa only [Function.uncurry, Set.indicator_apply, Set.mem_Iic] using
-            hi.indicator measurableSet_Iic
+          have heq : (Set.Iic x).indicator (fun y : ℝ => Real.exp (-y) / x) =
+              (fun y : ℝ => if y ≤ x then Real.exp (-y) / x else 0) := by
+            funext y
+            simp only [Set.indicator_apply, Set.mem_Iic]
+          rw [← heq]
+          exact hi.indicator measurableSet_Iic
         · refine' MeasureTheory.Integrable.congr _ _;
           use fun x => ∫ y in Set.Ioc 0 x, Real.exp ( -y ) / x;
           · -- The integral of $\frac{e^{-y}}{x}$ over $(0, x)$ is $\frac{1 - e^{-x}}{x}$.

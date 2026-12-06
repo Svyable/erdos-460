@@ -84,7 +84,7 @@ theorem longSieveModulus_pos {P : Finset ℕ}
   intro p hp
   exact (hprime p hp).pos
 
-private theorem longSieve_pairwise_coprime {P : Finset ℕ}
+theorem longSieve_pairwise_coprime {P : Finset ℕ}
     (hprime : ∀ p ∈ P, p.Prime) :
     Set.Pairwise (↑(Finset.univ : Finset P))
       (Function.onFun Nat.Coprime fun p : P ↦ (p : ℕ)) := by
@@ -1582,7 +1582,7 @@ private theorem longPrefixAllowed_insert_min (rho : Finset ℕ → Bool)
   rw [longPrefixAllowed]
   simp only [dif_pos hne, hmin', Finset.erase_insert hb]
 
-private def longPrefixWeight (rho : Finset ℕ → Bool)
+def longPrefixWeight (rho : Finset ℕ → Bool)
     (T : Finset ℕ) : ℚ :=
   if longPrefixAllowed rho T then (-1 : ℚ) ^ T.card else 0
 
@@ -4423,7 +4423,7 @@ theorem longSieveModulus_mono {T P : Finset ℕ} (hTP : T ⊆ P)
     (hprime : ∀ p ∈ P, p.Prime) :
     longSieveModulus T ≤ longSieveModulus P := by
   simp only [longSieveModulus]
-  exact Finset.prod_le_prod_of_subset_of_one_le hTP
+  exact Finset.prod_le_prod_of_subset_of_one_le₀ hTP
     (fun p hpT ↦ by positivity)
     (fun p hpP hpT ↦ (hprime p hpP).one_le)
 
