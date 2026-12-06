@@ -9,3 +9,5 @@ See [complete written argument and prior art](research/ElementaryProper.md). The
 ## Zero-liminf frontier
 
 [Residue suppression and conditional progression means](research/ZeroLiminf.md): written proof candidate of liminf zero in both conventions, with quantitative bound O((1+log log y)/log y) and positive lower density of arbitrarily small values. Two finite suppression lemmas have Lean candidates; full analytic formalization and independent review pending. No novelty or Palomar registration claimed.
+
+[Elementary zero-liminf proof](research/ElementaryZeroLiminf.md): removes the uniform sieve and Mertens inputs by conditioning the limiting law and using smaller periodic prime products. Written proof only. The finite offset periodicity and high-value arithmetic progression now have Lean candidates; exact-head CI/audit required.
