@@ -1,0 +1,135 @@
+name: Palomar toolchain port experiment
+on:
+  push:
+    paths:
+      - '.github/workflows/port-lean436.yml'
+      - 'Solution.lean'
+      - 'Challenge.lean'
+      - 'Audit.lean'
+  pull_request:
+    paths:
+      - '.github/workflows/port-lean436.yml'
+      - 'Solution.lean'
+      - 'Challenge.lean'
+      - 'Audit.lean'
+  workflow_dispatch:
+permissions:
+  contents: read
+concurrency:
+  group: port-${{ github.ref }}
+  cancel-in-progress: true
+jobs:
+  port:
+    runs-on: ubuntu-latest
+    timeout-minutes: 360
+    steps:
+      - uses: actions/checkout@v4
+      - name: Stage isolated candidate and pinned analytic source
+        shell: bash
+        run: |
+          set -euxo pipefail
+          mkdir -p "$RUNNER_TEMP/erdos460-port/vendor"
+          cp Solution.lean Challenge.lean Audit.lean comparator.json "$RUNNER_TEMP/erdos460-port/"
+          cd "$RUNNER_TEMP/erdos460-port"
+          git init vendor/average
+          git -C vendor/average remote add origin https://github.com/ericlisg/erdos1210partial-lean.git
+          git -C vendor/average fetch --depth=1 origin 2fb556fbe1d9ed4ff30eaf6cf4924d641a63cbc7
+          git -C vendor/average checkout --detach FETCH_HEAD
+          test "$(git -C vendor/average rev-parse HEAD)" = 2fb556fbe1d9ed4ff30eaf6cf4924d641a63cbc7
+          printf 'leanprover/lean4:v4.36.0\n' > lean-toolchain
+          cp lean-toolchain vendor/average/lean-toolchain
+          python3 - <<'PY'
+          import pathlib, re
+          root = pathlib.Path("vendor/average")
+          config = root / "lakefile.toml"
+          s = config.read_text().replace('v4.32.0', 'v4.36.0')
+          s = s.replace('warningAsError = true', 'warningAsError = false')
+          config.write_text(s)
+          (root / "lake-manifest.json").unlink()
+          # Preserve source bodies. Convert headers and expose existing public
+          # declarations; any failed visibility/API checks must be repaired
+          # explicitly, not silenced or replaced with proof admissions.
+          def port(p):
+              s = p.read_text()
+              if re.search(r'^module\s*$', s, re.M):
+                  return
+              lines = s.splitlines(keepends=True)
+              imports = [i for i, line in enumerate(lines) if re.match(r'^import\s', line)]
+              if not imports:
+                  raise ValueError(f"No import header: {p}")
+              for i in imports:
+                  lines[i] = "public " + lines[i]
+              lines.insert(imports[-1] + 1, "\n@[expose] public section\n")
+              p.write_text("module\n" + "".join(lines))
+          for p in sorted((root / "ErdosAverageCertificates").rglob("*.lean")):
+              port(p)
+          port(root / "ErdosAverageCertificates.lean")
+          for p in map(pathlib.Path, ["Solution.lean", "Challenge.lean"]):
+              port(p)
+          audit = pathlib.Path("Audit.lean")
+          audit.write_text("module\n" + audit.read_text())
+          PY
+          cat > lakefile.toml <<'TOML'
+          name = "Erdos460"
+          version = "0.1.0"
+          defaultTargets = ["Solution"]
+
+          [[require]]
+          name = "mathlib"
+          git = "https://github.com/leanprover-community/mathlib4.git"
+          rev = "v4.36.0"
+
+          [[require]]
+          name = "erdos-average-certificates"
+          path = "vendor/average"
+
+          [[lean_lib]]
+          name = "Challenge"
+          roots = ["Challenge"]
+
+          [[lean_lib]]
+          name = "Solution"
+          roots = ["Solution"]
+          TOML
+      - name: Install supported Lean and regenerate manifest
+        shell: bash
+        run: |
+          set -euxo pipefail
+          curl -fsSL https://raw.githubusercontent.com/leanprover/elan/master/elan-init.sh | sh -s -- -y --default-toolchain none
+          echo "$HOME/.elan/bin" >> "$GITHUB_PATH"
+          export PATH="$HOME/.elan/bin:$PATH"
+          cd "$RUNNER_TEMP/erdos460-port"
+          lean --version
+          lake update
+          lake exe cache get
+      - name: Build and inspect axioms
+        shell: bash
+        run: |
+          set -euxo pipefail
+          cd "$RUNNER_TEMP/erdos460-port"
+          lake build Solution 2>&1 | tee port-build.log
+          lake env lean Audit.lean 2>&1 | tee port-audit.log
+          python3 - <<'PY'
+          import re
+          text = open("port-audit.log").read()
+          rows = re.findall(r"depends on axioms: \[([^\]]*)\]", text)
+          assert len(rows) + text.count("does not depend on any axioms") == 4, text
+          for row in rows:
+              assert {x.strip() for x in row.split(",")} <= {"propext", "Classical.choice", "Quot.sound"}, row
+          PY
+      - name: Record source-only migration diff
+        if: always()
+        shell: bash
+        run: |
+          cd "$RUNNER_TEMP/erdos460-port"
+          git -C vendor/average diff -- . ':!lake-manifest.json' > analytic-port.patch
+      - uses: actions/upload-artifact@v4
+        if: always()
+        with:
+          name: lean436-port-evidence
+          path: |
+            ${{ runner.temp }}/erdos460-port/analytic-port.patch
+            ${{ runner.temp }}/erdos460-port/lake-manifest.json
+            ${{ runner.temp }}/erdos460-port/port-build.log
+            ${{ runner.temp }}/erdos460-port/port-audit.log
+          if-no-files-found: warn
