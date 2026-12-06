@@ -1,0 +1,59 @@
+version: "v0.4"
+project:
+  name: "Erdős 460: the proper-only greedy reciprocal sum does not diverge"
+  description: >-
+    Candidate formalization of a corollary of Eric Li's 2026 mean estimates
+    for Erdős 1210. The proper-only truncated greedy sum has bounded average
+    and is bounded along an unbounded subsequence in both initial conventions.
+    The full truncated divergence problem is not resolved.
+  authors: ["Sven Hardy Benson"]
+  responsible_maintainers: ["Sven Hardy Benson"]
+  license: "MIT"
+classification:
+  arxiv: ["math.NT"]
+  msc2020: ["11N25", "11N36", "11A05", "68V15"]
+sources:
+  - title: "Erdős Problem 460"
+    id: "https://www.erdosproblems.com/460"
+    type: "web post"
+    relationship: "formalizes"
+    contributors:
+      - name: "Paul Erdős"
+        role: "problem proposer"
+      - name: "Thomas Bloom"
+        role: "database editor"
+    note: "Only the proper-only subsidiary question."
+  - title: "An Average-Order Theorem for a Shifted Pairwise-Coprime Extremal Problem"
+    authors: ["Eric Li"]
+    id: "arXiv:2606.17955"
+    type: "article"
+    relationship: "background"
+    note: "The substantive average-order theorem and lower mean are used as proved results."
+  - title: "Erdos Average Certificates"
+    authors: ["Eric Li"]
+    id: "https://github.com/ericlisg/erdos1210partial-lean/tree/2fb556fbe1d9ed4ff30eaf6cf4924d641a63cbc7"
+    type: "formalization"
+    relationship: "adapts"
+    license: "MIT"
+    author_endorsement: "not-contacted"
+    note: "Pinned external Lean dependency supplies unconditional analytic inputs; new proof is the finite greedy bridge and proper-only corollary."
+related_formalizations:
+  - id: "https://github.com/ericlisg/erdos1210partial-lean/tree/2fb556fbe1d9ed4ff30eaf6cf4924d641a63cbc7"
+    relationship: "builds-on"
+    note: "Prior substantive formalization of the analytic inputs."
+status:
+  scope: "Candidate, not kernel verified at this revision. Full truncated divergence and normal-order transfer not included."
+automation:
+  methods:
+    - method: "agent"
+      models: ["ChatGPT"]
+      framework: "AI-assisted theorem transfer and Lean proof development"
+review:
+  status: "Candidate; source-version CI, supported-toolchain port, independent replay and provenance review pending."
+  notes: "No priority, source author approval, or Palomar registration claimed."
+fidelity:
+  divergences: >-
+    Finite translated sets express the greedy algorithm before the cutoff.
+    The Bool selects inclusion of the initial offset zero.
+    The explicit bounded-subsequence result implies failure of divergence,
+    not global boundedness. No new analytic assumptions are intended.

@@ -1,0 +1,21 @@
+name = "Erdos460"
+version = "0.1.0"
+defaultTargets = ["Solution"]
+
+[[require]]
+name = "mathlib"
+git = "https://github.com/leanprover-community/mathlib4.git"
+rev = "v4.32.0"
+
+[[require]]
+name = "erdos-average-certificates"
+git = "https://github.com/ericlisg/erdos1210partial-lean"
+rev = "2fb556fbe1d9ed4ff30eaf6cf4924d641a63cbc7"
+
+[[lean_lib]]
+name = "Challenge"
+roots = ["Challenge"]
+
+[[lean_lib]]
+name = "Solution"
+roots = ["Solution"]

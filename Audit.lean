@@ -1,0 +1,7 @@
+module
+import Solution
+
+#print axioms Erdos460.rough_forced
+#print axioms Erdos460.proper_mean
+#print axioms Erdos460.greedy_proper_bounded_subsequence
+#print axioms Erdos460.greedy_proper_not_tendsto

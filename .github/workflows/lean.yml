@@ -1,0 +1,39 @@
+name: Lean candidate audit
+on:
+  push:
+  pull_request:
+  workflow_dispatch:
+permissions:
+  contents: read
+jobs:
+  source-version:
+    runs-on: ubuntu-latest
+    timeout-minutes: 360
+    steps:
+      - uses: actions/checkout@v4
+      - uses: leanprover/lean-action@v1
+        with:
+          build: false
+          test: false
+      - name: Build candidate at source dependency version
+        run: lake build Solution
+      - name: Standard-axiom audit
+        run: |
+          set -o pipefail
+          lake env lean Audit.lean | tee audit.log
+          python3 - <<'PY'
+          import re
+          text = open("audit.log").read()
+          rows = re.findall(r"depends on axioms: \[([^\]]*)\]", text)
+          no_axioms = text.count("does not depend on any axioms")
+          assert len(rows) + no_axioms == 4, text
+          allowed = {"propext", "Classical.choice", "Quot.sound"}
+          for row in rows:
+              assert {x.strip() for x in row.split(",")} <= allowed, row
+          PY
+      - uses: actions/upload-artifact@v4
+        if: always()
+        with:
+          name: audit
+          path: audit.log
+          if-no-files-found: ignore
