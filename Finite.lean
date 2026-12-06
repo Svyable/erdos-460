@@ -240,7 +240,7 @@ theorem greedy_offsets_of_pattern {b : Bool} {n n' D : ℕ} {A A' : Finset ℕ}
     ∀ d : ℕ, 0 < d → d ≤ D → (n-d ∈ A ↔ n'-d ∈ A') := by
   intro d
   induction d using Nat.strong_induction_on with
-  | h d ih =>
+  | ind d ih =>
     intro hd hdD
     have step : ∀ a a' : ℕ, D < a → D < a' →
         ∀ S S' : Finset ℕ, Greedy b a S → Greedy b a' S' →
