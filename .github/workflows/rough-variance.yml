@@ -1,0 +1,32 @@
+name: Rough variance Abel lemma audit
+on:
+  push:
+  pull_request:
+  workflow_dispatch:
+permissions:
+  contents: read
+jobs:
+  verify:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - uses: leanprover/lean-action@v1
+        with:
+          build: false
+          test: false
+      - name: Build RoughVariance
+        run: lake build RoughVariance
+      - name: Audit RoughVariance axioms
+        run: |
+          set -o pipefail
+          lake env lean RoughVarianceAudit.lean | tee auditrv.log
+          python3 - <<'PY'
+          import re
+          s = open("auditrv.log").read()
+          assert "sorryAx" not in s, s
+          rows = re.findall(r"depends on axioms: \[([^\]]*)\]", s)
+          assert len(rows) + s.count("does not depend on any axioms") == 7, s
+          for row in rows:
+              assert {x.strip() for x in row.split(",")} <= {"propext","Classical.choice","Quot.sound"}, row
+          print("OK:", len(rows), "theorems, standard axioms only")
+          PY
