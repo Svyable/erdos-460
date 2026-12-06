@@ -143,4 +143,55 @@ theorem rough_forced {b : Bool} {n : ℕ} {A : Finset ℕ}
       (Finset.mem_Ico.mp (h.1.1 ha)).2.le
 
 
+
+/-- In the zero-included convention, any prime dividing n is absent
+from every selected positive translate. -/
+theorem selected_avoids_prime_of_dvd_n {n m p : ℕ} {A : Finset ℕ}
+    (hG : Greedy true n A) (hm : m ∈ A) (hp : p.Prime) (hn : p ∣ n) :
+    ¬ p ∣ m := by
+  intro hpm
+  exact (Nat.Prime.not_coprime_iff_dvd.mpr ⟨p, hp, hpm, hn⟩)
+    (hG.2.1 m hm rfl)
+
+/-- In the no-zero convention, the residue -1 modulo the small primes
+reserves each small prime for a forced rough translate. -/
+theorem proper_avoids_prime_of_dvd_succ {n y m p : ℕ} {A : Finset ℕ}
+    (hG : Greedy false n A) (hn : y < n)
+    (hdiv : ∀ q : ℕ, q.Prime → q ≤ y → q ∣ n+1)
+    (hm : m ∈ A \ roughSet n) (hp : p.Prime) (hpy : p ≤ y) :
+    ¬ p ∣ m := by
+  classical
+  let t := n+1-p
+  have hp2 := hp.two_le
+  have ht : t ∈ Finset.Ico 1 n := by
+    apply Finset.mem_Ico.mpr
+    dsimp [t]
+    omega
+  have htd : n-t = p-1 := by
+    dsimp [t]
+    omega
+  have hpt : p ∣ t := Nat.dvd_sub (hdiv p hp hpy) (dvd_refl p)
+  have htr : Rough t (n-t) := by
+    right
+    intro q hq hqt
+    rw [htd]
+    by_contra hbad
+    have hqy : q ≤ y := by omega
+    have hqp := Nat.dvd_sub (hdiv q hq hqy) hqt
+    have heq : n+1-t=p := by
+      dsimp [t]
+      omega
+    rw [heq] at hqp
+    have hqeq := (hp.dvd_iff_eq hq.ne_one).mp hqp
+    omega
+  have htR : t ∈ roughSet n := Finset.mem_filter.mpr ⟨ht,htr⟩
+  have htA := rough_forced hG htR
+  have hmA := (Finset.mem_sdiff.mp hm).1
+  have hmt : m ≠ t := by
+    intro he
+    exact (Finset.mem_sdiff.mp hm).2 (by simpa [he] using htR)
+  intro hpm
+  exact (Nat.Prime.not_coprime_iff_dvd.mpr ⟨p,hp,hpm,hpt⟩)
+    (hG.1.2 hmA htA hmt)
+
 end Erdos460
