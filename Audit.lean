@@ -8,3 +8,8 @@ import Oscillation
 #print axioms Erdos460.greedy_proper_unbounded_above
 #print axioms Erdos460.selected_avoids_prime_of_dvd_n
 #print axioms Erdos460.proper_avoids_prime_of_dvd_succ
+#print axioms Erdos460.prime_pattern_add
+#print axioms Erdos460.coprime_offsets_of_pattern
+#print axioms Erdos460.greedy_offsets_of_pattern
+#print axioms Erdos460.proper_offsets_periodic
+#print axioms Erdos460.greedy_proper_large_on_progression
