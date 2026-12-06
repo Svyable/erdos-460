@@ -98,6 +98,7 @@ theorem proper_prime_lower (b : Bool) {Q y : ℕ} {A : Finset ℕ}
     intro p hp q hq heq
     have hp' := (Finset.mem_Icc.mp (Finset.mem_filter.mp hp).1).2
     have hq' := (Finset.mem_Icc.mp (Finset.mem_filter.mp hq).1).2
+    change Q - p = Q - q at heq
     omega
   calc
     (∑ p ∈ P, 1 / ((p+shift b : ℕ) : ℝ)) = weight (Q+shift b) B := by
