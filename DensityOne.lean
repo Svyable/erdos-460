@@ -15,7 +15,10 @@ The two analytic inputs are **explicit hypotheses**, not proved here:
 
 * `hMean` : the period mean of the truncated rough sum diverges.  In the
   written note this is the CRT mean formula `E R_D = ∑_{d ≤ D} V(d)/d`
-  together with the Mertens lower bound `V(d) ≫ 1/log d` (gap B1).
+  together with the Mertens lower bound `V(d) ≫ 1/log d` (gap B1).  The CRT
+  mean formula (`periodMean_roughTrunc`) and the divergence of `∑ 1/(d log d)`
+  are now proved; `theoremB_of_mertens_var` replaces `hMean` by the
+  Mertens-type lower bound `MertensLower`, which stays a hypothesis.
 * `hVar` : the period variances are uniformly bounded (Theorem A of the note,
   gaps A1, A2, A4; only the Abel lemma and local identities are compiled).
 
@@ -282,5 +285,206 @@ theorem theoremB_of_mean_var (b : Bool) (A : ℕ → Finset ℕ) (hA : ∀ n, Gr
   density_zero_of_periodic_minorants (fun n ↦ weight n (A n)) roughTrunc primorial
     (fun D ↦ D + 1) primorial_pos roughTrunc_periodic
     (fun D n hn ↦ roughTrunc_le_weight (hA n) (by omega)) hMean hVar T
+
+/-! ## The CRT mean formula (gap B1, counting part)
+
+For `a ≤ D`, exactly `(D# / a#) · φ(a#)` residues `r < D#` satisfy `RoughOffset a r`.
+Hence the period mean of `R_D` is `∑_{1 ≤ a ≤ D} (φ(a#)/a#)/a`, where
+`φ(a#)/a# = ∏_{p ≤ a} (1 - 1/p)`.  This is proved below without hypotheses. -/
+
+section MeanFormula
+
+open Finset
+
+/-- `RoughOffset a r` is coprimality of `a#` with a nonnegative shift of `r - a`. -/
+theorem roughOffset_iff_coprime (a r : ℕ) :
+    RoughOffset a r ↔ Nat.Coprime (primorial a) (r + (a * primorial a - a)) := by
+  have hle : a ≤ a * primorial a := Nat.le_mul_of_pos_right a (primorial_pos a)
+  have hcast : ((r + (a * primorial a - a) : ℕ) : ℤ) =
+      ((r : ℤ) - a) + ((a * primorial a : ℕ) : ℤ) := by
+    rw [Nat.cast_add, Nat.cast_sub hle]; ring
+  have key : ∀ p : ℕ, p.Prime → p ≤ a →
+      ((p : ℤ) ∣ (r : ℤ) - a ↔ p ∣ r + (a * primorial a - a)) := by
+    intro p hp hpa
+    have hdvd : (p : ℤ) ∣ ((a * primorial a : ℕ) : ℤ) :=
+      Int.natCast_dvd_natCast.mpr
+        (Dvd.dvd.mul_left ((Nat.Prime.dvd_primorial_iff hp).mpr hpa) a)
+    rw [← Int.natCast_dvd_natCast, hcast]
+    exact (dvd_add_left hdvd).symm
+  constructor
+  · intro h
+    apply Nat.coprime_of_dvd
+    intro p hp hpa hpr
+    exact h p hp ((Nat.Prime.dvd_primorial_iff hp).mp hpa)
+      ((key p hp ((Nat.Prime.dvd_primorial_iff hp).mp hpa)).mpr hpr)
+  · intro h p hp hpa hpr
+    exact Nat.Prime.not_coprime_iff_dvd.mpr
+      ⟨p, hp, (Nat.Prime.dvd_primorial_iff hp).mpr hpa, (key p hp hpa).mp hpr⟩ h
+
+/-- Counting a periodic predicate over `k` complete periods. -/
+theorem card_filter_range_mul_of_periodic (p : ℕ → Prop) [DecidablePred p] {q : ℕ}
+    (hp : Function.Periodic p q) (k : ℕ) :
+    #{r ∈ range (k * q) | p r} = k * q.count p := by
+  induction k with
+  | zero => simp
+  | succ k ih =>
+    rw [add_mul, one_mul, range_eq_Ico,
+      ← Ico_union_Ico_eq_Ico (Nat.zero_le _) (Nat.le_add_right _ _), filter_union,
+      card_union_of_disjoint (disjoint_filter_filter (Ico_disjoint_Ico_consecutive _ _ _)),
+      ← range_eq_Ico, ih, Nat.filter_Ico_card_eq_of_periodic _ _ p hp]
+    ring
+
+/-- A shifted coprimality count over one period is Euler's totient. -/
+theorem count_coprime_shift (q c : ℕ) :
+    q.count (fun r ↦ Nat.Coprime q (r + c)) = Nat.totient q := by
+  rw [Nat.count_eq_card_filter_range, ← Nat.filter_coprime_Ico_eq_totient q c]
+  apply Finset.card_nbij' (· + c) (· - c)
+  · intro r hr
+    simp only [coe_filter, mem_range, Set.mem_ofPred_eq, mem_Ico] at hr ⊢
+    exact ⟨⟨by omega, by omega⟩, hr.2⟩
+  · intro x hx
+    simp only [coe_filter, mem_range, Set.mem_ofPred_eq, mem_Ico] at hx ⊢
+    refine ⟨by omega, ?_⟩
+    rw [Nat.sub_add_cancel hx.1.1]; exact hx.2
+  · intro r _; simp
+  · intro x hx
+    simp only [coe_filter, Set.mem_ofPred_eq, mem_Ico] at hx
+    simp only; omega
+
+open Classical in
+/-- **Single-residue CRT count.** For `a ≤ D`, the number of `r < D#` with
+`RoughOffset a r` is `(D# / a#) · φ(a#)`. -/
+theorem card_roughOffset {a D : ℕ} (ha : a ≤ D) :
+    #{r ∈ range (primorial D) | RoughOffset a r} =
+      (primorial D / primorial a) * Nat.totient (primorial a) := by
+  classical
+  obtain ⟨k, hk⟩ := primorial_dvd_primorial ha
+  have hk' : primorial D / primorial a = k := by
+    rw [hk, Nat.mul_div_cancel_left _ (primorial_pos a)]
+  have hper : Function.Periodic (RoughOffset a) (primorial a) :=
+    fun n ↦ propext (roughOffset_add_primorial le_rfl)
+  rw [hk', hk, mul_comm (primorial a) k, card_filter_range_mul_of_periodic _ hper k,
+    ← count_coprime_shift (primorial a) (a * primorial a - a)]
+  congr 1
+  simp only [Nat.count_eq_card_filter_range]
+  congr 1
+  ext r
+  simp only [mem_filter, roughOffset_iff_coprime]
+
+/-- `φ(a#)/a#` is the Euler product `∏_{p ∣ a#} (1 - 1/p)`; the prime factors of `a#`
+are the primes `≤ a` (`Nat.primeFactors_primorial`). -/
+theorem totient_primorial_div (a : ℕ) :
+    (Nat.totient (primorial a) : ℝ) / primorial a =
+      ∏ p ∈ (primorial a).primeFactors, (1 - (p : ℝ)⁻¹) := by
+  have h := congrArg (fun x : ℚ ↦ (x : ℝ)) (Nat.totient_eq_mul_prod_factors (primorial a))
+  push_cast at h
+  rw [h, mul_div_cancel_left₀ _ (by exact_mod_cast primorial_ne_zero a)]
+
+/-- **CRT mean formula.** The period mean of `R_D` is `∑_{1 ≤ a ≤ D} (φ(a#)/a#)/a`. -/
+theorem periodMean_roughTrunc (D : ℕ) :
+    periodMean (roughTrunc D) (primorial D) =
+      ∑ a ∈ Icc 1 D, ((Nat.totient (primorial a) : ℝ) / primorial a) / a := by
+  classical
+  unfold periodMean roughTrunc
+  rw [Finset.sum_comm, Finset.sum_div]
+  apply Finset.sum_congr rfl
+  intro a ha
+  have haD := (mem_Icc.mp ha).2
+  rw [← Finset.sum_filter, Finset.sum_const, nsmul_eq_mul, card_roughOffset haD]
+  obtain ⟨k, hk⟩ := primorial_dvd_primorial haD
+  have hk' : primorial D / primorial a = k := by
+    rw [hk, Nat.mul_div_cancel_left _ (primorial_pos a)]
+  rw [hk', hk]
+  have hPa : (primorial a : ℝ) ≠ 0 := by exact_mod_cast primorial_ne_zero a
+  have hk0 : (k : ℝ) ≠ 0 := by
+    have : 0 < primorial a * k := hk ▸ primorial_pos D
+    exact_mod_cast (Nat.pos_of_mul_pos_left this).ne'
+  push_cast
+  field_simp
+
+end MeanFormula
+
+/-! ## From a Mertens-type lower bound to `hMean` -/
+
+section Mertens
+
+open Finset
+
+/-- A Mertens-type lower bound `∏_{p ≤ a} (1 - 1/p) ≥ c / log a` for `a ≥ 2`, stated with
+`φ(a#)/a#` (equal to the Euler product by `totient_primorial_div`).  It follows from
+Mertens' third theorem, which is **not** formalized here; it is used only as a hypothesis. -/
+def MertensLower : Prop :=
+  ∃ c > 0, ∀ a : ℕ, 2 ≤ a → c / Real.log a ≤ (Nat.totient (primorial a) : ℝ) / primorial a
+
+theorem inv_mul_log_nonneg (n : ℕ) : 0 ≤ 1 / ((n : ℝ) * Real.log n) := by
+  have := Real.log_natCast_nonneg n
+  positivity
+
+/-- `∑ 1/(a log a)` diverges (Cauchy condensation). -/
+theorem tendsto_sum_inv_mul_log :
+    Tendsto (fun D : ℕ ↦ ∑ a ∈ range D, 1 / ((a : ℝ) * Real.log a)) atTop atTop := by
+  refine (not_summable_iff_tendsto_nat_atTop_of_nonneg inv_mul_log_nonneg).mp ?_
+  intro hs
+  have hmono : ∀ᶠ k : ℕ in atTop,
+      1 / (((k + 1 : ℕ) : ℝ) * Real.log ((k + 1 : ℕ) : ℝ)) ≤ 1 / ((k : ℝ) * Real.log k) := by
+    filter_upwards [eventually_ge_atTop 2] with k hk
+    have hk1 : (1 : ℝ) < k := by exact_mod_cast hk
+    have hlog : 0 < Real.log k := Real.log_pos hk1
+    apply one_div_le_one_div_of_le (by positivity)
+    push_cast
+    apply mul_le_mul (by linarith) (Real.log_le_log (by linarith) (by linarith))
+      hlog.le (by linarith)
+  rw [← summable_condensed_iff_of_eventually_nonneg
+    (Eventually.of_forall inv_mul_log_nonneg) hmono] at hs
+  apply Real.not_summable_one_div_natCast
+  refine (hs.mul_left (Real.log 2)).congr fun k ↦ ?_
+  rcases Nat.eq_zero_or_pos k with rfl | hk
+  · simp
+  · have hl : 0 < Real.log 2 := Real.log_pos one_lt_two
+    have hk' : (0 : ℝ) < k := by exact_mod_cast hk
+    push_cast
+    rw [Real.log_pow]
+    field_simp
+
+/-- **`hMean` from Mertens.** A Mertens-type lower bound makes the period mean of `R_D`
+diverge.  The CRT count and the divergence of `∑ 1/(a log a)` are proved; only
+`MertensLower` is assumed. -/
+theorem tendsto_periodMean_of_mertens (h : MertensLower) :
+    Tendsto (fun D ↦ periodMean (roughTrunc D) (primorial D)) atTop atTop := by
+  obtain ⟨c, hc, hM⟩ := h
+  have key : ∀ D : ℕ, c * ∑ a ∈ range (D + 1), 1 / ((a : ℝ) * Real.log a) ≤
+      periodMean (roughTrunc D) (primorial D) := by
+    intro D
+    rw [periodMean_roughTrunc, Finset.mul_sum, range_eq_Ico,
+      Finset.sum_eq_sum_Ico_succ_bot (Nat.succ_pos D)]
+    have hIcc : Icc 1 D = Ico (0 + 1) (D + 1) := by ext; simp only [mem_Icc, mem_Ico]; omega
+    rw [hIcc]
+    simp only [Nat.cast_zero, zero_mul, div_zero, mul_zero, zero_add]
+    apply Finset.sum_le_sum
+    intro a ha
+    have ha1 : 1 ≤ a := (mem_Ico.mp ha).1
+    have hrhs : 0 ≤ ((Nat.totient (primorial a) : ℝ) / primorial a) / a := by positivity
+    rcases Nat.lt_or_ge a 2 with ha2 | ha2
+    · have : a = 1 := by omega
+      subst this
+      simp
+    · have ha' : (0 : ℝ) < a := by exact_mod_cast (show 0 < a by omega)
+      calc c * (1 / ((a : ℝ) * Real.log a)) = (c / Real.log a) / a := by
+            field_simp
+        _ ≤ ((Nat.totient (primorial a) : ℝ) / primorial a) / a :=
+            div_le_div_of_nonneg_right (hM a ha2) ha'.le
+  refine tendsto_atTop_mono key ?_
+  exact (tendsto_sum_inv_mul_log.comp (tendsto_add_atTop_nat 1)).const_mul_atTop hc
+
+/-- **Theorem B, Mertens form.**  As `theoremB_of_mean_var`, with `hMean` replaced by the
+Mertens-type lower bound `MertensLower`.  `hVar` (Theorem A of the note) is still a
+hypothesis. -/
+theorem theoremB_of_mertens_var (b : Bool) (A : ℕ → Finset ℕ) (hA : ∀ n, Greedy b n (A n))
+    (hMertens : MertensLower)
+    (hVar : ∃ K, ∀ D, periodVar (roughTrunc D) (primorial D) ≤ K) (T : ℝ) :
+    Tendsto (fun N : ℕ ↦ (lowCount (fun n ↦ weight n (A n)) T N : ℝ) / N) atTop (𝓝 0) :=
+  theoremB_of_mean_var b A hA (tendsto_periodMean_of_mertens hMertens) hVar T
+
+end Mertens
 
 end Erdos460.DensityOne
