@@ -117,6 +117,51 @@ medium prime is active, the argument yields no positive main term.
 One cannot infer a positive uniform density of sqrt(X)-rough hits
 from the lower sieve alone.
 
+## 2a. Adaptive threshold strictly beyond the square root
+
+The same proof works with upper band endpoint X^kappa for any fixed
+theta<kappa<1-theta. Now s=(1-u)/theta is still in a compact subset
+of (1,3); all quotient lengths are at least X^(1-kappa)+O(1).
+Define U_X(kappa) using the same gap-sensitive inactivity condition,
+and C_X(kappa) as the harmonic mass of distinct rough rejected targets
+with an earlier witness p>X^kappa. Then the general identity is
+
+    integral_theta^kappa du/[u(1-u)]
+      = log(kappa/(1-kappa)) + log((1-theta)/theta).
+
+Subtracting the active part of this full band from (2), and dividing
+by 2X as before, gives
+
+    W_X + C_X(kappa)
+      >= [ log((1-kappa)/kappa)
+            + sum_{p in U_X(kappa)} 1/[p(1-log p/log X)]
+            - o_{theta,kappa}(1) ] / log X.                    (SD-k)
+
+For kappa<1/2 there is a positive baseline even without missing primes;
+at kappa=1/2 the baseline vanishes exactly. For kappa>1/2 the baseline
+is negative but the missing-prime term can more than compensate.
+
+In particular suppose the missing weighted reciprocal mass in the
+original band up to sqrt(X) is >=m0 for a fixed m0>0. Choose a fixed
+1/2<kappa<1-theta so close to 1/2 that log(kappa/(1-kappa))<m0/2.
+The missing sum can only grow when the band is enlarged. Consequently
+for sufficiently large X (uniformly in n),
+
+    W_X + C_X(kappa) >= m0/(3 log X).
+
+Thus substantial medium-prime deficiency can push the necessary
+large-prime witness threshold strictly beyond X^(1/2). Along a bounded-W
+sequence, if these deficient dyadic scales have divergent harmonic
+index mass sum_X 1/log X, so must the mass of above-X^kappa collisions.
+This is a conditional transfer, not a proof that such deficient scales
+exist or that their larger collisions are impossible.
+
+Combined with the factor-localization estimate at theta0<theta,
+the surviving source offsets and their least prime factors must
+both exceed X^kappa/Q, after an o(1) loss. The choice of kappa is
+fixed in terms of theta,m0; a varying kappa approaching 1-theta
+would require an additional uniform endpoint error analysis.
+
 ## 3. Amortize primes delayed beyond their square
 
 Fix 0<delta<1/theta-2 and 4<=L<=M<=n/2. Sum (SD) over dyadic
