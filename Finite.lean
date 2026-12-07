@@ -722,7 +722,7 @@ theorem proper_weight_ge_large_prime_sum {b : Bool} {n : ℕ}
   calc
     (∑ p ∈ P, 1/((n-p:ℕ):ℝ)) =
       ∑ p ∈ P.attach, 1/((n-p.val:ℕ):ℝ) := by
-        rw [Finset.sum_attach]
+        exact (Finset.sum_attach P (fun p : ℕ ↦ 1/((n-p:ℕ):ℝ))).symm
     _ ≤ ∑ p ∈ P.attach, 1/((n-g p:ℕ):ℝ) := by
       apply Finset.sum_le_sum
       intro p _
