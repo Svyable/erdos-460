@@ -25,3 +25,6 @@ import Oscillation
 #print axioms Erdos460.initial_zero_prefix_blocked
 #print axioms Erdos460.no_zero_prefix_blocked
 #print axioms Erdos460.triangular_pair_bound
+#print axioms Erdos460.greedy_unique
+#print axioms Erdos460.greedy_exists_unique
+#print axioms Erdos460.greedy_mem_iff
