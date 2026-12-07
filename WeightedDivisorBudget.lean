@@ -355,7 +355,9 @@ theorem subset_coefficient_div (T : Finset ℕ) :
   rw [Nat.cast_prod, ← Finset.prod_div_distrib]
   apply Finset.prod_congr rfl
   intro p _
-  rw [div_div_eq_div_mul, mul_comm ((p:ℝ)-1) (p:ℝ)]
+  calc
+    1/((p:ℝ)-1)/(p:ℝ) = 1/(((p:ℝ)-1)*(p:ℝ)) := div_div_eq_div_mul _ _ _
+    _ = _ := by rw [mul_comm ((p:ℝ)-1) (p:ℝ)]
 
 /-- Complete deterministic weighted prime-correlation budget. -/
 theorem weighted_prime_correlation_bound (Q : Finset ℕ) (Y k h : ℕ)
