@@ -47,3 +47,15 @@ roots = ["SieveCounts"]
 [[lean_lib]]
 name = "ProgressionChallenge"
 roots = ["ProgressionChallenge"]
+
+[[lean_lib]]
+name = "SieveMoments"
+roots = ["SieveMoments"]
+
+[[lean_lib]]
+name = "WeightedDivisorBudget"
+roots = ["WeightedDivisorBudget"]
+
+[[lean_lib]]
+name = "UnequalCutoff"
+roots = ["UnequalCutoff"]
