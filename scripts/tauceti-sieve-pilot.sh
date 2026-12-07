@@ -201,10 +201,10 @@ theorem erdos460_log_upper (s : BoundingSieve) {z : ℝ} (hz : 1 < z)
     s.siftedSum ≤ s.totalMass / Real.log z +
       s.errSum (BoundingSieve.lambdaSquared (s.selbergWeights z)) := by
   have hG : Real.log z ≤ s.truncatedSelbergSum z := by
-    simpa only [BoundingSieve.truncatedSelbergSum] using
+    simpa only [BoundingSieve.truncatedSelbergSum_def] using
       s.log_le_sum_selbergTerms z (zero_le_one.trans hz.le) hP hnu
   exact (erdos460_selberg_upper s hz.le).trans
-    (add_le_add_right (div_le_div_of_nonneg_left hMass (Real.log_pos hz) hG) _)
+    (add_le_add_left (div_le_div_of_nonneg_left hMass (Real.log_pos hz) hG) _)
 
 theorem reciprocalUnitSieve_log_upper (A : Finset ℕ) (P : ℕ) (hP : Squarefree P)
     {z : ℝ} (hz : 1 < z)
