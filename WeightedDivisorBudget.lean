@@ -161,10 +161,10 @@ theorem multiple_row_eq_filter (w : ℕ → ℝ) (i h s : ℕ) (hs : 0 < s) :
     have ht' := Finset.mem_range.mp htR
     have hm := (Nat.dvd_iff_div_mul_eq (t+1) s).mp htD
     have hk : 0 < (t+1)/s := by
-      by_contra hn
-      have hzero : (t+1)/s = 0 := by omega
+      apply Nat.pos_of_ne_zero
+      intro hzero
       rw [hzero,zero_mul] at hm
-      omega
+      exact Nat.succ_ne_zero t hm.symm
     have hk' : (t+1)/s ≤ h/s :=
       Nat.div_le_div_right (by omega)
     refine ⟨(t+1)/s-1, Finset.mem_range.mpr (by omega), ?_⟩
