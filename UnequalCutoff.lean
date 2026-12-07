@@ -26,19 +26,22 @@ noncomputable def bonus (q d e : ℕ) : ℝ :=
 theorem single_nonneg {q : ℕ} (hq : 2 ≤ q) (a : Bool) :
     0 ≤ single q a := by
   have h : (2:ℝ) ≤ q := by exact_mod_cast hq
-  cases a <;> simp [single] <;> positivity
+  have h1 : 0 ≤ ((q:ℝ)-1)/(q:ℝ) := div_nonneg (by linarith) (by positivity)
+  cases a <;> simp [single,h1]
 
 theorem joint_nonneg {q : ℕ} (hq : 2 ≤ q) (d e : ℕ) (a b : Bool) :
     0 ≤ joint q d e a b := by
   have h : (2:ℝ) ≤ q := by exact_mod_cast hq
-  cases a <;> cases b <;> simp [joint] <;> split <;> positivity
+  have h1 : 0 ≤ ((q:ℝ)-1)/(q:ℝ) := div_nonneg (by linarith) (by positivity)
+  have h2 : 0 ≤ ((q:ℝ)-2)/(q:ℝ) := div_nonneg (by linarith) (by positivity)
+  by_cases he : d%q=e%q <;> cases a <;> cases b <;> simp [joint,he,h1,h2]
 
 theorem bonus_ge_one {q : ℕ} (hq : 2 ≤ q) (d e : ℕ) :
     1 ≤ bonus q d e := by
   have h : (2:ℝ) ≤ q := by exact_mod_cast hq
   unfold bonus
   split
-  · have hp : 0 ≤ 1/((q:ℝ)-1) := by positivity
+  · have hp : 0 ≤ 1/((q:ℝ)-1) := div_nonneg (by norm_num) (by linarith)
     linarith
   · exact le_rfl
 
@@ -101,7 +104,10 @@ theorem bonus_product_eq_divisors (Q : Finset ℕ) (d e : ℕ) (hde : d ≤ e) :
   intro q _
   unfold bonus
   have hiff : d%q=e%q ↔ q ∣ e-d := Nat.modEq_iff_dvd' hde
-  rw [hiff]
+  by_cases he : d%q=e%q
+  · simp [he,hiff.mp he]
+  · have hn : ¬q ∣ e-d := fun hd => he (hiff.mpr hd)
+    simp [he,hn]
 
 /-- Actual finite local residue sets for zero, one or two active tests. -/
 def allowed (q d e : ℕ) (a b : Bool) : Finset ℕ :=
@@ -166,8 +172,7 @@ theorem normalized_joint_le (Q : Finset ℕ)
   rw [normalized_jointAssignments Q hQ d e A B]
   have he : (∏ q : Q, joint q.val d e (A q.val) (B q.val)) =
       ∏ q ∈ Q, joint q d e (A q) (B q) := by
-    rw [Finset.prod_subtype_eq_prod_filter]
-    simp
+    exact Finset.prod_coe_sort Q (fun q => joint q d e (A q) (B q))
   rw [he,← bonus_product_eq_divisors Q d e hde]
   exact joint_product_le Q hQ d e A B
 
