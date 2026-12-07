@@ -33,6 +33,10 @@ name = "Finite"
 roots = ["Finite"]
 
 [[lean_lib]]
+name = "TauCetiSelberg"
+roots = ["TauCetiSelberg"]
+
+[[lean_lib]]
 name = "Oscillation"
 roots = ["Oscillation"]
 
@@ -43,7 +47,3 @@ roots = ["SieveCounts"]
 [[lean_lib]]
 name = "ProgressionChallenge"
 roots = ["ProgressionChallenge"]
-
-[[lean_lib]]
-name = "TauCetiSelberg"
-roots = ["TauCetiSelberg"]
