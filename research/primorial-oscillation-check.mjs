@@ -12,7 +12,7 @@ function greedy(n,D,z){
 let reserved=0,forced=0,cases=0;
 for(let y=3;y<=25;y++){
  const ps=Array.from({length:y-1},(_,i)=>i+2).filter(isPrime),P=ps.reduce((a,p)=>a*BigInt(p),1n);
- let F=1n;for(let k=2;k<=y+3;k++)F*=BigInt(k);
+ const F=Array.from({length:y+1},(_,i)=>i+2).filter(isPrime).reduce((a,p)=>a*BigInt(p),1n);
  for(const mul of [1n,3n,13n])for(const z of [false,true]){
    const A=greedy(P*mul+1n,y*y,z);
    if(A[0]!==1)throw Error("first offset not selected");

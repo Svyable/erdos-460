@@ -72,3 +72,5 @@ converges weakly and in second moment to the law of F, uniformly in X≥H. Here 
 ## Scope
 
 The uncentered proper-only tail (§3) is separately derived from Li's charging argument, the uniform upper sieve, Mertens, the exact CRT covariance sign, and the known profinite construction. The local and moment-convergence results (§§1–2, 4) depend on the written log-shell proof and its cited classical beta-sieve estimate. No Lean check, external referee, or novelty claim.
+
+The double-exponential bound here is superseded for the limiting law by [the triple-exponential Haar argument](HaarRoughTripleTails.md). The finite-interval and truncated-law conclusions here remain separate.
