@@ -111,6 +111,15 @@ For n>D, the first D terms of R(n) agree with R_D on the residues of n. Nonnegat
 
 First take N->infty, then D->infty. The right side tends to zero, proving the theorem. No claim about the rate of this convergence or a uniform-in-n lower bound is made.
 
+## Scope relative to Li (arXiv:2606.17955v2)
+
+Eric Li settled the average order, the almost-all-n statement, and the (2+ε) pointwise upper bound for the shifted pairwise-coprime extremal problem (Erdős 1210), and named two obstructions blocking a full variance/divergence result: (i) the shifted-prime second moment for d > √(2N); (ii) finite-u rough correlations. This note removes NEITHER obstruction:
+
+- (i) is sidestepped, not removed: the second-moment bound in §3 is computed in the profinite random model, where residues at distinct primes are independent by construction. The deterministic shifted-prime correlations that block the uniform case never arise in that model, and the §5 transfer only recovers a density statement.
+- (ii) is likewise sidestepped: the transfer gives divergence in natural density only, which is compatible with a sparse infinite exceptional sequence on which finite-u rough correlations keep the sum small. No uniform or pointwise lower bound is claimed.
+
+So this note is a density-one result that lives strictly below Li's obstructions; it does not attack them. Any future claim of pointwise/uniform truncated divergence must name which obstruction it removes, with proof.
+
 ## Verification and scope
 
 The original source and discussion are https://www.erdosproblems.com/460 and https://www.erdosproblems.com/forum/thread/460 . Relevant prior art: the random residue sieve of Banks, Ford and Tao, https://arxiv.org/abs/1908.08613 ; the forced-rough reduction and prior arithmetic results are attributed in ElementaryProper.md. This note has not established novelty. The elementary first moment, weighted divisor counting, Paley-Zygmund argument, translation-invariance estimate, CRT ergodicity, and periodic transfer are separate formalization targets. No custom axioms, registry claim, or assertion of pointwise divergence. The existing finite sieve-counting library can be reused for the one- and two-offset expectations, but no new Lean declaration is claimed here.
