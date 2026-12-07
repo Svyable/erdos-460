@@ -112,6 +112,7 @@ theorem prime_log_budget (m : ℕ) (hm : 0 < m) :
     exact_mod_cast (hp p h).pos
   have hleNat := Nat.le_of_dvd hm (Nat.prod_primeFactors_dvd m)
   have hle : (∏ p ∈ m.primeFactors, (p:ℝ)) ≤ (m:ℝ) := by
+    rw [← Nat.cast_prod]
     exact_mod_cast hleNat
   have hlog := Real.log_le_log hpos hle
   rw [Real.log_prod (fun p h ↦ by exact_mod_cast (hp p h).ne_zero)] at hlog
@@ -151,5 +152,92 @@ theorem finite_charge_bound {α β : Type*} [DecidableEq β]
     (∑ i ∈ S, w i) = ∑ j ∈ T, ∑ i ∈ S.filter (fun i ↦ f i=j), w i :=
       (Finset.sum_fiberwise_of_maps_to hmap w).symm
     _ ≤ _ := Finset.sum_le_sum hcap
+
+
+/-- If a prime p is acquired at a, an earlier p-hit with a rough
+cofactor needs a different prime q above the cofactor cutoff. -/
+theorem delayed_cofactor_blocker {b : Bool} {n a d p v z : ℕ}
+    {A : Finset ℕ} (hG : Greedy b n A) (ha : a < n)
+    (hsel : n-a ∈ A) (hp : p.Prime) (hpa : p ∣ n-a)
+    (hd : 0 < d) (hda : d < a) (hv : n-d=p*v) (hr : Rough v z) :
+    ∃ e q : ℕ, BlockingPair b n A e q d ∧ q ≠ p ∧ q ∣ v ∧ z < q := by
+  have hpd : p ∣ n-d := by rw [hv]; exact dvd_mul_right p v
+  obtain ⟨e,q,hq,hne⟩ := delayed_prime_requires_distinct_blocker
+    hG ha hsel hp hpa hd hda hpd
+  have hqp := hq.2.2.1
+  have hqv : q ∣ v := by
+    have hdiv := hq.2.2.2.2.1
+    rw [hv] at hdiv
+    rcases hqp.dvd_mul.mp hdiv with h | h
+    · exact (hne ((hp.dvd_iff_eq hqp.ne_one).mp h)).elim
+    · exact h
+  have hz : z < q := by
+    rcases hr with h1 | hr
+    · exact (hqp.not_dvd_one (by simpa [h1] using hqv)).elim
+    · exact hr q hqp hqv
+  exact ⟨e,q,hq,hne,hqv,hz⟩
+
+/-- A fixed prime cannot divide two different members of an interval
+of length less than that prime. This is the finite single-fiber bound
+for quotient progression hits. -/
+theorem same_prime_hit_spacing {q u v : ℕ} (hu : u < v)
+    (hqu : q ∣ u) (hqv : q ∣ v) : q ≤ v-u := by
+  exact Nat.le_of_dvd (Nat.sub_pos_of_lt hu) (Nat.dvd_sub hqv hqu)
+
+/-- At most floor(L/q)+1 members of a length-L interval of consecutive
+indices can have a fixed residue modulo q. The quotient index is
+injective on the residue class. -/
+theorem residue_fiber_card_le (S : Finset ℕ) (q r L : ℕ) (hq : 0 < q)
+    (hS : ∀ k ∈ S, k ≤ L ∧ k % q = r) :
+    S.card ≤ L/q+1 := by
+  classical
+  have hc : S.card ≤ (Finset.range (L/q+1)).card := by
+    apply Finset.card_le_card_of_injOn (fun k : ℕ ↦ k/q)
+    · intro k hk
+      have h := (hS k hk).1
+      exact Finset.mem_range.mpr (Nat.lt_succ_of_le (Nat.div_le_div_right h))
+    · intro k hk l hl he
+      have hk' := Nat.mod_add_div k q
+      have hl' := Nat.mod_add_div l q
+      have hkr := (hS k hk).2
+      have hlr := (hS l hl).2
+      have he' : k/q=l/q := he
+      rw [hkr,he'] at hk'
+      rw [hlr] at hl'
+      omega
+  simpa using hc
+
+/-- Abstract finite covering capacity: a collection of residue classes
+covering a subset of [0,L] must have combined reciprocal capacity
+large enough for that subset. No analytic sieve input is assumed. -/
+theorem residue_cover_capacity (S Q : Finset ℕ) (r : ℕ → ℕ) (L : ℕ)
+    (hS : ∀ k ∈ S, k ≤ L)
+    (hQ : ∀ q ∈ Q, 0 < q)
+    (hcover : ∀ k ∈ S, ∃ q ∈ Q, k%q=r q) :
+    S.card ≤ ∑ q ∈ Q, (L/q+1) := by
+  classical
+  have hex : ∀ k : S, ∃ q ∈ Q, k.val%q=r q :=
+    fun k ↦ hcover k.val k.property
+  choose f hf hfr using hex
+  have hmap : ∀ k ∈ S.attach, f k ∈ Q := fun k _ ↦ hf k
+  have hcard : S.attach.card = ∑ q ∈ Q, (S.attach.filter (fun k ↦ f k=q)).card :=
+    Finset.card_eq_sum_card_fiberwise hmap
+  calc
+    S.card = S.attach.card := by simp
+    _ = _ := hcard
+    _ ≤ _ := by
+      apply Finset.sum_le_sum
+      intro q hq
+      let T := S.attach.filter (fun k ↦ f k=q)
+      let U := T.image (fun k : S ↦ k.val)
+      have hInj : Set.InjOn (fun k : S ↦ k.val) T := fun _ _ _ _ h ↦ Subtype.ext h
+      have hcU : U.card=T.card := Finset.card_image_of_injOn hInj
+      rw [show (S.attach.filter (fun k ↦ f k=q)).card=T.card by rfl, ← hcU]
+      apply residue_fiber_card_le U q (r q) L (hQ q hq)
+      intro k hk
+      obtain ⟨j,hj,rfl⟩ := Finset.mem_image.mp hk
+      have hjq := (Finset.mem_filter.mp hj).2
+      exact ⟨hS j.val j.property,by simpa only [hjq] using hfr j⟩
+
 
 end Erdos460
