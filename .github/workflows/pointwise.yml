@@ -1,0 +1,46 @@
+name: Pointwise height budget audit
+on:
+  push:
+    paths:
+      - 'Pointwise.lean'
+      - 'Finite.lean'
+      - 'PointwiseAudit.lean'
+      - 'lakefile.toml'
+      - 'lake-manifest.json'
+      - 'lean-toolchain'
+      - '.github/workflows/pointwise.yml'
+  pull_request:
+    paths:
+      - 'Pointwise.lean'
+      - 'Finite.lean'
+      - 'PointwiseAudit.lean'
+      - 'lakefile.toml'
+      - 'lake-manifest.json'
+      - 'lean-toolchain'
+      - '.github/workflows/pointwise.yml'
+  workflow_dispatch:
+permissions:
+  contents: read
+jobs:
+  verify:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - uses: leanprover/lean-action@v1
+        with:
+          build: false
+          test: false
+      - name: Build pointwise finite reductions
+        run: lake build Pointwise
+      - name: Audit axioms
+        run: |
+          set -o pipefail
+          lake env lean PointwiseAudit.lean | tee audit.log
+          python3 - <<'PY'
+          import re
+          s = open("audit.log").read()
+          rows = re.findall(r"depends on axioms: \[([^\]]*)\]", s)
+          assert len(rows)+s.count("does not depend on any axioms")==8, s
+          for row in rows:
+              assert {x.strip() for x in row.split(",")} <= {"propext","Classical.choice","Quot.sound"}, row
+          PY
