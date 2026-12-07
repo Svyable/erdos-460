@@ -55,6 +55,20 @@ These bounds sum to O(log(p+2)), by splitting at 2^j≈p. The means sum to O(1);
 
 For scale, the existing factorial forcing lower bound, with M=(y+3)! and weight at least log log y−O(1) by the prime reciprocal sum, yields μ_b((t,∞))≥exp[−exp(exp(t+O(1)))]. This lower bound is much smaller than the upper bound, so neither the sharp tail nor pointwise behavior is decided.
 
+## 4. A genuine centered limit law for the truncated full rough sums
+
+Let V_t(d) be the one-point CRT mass for either cutoff. For Haar-uniform Z in the profinite integers, finite centered sums
+
+    F_D(Z)=Σ_(d≤D) [I_d(Z)−V_t(d)]/d
+
+are Cauchy in L². In fact for any D'<∞ with D'>D, the signed weighted rows from §1 of the variance note are nonpositive even on the offset interval (D,D'], so the squared L² difference is ≤Σ_(d>D)1/d²≤1/D. Let F be the limit. This identifies a single distribution at the absolute (unscaled) fluctuation scale.
+
+Take H→∞, X≥H, and a cutoff Y=Y(H)→∞ with log Y/log H→0. Over uniform integers n in (X,X+H], the law of
+
+    Σ_(d≤Y) [I_d(n)−V_t(d)]/d
+
+converges weakly and in second moment to the law of F, uniformly in X≥H. Here “in second moment” means that the numerical second moments converge, not that the variables on different probability spaces are identified. To prove it, fix D. The d≤D part depends on a fixed finite period, so its empirical law and second moment converge uniformly by interval counting. For the remaining offsets, split (D,Y] into the shells with tops Y^(1/2^j), clipping the last shell at D. Apply §1 with sieve level floor(√H), and moment estimate at p=2. The sum of the CRT standard-deviation bounds is O(D^(−1/2)): scanning backward, all uncut lower endpoints are at least D,D²,D⁴,… (a last clipped shell costs at most D^(−1/2)). The sum of square roots of relative sieve errors tends to zero, since the smallest sieve parameter is comparable to log H/log Y→∞, and it doubles forward. Additive errors still tend to zero after summing O(log log H) square roots. Thus the empirical L² norm of the discarded range is bounded by O(D^(−1/2))+o_H(1). For weak convergence compare bounded Lipschitz functions and then let D→∞. For convergence of second moments use the same L² approximation and uniform boundedness of the norms. No empirical limiting law for the **untruncated centered** full sum is claimed: in this argument its large-offset contribution is not negligible at scale one.
+
 ## Scope
 
-The uncentered proper-only tail (§3) is separately derived from Li's charging argument, the uniform upper sieve, Mertens, the exact CRT covariance sign, and the known profinite construction. The local and moment-convergence results (§§1–2) depend on the written log-shell proof and its cited classical beta-sieve estimate. No Lean check, external referee, or novelty claim.
+The uncentered proper-only tail (§3) is separately derived from Li's charging argument, the uniform upper sieve, Mertens, the exact CRT covariance sign, and the known profinite construction. The local and moment-convergence results (§§1–2, 4) depend on the written log-shell proof and its cited classical beta-sieve estimate. No Lean check, external referee, or novelty claim.
