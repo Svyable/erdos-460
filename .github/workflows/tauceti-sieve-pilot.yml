@@ -3,6 +3,14 @@ on:
   pull_request:
     paths:
       - 'scripts/tauceti-sieve-pilot.sh'
+      - 'scripts/check_*cover.py'
+      - 'scripts/check_reciprocal_selberg.py'
+      - 'scripts/check_semiprime_deadlines.py'
+      - 'TauDeadline.lean'
+      - 'research/UnifiedOwnerCover.md'
+      - 'research/ReciprocalSelbergBlockers.md'
+      - 'research/MultiscaleDelayedCertificate.md'
+      - 'research/SemiprimeDeadlines.md'
       - 'research/TauCetiSievePilot.md'
       - '.github/workflows/tauceti-sieve-pilot.yml'
       - 'Finite.lean'
