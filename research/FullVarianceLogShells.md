@@ -50,3 +50,5 @@ Li's deterministic sandwich is L≤M≤C+U. Each greedy variant in this reposito
 ## Follow-up
 
 [Short intervals and the proper-only tail](ShortIntervalsAndProperTail.md) extends the shell bound to translated subpower intervals and sharpens the limiting-law upper tail to double exponential (with a separate direct Haar-model proof). `node research/translated-interval-crt-check.mjs` replays the exact interval-translation input.
+
+[Full rough residue means](FullRoughResidueMeans.md) identifies the exact mean constant and the limiting projection onto fixed congruences, including a nonzero parity contrast and a full envelope-gap law.
