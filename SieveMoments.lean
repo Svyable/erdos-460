@@ -183,7 +183,7 @@ theorem product_one_add_le_exp_sum {α : Type*} (Q : Finset α) (x : α → ℝ)
   · intro a ha
     linarith [hx a ha]
   · intro a _
-    exact Real.add_one_le_exp _
+    simpa only [add_comm] using Real.add_one_le_exp (x a)
 
 
 end Erdos460.SieveMoments
