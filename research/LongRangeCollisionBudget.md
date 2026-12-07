@@ -208,6 +208,19 @@ and the arithmetic product restriction on multiplicity. It is
 not an empirical validation of sieve constants or a proof of the
 asymptotic estimates. The analytic derivations remain written.
 
+Executed regression at fixed test thresholds theta=2/5, kappa=9/20,
+delta=1/4, C=2, J=1, H=floor(X/2), both initial conventions:
+2,050 inputs, 14,428 complete dyadic blocks, 200,082 rough targets,
+65,359 above-band rejected targets, 1,815 short-gap targets and 1,785
+nonempty prime-spacing checks. After zero and short-gap exclusions,
+4,043 targets had a regular witness and 52,782 had only exceptional
+above-band witnesses (10,788 E1, 15,069 E2, 42,918 E3; overlapping).
+7,412 rich-owner product-height checks passed. Counts across all
+inputs and scales are not asymptotic frequencies. The test deliberately
+uses small fixed thresholds rather than the moving asymptotic cutoffs.
+The two Lean candidates formalize raw short-gap cardinality and its
+finite aggregate over distinct prime labels; CI is required.
+
 Sources:
 - #11 reciprocal Selberg and unified dual: https://github.com/Svyable/erdos-460/pull/11
 - #22 sharp linear sieve and adaptive cutoff: https://github.com/Svyable/erdos-460/pull/22
