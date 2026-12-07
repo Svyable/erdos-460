@@ -64,12 +64,13 @@ theorem joint_le_single_mul_bonus {q : ℕ} (hq : 2 ≤ q)
       have he : ((q:ℝ)-1)/(q:ℝ) =
           (((q:ℝ)-1)/(q:ℝ))*(((q:ℝ)-1)/(q:ℝ))*(1+1/((q:ℝ)-1)) := by
         field_simp [hq0,hq1] <;> ring
-      simp [joint,single,bonus,h,he]
+      simpa [joint,single,bonus,h] using he.le
     · have hq0 : (q:ℝ) ≠ 0 := by positivity
       have he : (((q:ℝ)-1)/(q:ℝ))^2-((q:ℝ)-2)/(q:ℝ) = (1/(q:ℝ))^2 := by
         field_simp [hq0] <;> ring
-      simp only [joint,single,bonus,Bool.true_eq,if_true,h,if_false,mul_one]
-      nlinarith [sq_nonneg (1/(q:ℝ))]
+      have hle : ((q:ℝ)-2)/(q:ℝ) ≤ (((q:ℝ)-1)/(q:ℝ))^2 := by
+        linarith [sq_nonneg (1/(q:ℝ))]
+      simpa [joint,single,bonus,h,pow_two] using hle
 
 /-- Products of the local probabilities satisfy the correlation
 majorant for arbitrary independent-coordinate activation rules.
