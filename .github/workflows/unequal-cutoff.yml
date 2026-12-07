@@ -25,7 +25,7 @@ jobs:
           import pathlib, re
           s = pathlib.Path('budget-audit.txt').read_text()
           rows = re.findall(r'depends on axioms: \[([^\]]*)\]', s)
-          assert len(rows) + s.count('does not depend on any axioms') == 6, s
+          assert len(rows) + s.count('does not depend on any axioms') == 10, s
           for row in rows:
               assert {x.strip() for x in row.split(',') if x.strip()} <= {'propext', 'Classical.choice', 'Quot.sound'}, row
           PY
