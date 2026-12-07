@@ -33,6 +33,10 @@ name = "Finite"
 roots = ["Finite"]
 
 [[lean_lib]]
+name = "DensityOne"
+roots = ["DensityOne"]
+
+[[lean_lib]]
 name = "TauCetiSelberg"
 roots = ["TauCetiSelberg"]
 
