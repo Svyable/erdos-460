@@ -1,0 +1,46 @@
+name: Weighted sieve moment audit
+on:
+  push:
+    paths:
+      - 'SieveMoments.lean'
+      - 'SieveCounts.lean'
+      - 'SieveMomentAudit.lean'
+      - 'lakefile.toml'
+      - 'lake-manifest.json'
+      - 'lean-toolchain'
+      - '.github/workflows/sieve-moments.yml'
+  pull_request:
+    paths:
+      - 'SieveMoments.lean'
+      - 'SieveCounts.lean'
+      - 'SieveMomentAudit.lean'
+      - 'lakefile.toml'
+      - 'lake-manifest.json'
+      - 'lean-toolchain'
+      - '.github/workflows/sieve-moments.yml'
+  workflow_dispatch:
+permissions:
+  contents: read
+jobs:
+  verify:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - uses: leanprover/lean-action@v1
+        with:
+          build: false
+          test: false
+      - name: Build independent finite sieve counts
+        run: lake build SieveMoments
+      - name: Audit axioms
+        run: |
+          set -o pipefail
+          lake env lean SieveMomentAudit.lean | tee audit.log
+          python3 - <<'PY'
+          import re
+          s = open("audit.log").read()
+          rows = re.findall(r"depends on axioms: \[([^\]]*)\]", s)
+          assert len(rows)+s.count("does not depend on any axioms")==6, s
+          for row in rows:
+              assert {x.strip() for x in row.split(",")} <= {"propext","Classical.choice","Quot.sound"}, row
+          PY
