@@ -771,9 +771,9 @@ theorem selected_offset_smooth_difference {b : Bool} {n D Y d : ℕ}
   exact (Nat.Prime.not_coprime_iff_dvd.mpr ⟨p,hp,hpm,hpn⟩)
     (hG.1.2 hm h1 hne)
 
+open Classical in
 /-- General offset-one bound for an arbitrary finite prefix. This is
 the finite combinatorial step before bounding the smooth harmonic sum. -/
-open Classical in
 theorem prefix_weight_le_smooth_sum {b : Bool} {n D Y : ℕ}
     {A : Finset ℕ} (hG : Greedy b n A) (hD : D < n)
     (htail : ∀ p : ℕ, p.Prime → Y < p → p ≤ D → p ∣ n-1) :
