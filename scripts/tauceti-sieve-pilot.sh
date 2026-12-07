@@ -9,6 +9,7 @@ python3 "$root/scripts/check_reciprocal_selberg.py"
 python3 "$root/scripts/check_delayed_cover.py"
 python3 "$root/scripts/check_semiprime_deadlines.py"
 python3 "$root/scripts/check_owner_cover.py"
+python3 "$root/scripts/check_signed_prime_dual.py"
 cd "$work"
 cat > lean-toolchain <<'EOF'
 leanprover/lean4:v4.37.0-rc1
@@ -231,6 +232,7 @@ import TauDeadline
 #print axioms Erdos460.delayed_prime_eligible_blocker
 #print axioms Erdos460.single_eligible_prime_deadline
 #print axioms Erdos460.owner_cover_dual
+#print axioms Erdos460.owner_cover_signed_dual
 #print axioms erdos460_selberg_upper
 #print axioms erdos460_log_upper
 #print axioms reciprocalUnitSieve_log_upper
