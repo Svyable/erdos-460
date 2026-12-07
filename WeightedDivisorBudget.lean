@@ -313,6 +313,94 @@ theorem indexed_divisor_budget {ι : Type*} (S : Finset ι)
       mul_le_mul_of_nonneg_left hd (hc a ha)
     _ = _ := by ring
 
+theorem indexed_divisor_expansion {ι : Type*} (S : Finset ι)
+    (w : ℕ → ℝ) (h : ℕ) (m : ι → ℕ) (c : ι → ℝ)
+    (hs : ∀ s ∈ S, 0 < m s) :
+    (∑ i ∈ Finset.range h, ∑ t ∈ Finset.range (h-1-i),
+      (w i * w (i+t+1)) * (∑ s ∈ S.filter (fun s => m s ∣ t+1), c s)) =
+      ∑ s ∈ S, c s * multiplePairs w h (m s) := by
+  classical
+  calc
+    _ = ∑ i ∈ Finset.range h, ∑ t ∈ Finset.range (h-1-i),
+          ∑ s ∈ S, if m s ∣ t+1 then c s * (w i * w (i+t+1)) else 0 := by
+      apply Finset.sum_congr rfl
+      intro i _
+      apply Finset.sum_congr rfl
+      intro t _
+      rw [Finset.mul_sum, Finset.sum_filter]
+      apply Finset.sum_congr rfl
+      intro s _
+      by_cases hd : m s ∣ t+1 <;> simp [hd,mul_comm]
+    _ = ∑ s ∈ S, c s * multiplePairs w h (m s) := by
+      calc
+        _ = ∑ i ∈ Finset.range h, ∑ s ∈ S,
+            ∑ t ∈ Finset.range (h-1-i),
+              if m s ∣ t+1 then c s * (w i * w (i+t+1)) else 0 := by
+          apply Finset.sum_congr rfl
+          intro i _
+          rw [Finset.sum_comm]
+        _ = _ := by
+          rw [Finset.sum_comm]
+          apply Finset.sum_congr rfl
+          intro s hsm
+          rw [multiplePairs_eq_filter w h (m s) (hs s hsm), Finset.mul_sum]
+          apply Finset.sum_congr rfl
+          intro i _
+          rw [Finset.mul_sum, Finset.sum_filter]
+
+/-- Factor the coefficient divided by its modulus into local Euler factors. -/
+theorem subset_coefficient_div (T : Finset ℕ) :
+    (∏ p ∈ T, 1/((p:ℝ)-1)) / ((∏ p ∈ T, p : ℕ) : ℝ) =
+      ∏ p ∈ T, 1/((p:ℝ)*((p:ℝ)-1)) := by
+  rw [Nat.cast_prod, ← Finset.prod_div_distrib]
+  apply Finset.prod_congr rfl
+  intro p _
+  rw [div_div_eq_div_mul, mul_comm ((p:ℝ)-1) (p:ℝ)]
+
+/-- Complete deterministic weighted prime-correlation budget. -/
+theorem weighted_prime_correlation_bound (Q : Finset ℕ) (Y k h : ℕ)
+    (hY : 0 < Y) (hQ : ∀ q ∈ Q, Y < q ∧ q ≤ Y+k)
+    (hp : ∀ p ∈ Q, p.Prime)
+    (w : ℕ → ℝ) (hw : Antitone w) (hn : ∀ i, 0 ≤ w i) :
+    (∑ i ∈ Finset.range h, ∑ t ∈ Finset.range (h-1-i),
+      (w i * w (i+t+1)) *
+        (∏ p ∈ Q.filter (fun p => p ∣ t+1), (1+1/((p:ℝ)-1)))) ≤
+      Real.exp (1/(Y:ℝ)) * allPairs w h := by
+  classical
+  let m : Finset ℕ → ℕ := fun T => ∏ p ∈ T, p
+  let c : Finset ℕ → ℝ := fun T => ∏ p ∈ T, 1/((p:ℝ)-1)
+  have hm (T : Finset ℕ) (hT : T ∈ Q.powerset) : 0 < m T := by
+    unfold m
+    apply Finset.prod_pos
+    intro p hpT
+    exact (hp p (Finset.mem_powerset.mp hT hpT)).pos
+  have hc (T : Finset ℕ) (hT : T ∈ Q.powerset) : 0 ≤ c T := by
+    unfold c
+    apply Finset.prod_nonneg
+    intro p hpT
+    have hpp : (1:ℝ) < p := by
+      exact_mod_cast (hp p (Finset.mem_powerset.mp hT hpT)).one_lt
+    positivity
+  calc
+    _ = ∑ i ∈ Finset.range h, ∑ t ∈ Finset.range (h-1-i),
+          (w i * w (i+t+1)) *
+            (∑ T ∈ Q.powerset.filter (fun T => m T ∣ t+1), c T) := by
+      apply Finset.sum_congr rfl
+      intro i _
+      apply Finset.sum_congr rfl
+      intro t _
+      rw [prime_correlation_expansion Q (t+1) (fun p => 1/((p:ℝ)-1)) hp]
+    _ = ∑ T ∈ Q.powerset, c T * multiplePairs w h (m T) :=
+      indexed_divisor_expansion Q.powerset w h m c hm
+    _ ≤ (∑ T ∈ Q.powerset, c T / (m T : ℝ)) * allPairs w h :=
+      indexed_divisor_budget Q.powerset w h m c hw hn hm hc
+    _ ≤ _ := by
+      apply mul_le_mul_of_nonneg_right _ (allPairs_nonneg w h hn)
+      calc
+        _ = ∑ T ∈ Q.powerset, ∏ p ∈ T, 1/((p:ℝ)*((p:ℝ)-1)) :=
+          Finset.sum_congr rfl (fun T _ => subset_coefficient_div T)
+        _ ≤ _ := local_error_powerset_bound Q Y k hY hQ
+
 end Erdos460.WeightedDivisorBudget
 
 #print axioms Erdos460.WeightedDivisorBudget.allPairs_nonneg
@@ -333,3 +421,7 @@ end Erdos460.WeightedDivisorBudget
 #print axioms Erdos460.WeightedDivisorBudget.divisor_powerset_filter
 #print axioms Erdos460.WeightedDivisorBudget.prime_correlation_expansion
 #print axioms Erdos460.WeightedDivisorBudget.indexed_divisor_budget
+
+#print axioms Erdos460.WeightedDivisorBudget.indexed_divisor_expansion
+#print axioms Erdos460.WeightedDivisorBudget.subset_coefficient_div
+#print axioms Erdos460.WeightedDivisorBudget.weighted_prime_correlation_bound
