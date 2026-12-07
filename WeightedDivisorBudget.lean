@@ -130,6 +130,110 @@ theorem local_error_powerset_bound (Q : Finset ℕ) (Y k : ℕ) (hY : 0 < Y)
   rw [← Finset.prod_one_add]
   exact local_error_product_bound Q Y k hY hQ
 
+/-- The enumerated positive multiples are exactly the filtered row
+of positive differences. This validates the index convention even for
+empty rows or a cutoff smaller than the modulus. -/
+theorem multiple_row_eq_filter (w : ℕ → ℝ) (i h s : ℕ) (hs : 0 < s) :
+    (∑ j ∈ Finset.range (h/s), w i * w (i+(j+1)*s)) =
+      ∑ t ∈ (Finset.range h).filter (fun t => s ∣ t+1),
+        w i * w (i+t+1) := by
+  have hmulpos (j : ℕ) : 0 < (j+1)*s := Nat.mul_pos (by omega) hs
+  refine Finset.sum_bij (fun j _ => (j+1)*s-1) ?_ ?_ ?_ ?_
+  · intro j hj
+    have hj' := Finset.mem_range.mp hj
+    have hm : (j+1)*s ≤ h :=
+      (Nat.le_div_iff_mul_le hs).mp (by omega)
+    have he : (j+1)*s-1+1 = (j+1)*s := by
+      have hp := hmulpos j
+      omega
+    apply Finset.mem_filter.mpr
+    refine ⟨Finset.mem_range.mpr (by omega), ?_⟩
+    rw [he]
+    exact ⟨j+1, Nat.mul_comm _ _⟩
+  · intro j hj k hk he
+    have hjp := hmulpos j
+    have hkp := hmulpos k
+    have hm : (j+1)*s = (k+1)*s := by omega
+    have h := Nat.mul_right_cancel hs hm
+    omega
+  · intro t ht
+    obtain ⟨htR,htD⟩ := Finset.mem_filter.mp ht
+    have ht' := Finset.mem_range.mp htR
+    have hm := (Nat.dvd_iff_div_mul_eq (t+1) s).mp htD
+    have hk : 0 < (t+1)/s := by
+      by_contra hn
+      have hzero : (t+1)/s = 0 := by omega
+      rw [hzero,zero_mul] at hm
+      omega
+    have hk' : (t+1)/s ≤ h/s :=
+      Nat.div_le_div_right (by omega)
+    refine ⟨(t+1)/s-1, Finset.mem_range.mpr (by omega), ?_⟩
+    rw [show (t+1)/s-1+1 = (t+1)/s by omega, hm]
+    omega
+  · intro j hj
+    have hp := hmulpos j
+    have he : (j+1)*s-1+1 = (j+1)*s := by omega
+    rw [show i+((j+1)*s-1)+1 = i+(j+1)*s by omega]
+
+theorem multiplePairs_eq_filter (w : ℕ → ℝ) (h s : ℕ) (hs : 0 < s) :
+    multiplePairs w h s =
+      ∑ i ∈ Finset.range h,
+        ∑ t ∈ (Finset.range (h-1-i)).filter (fun t => s ∣ t+1),
+          w i * w (i+t+1) := by
+  unfold multiplePairs
+  apply Finset.sum_congr rfl
+  intro i _
+  exact multiple_row_eq_filter w i (h-1-i) s hs
+
+/-- Reorder the entire finite divisor expansion: a coefficient c(s)
+contributes precisely at the pairs whose positive difference it divides.
+This bridges the previously proved budget to a pointwise correlation
+majorant expressed as a divisor sum. -/
+theorem divisor_expansion_pairs (w : ℕ → ℝ) (h : ℕ) (S : Finset ℕ)
+    (c : ℕ → ℝ) (hs : ∀ s ∈ S, 0 < s) :
+    (∑ i ∈ Finset.range h, ∑ t ∈ Finset.range (h-1-i),
+      (w i * w (i+t+1)) * (∑ s ∈ S.filter (fun s => s ∣ t+1), c s)) =
+      ∑ s ∈ S, c s * multiplePairs w h s := by
+  classical
+  calc
+    _ = ∑ i ∈ Finset.range h, ∑ t ∈ Finset.range (h-1-i),
+          ∑ s ∈ S, if s ∣ t+1 then c s * (w i * w (i+t+1)) else 0 := by
+      apply Finset.sum_congr rfl
+      intro i _
+      apply Finset.sum_congr rfl
+      intro t _
+      rw [Finset.mul_sum, Finset.sum_filter]
+      apply Finset.sum_congr rfl
+      intro s _
+      by_cases hd : s ∣ t+1 <;> simp [hd,mul_comm]
+    _ = ∑ s ∈ S, c s * multiplePairs w h s := by
+      calc
+        _ = ∑ i ∈ Finset.range h, ∑ s ∈ S,
+            ∑ t ∈ Finset.range (h-1-i),
+              if s ∣ t+1 then c s * (w i * w (i+t+1)) else 0 := by
+          apply Finset.sum_congr rfl
+          intro i _
+          rw [Finset.sum_comm]
+        _ = _ := by
+          rw [Finset.sum_comm]
+          apply Finset.sum_congr rfl
+          intro s hsm
+          rw [multiplePairs_eq_filter w h s (hs s hsm), Finset.mul_sum]
+          apply Finset.sum_congr rfl
+          intro i _
+          rw [Finset.mul_sum, Finset.sum_filter]
+
+/-- Direct pointwise-divisor correlation budget, in the form required
+by the finite random-sieve second moment. -/
+theorem divisor_correlation_bound (w : ℕ → ℝ) (h : ℕ) (S : Finset ℕ)
+    (c : ℕ → ℝ) (hw : Antitone w) (hn : ∀ i, 0 ≤ w i)
+    (hs : ∀ s ∈ S, 0 < s) (hc : ∀ s ∈ S, 0 ≤ c s) :
+    (∑ i ∈ Finset.range h, ∑ t ∈ Finset.range (h-1-i),
+      (w i * w (i+t+1)) * (∑ s ∈ S.filter (fun s => s ∣ t+1), c s)) ≤
+        (∑ s ∈ S, c s / (s : ℝ)) * allPairs w h := by
+  rw [divisor_expansion_pairs w h S c hs]
+  exact divisor_budget w h S c hw hn hs hc
+
 end Erdos460.WeightedDivisorBudget
 
 #print axioms Erdos460.WeightedDivisorBudget.allPairs_nonneg
@@ -140,3 +244,8 @@ end Erdos460.WeightedDivisorBudget
 #print axioms Erdos460.WeightedDivisorBudget.reciprocal_tail_interval
 #print axioms Erdos460.WeightedDivisorBudget.local_error_product_bound
 #print axioms Erdos460.WeightedDivisorBudget.local_error_powerset_bound
+
+#print axioms Erdos460.WeightedDivisorBudget.multiple_row_eq_filter
+#print axioms Erdos460.WeightedDivisorBudget.multiplePairs_eq_filter
+#print axioms Erdos460.WeightedDivisorBudget.divisor_expansion_pairs
+#print axioms Erdos460.WeightedDivisorBudget.divisor_correlation_bound
