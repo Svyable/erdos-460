@@ -50,3 +50,48 @@ function checkAcquisitionBand(N=1024) {
   return {inputs,blocks,rough,mediumInc,inactiveInc,activeInc,uncovered,large,selectedUncovered,positiveDeficits,improvedBlocks,gapInactiveInc,lateEntries};
 }
 console.log(JSON.stringify(checkAcquisitionBand()));
+
+// Constructed long-delay prefixes; exact BigInt gcd, no factoring enormous n.
+function checkDelayedCRT(){
+  const pairs=[[5,32],[7,64],[11,128],[11,256],[13,256],[13,512],[17,512],[17,1024]];
+  const gcd=(a,b)=>{while(b){[a,b]=[b,a%b]}return a};
+  const assert=(ok,msg)=>{if(!ok)throw Error(msg)};
+  let cases=0,missingHits=0,largeWitnessHits=0,coveredByOtherMedium=0;
+  for(const [p,X] of pairs){
+    const D=2*X-1,primes=[];
+    for(let q=2;q<=D;q++)if(primes.every(r=>q%r!==0))primes.push(q);
+    const P=BigInt(p);
+    let M=1n;for(const q of primes)if(q!==p)M*=BigInt(q);
+    let k=1n;while((1n+k*M)%P!==3n%P)k++;
+    const n=1n+k*M;
+    assert(n>BigInt(D),"prefix too long");
+    let z=0;while((z+1)**5<=X*X)z++;
+    assert(p>z&&p*p<=X,"CRT prime outside medium band");
+    const small=primes.filter(q=>q<=z),medium=primes.filter(q=>q>z&&q*q<=X);
+    for(const zero of [false,true]){
+      const S=zero?[0]:[],owner=new Map();
+      for(let a=zero?0:1;a<=D;a++){
+        if(a>0){if(S.some(e=>gcd(n-BigInt(a),n-BigInt(e))!==1n))continue;S.push(a)}
+        for(const q of medium)if((n-BigInt(a))%BigInt(q)===0n){
+          assert(!owner.has(q),"duplicate owner");owner.set(q,a)
+        }
+      }
+      assert(!owner.has(p),"CRT delay failed");
+      const active=q=>owner.has(q)&&owner.get(q)+q<2*X;
+      for(let d=X;d<2*X;d++){
+        const m=n-BigInt(d);
+        if(m%P!==0n||small.some(q=>m%BigInt(q)===0n))continue;
+        missingHits++;
+        if(medium.some(q=>active(q)&&m%BigInt(q)===0n)){coveredByOtherMedium++;continue}
+        assert(!S.includes(d),"unacquired p hit selected");
+        const gs=S.filter(a=>a<d).map(a=>gcd(m,n-BigInt(a))).filter(g=>g>1n);
+        assert(gs.length>0,"missing CRT blocker");
+        assert(gs.every(g=>primes.filter(q=>q*q<=X).every(q=>g%BigInt(q)!==0n)),"small witness in CRT uncovered hit");
+        largeWitnessHits++;
+      }
+      cases++;
+    }
+  }
+  return {cases,missingHits,largeWitnessHits,coveredByOtherMedium};
+}
+console.log(JSON.stringify(checkDelayedCRT()));
