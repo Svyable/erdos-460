@@ -6,3 +6,9 @@ import SieveMoments
 #print axioms Erdos460.SieveMoments.sum_weightedCount
 #print axioms Erdos460.SieveMoments.sum_weightedCount_sq
 #print axioms Erdos460.SieveMoments.sum_weightedCount_product
+#print axioms Erdos460.SieveMoments.decreasing_block_last
+#print axioms Erdos460.SieveMoments.decreasing_multiples_block_bound
+#print axioms Erdos460.SieveMoments.decreasing_multiples_cutoff_bound
+#print axioms Erdos460.SieveMoments.decreasing_pair_row_bound
+#print axioms Erdos460.SieveMoments.local_noncoincident_probability
+#print axioms Erdos460.SieveMoments.product_one_add_le_exp_sum

@@ -67,3 +67,7 @@ Verified baseline: [4.36 analytic comparator](https://github.com/Svyable/erdos-4
 ## Stronger pointwise proper lower bound
 
 [Large-prime reservation bound](research/ProperPointwiseLower.md): deterministic prime-to-translate injection and boundedly many reserved large primes give the written candidate `liminf (log n) P_b(n) >= log 2` in both conventions, improving the previous `1/(6 log n)` lower bound. Three finite Lean candidates; exact-head verification and PNT corollary formalization remain pending.
+
+## Dense bounded-prefix obstruction
+
+[Every finite congruence cylinder admits a bounded full greedy prefix configuration](research/DenseBoundedPrefixes.md): prescribe the remaining prime residues to be 1, then offset 1 blocks every difference with a large prime factor. The prefix is bounded by a finite Euler product independently of cutoff. Finite Lean candidates plus the weighted decreasing-block/pair-row estimates in `SieveMoments.lean`; no pointwise divergence or counterexample claim.

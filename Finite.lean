@@ -740,4 +740,77 @@ theorem proper_weight_ge_large_prime_sum {b : Bool} {n : ℕ}
       exact Finset.sum_le_sum_of_subset_of_nonneg hsub
         (fun m _ _ ↦ one_div_nonneg.mpr (Nat.cast_nonneg (n-m)))
 
+
+/-- Offset one is selected in either convention. -/
+theorem offset_one_selected {b : Bool} {n : ℕ} {A : Finset ℕ}
+    (hG : Greedy b n A) (hn : 1 < n) : n-1 ∈ A := by
+  classical
+  apply rough_forced hG
+  apply Finset.mem_filter.mpr
+  refine ⟨Finset.mem_Ico.mpr (by omega), Or.inr ?_⟩
+  intro p hp _
+  have hp2 := hp.two_le
+  omega
+
+/-- A tail of primes assigned to offset one blocks all offsets whose
+difference from one has a prime factor in that tail. -/
+theorem selected_offset_smooth_difference {b : Bool} {n D Y d : ℕ}
+    {A : Finset ℕ} (hG : Greedy b n A) (hn : D < n)
+    (hd : 1 < d) (hdD : d ≤ D) (hm : n-d ∈ A)
+    (htail : ∀ p : ℕ, p.Prime → Y < p → p ≤ D → p ∣ n-1) :
+    ∀ p : ℕ, p.Prime → p ∣ d-1 → p ≤ Y := by
+  intro p hp hpd
+  by_contra hpy
+  have hpD := (Nat.le_of_dvd (by omega : 0 < d-1) hpd).trans (by omega : d-1 ≤ D)
+  have hpn := htail p hp (by omega) hpD
+  have hpm := Nat.dvd_sub hpn hpd
+  have heq : n-1-(d-1)=n-d := by omega
+  rw [heq] at hpm
+  have h1 := offset_one_selected hG (by omega)
+  have hne : n-d ≠ n-1 := by omega
+  exact (Nat.Prime.not_coprime_iff_dvd.mpr ⟨p,hp,hpm,hpn⟩)
+    (hG.1.2 hm h1 hne)
+
+/-- General offset-one bound for an arbitrary finite prefix. This is
+the finite combinatorial step before bounding the smooth harmonic sum. -/
+theorem prefix_weight_le_smooth_sum {b : Bool} {n D Y : ℕ}
+    {A : Finset ℕ} (hG : Greedy b n A) (hD : D < n)
+    (htail : ∀ p : ℕ, p.Prime → Y < p → p ≤ D → p ∣ n-1) :
+    (∑ d ∈ (Finset.Icc 2 D).filter (fun d ↦ n-d ∈ A), 1/(d:ℝ)) ≤
+      ∑ t ∈ (Finset.Icc 1 D).filter
+        (fun t ↦ ∀ p : ℕ, p.Prime → p ∣ t → p ≤ Y), 1/(t:ℝ) := by
+  classical
+  let E := (Finset.Icc 2 D).filter (fun d ↦ n-d ∈ A)
+  let B := E.image (fun d : ℕ ↦ d-1)
+  let S := (Finset.Icc 1 D).filter
+    (fun t ↦ ∀ p : ℕ, p.Prime → p ∣ t → p ≤ Y)
+  have hsub : B ⊆ S := by
+    intro t ht
+    obtain ⟨d,hd,rfl⟩ := Finset.mem_image.mp ht
+    have h := Finset.mem_filter.mp hd
+    have hi := Finset.mem_Icc.mp h.1
+    exact Finset.mem_filter.mpr ⟨Finset.mem_Icc.mpr (by omega),
+      selected_offset_smooth_difference hG hD (by omega) hi.2 h.2 htail⟩
+  have hinj : Set.InjOn (fun d : ℕ ↦ d-1) E := by
+    intro d hd e he heq
+    have hd2 := (Finset.mem_Icc.mp (Finset.mem_filter.mp hd).1).1
+    have he2 := (Finset.mem_Icc.mp (Finset.mem_filter.mp he).1).1
+    have hh : d-1=e-1 := heq
+    omega
+  change (∑ d ∈ E, 1/(d:ℝ)) ≤ ∑ t ∈ S, 1/(t:ℝ)
+  calc
+    (∑ d ∈ E, 1/(d:ℝ)) ≤ ∑ d ∈ E, 1/((d-1:ℕ):ℝ) := by
+      apply Finset.sum_le_sum
+      intro d hd
+      have hd2 := (Finset.mem_Icc.mp (Finset.mem_filter.mp hd).1).1
+      apply one_div_le_one_div_of_le
+      · exact_mod_cast (show 0 < d-1 by omega)
+      · exact_mod_cast (Nat.sub_le d 1)
+    _ = ∑ t ∈ B, 1/(t:ℝ) := by
+      unfold B
+      rw [Finset.sum_image hinj]
+    _ ≤ _ := Finset.sum_le_sum_of_subset_of_nonneg hsub
+      (fun t _ _ ↦ one_div_nonneg.mpr (Nat.cast_nonneg t))
+
+
 end Erdos460

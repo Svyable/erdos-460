@@ -28,3 +28,6 @@ import Oscillation
 #print axioms Erdos460.large_prime_divisor_unique
 #print axioms Erdos460.rough_large_prime_small_offset
 #print axioms Erdos460.proper_weight_ge_large_prime_sum
+#print axioms Erdos460.offset_one_selected
+#print axioms Erdos460.selected_offset_smooth_difference
+#print axioms Erdos460.prefix_weight_le_smooth_sum
