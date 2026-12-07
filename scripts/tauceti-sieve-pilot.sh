@@ -6,6 +6,7 @@ work="$(mktemp -d)"
 trap 'rm -rf "$work"' EXIT
 cp "$root"/{Finite,Oscillation,SieveCounts,Audit}.lean "$work/"
 python3 "$root/scripts/check_reciprocal_selberg.py"
+python3 "$root/scripts/check_delayed_cover.py"
 cd "$work"
 cat > lean-toolchain <<'EOF'
 leanprover/lean4:v4.37.0-rc1
