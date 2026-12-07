@@ -34,3 +34,7 @@ roots = ["Oscillation"]
 [[lean_lib]]
 name = "SieveCounts"
 roots = ["SieveCounts"]
+
+[[lean_lib]]
+name = "SieveMoments"
+roots = ["SieveMoments"]

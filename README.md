@@ -57,3 +57,13 @@ See [complete written argument and prior art](research/ElementaryProper.md). The
 ## Independent sieve-counting library
 
 `SieveCounts.lean` isolates exact one-offset and two-offset product-space cardinalities, the local pair-correlation factors, and a telescoping bound. Separate `Finite sieve count audit` CI checks it independently of the greedy proof. CRT transport, divisor expansion and global density remain unformalized; no verification claim before CI.
+
+## Weighted random-sieve frontier
+
+[Weighted rough-prefix divergence](research/RoughPrefixDivergence.md): written candidate of a shorter density-one divergence proof in both conventions, and almost-sure divergence of the profinite rough prefixes. This is weaker than Li's normal-order theorem for growing integer cutoffs; no novelty or pointwise claim. `SieveMoments.lean` isolates exact finite weighted moments with a separate audit. The analytic Comparator workflow is restored on this branch under `analytic.yml`, independently of the finite CI.
+
+Verified baseline: [4.36 analytic comparator](https://github.com/Svyable/erdos-460/actions/runs/47710883213) (Lean, standard axioms, con-ron and nanoda); [25 finite theorem audit](https://github.com/Svyable/erdos-460/actions/runs/47713330474); [nine sieve count audit](https://github.com/Svyable/erdos-460/actions/runs/47713330516). These are prior exact revisions, not a claim that this new head passes.
+
+## Stronger pointwise proper lower bound
+
+[Large-prime reservation bound](research/ProperPointwiseLower.md): deterministic prime-to-translate injection and boundedly many reserved large primes give the written candidate `liminf (log n) P_b(n) >= log 2` in both conventions, improving the previous `1/(6 log n)` lower bound. Three finite Lean candidates; exact-head verification and PNT corollary formalization remain pending.

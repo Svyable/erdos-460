@@ -25,3 +25,6 @@ import Oscillation
 #print axioms Erdos460.initial_zero_prefix_blocked
 #print axioms Erdos460.no_zero_prefix_blocked
 #print axioms Erdos460.triangular_pair_bound
+#print axioms Erdos460.large_prime_divisor_unique
+#print axioms Erdos460.rough_large_prime_small_offset
+#print axioms Erdos460.proper_weight_ge_large_prime_sum
