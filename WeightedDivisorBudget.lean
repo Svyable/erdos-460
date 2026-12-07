@@ -70,9 +70,73 @@ theorem divisor_budget_of_sum_le (w : ℕ → ℝ) (h : ℕ) (S : Finset ℕ)
   (divisor_budget w h S c hw hn hs hc).trans
     (mul_le_mul_of_nonneg_right hC (allPairs_nonneg w h hn))
 
+/-- The actual local Euler-product error has a telescoping upper
+budget. The interval is [Y+1,Y+k+1), so Y=1 and k=0 are permitted. -/
+theorem reciprocal_tail_interval (Y k : ℕ) (hY : 0 < Y) :
+    (∑ q ∈ Finset.Ico (Y+1) (Y+k+1),
+      1/((q:ℝ)*((q:ℝ)-1))) =
+      1/(Y:ℝ) - 1/((Y:ℝ)+(k:ℝ)) := by
+  induction k with
+  | zero => simp
+  | succ k ih =>
+    have htop : Y+1 ≤ Y+k+1 := by omega
+    have hq : 1 < ((Y+k+1 : ℕ) : ℝ) := by
+      exact_mod_cast (show 1 < Y+k+1 by omega)
+    calc
+      _ = (∑ q ∈ Finset.Ico (Y+1) (Y+k+1),
+          1/((q:ℝ)*((q:ℝ)-1))) +
+          1/((↑(Y+k+1):ℝ)*((↑(Y+k+1):ℝ)-1)) := by
+        rw [show Y+(k+1)+1 = (Y+k+1)+1 by omega,
+          Finset.sum_Ico_succ_top htop]
+      _ = _ := by
+        rw [ih, Erdos460.SieveCounts.telescoping_reciprocal _ hq]
+        push_cast
+        rw [show (Y:ℝ)+(k:ℝ)+1-1 = (Y:ℝ)+(k:ℝ) by ring]
+        ring
+
+/-- The finite Euler product is at most exp(1/Y) for any collection of
+integer moduli above Y. Primality is not needed for this budget. -/
+theorem local_error_product_bound (Q : Finset ℕ) (Y k : ℕ) (hY : 0 < Y)
+    (hQ : ∀ q ∈ Q, Y < q ∧ q ≤ Y+k) :
+    (∏ q ∈ Q, (1+1/((q:ℝ)*((q:ℝ)-1)))) ≤ Real.exp (1/(Y:ℝ)) := by
+  let f : ℕ → ℝ := fun q => 1/((q:ℝ)*((q:ℝ)-1))
+  have hnon (q : ℕ) (hq : Y < q) : 0 ≤ f q := by
+    have hqr : (1:ℝ) < q := by exact_mod_cast (show 1 < q by omega)
+    unfold f
+    positivity
+  have hsub : Q ⊆ Finset.Ico (Y+1) (Y+k+1) := by
+    intro q hq
+    have hh := hQ q hq
+    exact Finset.mem_Ico.mpr (by omega)
+  have hsum : (∑ q ∈ Q, f q) ≤ 1/(Y:ℝ) := by
+    calc
+      _ ≤ ∑ q ∈ Finset.Ico (Y+1) (Y+k+1), f q := by
+        apply Finset.sum_le_sum_of_subset_of_nonneg hsub
+        intro q hq _
+        exact hnon q (by have hh := Finset.mem_Ico.mp hq; omega)
+      _ = 1/(Y:ℝ) - 1/((Y:ℝ)+(k:ℝ)) :=
+        reciprocal_tail_interval Y k hY
+      _ ≤ _ := sub_le_self _ (by positivity)
+  exact (product_one_add_le_exp_sum Q f (fun q hq => hnon q (hQ q hq).1)).trans
+    (Real.exp_le_exp.mpr hsum)
+
+/-- The exact squarefree-subset expansion of the local budget.
+The divisor identification is a separate finite factorization lemma;
+this form avoids assuming that arbitrary moduli are distinct primes. -/
+theorem local_error_powerset_bound (Q : Finset ℕ) (Y k : ℕ) (hY : 0 < Y)
+    (hQ : ∀ q ∈ Q, Y < q ∧ q ≤ Y+k) :
+    (∑ T ∈ Q.powerset, ∏ q ∈ T, 1/((q:ℝ)*((q:ℝ)-1))) ≤
+      Real.exp (1/(Y:ℝ)) := by
+  rw [← Finset.prod_one_add]
+  exact local_error_product_bound Q Y k hY hQ
+
 end Erdos460.WeightedDivisorBudget
 
 #print axioms Erdos460.WeightedDivisorBudget.allPairs_nonneg
 #print axioms Erdos460.WeightedDivisorBudget.multiplePairs_mul_le
 #print axioms Erdos460.WeightedDivisorBudget.divisor_budget
 #print axioms Erdos460.WeightedDivisorBudget.divisor_budget_of_sum_le
+
+#print axioms Erdos460.WeightedDivisorBudget.reciprocal_tail_interval
+#print axioms Erdos460.WeightedDivisorBudget.local_error_product_bound
+#print axioms Erdos460.WeightedDivisorBudget.local_error_powerset_bound
