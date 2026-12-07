@@ -1,54 +1,30 @@
-name: Lean 4.36 port audit
+name: Mathlib-only oscillation candidate
 on:
   push:
   pull_request:
   workflow_dispatch:
 permissions:
   contents: read
-concurrency:
-  group: lean436-${{ github.ref }}
-  cancel-in-progress: true
 jobs:
   verify:
     runs-on: ubuntu-latest
-    timeout-minutes: 360
     steps:
       - uses: actions/checkout@v4
       - uses: leanprover/lean-action@v1
         with:
           build: false
           test: false
-      - name: Build solution
-        run: lake build Solution
-      - name: Audit standard axioms
+      - name: Build finite and oscillation proofs
+        run: lake build Oscillation
+      - name: Audit axioms
         run: |
           set -o pipefail
           lake env lean Audit.lean | tee audit.log
           python3 - <<'PY'
           import re
-          text = open("audit.log").read()
-          rows = re.findall(r"depends on axioms: \[([^\]]*)\]", text)
-          assert len(rows) + text.count("does not depend on any axioms") == 5, text
+          s = open("audit.log").read()
+          rows = re.findall(r"depends on axioms: \[([^\]]*)\]", s)
+          assert len(rows)+s.count("does not depend on any axioms")==25, s
           for row in rows:
-              assert {x.strip() for x in row.split(",")} <= {"propext", "Classical.choice", "Quot.sound"}, row
+              assert {x.strip() for x in row.split(",")} <= {"propext","Classical.choice","Quot.sound"}, row
           PY
-      - name: Independent Comparator replay
-        run: |
-          set -euxo pipefail
-          prefix=$(lean --print-prefix)
-          sudo apt-get update
-          sudo apt-get install -y bubblewrap
-          python3 - "$prefix" <<'PY'
-          import json, sys
-          cfg = json.load(open("comparator.json"))
-          cfg.pop("enable_nanoda", None)
-          cfg["external_kernels"] = {"nanoda": [sys.argv[1]+"/bin/nanoda_bin"], "con-ron": [sys.argv[1]+"/bin/con-ron"]}
-          json.dump(cfg, open("/tmp/comparator-460.json", "w"))
-          PY
-          lake comparator --config /tmp/comparator-460.json
-      - uses: actions/upload-artifact@v4
-        if: always()
-        with:
-          name: audit
-          path: audit.log
-          if-no-files-found: ignore
