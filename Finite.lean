@@ -639,4 +639,105 @@ theorem triangular_pair_bound (a h k : ℝ)
     (show 0 ≤ h-a*k-1 by linarith)
   nlinarith only [h1,h2]
 
+
+/-- A translate below n cannot contain two distinct primes whose
+squares exceed n. -/
+theorem large_prime_divisor_unique {n m p q : ℕ}
+    (hm : 0 < m) (hmn : m < n)
+    (hp : p.Prime) (hq : q.Prime)
+    (hpbig : n < p*p) (hqbig : n < q*q)
+    (hpd : p ∣ m) (hqd : q ∣ m) : p = q := by
+  by_contra hne
+  have hc := (Nat.coprime_primes hp hq).mpr hne
+  have hprod := hc.mul_dvd_of_dvd_of_dvd hpd hqd
+  have hle := Nat.le_of_dvd hm hprod
+  rcases le_total p q with hpq | hqp
+  · have hpp := Nat.mul_le_mul_left p hpq
+    omega
+  · have hqq := Nat.mul_le_mul_right q hqp
+    omega
+
+/-- Large primes below n/2 can be reserved by a rough translate only
+at an offset smaller than a bound K on their possible cofactors. -/
+theorem rough_large_prime_small_offset {n m p K : ℕ}
+    (hm : m ∈ roughSet n) (hp : p.Prime) (hpd : p ∣ m)
+    (hp2n : 2*p ≤ n) (hkn : n < (K+1)*p) :
+    n-m < K := by
+  classical
+  have hf := Finset.mem_filter.mp hm
+  have hmi := Finset.mem_Ico.mp hf.1
+  have hrough : ∀ q : ℕ, q.Prime → q ∣ m → n-m < q := by
+    rcases hf.2 with he | hr
+    · exact (hp.not_dvd_one (by simpa [he] using hpd)).elim
+    · exact hr
+  have hmp : p < m := by
+    have h := hrough p hp hpd
+    omega
+  obtain ⟨j,hj⟩ := hpd
+  have hj2 : 2 ≤ j := by
+    by_contra hbad
+    have hjcases : j=0 ∨ j=1 := by omega
+    rcases hjcases with he | he <;> simp [he] at hj <;> omega
+  have hjK : j ≤ K := by
+    by_contra hbad
+    have hmul : p*(K+1) ≤ p*j := Nat.mul_le_mul_left p (by omega)
+    rw [Nat.mul_comm p (K+1), ← hj] at hmul
+    omega
+  obtain ⟨q,hq,hqj⟩ := Nat.exists_prime_and_dvd (show j ≠ 1 by omega)
+  have hqm : q ∣ m := by
+    rw [hj,Nat.mul_comm]
+    exact dvd_mul_of_dvd_left hqj p
+  have hqle : q ≤ j := Nat.le_of_dvd (by omega) hqj
+  exact (hrough q hq hqm).trans_le (hqle.trans hjK)
+
+/-- Assign a distinct selected proper translate to each nonreserved
+large prime. Its weight is at least the reciprocal associated with
+the prime itself. The input finset can be any collection of such primes. -/
+theorem proper_weight_ge_large_prime_sum {b : Bool} {n : ℕ}
+    {A P : Finset ℕ} (hG : Greedy b n A)
+    (hP : ∀ p ∈ P, p.Prime ∧ p < n ∧ n < p*p ∧ ¬ ReservedPrime b n p) :
+    (∑ p ∈ P, 1/((n-p:ℕ):ℝ)) ≤ properWeight n A := by
+  classical
+  have hex : ∀ p : P, ∃ m ∈ A \ roughSet n, p.val ∣ m := by
+    intro p
+    have h := hP p.val p.property
+    exact nonreserved_prime_used_proper hG h.1 h.2.1 h.2.2.2
+  choose g hg hgdiv using hex
+  have hinj : Function.Injective g := by
+    intro p q he
+    apply Subtype.ext
+    have hp := hP p.val p.property
+    have hq := hP q.val q.property
+    have hm := Finset.mem_Ico.mp
+      (hG.1.1 (Finset.mem_sdiff.mp (hg p)).1)
+    apply large_prime_divisor_unique (by omega : 0 < g p) hm.2
+      hp.1 hq.1 hp.2.2.1 hq.2.2.1 (hgdiv p)
+    rw [he]
+    exact hgdiv q
+  let B := P.attach.image g
+  have hsub : B ⊆ A \ roughSet n := by
+    intro m hm
+    obtain ⟨p,_,rfl⟩ := Finset.mem_image.mp hm
+    exact hg p
+  calc
+    (∑ p ∈ P, 1/((n-p:ℕ):ℝ)) =
+      ∑ p ∈ P.attach, 1/((n-p.val:ℕ):ℝ) := by
+        rw [Finset.sum_attach]
+    _ ≤ ∑ p ∈ P.attach, 1/((n-g p:ℕ):ℝ) := by
+      apply Finset.sum_le_sum
+      intro p _
+      have hm := Finset.mem_Ico.mp
+        (hG.1.1 (Finset.mem_sdiff.mp (hg p)).1)
+      have hple := Nat.le_of_dvd (by omega : 0 < g p) (hgdiv p)
+      apply one_div_le_one_div_of_le
+      · exact_mod_cast (show 0 < n-g p by omega)
+      · exact_mod_cast (show n-g p ≤ n-p.val by omega)
+    _ = weight n B := by
+      unfold weight B
+      rw [Finset.sum_image hinj.injOn]
+    _ ≤ properWeight n A := by
+      unfold weight properWeight
+      exact Finset.sum_le_sum_of_subset_of_nonneg hsub
+        (fun m _ _ ↦ one_div_nonneg.mpr (Nat.cast_nonneg (n-m)))
+
 end Erdos460
