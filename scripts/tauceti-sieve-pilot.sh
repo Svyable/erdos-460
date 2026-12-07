@@ -5,6 +5,7 @@ root="$(cd "$(dirname "${BASH_SOURCE[0]}")/.." && pwd)"
 work="$(mktemp -d)"
 trap 'rm -rf "$work"' EXIT
 cp "$root"/{Finite,Oscillation,SieveCounts,Audit}.lean "$work/"
+python3 "$root/scripts/check_reciprocal_selberg.py"
 cd "$work"
 cat > lean-toolchain <<'EOF'
 leanprover/lean4:v4.37.0-rc1
@@ -175,12 +176,52 @@ theorem erdos460_selberg_upper (s : BoundingSieve) {z : ℝ} (hz : 1 ≤ z) :
     s.siftedSum ≤ s.totalMass / s.truncatedSelbergSum z +
       s.errSum (BoundingSieve.lambdaSquared (s.selbergWeights z)) := by
   exact s.siftedSum_le_totalMass_div_truncatedSelbergSum_add_errSum hz
+
+-- Unit weights and reciprocal local density on a finite set of labels.
+noncomputable def reciprocalUnitSieve (A : Finset ℕ) (P : ℕ)
+    (hP : Squarefree P) : BoundingSieve where
+  support := A
+  prodPrimes := P
+  prodPrimes_squarefree := hP
+  weights := fun _ => 1
+  weights_nonneg := fun _ => zero_le_one
+  totalMass := (A.card : ℝ)
+  nu := ⟨fun n => (n : ℝ)⁻¹, by simp⟩
+  nu_mult := ⟨by simp, by intro a b _; simp [Nat.cast_mul, mul_comm]⟩
+  nu_pos_of_prime := by intro p hp _; exact inv_pos.mpr (Nat.cast_pos.mpr hp.pos)
+  nu_lt_one_of_prime := by
+    intro p hp _
+    exact inv_lt_one_of_one_lt₀ (by exact_mod_cast hp.one_lt)
+
+-- The released normalizer comparison with the full error retained.
+theorem erdos460_log_upper (s : BoundingSieve) {z : ℝ} (hz : 1 < z)
+    (hMass : 0 ≤ s.totalMass)
+    (hP : ∀ p : ℕ, p.Prime → (p : ℝ) ≤ z → p ∣ s.prodPrimes)
+    (hnu : ∀ p : ℕ, p.Prime → (p : ℝ) ≤ z → (p : ℝ)⁻¹ ≤ s.nu p) :
+    s.siftedSum ≤ s.totalMass / Real.log z +
+      s.errSum (BoundingSieve.lambdaSquared (s.selbergWeights z)) := by
+  have hG : Real.log z ≤ s.truncatedSelbergSum z := by
+    simpa only [BoundingSieve.truncatedSelbergSum] using
+      s.log_le_sum_selbergTerms z (zero_le_one.trans hz.le) hP hnu
+  exact (erdos460_selberg_upper s hz.le).trans
+    (add_le_add_right (div_le_div_of_nonneg_left hMass (Real.log_pos hz) hG) _)
+
+theorem reciprocalUnitSieve_log_upper (A : Finset ℕ) (P : ℕ) (hP : Squarefree P)
+    {z : ℝ} (hz : 1 < z)
+    (hSupport : ∀ p : ℕ, p.Prime → (p : ℝ) ≤ z → p ∣ P) :
+    let s := reciprocalUnitSieve A P hP
+    s.siftedSum ≤ (A.card : ℝ) / Real.log z +
+      s.errSum (BoundingSieve.lambdaSquared (s.selbergWeights z)) := by
+  exact erdos460_log_upper (reciprocalUnitSieve A P hP) hz
+    (Nat.cast_nonneg _) hSupport (fun _ _ _ => le_rfl)
 EOF
 # Check that the release's original declarations elaborate and use approved axioms.
 cat > TauAudit.lean <<'EOF'
 module
 import TauSieveProbe
 #print axioms erdos460_selberg_upper
+#print axioms erdos460_log_upper
+#print axioms reciprocalUnitSieve_log_upper
 #print axioms BoundingSieve.log_le_sum_selbergTerms
 #print axioms BoundingSieve.sum_inv_le_sum_selbergTerms
 #print axioms BoundingSieve.mainSum_lambdaSquared_selbergWeights
