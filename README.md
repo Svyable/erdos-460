@@ -61,3 +61,5 @@ See [complete written argument and prior art](research/ElementaryProper.md). The
 ## Full pointwise frontier: height-localized collision attack
 
 [Direct relaxed-sieve and arithmetic-height reduction](research/PointwiseHeightBudget.md): a uniformly divergent supply of relaxed-rough offsets, explicit prime-blocker capacity, and an all-input bound eliminating primes much larger than their selected offset along any bounded-weight sequence. Eight Mathlib-only Lean candidates under independent CI. The remaining comparable-scale/delayed collision bound is open; no pointwise solution claimed.
+
+[Exhaustive fixed-point rough minimum scan](research/PointwiseScan.md): all integers in complete dyadic blocks through 4,194,303, with integer enclosures and full greedy weights at candidate minima. Reproducible script and output committed; finite evidence only.
