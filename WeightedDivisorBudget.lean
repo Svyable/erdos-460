@@ -234,6 +234,85 @@ theorem divisor_correlation_bound (w : ℕ → ℝ) (h : ℕ) (S : Finset ℕ)
   rw [divisor_expansion_pairs w h S c hs]
   exact divisor_budget w h S c hw hn hs hc
 
+/-- Divisibility by a product of distinct primes is equivalent to
+divisibility by every member. This is the exact arithmetic bridge
+needed for the powerset expansion of the correlation kernel. -/
+theorem prime_prod_dvd_iff (T : Finset ℕ) (n : ℕ)
+    (hp : ∀ p ∈ T, p.Prime) :
+    (∏ p ∈ T, p) ∣ n ↔ ∀ p ∈ T, p ∣ n := by
+  classical
+  induction T using Finset.induction_on with
+  | empty => simp
+  | @insert p T hnot ih =>
+    have hp' : p.Prime := hp p (Finset.mem_insert_self _ _)
+    have hT : ∀ q ∈ T, q.Prime := fun q hq =>
+      hp q (Finset.mem_insert_of_mem hq)
+    have hc : p.Coprime (∏ q ∈ T, q) := by
+      apply Nat.coprime_prod_right_iff.mpr
+      intro q hq
+      exact (Nat.coprime_primes hp' (hT q hq)).mpr
+        (fun he => hnot (he ▸ hq))
+    rw [Finset.prod_insert hnot]
+    constructor
+    · intro h q hq
+      rcases Finset.mem_insert.mp hq with he | hq'
+      · subst q
+        exact dvd_trans (dvd_mul_right p _) h
+      · exact (ih hT).mp (dvd_trans (dvd_mul_left _ p) h) q hq'
+    · intro h
+      exact hc.mul_dvd_of_dvd_of_dvd
+        (h p (Finset.mem_insert_self _ _))
+        ((ih hT).mpr (fun q hq => h q (Finset.mem_insert_of_mem hq)))
+
+/-- Reindex the powerset of divisors without requiring an injective
+map from subsets to natural numbers. -/
+theorem divisor_powerset_filter (Q : Finset ℕ) (n : ℕ)
+    (hp : ∀ p ∈ Q, p.Prime) :
+    (Q.filter (fun p => p ∣ n)).powerset =
+      Q.powerset.filter (fun T => (∏ p ∈ T, p) ∣ n) := by
+  classical
+  ext T
+  simp only [Finset.mem_powerset, Finset.mem_filter]
+  constructor
+  · intro h
+    have hsub : T ⊆ Q := fun p hpt => (Finset.mem_filter.mp (h hpt)).1
+    exact ⟨hsub,(prime_prod_dvd_iff T n (fun p hpt => hp p (hsub hpt))).mpr
+      (fun p hpt => (Finset.mem_filter.mp (h hpt)).2)⟩
+  · rintro ⟨hsub,hd⟩ p hpt
+    exact Finset.mem_filter.mpr ⟨hsub hpt,
+      (prime_prod_dvd_iff T n (fun q hqt => hp q (hsub hqt))).mp hd p hpt⟩
+
+/-- Exact finite local-factor expansion, indexed by prime subsets.
+The empty subset contributes one; no distributional approximation
+or cutoff assumption is needed. -/
+theorem prime_correlation_expansion (Q : Finset ℕ) (n : ℕ)
+    (c : ℕ → ℝ) (hp : ∀ p ∈ Q, p.Prime) :
+    (∏ p ∈ Q.filter (fun p => p ∣ n), (1+c p)) =
+      ∑ T ∈ Q.powerset.filter (fun T => (∏ p ∈ T, p) ∣ n),
+        ∏ p ∈ T, c p := by
+  rw [Finset.prod_one_add, divisor_powerset_filter Q n hp]
+
+/-- Indexed divisor budget: repeated moduli are allowed. This avoids
+a needless uniqueness-of-factorization obligation when applying
+the weighted bound to subsets of primes. -/
+theorem indexed_divisor_budget {ι : Type*} (S : Finset ι)
+    (w : ℕ → ℝ) (h : ℕ) (m : ι → ℕ) (c : ι → ℝ)
+    (hw : Antitone w) (hn : ∀ i, 0 ≤ w i)
+    (hm : ∀ a ∈ S, 0 < m a) (hc : ∀ a ∈ S, 0 ≤ c a) :
+    (∑ a ∈ S, c a * multiplePairs w h (m a)) ≤
+      (∑ a ∈ S, c a / (m a : ℝ)) * allPairs w h := by
+  rw [Finset.sum_mul]
+  apply Finset.sum_le_sum
+  intro a ha
+  have hs : 0 < (m a : ℝ) := by exact_mod_cast hm a ha
+  have hb := multiplePairs_mul_le w h (m a) hw hn (hm a ha)
+  have hd : multiplePairs w h (m a) ≤ allPairs w h / (m a : ℝ) :=
+    (le_div_iff₀ hs).2 (by simpa only [mul_comm] using hb)
+  calc
+    _ ≤ c a * (allPairs w h / (m a : ℝ)) :=
+      mul_le_mul_of_nonneg_left hd (hc a ha)
+    _ = _ := by ring
+
 end Erdos460.WeightedDivisorBudget
 
 #print axioms Erdos460.WeightedDivisorBudget.allPairs_nonneg
@@ -249,3 +328,8 @@ end Erdos460.WeightedDivisorBudget
 #print axioms Erdos460.WeightedDivisorBudget.multiplePairs_eq_filter
 #print axioms Erdos460.WeightedDivisorBudget.divisor_expansion_pairs
 #print axioms Erdos460.WeightedDivisorBudget.divisor_correlation_bound
+
+#print axioms Erdos460.WeightedDivisorBudget.prime_prod_dvd_iff
+#print axioms Erdos460.WeightedDivisorBudget.divisor_powerset_filter
+#print axioms Erdos460.WeightedDivisorBudget.prime_correlation_expansion
+#print axioms Erdos460.WeightedDivisorBudget.indexed_divisor_budget
