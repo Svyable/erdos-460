@@ -57,3 +57,11 @@ See [complete written argument and prior art](research/ElementaryProper.md). The
 ## Independent sieve-counting library
 
 `SieveCounts.lean` isolates exact one-offset and two-offset product-space cardinalities, the local pair-correlation factors, and a telescoping bound. Separate `Finite sieve count audit` CI checks it independently of the greedy proof. CRT transport, divisor expansion and global density remain unformalized; no verification claim before CI.
+
+## Full pointwise frontier: height-localized collision attack
+
+[Direct relaxed-sieve and arithmetic-height reduction](research/PointwiseHeightBudget.md): a uniformly divergent supply of relaxed-rough offsets, explicit prime-blocker capacity, and an all-input bound eliminating primes much larger than their selected offset along any bounded-weight sequence. Eight Mathlib-only Lean candidates under independent CI. The remaining comparable-scale/delayed collision bound is open; no pointwise solution claimed.
+
+[Exhaustive fixed-point rough minimum scan](research/PointwiseScan.md): all integers in complete dyadic blocks through 4,194,303, with integer enclosures and full greedy weights at candidate minima. Reproducible script and output committed; finite evidence only.
+
+[Delayed-prime prerequisite covers](research/DelayedPrimeCovers.md): quotient-progression lower sieve, exact finite covering capacity, simultaneous two-prime incidence bound limiting shared blockers, and an explicit construction delaying a fixed prime past arbitrary cutoffs at logarithmic arithmetic height. Four new Lean candidates and prime-log-budget cast repair. Full pointwise divergence remains open.

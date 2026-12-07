@@ -47,3 +47,7 @@ roots = ["SieveCounts"]
 [[lean_lib]]
 name = "ProgressionChallenge"
 roots = ["ProgressionChallenge"]
+
+[[lean_lib]]
+name = "Pointwise"
+roots = ["Pointwise"]
