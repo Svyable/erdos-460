@@ -4,16 +4,17 @@ set -euo pipefail
 root="$(cd "$(dirname "${BASH_SOURCE[0]}")/.." && pwd)"
 work="$(mktemp -d)"
 trap 'rm -rf "$work"' EXIT
-cp "$root"/{Finite,Oscillation,SieveCounts,Audit}.lean "$work/"
+cp "$root"/{Finite,Oscillation,SieveCounts,Audit,TauDeadline}.lean "$work/"
 python3 "$root/scripts/check_reciprocal_selberg.py"
 python3 "$root/scripts/check_delayed_cover.py"
+python3 "$root/scripts/check_semiprime_deadlines.py"
 cd "$work"
 cat > lean-toolchain <<'EOF'
 leanprover/lean4:v4.37.0-rc1
 EOF
 cat > lakefile.toml <<'EOF'
 name = "Erdos460TauPilot"
-defaultTargets = ["Finite", "Oscillation", "SieveCounts", "TauSieveProbe"]
+defaultTargets = ["Finite", "Oscillation", "SieveCounts", "TauSieveProbe", "TauDeadline"]
 
 [[require]]
 name = "mathlib"
@@ -33,6 +34,9 @@ name = "Oscillation"
 name = "SieveCounts"
 [[lean_lib]]
 name = "TauSieveProbe"
+
+[[lean_lib]]
+name = "TauDeadline"
 EOF
 cat > lake-manifest.json <<'EOF'
 {
@@ -220,6 +224,9 @@ EOF
 cat > TauAudit.lean <<'EOF'
 module
 import TauSieveProbe
+import TauDeadline
+#print axioms Erdos460.semiprime_delayed_owner
+#print axioms Erdos460.semiprime_large_cofactor_deadline
 #print axioms erdos460_selberg_upper
 #print axioms erdos460_log_upper
 #print axioms reciprocalUnitSieve_log_upper
@@ -228,7 +235,7 @@ import TauSieveProbe
 #print axioms BoundingSieve.mainSum_lambdaSquared_selbergWeights
 EOF
 lake exe cache get
-lake build Finite Oscillation SieveCounts TauSieveProbe
+lake build Finite Oscillation SieveCounts TauSieveProbe TauDeadline
 lake env lean Audit.lean | tee baseline-audit.log
 lake env lean TauAudit.lean | tee tau-audit.log
 python3 - <<'PY'
