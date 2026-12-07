@@ -8,6 +8,7 @@ cp "$root"/{Finite,Oscillation,SieveCounts,Audit,TauDeadline}.lean "$work/"
 python3 "$root/scripts/check_reciprocal_selberg.py"
 python3 "$root/scripts/check_delayed_cover.py"
 python3 "$root/scripts/check_semiprime_deadlines.py"
+python3 "$root/scripts/check_owner_cover.py"
 cd "$work"
 cat > lean-toolchain <<'EOF'
 leanprover/lean4:v4.37.0-rc1
@@ -227,6 +228,9 @@ import TauSieveProbe
 import TauDeadline
 #print axioms Erdos460.semiprime_delayed_owner
 #print axioms Erdos460.semiprime_large_cofactor_deadline
+#print axioms Erdos460.delayed_prime_eligible_blocker
+#print axioms Erdos460.single_eligible_prime_deadline
+#print axioms Erdos460.owner_cover_dual
 #print axioms erdos460_selberg_upper
 #print axioms erdos460_log_upper
 #print axioms reciprocalUnitSieve_log_upper
