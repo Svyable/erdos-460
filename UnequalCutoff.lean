@@ -103,6 +103,74 @@ theorem bonus_product_eq_divisors (Q : Finset ℕ) (d e : ℕ) (hde : d ≤ e) :
   have hiff : d%q=e%q ↔ q ∣ e-d := Nat.modEq_iff_dvd' hde
   rw [hiff]
 
+/-- Actual finite local residue sets for zero, one or two active tests. -/
+def allowed (q d e : ℕ) (a b : Bool) : Finset ℕ :=
+  if a then
+    if b then Erdos460.SieveCounts.twoAllowed q d e
+    else Erdos460.SieveCounts.oneAllowed q d
+  else if b then Erdos460.SieveCounts.oneAllowed q e else Finset.range q
+
+/-- The real local probability is exactly the normalized finite count,
+including the modulus two boundary case. -/
+theorem card_allowed_div {q : ℕ} (hq : 2 ≤ q) (d e : ℕ) (a b : Bool) :
+    ((allowed q d e a b).card : ℝ)/(q:ℝ) = joint q d e a b := by
+  have hq0 : 0 < q := by omega
+  have hqR : (q:ℝ) ≠ 0 := by exact_mod_cast (show q ≠ 0 by omega)
+  have h1 : ((q-1:ℕ):ℝ) = (q:ℝ)-1 := by
+    rw [Nat.cast_sub (show 1 ≤ q by omega)]
+    norm_num
+  have h2 : ((q-2:ℕ):ℝ) = (q:ℝ)-2 := by
+    rw [Nat.cast_sub hq]
+    norm_num
+  cases a <;> cases b
+  · simp [allowed,joint,hqR]
+  · simp [allowed,joint,Erdos460.SieveCounts.card_oneAllowed hq0,h1]
+  · simp [allowed,joint,Erdos460.SieveCounts.card_oneAllowed hq0,h1]
+  · by_cases h : d%q=e%q <;>
+      simp [allowed,joint,Erdos460.SieveCounts.card_twoAllowed hq0,h,h1,h2]
+
+/-- All residue assignments satisfying both activated tests. The
+product count works for any moduli; CRT identification with integers
+is deliberately kept separate. -/
+def jointAssignments (Q : Finset ℕ) (d e : ℕ) (A B : ℕ → Bool) :
+    Finset (Q → ℕ) :=
+  Fintype.piFinset (fun q : Q => allowed q.val d e (A q.val) (B q.val))
+
+theorem card_jointAssignments (Q : Finset ℕ) (d e : ℕ) (A B : ℕ → Bool) :
+    (jointAssignments Q d e A B).card =
+      ∏ q : Q, (allowed q.val d e (A q.val) (B q.val)).card := by
+  simp [jointAssignments,Fintype.card_piFinset]
+
+/-- Exact normalized probability on the finite product space. This
+closes the count-to-local-product gap without positing independence. -/
+theorem normalized_jointAssignments (Q : Finset ℕ)
+    (hQ : ∀ q ∈ Q, 2 ≤ q) (d e : ℕ) (A B : ℕ → Bool) :
+    ((jointAssignments Q d e A B).card : ℝ) /
+      ((Erdos460.SieveCounts.assignments Q).card : ℝ) =
+        ∏ q : Q, joint q.val d e (A q.val) (B q.val) := by
+  rw [card_jointAssignments,Erdos460.SieveCounts.card_assignments,
+    Nat.cast_prod,Nat.cast_prod,← Finset.prod_div_distrib]
+  apply Finset.prod_congr rfl
+  intro q _
+  exact card_allowed_div (hQ q.val q.property) d e (A q.val) (B q.val)
+
+/-- The normalized finite pair count is bounded by the two local
+marginal products and the same divisor bonus as the weighted budget. -/
+theorem normalized_joint_le (Q : Finset ℕ)
+    (hQ : ∀ q ∈ Q, 2 ≤ q) (d e : ℕ) (hde : d ≤ e) (A B : ℕ → Bool) :
+    ((jointAssignments Q d e A B).card : ℝ) /
+      ((Erdos460.SieveCounts.assignments Q).card : ℝ) ≤
+        (∏ q ∈ Q, single q (A q)) *
+        (∏ q ∈ Q, single q (B q)) *
+        (∏ q ∈ Q.filter (fun q => q ∣ e-d), (1+1/((q:ℝ)-1))) := by
+  rw [normalized_jointAssignments Q hQ d e A B]
+  have he : (∏ q : Q, joint q.val d e (A q.val) (B q.val)) =
+      ∏ q ∈ Q, joint q d e (A q) (B q) := by
+    rw [Finset.prod_subtype_eq_prod_filter]
+    simp
+  rw [he,← bonus_product_eq_divisors Q d e hde]
+  exact joint_product_le Q hQ d e A B
+
 end Erdos460.UnequalCutoff
 
 #print axioms Erdos460.UnequalCutoff.single_nonneg
@@ -111,3 +179,8 @@ end Erdos460.UnequalCutoff
 #print axioms Erdos460.UnequalCutoff.joint_le_single_mul_bonus
 #print axioms Erdos460.UnequalCutoff.joint_product_le
 #print axioms Erdos460.UnequalCutoff.bonus_product_eq_divisors
+
+#print axioms Erdos460.UnequalCutoff.card_allowed_div
+#print axioms Erdos460.UnequalCutoff.card_jointAssignments
+#print axioms Erdos460.UnequalCutoff.normalized_jointAssignments
+#print axioms Erdos460.UnequalCutoff.normalized_joint_le
