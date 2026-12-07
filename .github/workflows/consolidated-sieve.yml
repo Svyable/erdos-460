@@ -7,6 +7,7 @@ on:
       - 'SieveMomentAudit.lean'
       - 'WeightedDivisorBudget.lean'
       - 'UnequalCutoff.lean'
+      - 'ConsolidatedSieve.lean'
       - 'lakefile.toml'
       - 'lake-manifest.json'
       - 'lean-toolchain'
@@ -27,16 +28,17 @@ jobs:
           build: false
           test: false
       - name: Build sieve dependency chain
-        run: lake build SieveMoments WeightedDivisorBudget UnequalCutoff
+        run: lake build ConsolidatedSieve
       - name: Check each audit independently
         run: |
           set -o pipefail
           lake env lean SieveMomentAudit.lean | tee moments.log
           lake env lean WeightedDivisorBudget.lean | tee divisor.log
           lake env lean UnequalCutoff.lean | tee unequal.log
+          lake env lean ConsolidatedSieve.lean | tee consolidated.log
           python3 - <<'PY'
           import pathlib, re
-          for file, expected in [('moments.log',12),('divisor.log',18),('unequal.log',10)]:
+          for file, expected in [('moments.log',12),('divisor.log',18),('unequal.log',10),('consolidated.log',1)]:
               s = pathlib.Path(file).read_text()
               rows = re.findall(r'depends on axioms: \[([^\]]*)\]', s)
               assert len(rows) + s.count('does not depend on any axioms') == expected, (file, s)
