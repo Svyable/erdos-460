@@ -51,3 +51,11 @@ roots = ["SieveCounts"]
 [[lean_lib]]
 name = "ProgressionChallenge"
 roots = ["ProgressionChallenge"]
+
+[[lean_lib]]
+name = "PeriodVariance"
+roots = ["PeriodVariance"]
+
+[[lean_lib]]
+name = "DensityOneUnconditional"
+roots = ["DensityOneUnconditional"]
