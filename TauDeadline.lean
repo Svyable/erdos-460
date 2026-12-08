@@ -156,4 +156,29 @@ theorem owner_cover_dual (T S : Finset ℕ) (cover : ℕ → ℕ → Bool)
       · intro d hd _
         exact hy d (Finset.mem_filter.mp hd).1
 
+
+/-- Signed reservation prices can be combined with all nonnegative causal
+demand charges. Each reservation index is mapped to exactly one selected
+owner. No sign hypothesis is imposed on its price. -/
+theorem owner_cover_signed_dual (T S F : Finset ℕ) (cover : ℕ → ℕ → Bool)
+    (owner : ℕ → ℕ) (y price cost : ℕ → ℝ)
+    (hy : ∀ d ∈ T, 0 ≤ y d)
+    (hcover : ∀ d ∈ T, ∃ a ∈ S, cover d a = true)
+    (howner : ∀ p ∈ F, owner p ∈ S)
+    (hcap : ∀ a ∈ S,
+      (∑ d ∈ T.filter (fun d => cover d a = true), y d) +
+        (∑ p ∈ F.filter (fun p => owner p = a), price p) ≤ cost a) :
+    (∑ d ∈ T, y d) + (∑ p ∈ F, price p) ≤ ∑ a ∈ S, cost a := by
+  classical
+  have h := owner_cover_dual T S cover y
+    (fun a => cost a - ∑ p ∈ F.filter (fun p => owner p = a), price p)
+    hy hcover (fun a ha => by
+      have hh := hcap a ha
+      linarith)
+  have hp : (∑ a ∈ S, ∑ p ∈ F.filter (fun p => owner p = a), price p) =
+      ∑ p ∈ F, price p :=
+    Finset.sum_fiberwise_of_maps_to howner price
+  rw [Finset.sum_sub_distrib, hp] at h
+  linarith
+
 end Erdos460

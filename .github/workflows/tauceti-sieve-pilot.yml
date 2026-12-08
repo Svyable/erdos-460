@@ -4,6 +4,8 @@ on:
     paths:
       - 'scripts/tauceti-sieve-pilot.sh'
       - 'scripts/check_*cover.py'
+      - 'scripts/check_signed_prime_dual.py'
+      - 'research/ExactSignedPrimeDual.md'
       - 'scripts/check_reciprocal_selberg.py'
       - 'scripts/check_semiprime_deadlines.py'
       - 'TauDeadline.lean'

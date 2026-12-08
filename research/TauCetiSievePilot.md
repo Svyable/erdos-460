@@ -72,3 +72,5 @@ No change to existing statements, no new priority claim, no Palomar submission.
 ## Integrated research direction
 
 The current common proof obligation is [UnifiedOwnerCover.md](UnifiedOwnerCover.md), which combines the Selberg capacities, delayed-prime windows, and generalized arithmetic deadlines using one finite dual budget per possible owner. The exact finite regression checks independently constructed arithmetic deadlines and a one-pass forced-owner conflict filter; it is not an asymptotic proof. Earlier notes are inputs to that unified certificate, not additive lower bounds on the same greedy weight.
+
+The next signed-price extension is [ExactSignedPrimeDual.md](ExactSignedPrimeDual.md): finite prefix packing/cover LP exactness with a constructive backward dual, independently verified integer certificates, and a CRT obstruction to uniform fixed-prefix divergence. The constructive and asymptotic portions are written, not Lean-certified.
