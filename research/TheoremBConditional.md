@@ -36,9 +36,12 @@ Proved without hypotheses. `DensityOneMeanAudit.lean` prints axioms for these ni
 
 | ID | Item | Status |
 |---|---|---|
-| B1 | `hMean`: CRT count, mean formula, Mertens lower bound, divergence of `∑ 1/(a log a)` | CRT count, mean formula and divergence **proved** (see below); only `MertensLower` (Mertens' third theorem, lower-bound form) is assumed |
-| A1–A4 | `hVar`: Theorem A (two-point CRT law, divisor expansion, Abel bound, assembly) | hypothesis; only the Abel lemma and local identities are compiled (PR #7, `RoughVariance.lean`) |
+| B1 | `hMean`: CRT count, mean formula, Mertens lower bound, divergence of `∑ 1/(a log a)` | **proved**; `MertensLower` is discharged in `DensityOneUnconditional.lean` from Tau Ceti's Mertens bound |
+| A1–A4 | `hVar`: Theorem A (two-point CRT law, divisor expansion, Abel bound, assembly) | **proved** in `PeriodVariance.lean` (`periodVar_roughTrunc_le`, bound 2); see `research/PeriodVarianceRowSign.md` |
 | B2 | diagonal argument: density-zero low sets for every `T` give a density-one set with `S_b → ∞` | not formalized |
 | B3 | rate in `N` | not obtained (see the note) |
 
 No custom axioms, no registry or novelty claim.
+
+
+**Update (2026-12-07, branch `proof/period-variance-row-sign`).** Both hypotheses are now discharged in Lean: `Erdos460.PeriodVariance.theoremB` states Theorem B with no hypotheses (standard axioms only). Gaps B2 (diagonal argument) and B3 (rate) remain. This is still the known density-one result, not pointwise divergence.
