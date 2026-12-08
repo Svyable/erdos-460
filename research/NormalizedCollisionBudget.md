@@ -180,8 +180,13 @@ normalized kernel over all eligible blocks is at most a
 constant times 1/p, even when the quotient is short; it also
 checks exact regrouping by unique owners and a finite
 regular/exceptional decomposition of those kernel budgets.
-This is a check of the scale algebra, not the real analytic
-Selberg inequality or its constants.
+Executed exact integer-floor regression: 4,094 dyadic prime exponents,
+12,597,238 kernel terms, maximum scaled kernel 1.0051587301587301
+(at b=3); all tested below the generous bound 3. Also 1,020 greedy
+inputs, 50,154 owners, 49,831 prime budgets and 32,381 eligible
+prime-block terms. All grouping and partition checks passed. Integer
+flooring tests a discrete surrogate only, not the real analytic Selberg
+inequality or its constants.
 
 The high-value unresolved target is now to bound the collective
 discounted prime mass of delayed or rich positive owners under
