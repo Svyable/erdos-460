@@ -212,6 +212,19 @@ for actual greedy owner maps the residue equals n modulo the product,
 and equals n when the product is greater than n. Artificial schedules
 are checked as artificial; no assertion that all such schedules have
 large CRT residues, or that no arithmetic realization is possible.
+Executed exact BigInt regression: 5 artificial schedules with nominal
+heights 2^64, 2^128, 2^256, 2^512, 2^1024; 419 owner groups and
+2,450 distinct-prime assignments (counted across schedules). All
+individual height, uniqueness and support checks passed. None of these
+five particular synthetic schedules had CRT residue equal to its
+nominal height; all residues were larger. Their modulus bit lengths
+were 5,699, 5,591, 5,440, 5,066 and 4,346, respectively. Separately,
+1,020 actual greedy maps (n=3..512, both conventions), 3,873 eligible
+prime assignments and 769 cases with modulus exceeding n passed exact
+CRT verification. These small examples test integer arithmetic and
+illustrate the distinction between local and global feasibility; they
+do not establish a statistical CRT compression bound. The synthetic
+finite tests use smaller fixed scale cutoffs than the asymptotic model.
 The finite test is not a proof of the prime asymptotic estimates.
 
 The analytic barrier and CRT-height derivation above remain written.
