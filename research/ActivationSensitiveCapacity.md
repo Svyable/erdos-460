@@ -237,6 +237,19 @@ logarithmic attenuation kernel, checks suffix bounds at every
 tested acquisition cutoff, and verifies support and budget
 regrouping on actual greedy inputs. It does not validate the
 analytic Selberg estimate or the existence of deficient slabs.
+Executed regression: 2,569,890 suffix cutoffs (prime dyadic exponents
+3..2048), 2,046 empty-support checks, 1,026 greedy inputs (n=3..512
+and 1024,2048,4096, both conventions), 3,961 eligible prime budgets,
+11,005 active prime-block terms, 52,177 owner checks, and 1,091 discrete
+slab regroupings. All assertions passed. Among 21,862 above-band
+witness incidences, 10,477 were eligible under the fixed small test
+thresholds and all had a matching activation row; the other 11,385
+were explicitly excluded. The discrete local regular/exceptional
+classification is a proxy, not a numerical test of (LS). The suffix
+bound is also elementary: sum_{r=v..N} 1/r <= 1+log(N/v), and the
+bit length of ceil(N/v), times 2, dominates this expression. The
+script checks integer-floor versions, with an intentionally generous
+constant; it does not calibrate analytic constants.
 All asymptotic statements are written, not Lean-certified.
 
 Sources: merged #11 https://github.com/Svyable/erdos-460/pull/11 ;
