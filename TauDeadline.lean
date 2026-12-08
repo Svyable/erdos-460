@@ -181,4 +181,44 @@ theorem owner_cover_signed_dual (T S F : Finset ℕ) (cover : ℕ → ℕ → Bo
   rw [Finset.sum_sub_distrib, hp] at h
   linarith
 
+/-- Injectively label a family of owners by prime factors in a finite
+set of allowed labels. This is the finite counting step for small
+least-prime factors and factor-separated witnesses. -/
+theorem owner_prime_label_card_le {n : ℕ} {S P : Finset ℕ}
+    (hA : Admissible n S) (label : ℕ → ℕ)
+    (hlabel : ∀ m ∈ S, label m ∈ P ∧ (label m).Prime ∧ label m ∣ m) :
+    S.card ≤ P.card := by
+  classical
+  apply Finset.card_le_card_of_injOn label
+  · intro m hm
+    exact (hlabel m hm).1
+  · intro m hm k hk he
+    by_contra hne
+    have hcop := hA.2 hm hk hne
+    have hp := (hlabel m hm).2.1
+    have hpm := (hlabel m hm).2.2
+    have hpk : label m ∣ k := by
+      rw [he]
+      exact (hlabel k hk).2.2
+    exact (Nat.Prime.not_coprime_iff_dvd.mpr ⟨label m,hp,hpm,hpk⟩) hcop
+
+/-- Signed reservation prices may be charged in addition to the
+nonnegative cover dual because each reserved prime has exactly one
+owner. No sign condition on price is necessary. -/
+theorem owner_cover_dual_signed (T S F : Finset ℕ)
+    (cover : ℕ → ℕ → Bool) (y cost price : ℕ → ℝ) (owner : ℕ → ℕ)
+    (hy : ∀ d ∈ T, 0 ≤ y d)
+    (hcover : ∀ d ∈ T, ∃ a ∈ S, cover d a = true)
+    (howner : ∀ p ∈ F, owner p ∈ S)
+    (hcap : ∀ a ∈ S,
+      (∑ d ∈ T.filter (fun d => cover d a = true), y d) +
+      (∑ p ∈ F.filter (fun p => owner p=a), price p) ≤ cost a) :
+    (∑ d ∈ T, y d) + (∑ p ∈ F, price p) ≤ ∑ a ∈ S, cost a := by
+  classical
+  have h := owner_cover_dual T S cover y
+    (fun a => cost a - ∑ p ∈ F.filter (fun p => owner p=a), price p)
+    hy hcover (fun a ha => le_sub_iff_add_le.mpr (hcap a ha))
+  rw [Finset.sum_sub_distrib, Finset.sum_fiberwise_of_maps_to howner price] at h
+  exact le_sub_iff_add_le.mp h
+
 end Erdos460

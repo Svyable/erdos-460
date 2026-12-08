@@ -6,6 +6,8 @@ on:
       - 'scripts/check_*cover.py'
       - 'scripts/check_signed_prime_dual.py'
       - 'research/ExactSignedPrimeDual.md'
+      - 'scripts/check_owner_factor_localization.js'
+      - 'research/OwnerFactorLocalization.md'
       - 'scripts/check_reciprocal_selberg.py'
       - 'scripts/check_semiprime_deadlines.py'
       - 'TauDeadline.lean'
