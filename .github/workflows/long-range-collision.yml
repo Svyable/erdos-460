@@ -10,6 +10,8 @@ on:
       - 'lakefile.toml'
       - 'lake-manifest.json'
       - 'scripts/check_long_range_budget.js'
+      - 'scripts/check_normalized_collision.js'
+      - 'research/NormalizedCollisionBudget.md'
       - 'research/LongRangeCollisionBudget.md'
       - '.github/workflows/long-range-collision.yml'
   workflow_dispatch:
@@ -24,7 +26,9 @@ jobs:
         with:
           persist-credentials: false
       - name: Exact integer collision regression
-        run: node scripts/check_long_range_budget.js
+        run: |
+          node scripts/check_long_range_budget.js
+          node scripts/check_normalized_collision.js
       - uses: leanprover/lean-action@38fbc41a8c28c4cbaec22d7f7de508ec2e7c0dd9
         with:
           build: false
