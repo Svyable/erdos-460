@@ -15,26 +15,31 @@ theorem short_gap_card_le (S : Finset ℕ) (a p H : ℕ) (hp : 0 < p)
     have h := hS d hd
     have hc := Nat.div_mul_cancel h.2.2
     by_contra hn
-    have he : (d-a)/p = 0 := by omega
-    rw [he, zero_mul] at hc
-    omega
+    have he : (d-a)/p = 0 := Nat.eq_zero_of_not_pos hn
+    exact (Nat.ne_of_gt (Nat.sub_pos_of_lt h.1)) (by simpa [he] using hc.symm)
   have hc : S.card ≤ (Finset.range (H/p)).card := by
     apply Finset.card_le_card_of_injOn (fun d : ℕ => (d-a)/p-1)
     · intro d hd
       have h := hS d hd
       have hle : (d-a)/p ≤ H/p := Nat.div_le_div_right h.2.1
-      exact Finset.mem_range.mpr (by have := hpos d hd; omega)
+      apply Finset.mem_range.mpr
+      change (d-a)/p-1 < H/p
+      exact (Nat.sub_lt (hpos d hd) (by decide : 0 < (1 : ℕ))).trans_le hle
     · intro d hd e he hde
       have hd' := hS d hd
       have he' := hS e he
       have hq : (d-a)/p = (e-a)/p := by
         have hdpos := hpos d hd
         have hepos := hpos e he
-        dsimp at hde
-        omega
+        change (d-a)/p-1 = (e-a)/p-1 at hde
+        calc
+          (d-a)/p = ((d-a)/p-1)+1 := (Nat.sub_add_cancel (Nat.succ_le_of_lt hdpos)).symm
+          _ = ((e-a)/p-1)+1 := congrArg (fun t : ℕ => t+1) hde
+          _ = (e-a)/p := Nat.sub_add_cancel (Nat.succ_le_of_lt hepos)
       have hdc := Nat.div_mul_cancel hd'.2.2
       have hec := Nat.div_mul_cancel he'.2.2
       rw [hq] at hdc
+      have hg := hdc.symm.trans hec
       omega
   simpa using hc
 
