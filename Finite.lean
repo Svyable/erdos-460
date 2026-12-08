@@ -272,6 +272,47 @@ theorem greedy_offsets_of_pattern {b : Bool} {n n' D : ℕ} {A A' : Finset ℕ}
         (fun p t hp hpD ht ↦ (hpat p t hp hpD ht).symm)
         (fun e he he0 heD ↦ (ih e he he0 heD).symm)⟩
 
+/-- The finite greedy rule determines the translated set uniquely,
+including for empty intervals and either initial-zero convention. -/
+theorem greedy_unique {b : Bool} {n : ℕ} {A B : Finset ℕ}
+    (hA : Greedy b n A) (hB : Greedy b n B) : A = B := by
+  have forward : ∀ S T : Finset ℕ, Greedy b n S → Greedy b n T → S ⊆ T := by
+    intro S T hS hT m hm
+    have hi := Finset.mem_Ico.mp (hS.1.1 hm)
+    have hD : n - 1 < n := by omega
+    have hd : 0 < n - m := by omega
+    have hdD : n - m ≤ n - 1 := by omega
+    have heq : n - (n - m) = m := by omega
+    have hpat : ∀ p t : ℕ, p.Prime → p ≤ n - 1 → t ≤ n - 1 →
+        (p ∣ n-t ↔ p ∣ n-t) := by
+      intros
+      exact Iff.rfl
+    have h := greedy_offsets_of_pattern hD hD hS hT hpat (n-m) hd hdD
+    rw [heq] at h
+    exact h.mp hm
+  exact Finset.Subset.antisymm (forward A B hA hB) (forward B A hB hA)
+
+/-- The finite greedy rule has exactly one solution for every input. -/
+theorem greedy_exists_unique (b : Bool) (n : ℕ) :
+    ∃! A : Finset ℕ, Greedy b n A := by
+  obtain ⟨A, hA⟩ := greedy_exists b n
+  exact ⟨A, hA, fun B hB => greedy_unique hB hA⟩
+
+/-- Exact acceptance criterion: admissibility supplies the reverse
+implication missing from the maximality clause of the definition. -/
+theorem greedy_mem_iff {b : Bool} {n m : ℕ} {A : Finset ℕ}
+    (hG : Greedy b n A) :
+    m ∈ A ↔ m ∈ Finset.Ico 1 n ∧
+      (b = true → Nat.Coprime m n) ∧
+      (∀ t ∈ A, m < t → Nat.Coprime m t) := by
+  constructor
+  · intro hm
+    refine ⟨hG.1.1 hm, hG.2.1 m hm, ?_⟩
+    intro t ht hmt
+    exact hG.1.2 hm ht (ne_of_lt hmt)
+  · rintro ⟨hm, hzero, hearlier⟩
+    exact hG.2.2 m hm hzero hearlier
+
 /-- The selected proper offsets through D are periodic under translation
 by any common multiple of the primes through D. -/
 theorem proper_offsets_periodic {b : Bool} {n D Q : ℕ} {A A' : Finset ℕ}
