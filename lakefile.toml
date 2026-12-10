@@ -34,3 +34,15 @@ roots = ["Oscillation"]
 [[lean_lib]]
 name = "SieveCounts"
 roots = ["SieveCounts"]
+
+[[lean_lib]]
+name = "MeanLemmas"
+roots = ["MeanLemmas"]
+
+[[lean_lib]]
+name = "Mean42"
+roots = ["Mean42"]
+
+[[lean_lib]]
+name = "RoughVariance"
+roots = ["RoughVariance"]

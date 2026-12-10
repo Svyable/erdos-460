@@ -1,0 +1,28 @@
+n  mean P_nozero  mean P_zero  mean U(envelope)  mean proper-first-greedy
+10 0.27000 0.02000 0.42929 0.39262
+100 0.47648 0.16714 0.85400 0.72308
+1000 0.57470 0.25834 0.99328 0.84786
+10000 0.61872 0.30141 1.05233 0.90317
+20000 0.62860 0.31124 1.06593 0.91510
+40000 0.63698 0.31959 1.07683 0.92482
+60000 0.64134 0.32394 1.08263 0.92982
+max over N of (1/N)sum_{n<=N}: [0.64136, 0.32397, 1.08264, 0.92983] (claim: <=42 for all families)
+violations of P_b<=U or G<=U: 0
+max P_nozero, argmax: (1.603223452576, 30030)
+max P_zero, argmax: (0.870018998893, 14282)
+max U: (1.647189392932, 14280)
+exact zeros (nozero): [1, 2, 3, 5, 7, 11]
+exact zeros (zero): [1, 2, 3, 4, 5, 6, 7, 9, 10, 11, 15, 21]
+max_m min_(m,2m] nozero: 0.1499 (claim <=84)
+max_m min_(m,2m] zero: 0.1367 (claim <=84)
+max_m min_(m,2m] U: 0.7726 (claim <=84)
+nozero quantiles [0.6585, 1.1126, 1.3606, 1.4689]
+  frac P>1: 0.176583  (Markov from 42N: <= 42.00)
+  frac P>2: 0.000000  (Markov from 42N: <= 21.00)
+  frac P>3: 0.000000  (Markov from 42N: <= 14.00)
+  frac P>4: 0.000000  (Markov from 42N: <= 10.50)
+zero quantiles [0.3007, 0.4757, 0.6532, 0.7436]
+  frac P>1: 0.000000  (Markov from 42N: <= 42.00)
+  frac P>2: 0.000000  (Markov from 42N: <= 21.00)
+  frac P>3: 0.000000  (Markov from 42N: <= 14.00)
+  frac P>4: 0.000000  (Markov from 42N: <= 10.50)
