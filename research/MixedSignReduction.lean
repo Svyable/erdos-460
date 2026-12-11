@@ -92,7 +92,7 @@ theorem twinH_ge_half (t : ℕ) : 1 / 2 ≤ twinH t := by
     have ht3 : (3 : ℝ) ≤ t := by exact_mod_cast (by omega : 3 ≤ t)
     have : (1 : ℝ) / 2 ≤ (t : ℝ) / (2 * ((t : ℝ) - 1)) := by
       have hpos : (0 : ℝ) < 2 * ((t : ℝ) - 1) := by linarith
-      rw [div_le_iff₀ hpos]
+      rw [le_div_iff₀ hpos]
       nlinarith
     linarith
 
