@@ -131,7 +131,6 @@ theorem uniform_row_le {rD rD₀ allInc primeInc C w₀ : ℝ}
 theorem cp_eq {a H : ℝ} (ha : a ≠ 0) (hH : H ≠ 0) :
     2 * H * (1 / (2 * a * H) - 1) = 1 / a - 2 * H := by
   field_simp
-  ring
 
 /-- Uniform `p = 2` bound from the parity tail bound. -/
 theorem row2_le_of_parity_tail {parityD parityD₀ aD₀ w₀ : ℝ}
