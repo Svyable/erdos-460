@@ -86,8 +86,9 @@ theorem prime_drop_sum_le {a : ℕ → ℝ} (ha : Antitone a)
     linarith
   have hle := Finset.sum_le_sum_of_subset_of_nonneg hsub
     (fun l hl hl' => hnonneg l hl)
-  have htel : ∑ l ∈ Finset.Icc (N + 1) M, (a (l - 1) - a l)
-      = a N - a M := by
+  have htel : ∀ M, N ≤ M →
+      ∑ l ∈ Finset.Icc (N + 1) M, (a (l - 1) - a l) = a N - a M := by
+    intro M hNM
     induction M, hNM using Nat.le_induction with
     | base =>
       rw [Finset.Icc_eq_empty (by omega)]
@@ -97,6 +98,7 @@ theorem prime_drop_sum_le {a : ℕ → ℝ} (ha : Antitone a)
       have : M + 1 - 1 = M := by omega
       rw [this]
       ring
+  have htel := htel M hNM
   linarith
 
 /-- Full block contribution is nonpositive: the class element `T`
