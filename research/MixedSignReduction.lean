@@ -59,18 +59,19 @@ theorem prod_all_eq {t : ℕ} (ht : 2 ≤ t) :
   | succ t ht ih =>
     rw [Finset.prod_Icc_succ_top (by omega : 3 ≤ t + 1), ih]
     have ht2 : (2 : ℝ) ≤ t := by exact_mod_cast ht
-    have h1 : ((t : ℝ) - 1) ≠ 0 := by positivity
-    have h2 : (t : ℝ) ≠ 0 := by positivity
+    have h1 : ((t : ℝ) - 1) ≠ 0 := ne_of_gt (by linarith)
+    have h2 : (t : ℝ) ≠ 0 := ne_of_gt (by linarith)
     push_cast
-    field_simp
+    field_simp [h1, h2]
     ring
 
 /-- `H(t) ≥ 1/2` for every `t`: the prime product dominates the product
 over all integers `k ≥ 3`, which telescopes to `t/(2(t-1)) > 1/2`. -/
 theorem twinH_ge_half (t : ℕ) : 1 / 2 ≤ twinH t := by
-  rcases le_or_lt t 2 with ht | ht
+  by_cases ht : t ≤ 2
   · interval_cases t <;> simp [twinH] <;> norm_num
-  · have hsub : (Finset.Icc 3 t).filter Nat.Prime ⊆ Finset.Icc 3 t :=
+  · have ht : 2 < t := by omega
+    have hsub : (Finset.Icc 3 t).filter Nat.Prime ⊆ Finset.Icc 3 t :=
       Finset.filter_subset _ _
     have hle : ∏ k ∈ Finset.Icc 3 t, (1 - 1 / ((k : ℝ) - 1) ^ 2)
         ≤ twinH t := by
@@ -88,7 +89,7 @@ theorem twinH_ge_half (t : ℕ) : 1 / 2 ≤ twinH t := by
         have : (0 : ℝ) ≤ 1 / ((k : ℝ) - 1) ^ 2 := by positivity
         linarith
     rw [prod_all_eq (by omega : 2 ≤ t)] at hle
-    have ht3 : (3 : ℝ) ≤ t := by exact_mod_cast ht
+    have ht3 : (3 : ℝ) ≤ t := by exact_mod_cast (by omega : 3 ≤ t)
     have : (1 : ℝ) / 2 ≤ (t : ℝ) / (2 * ((t : ℝ) - 1)) := by
       rw [div_le_div_iff (by norm_num) (by linarith)]
       nlinarith
@@ -127,7 +128,7 @@ theorem mixed_neg_of_row_sign {D : ℕ} {row : ℕ → ℝ} {S : Finset ℕ}
   set P := (Finset.Icc 2 D).filter Nat.Prime with hP
   have h2P : 2 ∈ P := by
     rw [hP]
-    simp [Finset.mem_filter, Finset.mem_Icc, hD]
+    simp [Finset.mem_filter, Finset.mem_Icc, hD, Nat.prime_two]
   have hsplit : ∑ p ∈ P, row p / p
       = row 2 / 2 + ∑ p ∈ P.erase 2, row p / p := by
     rw [← Finset.add_sum_erase P (fun p => row p / p) h2P]
