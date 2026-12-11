@@ -88,18 +88,15 @@ theorem prime_drop_sum_le {a : ℕ → ℝ} (ha : Antitone a)
     (fun l hl hl' => hnonneg l hl)
   have htel : ∑ l ∈ Finset.Icc (N + 1) M, (a (l - 1) - a l)
       = a N - a M := by
-    have h := Finset.sum_Ico_eq_sub (fun i => a i) (by omega : N + 1 ≤ M + 1)
-    have hIco : Finset.Ico (N + 1) (M + 1) = Finset.Icc (N + 1) M := by
-      ext x
-      simp only [Finset.mem_Ico, Finset.mem_Icc]
-      omega
-    rw [hIco] at h
-    rw [← h]
-    apply Finset.sum_congr rfl
-    intro l hl
-    rw [Finset.mem_Icc] at hl
-    have : l - 1 + 1 = l := by omega
-    rw [this]
+    induction M, hNM using Nat.le_induction with
+    | base =>
+      rw [Finset.Icc_eq_empty (by omega)]
+      simp
+    | succ M hNM ih =>
+      rw [Finset.sum_Icc_succ_top (by omega : N + 1 ≤ M + 1), ih]
+      have : M + 1 - 1 = M := by omega
+      rw [this]
+      ring
   linarith
 
 /-- Full block contribution is nonpositive: the class element `T`
@@ -145,7 +142,9 @@ the product over all of them. -/
 theorem corr_le_corr_max {ι : Type*} {S T : Finset ι} {f : ι → ℝ}
     (hST : S ⊆ T) (hf : ∀ i ∈ T, 1 ≤ f i) :
     ∏ i ∈ S, f i ≤ ∏ i ∈ T, f i :=
-  Finset.prod_le_prod_of_subset_of_one_le hST (fun i hi _ => hf i hi)
+  Finset.prod_le_prod_of_subset_of_one_le₀ hST
+    (fun i hi => zero_le_one.trans (hf i (hST hi)))
+    (fun i hi _ => hf i hi)
 
 /-- Grouped tail algebra: summing `c_s` over `s` with largest prime
 factor `L` gives `1/(2aH)` with `a = a_{L-1}`, `H = H(L-1) ≥ 1/2`;
