@@ -42,7 +42,25 @@ def JointBoundedSubsequence (b : Bool) : Prop :=
 theorem not_diverges_iff_bounded (b : Bool) (f : ℕ → Finset ℕ → ℝ) :
     ¬ Diverges b f ↔ BoundedSubsequence b f := by
   classical
-  simp only [Diverges, BoundedSubsequence, not_forall, not_exists, not_imp, not_lt]
+  constructor
+  · intro h
+    by_contra hn
+    apply h
+    intro C
+    by_contra hK
+    apply hn
+    refine ⟨C, ?_⟩
+    intro K
+    by_contra hlate
+    apply hK
+    refine ⟨K, ?_⟩
+    intro n hnK A hG
+    by_contra hle
+    exact hlate ⟨n, hnK, A, hG, le_of_not_gt hle⟩
+  · rintro ⟨C, hC⟩ h
+    obtain ⟨K, hK⟩ := h C
+    obtain ⟨n, hn, A, hG, hle⟩ := hC K
+    exact (not_lt_of_ge hle) (hK n hn A hG)
 
 theorem weight_nonneg (n : ℕ) (A : Finset ℕ) : 0 ≤ weight n A := by
   unfold weight
