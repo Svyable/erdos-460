@@ -31,17 +31,15 @@ theorem proper_minFac_spec {n m : ℕ} {A : Finset ℕ}
     by_contra hle
     exact h ⟨p,hp,hpm,by omega⟩
   obtain ⟨p,hp,hpm,hpd⟩ := hw
-  have hmin : m.minFac ≤ p := by
-    first
-    | exact Nat.minFac_le_of_dvd hp.two_le hpm
-    | exact Nat.minFac_le_of_dvd hp.ne_one hpm
-    | exact?
+  have hmin : m.minFac ≤ p := Nat.minFac_le_of_dvd hp.two_le hpm
   exact ⟨by omega,hi.2,Nat.minFac_prime hm1,Nat.minFac_dvd m,hmin.trans hpd⟩
 
 /-- Distinct selected proper terms cannot charge the same least prime. -/
 theorem minFac_injOn_proper {n : ℕ} {A : Finset ℕ}
-    (hA : Admissible n A) : Set.InjOn Nat.minFac (A \ roughSet n) := by
+    (hA : Admissible n A) : Set.InjOn Nat.minFac (↑(A \ roughSet n) : Set ℕ) := by
   intro x hx y hy he
+  change x ∈ A \ roughSet n at hx
+  change y ∈ A \ roughSet n at hy
   by_contra hne
   have hx' := proper_minFac_spec hA hx
   have hy' := proper_minFac_spec hA hy
