@@ -1,0 +1,48 @@
+name: Far owner tariff exact head
+on:
+  pull_request:
+    paths:
+      - 'research/FarOwnerTariff.lean'
+      - 'research/FarOwnerTariff.md'
+      - 'research/check_far_owner_tariff.py'
+      - '.github/workflows/far-owner-tariff.yml'
+  push:
+    branches: ['research/460-far-small-modulus-owner-tariff']
+  workflow_dispatch:
+permissions:
+  contents: read
+jobs:
+  audit:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          ref: ${{ github.event.pull_request.head.sha || github.sha }}
+      - uses: leanprover/lean-action@v1
+        with:
+          build: false
+          test: false
+      - name: Compile exact-head finite transport
+        run: |
+          set -euo pipefail
+          git rev-parse HEAD
+          toolchain=leanprover/lean4:v4.36.0
+          tmp=$(mktemp -d)
+          trap 'rm -rf "$tmp"' EXIT
+          lean +"$toolchain" -DwarningAsError=true -o "$tmp/AcquisitionFixedPoint.olean" research/AcquisitionFixedPoint.lean
+          LEAN_PATH="$tmp" lean +"$toolchain" -DwarningAsError=true -o "$tmp/SeedRetirement.olean" research/SeedRetirement.lean
+          LEAN_PATH="$tmp" lean +"$toolchain" -DwarningAsError=true research/FarOwnerTariff.lean | tee "$tmp/axioms.txt"
+          python3 - "$tmp/axioms.txt" <<'PY'
+          import re,sys
+          text=open(sys.argv[1]).read()
+          rows=re.findall(r"'([^']+)' (?:depends on axioms: \[([^\]]*)\]|does not depend on any axioms)",text)
+          expected=set("positive_owner_gap positive_owner_hit_card weighted_positive_owner_capacity actual_owner_cost_support weighted_mass_scale weighted_mass_mono scaled_far_label scaled_far_owner_tariff residual_after_far".split())
+          actual={n.rsplit('.',1)[1] for n,_ in rows}
+          if actual!=expected: raise SystemExit(('audit names',actual,expected))
+          for n,a in rows:
+              if not set(filter(None,map(str.strip,a.split(',')))) <= {'propext','Classical.choice','Quot.sound'}: raise SystemExit(('axioms',n,a))
+          PY
+      - name: Exact rational regression
+        run: |
+          python3 research/check_far_owner_tariff.py
+          python3 -O research/check_far_owner_tariff.py
