@@ -42,10 +42,21 @@ The hypotheses do not include the analytic candidate supply.
 
 ## Written normalized consequence
 
-Use the existing notation X=log n, J=floor((log X)^2),
-R=floor(X^(1/4)), Z=X^A, and row mass
-(log P)(log Z)/(Jp), for P<p<=2P. Taking a common integer denominator in the
-finite result and using log P<=log p<=2(log 2)L(p) gives
+Use X=log n, J=floor((log X)^2), R=floor(X^(1/4)), and real Z=X^A,
+for fixed A>=1 and sufficiently large n that J,R>0 and Z>1. The Nat Legal
+cutoff is floor(Z): for an integer prime q, q>Z is equivalent to q>floor(Z).
+In the target range floor(Z)>=R.
+
+For the finite set of target primes p, choose a positive integer D divisible
+by every p and set w(p,j)=D*L(p)/p. These are exact integer weights; no
+irrational logarithmic weight is cleared by a denominator. The finite
+inequality divided by D gives
+
+    R sum_{charged rows} L(p)/p <= 8 K L(n).
+
+For row mass (log P)(log Z)/(Jp), with P<p<=2P, use
+log P<=log p<=2(log 2)L(p). Multiply the preceding rational inequality by
+2(log 2)(log Z)/J and use (log 2)L(n)<=X to obtain
 
     low-multiplicity mass <= 16 K (log Z) X/(J R).
 
@@ -57,20 +68,25 @@ therefore places Omega(X) mass on prime labels reused more than K times.
 This is sharper than concentration at owners: a single owner may hold many
 labels, and that alone cannot evade this bound.
 
-For q>J, a fixed target p has at most one eligible slot in the q-fibre.
-Indeed q divides the difference of any two such slot indices, which has
-absolute value less than J. label_fibre_distinct_targets certifies this
-projection for duplicate-free row lists. A label used more than K times
-therefore meets more than K DISTINCT target primes; no factor J is lost.
+For q>J and valid slots j<J and j<n/p, a fixed target p has at most one
+eligible slot in the q-fibre. Indeed q divides the difference of any two
+such slot indices, which has absolute value less than J.
+label_fibre_distinct_targets certifies this projection for duplicate-free
+row lists with those valid-slot hypotheses. In these fibres, a label used
+more than K times therefore meets more than K DISTINCT target primes;
+no factor J is lost.
 
 ## Written iterative pruning bridge
 
-Repeatedly choose an incident legal label with at most K surviving rows.
-Delete that label and every row incident to it, charging those rows to that
-label. Each chosen label is used once and gets at most K charges. The single
-global bound above pays ALL deleted mass, independently of the number of
-steps. A surviving row retains all its original legal neighbors, because it
-would have been deleted when any of those labels was deleted.
+Start from a finite duplicate-free inventory of rows with nonempty legal
+neighborhoods and the stated valid-slot hypotheses. Repeatedly choose an
+incident legal label with at most K surviving rows. Delete that label and
+every surviving row incident to it. Charge each row only when first deleted,
+and continue until no such incident label remains. Each chosen label is
+used once and gets at most K charges. The single global bound above pays ALL
+deleted mass, independently of the number of steps. A surviving row retains
+all its original legal neighbors, because it would have been deleted when
+any of those labels was deleted.
 
 Under the written supply and stated K choice, a residual Omega(X) family
 remains in which every incident legal label meets more than K surviving
