@@ -47,9 +47,9 @@ jobs:
           mkdir "$RUNNER_TEMP/real-flow-build"
           export LEAN_PATH="$RUNNER_TEMP/real-flow-build:$(printf '%s:' "$PWD"/.lake/build/lib/lean "$PWD"/.lake/packages/*/.lake/build/lib/lean)"
           lean --version
-          lean -DwarningAsError=true -o "$RUNNER_TEMP/real-flow-build/AcquisitionFixedPoint.olean" "$GITHUB_WORKSPACE/research/AcquisitionFixedPoint.lean" | tee "$RUNNER_TEMP/real-core.log"
-          lean -DwarningAsError=true "$GITHUB_WORKSPACE/research/real-owner-flow/RealOwnerFlow.lean" | tee "$RUNNER_TEMP/real-flow.log"
-          lean -DwarningAsError=true "$GITHUB_WORKSPACE/research/real-owner-flow/RealOwnerFlow.lean" > "$RUNNER_TEMP/real-replay.log"
+          lean --root="$GITHUB_WORKSPACE/research" -DwarningAsError=true -o "$RUNNER_TEMP/real-flow-build/AcquisitionFixedPoint.olean" "$GITHUB_WORKSPACE/research/AcquisitionFixedPoint.lean" | tee "$RUNNER_TEMP/real-core.log"
+          lean --root="$GITHUB_WORKSPACE/research/real-owner-flow" -DwarningAsError=true "$GITHUB_WORKSPACE/research/real-owner-flow/RealOwnerFlow.lean" | tee "$RUNNER_TEMP/real-flow.log"
+          lean --root="$GITHUB_WORKSPACE/research/real-owner-flow" -DwarningAsError=true "$GITHUB_WORKSPACE/research/real-owner-flow/RealOwnerFlow.lean" > "$RUNNER_TEMP/real-replay.log"
           diff -u "$RUNNER_TEMP/real-flow.log" "$RUNNER_TEMP/real-replay.log"
           python3 - <<'PY'
           import os,re
