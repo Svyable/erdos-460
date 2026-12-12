@@ -3,6 +3,9 @@ on:
   pull_request:
     paths:
       - 'research/DeepFactorGeometry.lean'
+      - 'research/InactiveResidueCompression.lean'
+      - 'research/InactiveResidueCompression.md'
+      - 'research/check_inactive_compression.py'
       - 'research/DeepFactorGeometry.md'
       - 'research/check_deep_factor_geometry.py'
       - '.github/workflows/deep-factor-geometry.yml'
@@ -28,6 +31,9 @@ jobs:
           test "$(git rev-parse HEAD)" = "$EXPECTED_HEAD"
           python3 research/check_deep_factor_geometry.py
           python3 -O research/check_deep_factor_geometry.py
+          python3 research/check_inactive_compression.py
+          python3 -O research/check_inactive_compression.py
+          lean -DwarningAsError=true research/InactiveResidueCompression.lean | tee /tmp/inactive-axioms.log
           lean -DwarningAsError=true research/DeepFactorGeometry.lean | tee /tmp/deep-axioms.log
           python3 - <<'PY'
           import re
@@ -48,4 +54,20 @@ jobs:
               assert {x.strip() for x in m[1].split(',')} <= {
                   'propext','Classical.choice','Quot.sound'},(name,m[1])
           print('PASS exact-head standard axioms only')
+          PY
+          python3 - <<'PY'
+          import re
+          from pathlib import Path
+          code=Path('research/InactiveResidueCompression.lean').read_text()
+          output=Path('/tmp/inactive-axioms.log').read_text()
+          assert 'sorryAx' not in output and 'error:' not in output
+          names=re.findall(r'(?m)^#print axioms ([A-Za-z][A-Za-z0-9_]*)$',code)
+          assert len(names)==17,len(names)
+          for name in names:
+              m=re.search(r"'Erdos460InactiveCompression\."+re.escape(name)+
+                          r"' depends on axioms: \[([^\]]*)\]",output)
+              assert m, 'missing '+name
+              actual={a.strip() for a in m[1].split(',')}
+              assert actual <= {'propext','Classical.choice','Quot.sound'},(name,actual)
+          print('PASS 17 exact inactive-compression audits, standard axioms only')
           PY
