@@ -762,11 +762,212 @@ theorem plan_residue_iff {n D : Nat} {bits : Nat → Bool} {r : Nat → Nat}
     intro d hd hle
     exact (he d hd hle).trans (hlocal d hd hle).symm
 
+/-- All primes smaller than q are already owned by the anchor. -/
+def SmallPrimeAnchor (n q : Nat) : Prop :=
+  ∀ p, Atom p → p < q → p ∣ n
+
+theorem odd_mark {m n : Nat} (hn : n % 2 = 0)
+    (hc : Nat.Coprime m n) : m % 2 = 1 := by
+  have hn2 : 2 ∣ n := Nat.dvd_iff_mod_eq_zero.mpr hn
+  by_cases hm : m % 2 = 0
+  · have hm2 : 2 ∣ m := Nat.dvd_iff_mod_eq_zero.mpr hm
+    have h := Nat.dvd_gcd hm2 hn2
+    rw [hc.gcd_eq_one] at h
+    have := Nat.eq_one_of_dvd_one h
+    omega
+  · omega
+
+theorem odd_offset_of_eligible {n d : Nat} (hd : d ≤ n)
+    (hn : n % 2 = 0) (hc : Nat.Coprime (n-d) n) : d % 2 = 1 := by
+  have hm := odd_mark hn hc
+  omega
+
+/-- An odd divisor of a positive even gap must fit twice. -/
+theorem twice_dvd_gap {p a d : Nat} (hp : p % 2 = 1) (had : a < d)
+    (ha : a % 2 = d % 2) (hdiv : p ∣ d-a) : 2*p ≤ d-a := by
+  obtain ⟨k,hk⟩ := hdiv
+  have hmod : (d-a)%2 = k%2 := by
+    rw [hk,Nat.mul_mod,hp]
+    simp
+  have hkEven : k%2=0 := by omega
+  have hkpos : 0 < k := by
+    by_cases h : k=0
+    · simp [h] at hk
+      omega
+    · omega
+  have hle := Nat.mul_le_mul_left p (show 2 ≤ k by omega)
+  omega
+
+/-- A non-anchor conflict is delayed by twice the least unreserved
+prime. Unlike a fixed-window estimate this is uniform in the depth. -/
+theorem collision_lag {n q a d : Nat} (hn : n % 2 = 0)
+    (hs : SmallPrimeAnchor n q) (_ha : 0 < a) (had : a < d) (hdn : d < n)
+    (hca : Nat.Coprime (n-a) n) (hcd : Nat.Coprime (n-d) n)
+    (hno : ¬ Nat.Coprime (n-d) (n-a)) : a+2*q ≤ d := by
+  let g := Nat.gcd (n-d) (n-a)
+  have hg0 : 0 < g := Nat.gcd_pos_of_pos_left _ (by omega)
+  have hg1 : 1 < g := by
+    change g ≠ 1 at hno
+    omega
+  obtain ⟨p,hp,hpg⟩ := atom_factor hg1
+  have hpd : p ∣ n-d := Nat.dvd_trans hpg (Nat.gcd_dvd_left _ _)
+  have hpa : p ∣ n-a := Nat.dvd_trans hpg (Nat.gcd_dvd_right _ _)
+  have hpn : Nat.Coprime p n := hcd.coprime_dvd_left hpd
+  have hpq : q ≤ p := by
+    apply Classical.byContradiction
+    intro hh
+    have he := hpn.eq_one_of_dvd (hs p hp (by omega))
+    have := hp.1
+    omega
+  have hpo := odd_mark hn hpn
+  have hao := odd_offset_of_eligible (by omega : a ≤ n) hn hca
+  have hdo := odd_offset_of_eligible (by omega : d ≤ n) hn hcd
+  have hgap : p ∣ d-a := by
+    have h := Nat.dvd_sub hpa hpd
+    rwa [show n-a-(n-d)=d-a by omega] at h
+  have hbound := twice_dvd_gap hpo had (hao.trans hdo.symm) hgap
+  omega
+
+/-- Exact lagged acceptance for the strict anchored rule. All
+positive owners within the most recent 2q-1 offsets are irrelevant. -/
+theorem lag_accept_iff {n q d : Nat} {B : Nat → Prop}
+    (hB : Greedy n B) (hn : n%2=0) (hs : SmallPrimeAnchor n q)
+    (hd : 0 < d) (hdn : d < n) :
+    B d ↔ Nat.Coprime (n-d) n ∧
+      ∀ a, 0 < a → a < d → a+2*q ≤ d → B a →
+        Nat.Coprime (n-d) (n-a) := by
+  constructor
+  · intro hb
+    obtain ⟨hc,hh⟩ := (hB d hd hdn).mp hb
+    exact ⟨hc,fun a ha had _ hba => hh a ha had hba⟩
+  · intro ⟨hc,hh⟩
+    apply (hB d hd hdn).mpr
+    refine ⟨hc,?_⟩
+    intro a ha had hba
+    by_cases hgap : a+2*q ≤ d
+    · exact hh a ha had hgap hba
+    · apply Classical.byContradiction
+      intro hno
+      have hca := ((hB a ha (by omega)).mp hba).1
+      exact hgap (collision_lag hn hs ha had hdn hca hc hno)
+
+/-- Coprimality with a gap depends only on the endpoint residues at
+prime factors of the gap. -/
+theorem transfer_gap {n m d g : Nat} (hdn : d ≤ n) (hdm : d ≤ m)
+    (hnp : d < m)
+    (hres : ∀ r, Atom r → r ∣ g → n%r=m%r)
+    (hc : Nat.Coprime (n-d) g) : Nat.Coprime (m-d) g := by
+  apply Classical.byContradiction
+  intro hno
+  let h := Nat.gcd (m-d) g
+  have hh0 : 0 < h := Nat.gcd_pos_of_pos_left _ (by omega)
+  have hh1 : 1 < h := by
+    change h ≠ 1 at hno
+    omega
+  obtain ⟨r,hr,hrh⟩ := atom_factor hh1
+  have hrg := Nat.dvd_trans hrh (Nat.gcd_dvd_right (m-d) g)
+  have hrm := Nat.dvd_trans hrh (Nat.gcd_dvd_left (m-d) g)
+  have hdres := dvd_gap_mod_eq hdm hrm
+  have hrn := mod_eq_implies_dvd_gap hdn (hdres.trans (hres r hr hrg).symm)
+  have hh := Nat.dvd_gcd hrn hrg
+  rw [hc.gcd_eq_one] at hh
+  have := Nat.eq_one_of_dvd_one hh
+  have := hr.1
+  omega
+
+/-- A prime > D/2 can divide no positive even gap through D.
+If its own offset is outside the causal past of every step, changing
+only this prime coordinate can affect no other acceptance bit. -/
+theorem terminal_prime_transfer {n m q D p d : Nat} {B C : Nat → Prop}
+    (hn : n%2=0) (hm : m%2=0) (hs : SmallPrimeAnchor m q)
+    (hB : Greedy n B) (hC : Greedy m C)
+    (hDn : D<n) (hDm : D<m)
+    (hp : p%2=1) (hp2 : 2*p>D) (hplag : D<p+2*q)
+    (hres : ∀ r, Atom r → r≤D → r≠p → n%r=m%r)
+    (hd : 0<d) (hdD : d≤D) (hdp : d≠p)
+    (hprev : ∀ a, 0<a → a<d → a≠p → (B a ↔ C a))
+    (hb : B d) : C d := by
+  obtain ⟨hca, hhist⟩ := (hB d hd (by omega)).mp hb
+  have hcm : Nat.Coprime (m-d) m := by
+    have hgap := (gap_coprime (a:=0) (by omega : 0≤d) (by omega : d≤n)).mp hca
+    simp only [Nat.sub_zero] at hgap
+    have hgapm : Nat.Coprime (m-d) d := by
+      apply transfer_gap (by omega : d≤n) (by omega : d≤m) (by omega) _ hgap
+      intro r hr hrd
+      have hle := Nat.le_of_dvd hd hrd
+      have hne : r≠p := by
+        intro h
+        subst r
+        obtain ⟨k,hk⟩ := hrd
+        have hk1 : 0<k := by
+          by_cases h0 : k=0
+          · simp [h0] at hk; omega
+          · omega
+        by_cases he : k=1
+        · simp [he] at hk; omega
+        · have := Nat.mul_le_mul_left p (show 2≤k by omega)
+          omega
+      exact hres r hr (by omega) hne
+    exact (gap_coprime (a:=0) (by omega : 0≤d) (by omega : d≤m)).mpr hgapm
+  apply (lag_accept_iff hC hm hs hd (by omega)).mpr
+  refine ⟨hcm,?_⟩
+  intro a ha had hlag hac
+  have han : a≠p := by omega
+  have hab := (hprev a ha had han).mpr hac
+  have hcop := hhist a ha had hab
+  have hgap := (gap_coprime (by omega : a≤d) (by omega : d≤n)).mp hcop
+  have hao := odd_offset_of_eligible (by omega : a≤n) hn ((hB a ha (by omega)).mp hab).1
+  have hdo := odd_offset_of_eligible (by omega : d≤n) hn hca
+  apply (gap_coprime (by omega : a≤d) (by omega : d≤m)).mpr
+  apply transfer_gap (by omega : d≤n) (by omega : d≤m) (by omega) _ hgap
+  intro r hr hrd
+  have hle := Nat.le_of_dvd (by omega : 0<d-a) hrd
+  have hne : r≠p := by
+    intro he
+    subst r
+    have := twice_dvd_gap hp had (hao.trans hdo.symm) hrd
+    omega
+  exact hres r hr (by omega) hne
+
+/-- The terminal-prime perturbation theorem: two even endpoints
+agreeing at all primes through D except one large terminal prime
+have identical greedy bits at every other offset. -/
+theorem terminal_prime_independent {n m q D p : Nat} {B C : Nat → Prop}
+    (hn : n%2=0) (hm : m%2=0)
+    (hsn : SmallPrimeAnchor n q) (hsm : SmallPrimeAnchor m q)
+    (hB : Greedy n B) (hC : Greedy m C)
+    (hDn : D<n) (hDm : D<m)
+    (hp : p%2=1) (hp2 : 2*p>D) (hplag : D<p+2*q)
+    (hres : ∀ r, Atom r → r≤D → r≠p → n%r=m%r) :
+    ∀ d, 0<d → d≤D → d≠p → (B d ↔ C d) := by
+  intro d
+  induction d using Nat.strongRecOn with
+  | ind d ih =>
+    intro hd hdD hdp
+    have hprev : ∀ a, 0<a → a<d → a≠p → (B a ↔ C a) := by
+      intro a ha had hap
+      exact ih a had ha (by omega) hap
+    constructor
+    · exact terminal_prime_transfer hn hm hsm hB hC hDn hDm hp hp2 hplag hres hd hdD hdp hprev
+    · exact terminal_prime_transfer hm hn hsn hC hB hDm hDn hp hp2 hplag
+        (fun r hr hle hne => (hres r hr hle hne).symm) hd hdD hdp
+        (fun a ha had hap => (hprev a ha had hap).symm)
+
 -- Kernel-evaluated controls, newest accepted offset first.
 example : scan 14 11 = [9,5,3,1] := by decide
 example : scan 2 100 = [1] := by decide
 example : scan 1 10 = [] := by decide
 example : scan 10 3 = scan 4 3 := by decide
+
+/-- Kernel-evaluated positive lag and sharp terminal boundary pair. -/
+theorem lag_boundary_controls :
+    5 ∈ scan 14 11 ∧ 11 ∉ scan 14 11 ∧
+    Nat.gcd (14-11) (14-5)=3 := by decide
+
+set_option maxRecDepth 4096 in
+theorem terminal_boundary_controls :
+    scan 20 17 = [13,11,9,7,3,1] ∧
+    scan 92840 17 = [17,13,9,7,3,1] := by decide
 
 end Erdos460Causal
 
@@ -813,3 +1014,16 @@ end Erdos460Causal
 #print axioms Erdos460Causal.conflict_plan_impossible
 
 #print axioms Erdos460Causal.plan_residue_iff
+
+#print axioms Erdos460Causal.odd_mark
+#print axioms Erdos460Causal.odd_offset_of_eligible
+#print axioms Erdos460Causal.twice_dvd_gap
+#print axioms Erdos460Causal.collision_lag
+#print axioms Erdos460Causal.lag_accept_iff
+
+#print axioms Erdos460Causal.transfer_gap
+#print axioms Erdos460Causal.terminal_prime_transfer
+#print axioms Erdos460Causal.terminal_prime_independent
+
+#print axioms Erdos460Causal.lag_boundary_controls
+#print axioms Erdos460Causal.terminal_boundary_controls

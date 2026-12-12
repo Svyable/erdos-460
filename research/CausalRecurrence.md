@@ -253,6 +253,11 @@ for an unbounded family is established. The written uniform tail
 estimate and the real-valued specification bridge retain their
 previous status.
 
+## Causal lag and terminal-prime independence
+
+See [CausalLag.md](CausalLag.md): kernel-checked exact delay and terminal-prime
+perturbation theorems, sharp boundary controls, and scoped scan/novelty record.
+
 ## Reproduction
 
     lean -DwarningAsError=true research/CausalRecurrence.lean
@@ -260,8 +265,10 @@ previous status.
     python3 -O research/causal-replay.py
     python3 research/endpoint-solver.py
     python3 -O research/endpoint-solver.py
+    python3 research/lag-check.py
+    python3 -O research/lag-check.py
 
-Local exact pinned toolchain: 35 named declarations with only
+Local exact pinned toolchain: 45 named declarations with only
 propext, Classical.choice and Quot.sound; four kernel decision
 controls. Independent Python Fraction weight control and two scan
 implementations: 2497 prefixes, 3 shifts each, 1527 strict support

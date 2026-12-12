@@ -32,7 +32,9 @@ jobs:
             'nodup_map_injective','certificate_count_le','certificate_survivor_count',
             'certificate_length_bound','planned_bounds','realize_plan','atom_factor','dvd_gap_mod_eq','reject_iff_residue',
             'realized_plan_constraints','atom_two','atom_three','atom_five',
-            'coprime_atom_of_not_dvd','conflict_plan_impossible','plan_residue_iff')}
+            'coprime_atom_of_not_dvd','conflict_plan_impossible','plan_residue_iff','odd_mark','odd_offset_of_eligible','twice_dvd_gap',
+            'collision_lag','lag_accept_iff','transfer_gap','terminal_prime_transfer',
+            'terminal_prime_independent','lag_boundary_controls','terminal_boundary_controls')}
           source = Path('research/CausalRecurrence.lean').read_text()
           if re.search(r'\b(sorry|admit|axiom|unsafe|native_decide)\b',source):
               raise SystemExit('Forbidden proof escape')
@@ -49,6 +51,8 @@ jobs:
           python3 -O research/causal-replay.py
           python3 research/endpoint-solver.py
           python3 -O research/endpoint-solver.py
+          python3 research/lag-check.py
+          python3 -O research/lag-check.py
       - uses: actions/upload-artifact@v4
         if: always()
         with:
