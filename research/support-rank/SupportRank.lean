@@ -86,7 +86,7 @@ theorem skip_complete {n : Nat} {S : Nat → Prop} (h : SkipGreedy n S)
 /-- The full support obstruction follows just from admission plus
 pairwise compatibility. This is the genuine greedy constraint. -/
 theorem no_late_cover {n d : Nat} {S : Nat → Prop} {L : List Nat}
-    (hd : d < n) (hm : 1 < n-d)
+    (_hd : d < n) (hm : 1 < n-d)
     (pair : ∀ a b, S a → S b → a ≠ b → Nat.Coprime (n-a) (n-b))
     (admission : (∀ b, b < d → S b → Nat.Coprime (n-d) (n-b)) → S d) :
     ¬ LateCover n S d L := by
@@ -330,7 +330,8 @@ theorem rank_three_fails_31 : ¬ RankTests 31 (skipped 31) 3 := by
       have hh : ∀ i : Fin 31, i.val ∣ 30 →
           i.val=1 ∨ i.val=2 ∨ i.val=3 ∨ i.val=5 ∨ i.val=6 ∨
           i.val=10 ∨ i.val=15 ∨ i.val=30 := by decide
-      have he := hh ⟨p,by omega⟩ hd
+      have he : p=1 ∨ p=2 ∨ p=3 ∨ p=5 ∨ p=6 ∨ p=10 ∨ p=15 ∨ p=30 :=
+        hh ⟨p,by omega⟩ hd
       rcases he with h1 | h2 | h3 | h5 | h6 | h10 | h15 | h30
       · omega
       · subst p; exact ⟨3,by decide,by decide⟩
