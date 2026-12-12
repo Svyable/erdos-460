@@ -48,14 +48,12 @@ theorem separated_primes_distinct_owners {n p q m : ℕ}
   have hle := Nat.le_of_dvd (show 0 < m by omega) hd
   omega
 
-/-- General weighted allocation certificate. Distinct sufficiently
-large prime witnesses have distinct owners in B, and owners can only
-occur earlier in offset order. This is a deterministic lower bound,
-not an independence or average-order estimate. -/
-theorem witness_budget {n : ℕ} (Q B : Finset ℕ) (t : ℕ → ℕ)
+/-- A certificate of no shared owner is sufficient; the numeric separation
+criterion is only one way to establish it. -/
+theorem witness_budget_of_no_shared_owner {n : ℕ} (Q B : Finset ℕ) (t : ℕ → ℕ)
     (hB : B ⊆ Finset.Ico 1 n)
-    (hp : ∀ p ∈ Q, p.Prime)
-    (hsep : ∀ p ∈ Q, ∀ q ∈ Q, p ≠ q → n ≤ p*q)
+    (hsep : ∀ p ∈ Q, ∀ q ∈ Q, p ≠ q → ∀ m ∈ B,
+      p ∣ m → q ∣ m → t p ≤ m → t q ≤ m → False)
     (hown : ∀ p ∈ Q, ∃ m ∈ B, p ∣ m ∧ t p ≤ m) :
     (∑ p ∈ Q, 1/((n-t p:ℕ):ℝ)) ≤ weight n B := by
   classical
@@ -73,8 +71,7 @@ theorem witness_budget {n : ℕ} (Q B : Finset ℕ) (t : ℕ → ℕ)
     have h1 := howner p hpQ
     have h2 := howner q hqQ
     rw [← he] at h2
-    exact separated_primes_distinct_owners (hp p hpQ) (hp q hqQ) hne
-      (hB h1.1) (hsep p hpQ q hqQ hne) h1.2.1 h2.2.1
+    exact hsep p hpQ q hqQ hne _ h1.1 h1.2.1 h2.2.1 h1.2.2 h2.2.2
   have hsub : Q.image owner ⊆ B := by
     intro m hm
     obtain ⟨p,hpQ,rfl⟩ := Finset.mem_image.mp hm
@@ -94,6 +91,49 @@ theorem witness_budget {n : ℕ} (Q B : Finset ℕ) (t : ℕ → ℕ)
       unfold weight
       exact Finset.sum_le_sum_of_subset_of_nonneg hsub (fun _ _ _ => by positivity)
 
+/-- The original product-separation bound is recovered as a special case. -/
+theorem witness_budget {n : ℕ} (Q B : Finset ℕ) (t : ℕ → ℕ)
+    (hB : B ⊆ Finset.Ico 1 n)
+    (hp : ∀ p ∈ Q, p.Prime)
+    (hsep : ∀ p ∈ Q, ∀ q ∈ Q, p ≠ q → n ≤ p*q)
+    (hown : ∀ p ∈ Q, ∃ m ∈ B, p ∣ m ∧ t p ≤ m) :
+    (∑ p ∈ Q, 1/((n-t p:ℕ):ℝ)) ≤ weight n B := by
+  apply witness_budget_of_no_shared_owner Q B t hB _ hown
+  intro p hpQ q hqQ hne m hm hpm hqm _ _
+  exact separated_primes_distinct_owners (hp p hpQ) (hp q hqQ) hne
+    (hB hm) (hsep p hpQ q hqQ hne) hpm hqm
+
+/-- A common owner of distinct primes cannot exceed the last multiple
+of their product strictly below the endpoint. -/
+theorem shared_owner_ceiling {n p q m : ℕ} (hp : p.Prime) (hq : q.Prime)
+    (hne : p ≠ q) (hm : m < n) (hpm : p ∣ m) (hqm : q ∣ m) :
+    m ≤ ((n-1)/(p*q))*(p*q) := by
+  have hc : p.Coprime q := (Nat.coprime_primes hp hq).mpr hne
+  have hd : p*q ∣ m := hc.mul_dvd_of_dvd_of_dvd hpm hqm
+  have hle : m ≤ n-1 := by omega
+  calc
+    m = (m/(p*q))*(p*q) := (Nat.div_mul_cancel hd).symm
+    _ ≤ ((n-1)/(p*q))*(p*q) :=
+      Nat.mul_le_mul_right _ (Nat.div_le_div_right hle)
+
+/-- Deadline separation strictly extends product separation: even when
+p*q<n, no common multiple may be late enough in translated order. -/
+theorem deadline_witness_budget {n : ℕ} (Q B : Finset ℕ) (t : ℕ → ℕ)
+    (hB : B ⊆ Finset.Ico 1 n)
+    (hp : ∀ p ∈ Q, p.Prime)
+    (hsep : ∀ p ∈ Q, ∀ q ∈ Q, p ≠ q →
+      n ≤ p*q ∨ ((n-1)/(p*q))*(p*q) < max (t p) (t q))
+    (hown : ∀ p ∈ Q, ∃ m ∈ B, p ∣ m ∧ t p ≤ m) :
+    (∑ p ∈ Q, 1/((n-t p:ℕ):ℝ)) ≤ weight n B := by
+  apply witness_budget_of_no_shared_owner Q B t hB _ hown
+  intro p hpQ q hqQ hne m hm hpm hqm htp htq
+  rcases hsep p hpQ q hqQ hne with hs | hs
+  · exact separated_primes_distinct_owners (hp p hpQ) (hp q hqQ) hne
+      (hB hm) hs hpm hqm
+  · have hlt := (Finset.mem_Ico.mp (hB hm)).2
+    have hc := shared_owner_ceiling (hp p hpQ) (hp q hqQ) hne hlt hpm hqm
+    exact (not_lt_of_ge ((max_le htp htq).trans hc)) hs
+
 /-- Full greedy weight dominates the reciprocal deadlines of any
 separated family of pure prime witnesses not reserved by offset zero. -/
 theorem full_witness_budget {b : Bool} {n : ℕ} {A : Finset ℕ}
@@ -104,6 +144,19 @@ theorem full_witness_budget {b : Bool} {n : ℕ} {A : Finset ℕ}
     (hinit : ∀ p ∈ Q, b = true → ¬ p ∣ n) :
     (∑ p ∈ Q, 1/((n-t p:ℕ):ℝ)) ≤ weight n A := by
   apply witness_budget Q A t hG.1.1 hp hsep
+  intro p hpQ
+  exact owner_before_witness hG (ht p hpQ) (hinit p hpQ)
+
+/-- The deadline-separated bound applied to actual pure witnesses. -/
+theorem full_deadline_witness_budget {b : Bool} {n : ℕ} {A : Finset ℕ}
+    (hG : Greedy b n A) (Q : Finset ℕ) (t : ℕ → ℕ)
+    (hp : ∀ p ∈ Q, p.Prime)
+    (hsep : ∀ p ∈ Q, ∀ q ∈ Q, p ≠ q →
+      n ≤ p*q ∨ ((n-1)/(p*q))*(p*q) < max (t p) (t q))
+    (ht : ∀ p ∈ Q, PureWitness n p (t p))
+    (hinit : ∀ p ∈ Q, b = true → ¬ p ∣ n) :
+    (∑ p ∈ Q, 1/((n-t p:ℕ):ℝ)) ≤ weight n A := by
+  apply deadline_witness_budget Q A t hG.1.1 hp hsep
   intro p hpQ
   exact owner_before_witness hG (ht p hpQ) (hinit p hpQ)
 
@@ -288,3 +341,8 @@ end Erdos460.PrimeCapacity
 
 #print axioms Erdos460.PrimeCapacity.prime_power_is_witness
 #print axioms Erdos460.PrimeCapacity.prime_power_deadline
+
+#print axioms Erdos460.PrimeCapacity.witness_budget_of_no_shared_owner
+#print axioms Erdos460.PrimeCapacity.shared_owner_ceiling
+#print axioms Erdos460.PrimeCapacity.deadline_witness_budget
+#print axioms Erdos460.PrimeCapacity.full_deadline_witness_budget
