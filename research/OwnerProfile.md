@@ -101,13 +101,35 @@ optimization theorem. A literature-wide novelty audit is unfinished.
 ## Verification
 
 Required: exact-head Lean 4.36.0 warning-as-error build of the three core
-modules, 14 named axiom reports, standard foundational axioms only,
+modules, 15 named axiom reports, standard foundational axioms only,
 a separate leanchecker replay, and both exact Python modes.
 
     bash research/check-owner-profile.sh
 
-The local executor went offline before the first compilation. The draft
-is being certified through its dedicated exact-head workflow. Pending or
-failed CI is not certification. No full Lake build is claimed or needed:
-the new dependency closure imports only Lean Init and the two finite
-parent modules. Check the exact head and job result before promotion.
+After the interrupted executor recovered, the complete script passed
+locally on Lean 4.36.0, commit
+`611c117bfaf7b7ae1cfcf246ce6fba31e8f509e9`: all three modules compiled with
+warnings treated as errors; all 15 named new declarations and the imported
+audit reports used only standard foundational axioms; the separate
+`leanchecker` process replayed `OwnerProfile`; both Python modes passed
+1,289,492 actual common-modulus checks, 40,921 shared profiles and 2,905
+multiple-label profiles, plus the controls above. The script ended with
+`OWNER_PROFILE_EXIT=0`.
+
+Checked source blobs: `AcquisitionFixedPoint.lean`
+`8f72fe48981c6466fd41659726ad9fea33f56ea1`, `SeedRetirement.lean`
+`9d75bc4bc9282acefff5fa243ea87c29263f85be`, and `OwnerProfile.lean`
+`38f63461ac707eb973dab39fa567548afcaed694`. The new module's SHA-256 is
+`5740e85e693dc9ef820fe2cb5b73867271390000b0121bce0dc54c4d805f36df`.
+
+The first attempt exposed two unspecified implicit parameters and one
+unused simplifier argument. Those errors were repaired before this
+successful replay. The kernel-checker launcher also needed the selected
+toolchain's binary directory on PATH. The final script checks the compiler
+version and supports an explicit local binary through `OWNER_PROFILE_LEAN`.
+
+This is a scoped, local, independently launched kernel replay, not an
+independent human referee certificate. Exact-head CI is a separate gate;
+pending CI is not green. No full Lake build is claimed or needed: the new
+dependency closure imports only Lean Init and the two finite parent
+modules. Check the exact head and job result before promotion.

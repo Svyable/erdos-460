@@ -29,7 +29,7 @@ theorem profile_balance {n b p r : Nat} (hp : 0 < p)
       r*(p*(n/p)) = r*(p*(n/r+(n/p-n/r))) := by
         rw [show n/r+(n/p-n/r)=n/p by omega]
       _ = p*(r*(n/r)) + p*r*(n/p-n/r) := by
-        simp only [Nat.mul_add, Nat.mul_assoc, Nat.mul_left_comm, Nat.mul_comm]
+        simp only [Nat.mul_add, Nat.mul_assoc, Nat.mul_left_comm]
   have h4 : r*n = p*n+(r-p)*n := by
     rw [← Nat.add_mul, show p+(r-p)=r by omega]
   have h5 : (r-p)*n = (r-p)*(n-b)+(r-p)*b := by
@@ -44,7 +44,7 @@ theorem profile_determinant_ne {n b p r : Nat}
     (hfree : ¬ p ∣ n-b) :
     p*(n%r)+b*(r-p) ≠ r*(n%p) := by
   intro he
-  have hbal := profile_balance (by have := hp.1; omega) (by omega) hb
+  have hbal := profile_balance (p:=p) (r:=r) (by have := hp.1; omega) (by omega) hb
   have heq : p*r*(n/p-n/r) = (r-p)*(n-b) := by omega
   have hd : p ∣ (r-p)*(n-b) := by
     rw [← heq, Nat.mul_assoc]
@@ -62,7 +62,7 @@ theorem common_modulus_lt {n b p r Q : Nat}
     Q < p*r+b*(r-p) := by
   have hpp : 0 < p := by have := hp.1; omega
   have hrp : 0 < r := by have := hr.1; omega
-  have hbal := profile_balance hpp (by omega) hb
+  have hbal := profile_balance (p:=p) (r:=r) hpp (by omega) hb
   have hne := profile_determinant_ne hp hr hpr hb hfree
   have hA : p*(n%r)+b*(r-p) < p*r+b*(r-p) := by
     have hh := Nat.mul_lt_mul_of_pos_left (Nat.mod_lt n hrp) hpp
@@ -200,6 +200,22 @@ theorem block_envelope {b p r P J : Nat}
   rw [htwo] at hbr
   omega
 
+/-- Shared large labels in a dyadic target block obey a height-free
+power cap at the same actual owner and endpoint. -/
+theorem same_owner_block_power_lt {n b p r B P J : Nat} {tau : Nat → Nat}
+    (h : Ledger n tau) (hb : Fresh n tau b)
+    (hp : Prime p) (hr : Prime r) (hpr : p < r) (hlate : b < tau p)
+    (hPp : P < p) (hpP : p ≤ 2*P) (hrP : r ≤ 2*P)
+    (hbP : b ≤ 2*J*P) (qs : List Nat) (hn : qs.Nodup)
+    (hprime : ∀ q ∈ qs, Prime q) (howner : ∀ q ∈ qs, tau q = b)
+    (hlarge : ∀ q ∈ qs, B ≤ q) (slot : Nat → Nat)
+    (hslot : ∀ q ∈ qs, slot q < n/r ∧
+      q ∣ cofactor n p (slot q) ∧ q ∣ cofactor n r (slot q)) :
+    B^qs.length < (4+2*J)*P*P :=
+  Nat.lt_of_lt_of_le
+    (same_owner_profile_power_lt h hb hp hr hpr hlate qs hn hprime howner hlarge slot hslot)
+    (block_envelope hPp hpP hrP hbP)
+
 /-- Equal-slot and late-target hypotheses are substantive. -/
 theorem late_target_boundary :
     Nat.gcd (43-1) (43/2-43/3) = 7 ∧
@@ -221,6 +237,7 @@ theorem repeated_label_boundary :
 #print axioms power_le_product
 #print axioms same_owner_profile_power_lt
 #print axioms block_envelope
+#print axioms same_owner_block_power_lt
 #print axioms late_target_boundary
 #print axioms repeated_label_boundary
 end Erdos460.OwnerProfile
