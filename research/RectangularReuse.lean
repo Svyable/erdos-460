@@ -46,10 +46,11 @@ theorem first_hit_index {n p r J d : Nat}
   have hh := Nat.mod_add_div d p
   rw [hmod] at hh
   have hj : d/p < J := by
-    by_contra hn
-    have hm := Nat.mul_le_mul_left p (show J ≤ d/p by omega)
-    rw [Nat.mul_comm p J] at hm
-    omega
+    by_cases hlt : d/p < J
+    · exact hlt
+    · have hm := Nat.mul_le_mul_left p (show J ≤ d/p by omega)
+      rw [Nat.mul_comm p J] at hm
+      omega
   exact ⟨d/p,hj,by rw [Nat.mul_comm (d/p) p]; exact hh.symm⟩
 
 /-- Every listed residue slot is a real incidence of the target. -/
@@ -91,12 +92,13 @@ theorem rectangular_reuse {n r K J : Nat} {S : Nat → Prop}
   · intro j hj
     exact (owner_spec h (hq j hj) hn).mpr ⟨first_offset_selected h hn,howner j hj⟩
   · intro i hi
-    by_contra hbad
-    have ht : owner n S (p i) < r+J*p i := by omega
-    have htn : owner n S (p i) < n := by have := hheight i hi; omega
-    have hs := (owner_spec h (hp i hi) htn).mp rfl
-    obtain ⟨j,hj,he⟩ := first_hit_index (hres i hi) htn hs.2 ht
-    exact hreject i hi j hj (he ▸ hs.1)
+    by_cases hgood : r+J*p i ≤ owner n S (p i)
+    · exact hgood
+    · have ht : owner n S (p i) < r+J*p i := by omega
+      have htn : owner n S (p i) < n := by have := hheight i hi; omega
+      have hs := (owner_spec h (hp i hi) htn).mp rfl
+      obtain ⟨j,hj,he⟩ := first_hit_index (hres i hi) htn hs.2 ht
+      exact False.elim (hreject i hi j hj (he ▸ hs.1))
   · intro i hi j hj
     exact ⟨slot_incidence (hres i hi),hreject i hi j hj⟩
 
@@ -104,12 +106,13 @@ theorem rectangular_reuse {n r K J : Nat} {S : Nat → Prop}
 prime labels: shared hits at the zero column cannot explain the reuse. -/
 theorem nonzero_column_injective {r j u v : Nat} (hj : 0 < j)
     (h : r+j*u = r+j*v) : u = v := by
-  by_contra hne
-  rcases Nat.lt_or_gt_of_ne hne with hl | hl
-  · have hm := Nat.mul_lt_mul_of_pos_left hl hj
+  by_cases hu : u < v
+  · have hm := Nat.mul_lt_mul_of_pos_left hu hj
     omega
-  · have hm := Nat.mul_lt_mul_of_pos_left hl hj
-    omega
+  · by_cases hv : v < u
+    · have hm := Nat.mul_lt_mul_of_pos_left hv hj
+      omega
+    · omega
 
 end Erdos460.RectangularReuse
 
