@@ -132,13 +132,19 @@ to the core with the same error. This real-valued excess statement is written.
 
 ## Written normalization and exact remaining implication
 
-Use X=log n, J=floor((log X)^2), R=floor(X^(1/4)), Z=X^A, with fixed A>=1.
-The #170 row weight in block (P,2P] is
+Use X=log n, J=floor((log X)^2), R=floor(X^(1/4)), and real Z=X^A,
+with fixed A>=1. In the natural-number Legal predicate use floor(Z):
+for an integer prime q, q>Z is equivalent to q>floor(Z). Eventually
+floor(Z)>=R and floor(Z)>=J. The #170 row weight in block (P,2P] is
 
     (log P)*(log Z)/(J*p).
 
-Since log P<=log p<=2*(log 2)*L(p), clearing the finite denominators and applying
-the proved integer budget would give
+Choose a positive integer D divisible by every target prime p in the finite
+row inventory, and use the exact integer weight D*L(p)/p. Dividing the finite
+integer inequality by D bounds the rational sum of L(p)/p. Then multiply by
+2*(log 2)*(log Z)/J and use log P<=log p<=2*(log 2)*L(p) and
+(log 2)*L(n)<=X. This gives the following written real-weight consequence;
+no denominator is assigned to an irrational logarithmic weight:
 
     total deleted normalized mass <= 16*K*(log Z)*X/(J*R).
 
@@ -174,5 +180,5 @@ optimized modes. No whole-project Lake build is claimed.
 
 The computational replay uses literal anchored gcd scans, complete legal
 neighborhoods, two deletion orders, actual chronological labels, and uniform
-owner-cut comparisons. Initial normal replay passed 302 endpoints, 4,530 core
+owner-cut comparisons. Both normal and optimized replay passed 302 endpoints, 4,530 core
 checks and 9,575 cut checks. Computational success is not a kernel receipt.

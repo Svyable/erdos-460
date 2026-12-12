@@ -31,10 +31,12 @@ for name in [*pins,"PrimeCore","PrimeCoreExamples"]:
 PY
 for core_module in AcquisitionFixedPoint SeedRetirement OwnerCuts PrimeTicket PrimeMultiplicity PrimeCore PrimeCoreExamples; do
   cp "$core_source/$core_module.lean" "$core_tmp/$core_module.lean"
-  LEAN_PATH="$core_tmp" "${core_lean[@]}" -DwarningAsError=true \
-    -DmaxRecDepth=100000 -DmaxHeartbeats=4000000 \
-    -o "$core_tmp/$core_module.olean" "$core_tmp/$core_module.lean" \
-    2>&1 | tee "$core_tmp/$core_module.log"
+  (
+    cd "$core_tmp"
+    LEAN_PATH="$core_tmp" "${core_lean[@]}" -DwarningAsError=true \
+      -DmaxRecDepth=100000 -DmaxHeartbeats=4000000 \
+      -o "$core_module.olean" "$core_module.lean"
+  ) 2>&1 | tee "$core_tmp/$core_module.log"
 done
 python3 - "$core_tmp" <<'PY'
 import re,sys
