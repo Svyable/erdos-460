@@ -105,8 +105,8 @@ def familyMass (R : Nat) (w : Row → Nat) (fibres : Nat → Nat → List Row)
     (R*q).log2 (T q)) qs
 
 /-- Global K-per-(prime,dyadic-bucket) retirement. No factor for the
-number of target blocks appears. The cap is stronger than a global
-per-prime cap in the amount of repeated incidence that it permits. -/
+number of target blocks appears. A label can receive K rows in each
+block, so its total number of assigned rows can exceed K. -/
 theorem bounded_prime_buckets {n R D K : Nat}
     (hn : 0 < n) (hR : 0 < R) (qs : List Nat) (hnd : qs.Nodup)
     (hq : ∀ q ∈ qs, Prime q ∧ R ≤ q ∧ q ≤ n)
@@ -347,7 +347,7 @@ theorem assignment_heavy_concentration {n Z R D K : Nat} {tau : Nat → Nat}
       r.1 ≤ n ∧ r.1*w r ≤ D*r.1.log2) :
     R*mass w (fun _ => true) rows ≤ 32*D*K*n.log2 +
       R*heavyMass R K w (assignedBuckets sigma rows) (fun _ => n.log2+1) qs := by
-  have hh := heavy_concentration hn hR qs hnd (by
+  have hh := heavy_concentration (K := K) hn hR qs hnd (by
       intro q hq
       obtain ⟨r,hr,he⟩ := hused q hq
       obtain ⟨hl,hpn,_⟩ := ht r hr
