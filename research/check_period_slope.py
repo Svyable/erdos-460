@@ -54,7 +54,7 @@ def inventory(n,J,R,own):
                     out[b,q,s].append((p,i,j,d,e,k,l,u,v))
     return out
 def run():
-    totals=dict(endpoints=0,bundles=0,comparisons=0,codegrees=0,zero_gaps=0,nonzero=0)
+    totals=dict(endpoints=0,bundles=0,comparisons=0,codegrees=0,zero_gaps=0,nonzero=0,global_codegrees=0)
     for n in range(2,901):
         B,own=scan(n)
         totals["endpoints"]+=1
@@ -76,6 +76,12 @@ def run():
                         if H<min(q*s,p*r):
                             require((u,v)!=(uu,vv),("separation",n,b,q,s,p,r))
                         totals["comparisons"]+=1
+                nonzero=[r for r in rs if r[1]!=r[2]]
+                if nonzero:
+                    U=max(r[5] for r in nonzero); V=max(r[6] for r in nonzero)
+                    require(len({(r[7],r[8]) for r in nonzero})==len(nonzero),('global codegree injection',n,b,q,s))
+                    require(len(nonzero)<=U*V,('global rectangle',n,b,q,s))
+                    totals['global_codegrees']+=1
                 # Restrict to common short window; choose dyadic target block.
                 # The resulting family must have distinct normalized slopes.
                 for P in [2**k for k in range(n.bit_length())]:
