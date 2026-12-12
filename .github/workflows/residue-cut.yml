@@ -1,0 +1,88 @@
+name: First-odd residue cut and joint lower/deep audit
+on:
+  push:
+    paths:
+      - 'research/owner-wheel/**'
+      - 'research/quarter-rough/**'
+      - 'research/half-rough-reserve/**'
+      - '.github/workflows/residue-cut.yml'
+  pull_request:
+    paths:
+      - 'research/owner-wheel/**'
+      - 'research/quarter-rough/**'
+      - 'research/half-rough-reserve/**'
+      - '.github/workflows/residue-cut.yml'
+permissions:
+  contents: read
+jobs:
+  verify:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - name: Fetch pinned Lean 4.33.1 and Mathlib
+        run: |
+          set -euo pipefail
+          curl -fsSL https://elan.lean-lang.org/elan-init.sh | sh -s -- -y --no-modify-path --default-toolchain leanprover/lean4:v4.33.1
+          export PATH="$HOME/.elan/bin:$PATH"
+          echo "$HOME/.elan/bin" >> "$GITHUB_PATH"
+          git init "$RUNNER_TEMP/mathlib"
+          cd "$RUNNER_TEMP/mathlib"
+          git remote add origin https://github.com/leanprover-community/mathlib4.git
+          git fetch --depth=1 origin 0df444a360eaa60ab8c11dca51a86af692955474
+          git checkout --detach FETCH_HEAD
+          lake exe cache get Mathlib/Data/Nat/Prime/Basic.lean Mathlib/Data/Nat/PrimeFin.lean Mathlib/Data/Nat/GCD/Basic.lean Mathlib/Data/Rat/Defs.lean Mathlib/Algebra/Order/BigOperators/Group/Finset.lean Mathlib/Algebra/Order/Field/Basic.lean Mathlib/Tactic/NormNum.lean Mathlib/Tactic/Linarith.lean Mathlib/Tactic/GCongr.lean Mathlib/Tactic/Ring.lean Mathlib/Data/Finset/Card.lean Mathlib/Data/Nat/Factorization/Basic.lean
+      - name: Check proof and transitive axioms
+        run: |
+          set -euo pipefail
+          mkdir -p "$RUNNER_TEMP/proof"
+          cp "$GITHUB_WORKSPACE/research/half-rough-reserve/HalfRough.lean" "$RUNNER_TEMP/proof/"
+          cp "$GITHUB_WORKSPACE/research/quarter-rough/QuarterRough.lean" "$RUNNER_TEMP/proof/"
+          cp "$GITHUB_WORKSPACE/research/owner-wheel/OwnerWheel.lean" "$RUNNER_TEMP/proof/"
+          cp "$GITHUB_WORKSPACE/research/owner-wheel/GlobalCharge.lean" "$RUNNER_TEMP/proof/"
+          cp "$GITHUB_WORKSPACE/research/owner-wheel/ResidueCut.lean" "$RUNNER_TEMP/proof/"
+          cd "$RUNNER_TEMP/proof"
+          export LEAN_PATH="$PWD:$(printf '%s:' "$RUNNER_TEMP"/mathlib/.lake/build/lib/lean "$RUNNER_TEMP"/mathlib/.lake/packages/*/.lake/build/lib/lean)"
+          lean -DwarningAsError=true -o HalfRough.olean HalfRough.lean
+          lean -DwarningAsError=true -o QuarterRough.olean QuarterRough.lean
+          lean -DwarningAsError=true -o OwnerWheel.olean OwnerWheel.lean | tee "$RUNNER_TEMP/quarter-rough.log"
+          lean -DwarningAsError=true -o GlobalCharge.olean GlobalCharge.lean | tee "$RUNNER_TEMP/global-charge.log"
+          lean -DwarningAsError=true ResidueCut.lean | tee "$RUNNER_TEMP/residue-cut.log"
+          python3 - <<'PY'
+          import os, re
+          text = open(os.environ['RUNNER_TEMP'] + '/quarter-rough.log').read()
+          rows = re.findall(r"'Erdos460\.HalfRough\.(\w+)' depends on axioms: \[([^\]]*)\]", text)
+          expected = {'owner_interval_capacity', 'primorial_owner_transfer', 'owner_wheel',
+                      'owner_wheel_three', 'owner_wheel_three_spacing', 'owner_twin_cofactors'}
+          assert len(rows) == len(expected) and {k for k, _ in rows} == expected
+          assert all(set(a.split(', ')) <= {'propext','Classical.choice','Quot.sound'} for _, a in rows)
+          global_text = open(os.environ['RUNNER_TEMP'] + '/global-charge.log').read()
+          global_rows = re.findall(r"'Erdos460\.HalfRough\.(\w+)' depends on axioms: \[([^\]]*)\]", global_text)
+          global_expected = {'selected_owner_unique', 'global_owner_prime_capacity',
+                             'global_owner_reciprocal_charge_le', 'primorial_quarter_supply_if_excess'}
+          assert len(global_rows) == len(global_expected) and {k for k, _ in global_rows} == global_expected
+          assert all(set(a.split(', ')) <= {'propext','Classical.choice','Quot.sound'} for _, a in global_rows)
+          residue_text = open(os.environ['RUNNER_TEMP'] + '/residue-cut.log').read()
+          residue_rows = re.findall(r"'Erdos460\.HalfRough\.(\w+)' (?:depends on axioms: \[([^\]]*)\]|does not depend on any axioms)", residue_text)
+          expected_residue = {'selected_anchor_coprime', 'quarter_owner_firstOdd',
+              'rejected_iff_residue_live', 'residue_cut_forced', 'residue_cut_weight',
+              'owner_prime_product_dvd', 'owner_prime_power_le', 'owner_height_card_lt',
+              'owner_joint_capacity', 'owner_joint_weight', 'rejected_weight_le_live_pool',
+              'owner_target_quarter_prime', 'live_pool_owner_budget',
+              'rejected_weight_le_owner_joint_budget', 'deep_forced',
+              'joint_lower_deep_le_full', 'joint_residue_cut_deep_le_full',
+              'joint_lower_deep_owner_budget', 'same_index_divergence_transfer',
+              'same_index_bounded_of_not_joint'}
+          assert len(residue_rows) == len(expected_residue)
+          assert {k for k, _ in residue_rows} == expected_residue
+          assert all({x.strip() for x in a.split(',') if x.strip()} <= {'propext','Classical.choice','Quot.sound'} for _, a in residue_rows)
+          src = open('ResidueCut.lean').read()
+          assert not re.search(r'\b(?:sorry|admit|axiom)\b', src)
+          PY
+      - name: Independent strict-prefix checks
+        run: |
+          python3 research/owner-wheel/replay.py
+          python3 -O research/owner-wheel/replay.py
+          python3 research/owner-wheel/global_charge_replay.py
+          python3 -O research/owner-wheel/global_charge_replay.py
+          python3 research/owner-wheel/residue_cut_replay.py
+          python3 -O research/owner-wheel/residue_cut_replay.py
