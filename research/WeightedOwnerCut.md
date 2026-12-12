@@ -85,9 +85,9 @@ Classical.choice, Quot.sound. No Palomar, upstream, merge, or outreach.
 
 The exact arithmetic replay covers 131 complete small endpoints, 7,688
 weighted-cut checks and 2,076 positive-deficit controls per Python mode.
-The two small Lean controls are axiom-free. The row/owner bridge uses
-Classical.choice only to import the actual ledger's existence result;
-the cut inequality itself uses only propext and Quot.sound.
+The two small Lean controls are axiom-free. The row-existence and chosen-assignment declarations use
+Classical.choice; the cut inequality and selected-owner transport use
+only propext and Quot.sound.
 For an already installed compiler, set OWNER_CUT_LEAN_BIN to the Lean
 4.36.0 executable; the script verifies that version before proceeding.
 
