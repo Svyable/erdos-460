@@ -149,3 +149,56 @@ theorem persistent_unique_witness (n : Nat) (used bs : List Nat) (b : Nat)
 #print axioms anchored_unique
 #print axioms persistent_unique_witness
 end CausalCut
+namespace CausalCut
+def Consumed (n : Nat) (used : List Nat) (g : Nat) : Prop :=
+  2 ≤ g ∧ ∃ c ∈ used, g ∣ n-c
+def Available (n : Nat) (used : List Nat) (b : Nat) : Prop :=
+  ∀ g : Nat, 2 ≤ g → g ∣ n-b → ¬ Consumed n used g
+theorem resource_spec (n b : Nat) (used : List Nat) (hb : b < n) :
+    Fresh n b used ↔ Available n used b := by
+  rw [fresh_iff n b used hb]
+  constructor
+  · intro h g hg hd hc
+    obtain ⟨_, c, hm, he⟩ := hc
+    exact h c hm g hg hd he
+  · intro h c hc g hg hd he
+    exact h g hg hd ⟨hg,c,hc,he⟩
+theorem resource_update (n b g : Nat) (used : List Nat) :
+    Consumed n (b::used) g ↔ Consumed n used g ∨ (2 ≤ g ∧ g ∣ n-b) := by
+  simp only [Consumed, List.mem_cons]
+  constructor
+  · rintro ⟨hg,c,hc,hd⟩
+    rcases hc with rfl | hc
+    · exact Or.inr ⟨hg,hd⟩
+    · exact Or.inl ⟨hg,c,hc,hd⟩
+  · rintro (⟨hg,c,hc,hd⟩ | ⟨hg,hd⟩)
+    · exact ⟨hg,c,Or.inr hc,hd⟩
+    · exact ⟨hg,b,Or.inl rfl,hd⟩
+#print axioms resource_spec
+#print axioms resource_update
+end CausalCut
+namespace CausalCut
+def Anchored (n : Nat) : List Nat :=
+  scan n [0] (List.range n |>.drop 1)
+def Middle (n Y : Nat) : List Nat :=
+  (Anchored n).filter (fun a => Y < a && a*a < n)
+def weight (xs : List Nat) : Rat :=
+  (xs.map (fun (a : Nat) => if a = 0 then 0 else (1 : Rat) / (a : Rat))).sum
+def Diverges : Prop :=
+  ∀ C : Rat, ∃ N : Nat, ∀ n ≥ N, C < weight (Anchored n)
+def PrimorialMiddleDiverges (P : Nat → Nat) : Prop :=
+  ∀ C : Rat, ∃ N : Nat, ∀ Y ≥ N, C < weight (Middle (P Y) Y)
+def PrimorialMiddleBounded (P : Nat → Nat) : Prop :=
+  ∃ C : Rat, ∀ N : Nat, ∃ Y ≥ N, weight (Middle (P Y) Y) ≤ C
+end CausalCut
+namespace CausalCut
+def primeTest (p : Nat) : Bool :=
+  2 ≤ p && (List.range p).all (fun d => d < 2 || p % d != 0)
+def primorial (Y : Nat) : Nat :=
+  ((List.range (Y+1)).filter primeTest).prod
+def MiddleTarget : Prop := PrimorialMiddleDiverges primorial
+def MiddleCountertarget : Prop := PrimorialMiddleBounded primorial
+#eval primorial 7
+#eval Anchored 30
+#eval weight (Anchored 30)
+end CausalCut

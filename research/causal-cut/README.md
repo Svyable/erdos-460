@@ -19,3 +19,13 @@ anchored_unique excludes positive ownership of anchor divisors.
 persistent_unique_witness combines chronological rejection with
 unique ownership in the final scan. This does not assert a unique
 choice of witness divisor, or bound its reciprocal weight.
+
+## Definition-first specification
+Anchored implements the exact strict anchored offset scan; Middle filters
+Y<a and a*a<n. weight uses exact rational arithmetic, excluding zero.
+Diverges is the all-input target. MiddleTarget and MiddleCountertarget
+are separate primorial propositions. primeTest is executable trial
+division; equivalence to a library prime predicate has not been proved.
+resource_spec and resource_update certify the resource semantics using
+all nontrivial divisors (equivalent to coprimality), not a formal prime
+factorization theorem. No asymptotic theorem is claimed.

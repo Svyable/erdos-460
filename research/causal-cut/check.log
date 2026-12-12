@@ -7,3 +7,8 @@
 'CausalCut.unique_divisor' depends on axioms: [propext, Quot.sound]
 'CausalCut.anchored_unique' depends on axioms: [propext, Quot.sound]
 'CausalCut.persistent_unique_witness' depends on axioms: [propext, Classical.choice, Quot.sound]
+'CausalCut.resource_spec' depends on axioms: [propext, Classical.choice, Quot.sound]
+'CausalCut.resource_update' depends on axioms: [propext, Quot.sound]
+210
+[29, 23, 19, 17, 13, 11, 7, 1, 0]
+(323507400 : Rat)/215656441
