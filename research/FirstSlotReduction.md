@@ -70,7 +70,7 @@ and each reciprocal weight is at least1/(2P). No second moment,
 concentration, or assertion that most primes have a good first slot is
 required.
 
-(I0) With B(P)=exp(kappa u^3/X^2), PR170 equation(1) at j=0 says
+(I0) For each prime q, with B(P)=exp(kappa u^3/X^2), PR170 equation(1) at j=0 says
 
     sum_{P<p<=2P, q|c0(p), Pminus(c0(p))>Z} 1/p
         <= C_I/(q u log Z)       (Z<q<=B(P)).
@@ -170,7 +170,7 @@ so this observation is not an existence proof or a required rounding step.
 
 ## 6. What first-slot geometry gives, and what it does not
 
-For any fixed owner b and first-slot target p, all common owner labels
+For any actual earlier owner b<d0(p) of a first-slot row, all common owner labels
 divide BOTH n-b and c0(p). Since n-d0(p)=p c0(p), each such label also
 divides d0(p)-b. Distinct primality therefore gives the exact bound
 
