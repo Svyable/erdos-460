@@ -1,0 +1,33 @@
+name: Semiprime LP finite core
+on:
+  push:
+    branches:
+      - research/1210-semiprime-lp-rounding-20261212
+  workflow_dispatch:
+permissions:
+  contents: read
+jobs:
+  finite-core:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - uses: leanprover/lean-action@v1
+        with:
+          build: false
+          test: false
+      - name: Compile standalone finite core and audit axioms
+        shell: bash
+        run: |
+          set -o pipefail
+          lake env lean research/1210-semiprime-lp/FiniteCore.lean | tee audit.log
+          python3 - <<'PY'
+          import re
+          s = open("audit.log").read()
+          rows = re.findall(r"depends on axioms: \[([^\]]*)\]", s)
+          assert len(rows)+s.count("does not depend on any axioms")==3, s
+          for row in rows:
+              assert {x.strip() for x in row.split(",")} <= {"propext","Classical.choice","Quot.sound"}, row
+          PY
+          if grep -En '\b(sorry|admit|axiom)\b' research/1210-semiprime-lp/FiniteCore.lean; then exit 1; fi
+      - name: Exact finite regression
+        run: python3 research/1210-semiprime-lp/check.py
