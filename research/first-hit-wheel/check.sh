@@ -8,7 +8,7 @@ out="$here/evidence/$mode"
 mkdir -p "$out"
 tmp="$(mktemp -d)"
 trap 'rm -rf "$tmp"' EXIT
-cp "$repo/research/AcquisitionFixedPoint.lean" "$repo/research/CausalPeeling.lean" "$repo/research/shift-tail/ShiftTail.lean" "$here/SignedFirstHit.lean" "$tmp/"
+cp "$repo/research/AcquisitionFixedPoint.lean" "$repo/research/CausalPeeling.lean" "$repo/research/shift-tail/ShiftTail.lean" "$here/SignedFirstHit.lean" "$here/HalfRoughFirstHit.lean" "$tmp/"
 git -C "$repo" rev-parse HEAD > "$out/commit.txt"
 lean --version > "$out/toolchain.txt"
 lean_bin="$(lean --print-prefix)/bin/lean"
@@ -22,14 +22,18 @@ else
 fi
 (
   cd "$tmp"
-  modules=(AcquisitionFixedPoint CausalPeeling ShiftTail SignedFirstHit)
+  modules=(AcquisitionFixedPoint CausalPeeling ShiftTail SignedFirstHit HalfRoughFirstHit)
   if [[ "$mode" == weight ]]; then modules+=(ShiftTailWeight FirstHitWeight); fi
   for module in "${modules[@]}"; do
-    "$lean_bin" -DwarningAsError=true -o "$module.olean" "$module.lean" > "$out/$module.log" 2>&1
+    if ! "$lean_bin" -DwarningAsError=true -o "$module.olean" "$module.lean" > "$out/$module.log" 2>&1; then
+      cat "$out/$module.log"
+      exit 1
+    fi
+    cat "$out/$module.log"
   done
   python3 "$here/audit.py" "$tmp" "$out" "${modules[@]}"
   if [[ "$mode" == core ]]; then
-    "$checker_bin" SignedFirstHit > "$out/leanchecker.log" 2>&1
+    "$checker_bin" SignedFirstHit HalfRoughFirstHit > "$out/leanchecker.log" 2>&1
   fi
 )
 if [[ "$mode" == core ]]; then

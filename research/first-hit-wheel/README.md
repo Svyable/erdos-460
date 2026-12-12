@@ -67,3 +67,14 @@ seven named new declarations, only propext/Classical.choice/Quot.sound.
 Remote exact-head checks and the weighted proof are tracked independently.
 No full root Lake build, full-conjecture certificate, merge or external
 submission is claimed.
+
+## Extensions queued for certification
+
+The stronger after-center statement classifies L1(M+s,d), for s<d<=Y,
+as exactly d=s+1 or d=s+p with prime p>s. It distinguishes first-round
+membership from the broader actual-selection prefix already studied in #162.
+HalfRoughFirstHit transports the known parity cutoff from #104: an even
+anchor and eligible d with every prime factor p of n-d satisfying d<=2p
+force first-round membership. The n=88,d=7 control lies one unit below
+that threshold and strictly below sqrt(n). These extensions are candidates
+until their exact-head core audit passes.
