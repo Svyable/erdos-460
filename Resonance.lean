@@ -195,7 +195,7 @@ theorem collisionLoad_le {b p K D : ℕ} (hp : 0 < p) (hK : K ≤ D) :
       · push_cast
         exact le_add_of_nonneg_left (Nat.cast_nonneg b)
     _ ≤ ∑ k ∈ Finset.range D, ((1:ℝ)/((k+1:ℕ):ℝ))/(p:ℝ) := by
-      apply Finset.sum_le_sum_of_subset_of_nonneg (Finset.range_mono.mpr hK)
+      apply Finset.sum_le_sum_of_subset_of_nonneg (Finset.range_mono hK)
       intro k _ _
       positivity
     _ = _ := by rw [Finset.sum_div]
