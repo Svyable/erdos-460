@@ -17,31 +17,31 @@ def sumR (f : Nat → Rat) : Nat → Rat
 theorem sumR_add (f g : Nat → Rat) (n : Nat) :
     sumR (fun i => f i + g i) n = sumR f n + sumR g n := by
   induction n with
-  | zero => rfl
+  | zero => simp only [sumR]; grind
   | succ n ih => simp only [sumR, ih]; grind
 
 theorem sumR_sub (f g : Nat → Rat) (n : Nat) :
     sumR (fun i => f i - g i) n = sumR f n - sumR g n := by
   induction n with
-  | zero => simp [sumR]
+  | zero => simp only [sumR]; grind
   | succ n ih => simp only [sumR, ih]; grind
 
 theorem sumR_const (c : Rat) (n : Nat) :
     sumR (fun _ => c) n = (n : Rat) * c := by
   induction n with
-  | zero => simp [sumR]
+  | zero => simp only [sumR]; grind
   | succ n ih => simp only [sumR, ih, Rat.natCast_add]; grind
 
 theorem sumR_scale (c : Rat) (f : Nat → Rat) (n : Nat) :
     sumR (fun i => c * f i) n = c * sumR f n := by
   induction n with
-  | zero => simp [sumR]
+  | zero => simp only [sumR]; grind
   | succ n ih => simp only [sumR, ih]; grind
 
 theorem sumR_nonpos (f : Nat → Rat) (n : Nat)
     (hf : ∀ i, i < n → f i ≤ 0) : sumR f n ≤ 0 := by
   induction n with
-  | zero => simp [sumR]
+  | zero => simp only [sumR]; grind
   | succ n ih =>
     have h := ih (fun i hi => hf i (by omega))
     have hn := hf n (by omega)
@@ -54,7 +54,7 @@ theorem abel_identity (f w : Nat → Rat) (n : Nat) :
       w n * sumR f n +
         sumR (fun i => (w i - w (i+1)) * sumR f (i+1)) n := by
   induction n with
-  | zero => simp [sumR]
+  | zero => simp only [sumR]; grind
   | succ n ih =>
     simp only [sumR] at ih ⊢
     grind
@@ -83,7 +83,7 @@ theorem positive_multiples (q H : Nat) :
   | zero => simp [sumR]
   | succ H ih =>
     simp only [sumR, ih, Nat.succ_div]
-    split <;> simp_all [Rat.natCast_add]
+    split <;> simp_all [Rat.natCast_add] <;> grind
 
 structure Term where
   modulus : Nat
@@ -125,7 +125,7 @@ private theorem floor_remainder (H q : Nat) (hq : 0 < q) :
 theorem kernel_prefix_exact (ts : List Term) (hvalid : Valid ts) (H : Nat) :
     sumR (fun i => kernel ts (i+1)) H = (H : Rat) * mass ts - defect ts H := by
   induction ts with
-  | nil => simp [kernel, mass, defect, sumR_const]
+  | nil => simp [kernel, mass, defect, sumR_const] <;> grind
   | cons t ts ih =>
     have ht := hvalid t (by simp)
     have hts : Valid ts := fun u hu => hvalid u (by simp [hu])
@@ -179,3 +179,4 @@ theorem normalized_weighted_row_nonpos (ts : List Term) (hvalid : Valid ts)
 #print axioms normalized_weighted_row_nonpos
 
 end Erdos460.SignedSieve
+

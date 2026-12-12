@@ -137,12 +137,34 @@ def falsifiers():
     require(bad==Q(4,9) and bad>0,"noncoprime modulus falsifier")
     return 5
 
+def integer_witness_regressions():
+    counts=[sum(gcd(n+j,30)==1 for j in range(6)) for n in range(30)]
+    K,S,T=len(counts),sum(counts),sum(w*w for w in counts)
+    require((K,S,T)==(30,48,84),"complete modulo-30 raw moments")
+    require(T-3*S+2*K==0 and all(w in (1,2) for w in counts),
+            "integer two-root positive fixture")
+    boundary=[0,1,2]
+    require(sum((w-1)*(w-2) for w in boundary)==2 and 0 in boundary,
+            "strict moment threshold cannot be weakened")
+    nonintegers=[Q(0)]+[Q(3,2)]*8
+    require(sum(((w-1)*(w-2) for w in nonintegers),Q())==0 and 0 in nonintegers,
+            "integrality cannot be dropped")
+    require(sum(gcd(114+j,30)==1 for j in range(6))==1
+            and sum(gcd(114+j,210)==1 for j in range(6))==0,
+            "truncated primes cannot certify the complete witness system")
+    coefficients=[(1,Q(2)),(2,Q(-2))]
+    require(sum((c/q for q,c in coefficients),Q())==1
+            and sum((c for q,c in coefficients if 1%q==0),Q())-1==1,
+            "coefficient positivity cannot be dropped")
+    return 5
+
 if __name__=="__main__":
     counts={"exact prefix defects":prefix_regressions(),
             "nested CRT distributions":nested_regressions(),
             "actual rough harmonic tails":actual_rough_regressions(),
             "coprime-step witness distributions":witness_regressions(),
-            "hypothesis-removal falsifiers":falsifiers()}
+            "hypothesis-removal falsifiers":falsifiers(),
+            "integer witness and coefficient fixtures":integer_witness_regressions()}
     for label,count in counts.items():
         print(f"PASS: {count} {label}")
     print("Finite tests do not certify pointwise divergence or mathematical priority.")
