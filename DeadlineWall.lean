@@ -190,7 +190,7 @@ theorem envelope_mean :
       _ ≤ max B 0 * Real.sqrt N := hb
       _ = D * Real.sqrt N * Real.log 2 := by
         dsimp [D]
-        field_simp
+        field_simp <;> ring
   have hsqrt : 1 ≤ Real.sqrt (N : ℝ) := by
     simpa using Real.sqrt_le_sqrt hn1
   have hsquare := Real.sq_sqrt hn0
@@ -266,7 +266,6 @@ theorem no_pure_witness_family_divergence
   intro n
   apply deadline_sum_le_envelope
   · intro p hpQ q hqQ he
-    have hpd := (ht n p hpQ).2.1
     have hqd := (ht n q hqQ).2.1
     rw [← he] at hqd
     exact ((ht n p hpQ).2.2 q (hp n q hqQ) hqd).symm
