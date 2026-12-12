@@ -103,7 +103,7 @@ theorem determinant_lt {n b p r i j J : Nat}
   have ea : p*(J*r) = J*p*r := by
     simp only [Nat.mul_assoc, Nat.mul_left_comm]
   have eb : r*(J*p) = J*p*r := by
-    simp only [Nat.mul_assoc, Nat.mul_left_comm, Nat.mul_comm]
+    simp only [Nat.mul_left_comm, Nat.mul_comm]
   rw [ea] at ha
   rw [eb] at hb
   exact absGap_lt ha hb
@@ -123,10 +123,9 @@ theorem determinant_eq_of_shift {n b p r i j i₀ j₀ : Nat}
   have f3 := congrArg (fun z : Nat => r*z) e3
   have f4 := congrArg (fun z : Nat => p*z) e4
   have fs := congrArg (fun z : Nat => p*r*z) hshift
-  simp only [Nat.mul_add, Nat.mul_assoc, Nat.mul_left_comm, Nat.mul_comm] at f1 f2 f3 f4 fs
+  simp only [Nat.mul_add, Nat.mul_left_comm, Nat.mul_comm] at f1 f2 f3 f4 fs
   unfold determinant
   apply absGap_eq_of_balance
-  simp only [Nat.mul_assoc, Nat.mul_left_comm, Nat.mul_comm]
   omega
 
 /-- A label in any translated slot profile divides the representative determinant. -/
@@ -177,7 +176,7 @@ theorem shifted_class_product_lt {n b p r i₀ j₀ J : Nat} {tau : Nat → Nat}
       ip q+j₀=i₀+jr q) :
     qs.prod < J*p*r := by
   have hd := shifted_class_product_dvd h hb hp hr hbi₀ hbj₀ qs hn hprime howner ip jr hslots
-  have hz := determinant_ne_zero hp hr hne hi₀ hbi₀ (late_not_owner_dvd h hb hp hlate)
+  have hz := determinant_ne_zero (j:=j₀) hp hr hne hi₀ hbi₀ (late_not_owner_dvd h hb hp hlate)
   exact Nat.lt_of_le_of_lt (Nat.le_of_dvd (Nat.pos_of_ne_zero hz) hd)
     (determinant_lt (by have := hp.1; omega) (by have := hr.1; omega) hiJ hjJ)
 

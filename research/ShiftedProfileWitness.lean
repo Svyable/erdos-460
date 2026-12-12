@@ -209,6 +209,97 @@ theorem actual_counterexample_exists :
   obtain ⟨tau,h,_⟩ := ledger_exists_unique 2311
   exact ⟨tau,h,actual_counterexample h⟩
 
+/-- Only the anchor precedes offset one. -/
+theorem one_fresh {n : Nat} {tau : Nat → Nat} (h : Ledger n tau)
+    (hn : 1<n) (hc : Nat.Coprime (n-1) n) : Fresh n tau 1 := by
+  have hg := schedule_to_greedy (ledger_to_schedule h)
+  apply (hg 1).mpr
+  refine ⟨hn,?_⟩
+  intro a ha _
+  have he : a=0 := by omega
+  subst a
+  simpa only [Nat.sub_zero] using hc
+
+theorem late_after_one {n p : Nat} {tau : Nat → Nat} (h : Ledger n tau)
+    (hn : 1<n) (hp : Prime p) (h0 : ¬ p∣n) (h1 : ¬ p∣n-1) :
+    1<tau p := by
+  by_cases ht : 1<tau p
+  · exact ht
+  · have hi := h.incidence p hp (by omega : tau p<n)
+    have he : tau p=0 ∨ tau p=1 := by omega
+    rcases he with he|he
+    · exact False.elim (h0 (by simpa only [he,Nat.sub_zero] using hi))
+    · exact False.elim (h1 (by simpa only [he] using hi))
+
+def bigN : Nat := 6469693231
+def bigLabels : List Nat := [2,3,5,7,11,13,17,19,23,29]
+def bigProfiles : List (Nat × Nat × Nat) :=
+  [(2,1,1),(3,2,1),(5,1,3),(7,3,3),(11,4,1),
+    (13,4,8),(17,12,13),(19,0,10),(23,12,16),(29,5,0)]
+
+theorem big_primes : ∀ q∈31::37::bigLabels, Prime q := by
+  have ht : ∀ q∈31::37::bigLabels,
+      1<q ∧ ∀ d∈List.range (q+1), d∣q → d=1 ∨ d=q := by decide
+  intro q hq
+  exact prime_of_table q (ht q hq).1 (ht q hq).2
+
+theorem big_owners {tau : Nat → Nat} (h : Ledger bigN tau) :
+    Fresh bigN tau 1 ∧ 1<tau 31 ∧ 1<tau 37 ∧
+      (∀ q∈bigLabels, tau q=1) := by
+  have h1 := one_fresh h (by decide) (by decide)
+  have hp := big_primes 31 (by simp)
+  have hr := big_primes 37 (by simp)
+  refine ⟨h1,late_after_one h (by decide) hp (by decide) (by decide),
+    late_after_one h (by decide) hr (by decide) (by decide),?_⟩
+  intro q hq
+  have hprime := big_primes q
+    (List.mem_cons_of_mem 31 (List.mem_cons_of_mem 37 hq))
+  have hd : ∀ q∈bigLabels, q∣bigN-1 := by decide
+  exact ((ledger_to_schedule h).owns q hprime 1 (by decide)).mpr ⟨h1,hd q hq⟩
+
+def BigRowNumerics (v : Nat × Nat × Nat) : Prop :=
+  v.2.1<30 ∧ v.2.2<30 ∧ v.2.1<bigN/31 ∧ v.2.2<bigN/37 ∧
+    1<hit bigN 31 v.2.1 ∧ hit bigN 31 v.2.1<bigN ∧
+    1<hit bigN 37 v.2.2 ∧ hit bigN 37 v.2.2<bigN ∧
+    v.1∣cofactor bigN 31 v.2.1 ∧ v.1∣cofactor bigN 37 v.2.2
+
+theorem big_row_table : ∀ v∈bigProfiles, v.1∈bigLabels ∧ BigRowNumerics v := by
+  decide
+
+def BigWitnessConclusion (tau : Nat → Nat) : Prop :=
+  Prime 31 ∧ Prime 37 ∧ Fresh bigN tau 1 ∧ 1<tau 31 ∧ 1<tau 37 ∧
+    bigLabels.Nodup ∧ bigProfiles.map (fun v => v.1)=bigLabels ∧
+    bigLabels.prod=6469693230 ∧ (30*31*37)^2≤bigLabels.prod ∧
+    (4*30*19*19)^2≤bigLabels.prod ∧
+    (∀ v∈bigProfiles, Prime v.1 ∧ tau v.1=1 ∧ BigRowNumerics v)
+
+/-- This positive control has enough label product for the two-class
+threshold. It certifies that owner one precedes every row, and that both
+targets are unacquired at one. No later target-acquisition time is asserted. -/
+theorem big_actual_profile {tau : Nat → Nat} (h : Ledger bigN tau) :
+    BigWitnessConclusion tau := by
+  obtain ⟨h1,hp,hr,ho⟩ := big_owners h
+  refine ⟨big_primes 31 (by simp),big_primes 37 (by simp),h1,hp,hr,
+    by decide,by decide,by decide,by decide,by decide,?_⟩
+  intro v hv
+  obtain ⟨hq,hn⟩ := big_row_table v hv
+  exact ⟨big_primes v.1
+    (List.mem_cons_of_mem 31 (List.mem_cons_of_mem 37 hq)),ho v.1 hq,hn⟩
+
+theorem big_actual_profile_exists :
+    ∃ tau, Ledger bigN tau ∧ BigWitnessConclusion tau := by
+  obtain ⟨tau,h,_⟩ := ledger_exists_unique bigN
+  exact ⟨tau,h,big_actual_profile h⟩
+
+def ParallelAfterDeletion (q : Nat) : Prop :=
+  ∀ v∈bigProfiles, v.1≠q → ∀ w∈bigProfiles, w.1≠q →
+    v.2.1+w.2.2=w.2.1+v.2.2
+
+/-- Every single-label deletion leaves the two profiles different even
+after allowing a common additive shift of all retained slots. -/
+theorem every_single_deletion_separates :
+    ∀ q∈bigLabels, ¬ ParallelAfterDeletion q := by decide
+
 #print axioms scan_spec
 #print axioms prefix_table_spec
 #print axioms checked_prefix_table
@@ -220,5 +311,13 @@ theorem actual_counterexample_exists :
 #print axioms actual_shared_rows
 #print axioms actual_counterexample
 #print axioms actual_counterexample_exists
+#print axioms one_fresh
+#print axioms late_after_one
+#print axioms big_primes
+#print axioms big_owners
+#print axioms big_row_table
+#print axioms big_actual_profile
+#print axioms big_actual_profile_exists
+#print axioms every_single_deletion_separates
 
 end Erdos460.ShiftedProfileWitness
