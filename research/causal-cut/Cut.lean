@@ -247,3 +247,59 @@ theorem cut_fresh_exclusion (n : Nat) (used xs ys : List Nat) (b : Nat)
 #print axioms scan_resource_cover
 #print axioms cut_fresh_exclusion
 end CausalCut
+namespace CausalCut
+def Saturates (n : Nat) (todo owners : List Nat) : Prop :=
+  ∀ b ∈ todo, n-b ≠ 1 →
+    ∃ g : Nat, g ∣ n-b ∧ Consumed n owners g
+def Admissible (n : Nat) (todo owners : List Nat) : Prop :=
+  Compatible n owners ∧ 0 ∈ owners ∧
+  (∀ a ∈ owners, a = 0 ∨ a ∈ todo) ∧ Saturates n todo owners
+theorem scan_subset (n : Nat) (used todo : List Nat) :
+    ∀ a ∈ scan n used todo, a ∈ used ∨ a ∈ todo := by
+  induction todo generalizing used with
+  | nil => intro a ha; exact Or.inl ha
+  | cons b bs ih =>
+    intro a ha
+    simp only [scan] at ha
+    split at ha
+    · rcases ih (b::used) a ha with h | h
+      · simp only [List.mem_cons] at h
+        rcases h with rfl | h
+        · exact Or.inr (by simp)
+        · exact Or.inl h
+      · exact Or.inr (by simp [h])
+    · rcases ih used a ha with h | h
+      · exact Or.inl h
+      · exact Or.inr (by simp [h])
+theorem greedy_admissible (n : Nat) (todo : List Nat)
+    (hb : ∀ b ∈ todo, b < n) :
+    Admissible n todo (scan n [0] todo) := by
+  refine ⟨scan_compatible n [0] todo (by simp [Compatible]),
+    scan_preserves n [0] todo 0 (by simp), ?_, scan_resource_cover n [0] todo hb⟩
+  intro a ha
+  simpa using scan_subset n [0] todo a ha
+def CostFloor (n : Nat) (todo : List Nat) (C : Rat) : Prop :=
+  ∀ owners, Admissible n todo owners → C < weight owners
+theorem cost_transfer (n : Nat) (todo : List Nat) (C : Rat)
+    (hb : ∀ b ∈ todo, b < n) (h : CostFloor n todo C) :
+    C < weight (scan n [0] todo) :=
+  h _ (greedy_admissible n todo hb)
+#print axioms scan_subset
+#print axioms greedy_admissible
+#print axioms cost_transfer
+end CausalCut
+namespace CausalCut
+def FullFloorDiverges : Prop :=
+  ∀ C : Rat, ∃ N : Nat, ∀ n ≥ N,
+    CostFloor n (List.range n |>.drop 1) C
+theorem full_floor_reduction (h : FullFloorDiverges) : Diverges := by
+  intro C
+  obtain ⟨N,hN⟩ := h C
+  refine ⟨N,?_⟩
+  intro n hn
+  apply cost_transfer n _ C
+  · intro b hb
+    exact List.mem_range.mp (List.mem_of_mem_drop hb)
+  · exact hN n hn
+#print axioms full_floor_reduction
+end CausalCut

@@ -38,3 +38,15 @@ a nontrivial divisor consumed by the end of its prefix.
 cut_fresh_exclusion proves no such translate can be fresh again
 at any subsequent cut. These are exact finite invariants; they
 do not bound the cost of acquiring the covering resources.
+
+## Minimum saturation cost reduction
+Admissible covers contain the anchor, are pairwise coprime, use only
+candidate offsets and saturate every nonunit translate.
+CostFloor avoids infimum machinery: every admissible list must exceed C.
+greedy_admissible and cost_transfer certify the finite reduction.
+full_floor_reduction certifies FullFloorDiverges -> Diverges.
+This is a relaxation: chronological first acquisition is not required.
+It is not known here whether the relaxed lower bound holds. In particular
+a full-range cover can use offsets n-p for every prime p<n not dividing n,
+plus the anchor, so the relaxation must be stress-tested against prime
+translates before pursuing an asymptotic lower bound.
