@@ -30,3 +30,36 @@ give it, as the parent countermodel demonstrates.
 
 The fixed-delta claim uses the same unknown absolute c as PR43.
 No independent proof of that analytic input is claimed.
+
+## Build back: causal predecessor certificate
+
+For an actual owner a of prime p, every earlier positive offset
+b=a-jp (j>=1) is rejected: acceptance would have acquired p earlier.
+For any rejection witness q with owner c<b, q cannot equal p
+by pairwise coprimality of accepted translates. Also q divides b-c.
+This includes c=0. If gcd(n,b)=1 then c cannot be zero.
+Consequently for a>Kp, the first K positive offsets congruent to
+n modulo p are all rejected (take least positive residue r, offsets
+r+jp for 0<=j<K). Either all are anchor-blocked, or there is a
+positive earlier owner of a different prime. This is a necessary
+causal certificate, not an independence assumption.
+
+Split the delayed prime mass into A_K (all first K positions
+anchor-blocked) and E_K (at least one anchor-eligible position).
+For E_K choose the earliest eligible position b and any actual
+witness q, c<b. Then p divides n-b, q divides n-b, q!=p,
+q divides b-c, and c<a. The first K positions are within Kp.
+Thus the delayed ledger reduces to anchor-only obstructions and
+a directed two-prime incidence ledger at earlier offsets.
+To close this route it suffices to prove A_K+E_K=o(log Y)
+for some K tending to infinity with K^2=o(log Y), and the
+separate multiplicity estimate from the parent. No such bound
+is asserted here. The anchor-only class cannot be discarded
+on arbitrary primorial multiples (previous CRT obstruction).
+For exact primorials it is a question about actual residues
+P(Y) mod p, not freely chosen CRT residues.
+
+Causal.lean checks the divisibility and distinctness core for
+arbitrary natural divisors p,q with p>=2, conditional on the
+actual pairwise coprimality hypothesis. No prime distribution
+or greedy existence theorem is certified by this file.
