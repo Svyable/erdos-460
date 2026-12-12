@@ -1,49 +1,69 @@
-# Finite empirical transfer of signed covariance bounds
+# Finite signed kernels, covariance rows, and empirical transfer
 
-This isolated core-only Lean 4.36.0 module proves the finite transfer step in
-[FullVarianceLogShells.md](../FullVarianceLogShells.md). Its formulas concern
-actual weighted observations over finite lists of samples, with multiplicities.
+Three flat Lean 4.36.0 modules use the same rational arithmetic and finite
+recursive sums:
 
-For nonnegative weights w_i, reference marginals 0 <= q_i <= 1, reference joint
-table Q_ij, and M samples, put X(x) = sum_i w_i I_i(x), mu = sum_i w_i q_i,
-W = sum_i w_i. Suppose epsilon,r >= 0 and
+- SignedKernelRat.lean proves the exact divisor-prefix and finite Abel steps.
+- EmpiricalMomentTransfer.lean expands the actual full ordered covariance
+  matrix, including its diagonal, and proves the empirical moment transfer.
+- KernelRowTransfer.lean identifies contiguous list tails with kernel rows.
 
-- sum_ij w_i w_j (Q_ij - q_i q_j) <= D;
-- sum_x I_i(x) >= M ((1-epsilon) q_i - r);
-- sum_x I_i(x) I_j(x) <= M ((1+epsilon) Q_ij + r), for every pair including i=j.
+For atoms (d,c) with d>0,c>=0 and sum c/d<=1, the prefix and monotone weighted
+sums of K(h)-1 are nonpositive. For a symmetric reference table Q with
+Q_ii=q_i, the exact square identity is
 
-Then the exported theorem
-empirical_centered_second_moment_le_of_signed_reference proves
+    covariance = diagonal budget + 2 * weighted upper triangle,
+    diagonal budget = sum_i w_i^2 q_i(1-q_i).
 
-    sum_x (X(x)-mu)^2 <= M ((1+epsilon)D + 3 epsilon mu^2 + 3 r W^2).
+Nonpositive complete tail rows and w_i>=0 therefore prove the full reference
+budget, rather than assuming it. The adapter supplies these row signs from
+the explicit factorization Q(a,a+h)=q_a*q_(a+h)*K_a(h), a normalized positive
+divisor expansion, and nonnegative decreasing weights w_(a+h)*q_(a+h).
 
-The sharper theorem retains r(W^2+2 mu W), only needs q_i >= 0, and does not
-require r >= 0. The result is division-free, so an empty sample list is allowed.
-Divide by M when M>0 to obtain the empirical mean-square estimate.
-The proof expands first and second moments of the actual sample data and proves
-the exact signed-covariance identity; it does not assume the desired MSE bound.
+Given nonnegative w, q in [0,1], epsilon,r>=0, actual samples of length M,
+and BOTH marginal lower bounds and pair upper bounds (including diagonals),
 
-## Scope and exact wall
+    sum_x I_i(x) >= M ((1-epsilon)q_i-r),
+    sum_x I_i(x)I_j(x) <= M ((1+epsilon)Q_ij+r),
 
-This is a finite formal bridge. The signed reference budget and finite uniform
-marginal/pair error estimates remain explicit hypotheses. Instantiating them
-with closed-cutoff CRT probabilities and Li's finite beta-sieve theorem, then
-formalizing the shell summation and proper tail, remains work. This module makes
-no priority claim and does not resolve the pointwise Erdos #460 conjecture.
-The existing written shell argument predates this module.
+the final empirical interface proves
+
+    sum_x (X(x)-mu)^2
+      <= M ((1+epsilon) diagonalBudget + 3epsilon mu^2 + 3r W^2),
+
+where X(x)=sum w_i I_i(x), mu=sum w_i q_i, W=sum w_i.
+
+The three module proofs must all pass at the exact source commit before this
+composition is certified. This checkpoint contains extended proof candidates;
+the earlier nine-export transfer source was locally checked, but its status
+does not certify the newly added row lemmas or adapter.
+
+## Exact wall
+
+Actual CRT joint-probability factorization is still an explicit input.
+The analytic marginal/pair bounds, their uniform cutoffs, shell summation,
+proper tail, and exceptional endpoints of pointwise Erdős #460 are not proved
+by this finite package. The separate real-valued local-factor constructor in
+../signed-kernel has its own pin and audit; no status is transferred between
+it and this rational package.
+
+The mathematical ingredients and earlier written shell argument are attributed
+in ../signed-variance/README.md. No mathematical novelty or full resolution is
+claimed for these finite formalizations.
 
 ## Replay
 
-From this directory, with elan installed:
+Use the exact pinned lean-toolchain. From this directory, with pipefail enabled:
 
-    lean -DwarningAsError=true EmpiricalMomentTransfer.lean | tee axioms.log
-    python3 check.py axioms.log
-    python3 -O check.py axioms.log
+    LEAN_PATH=. lean -DwarningAsError=true -o SignedKernelRat.olean SignedKernelRat.lean | tee kernel-axioms.log
+    python3 audit_core.py SignedKernelRat.lean kernel-axioms.log
+    LEAN_PATH=. lean -DwarningAsError=true -o EmpiricalMomentTransfer.olean EmpiricalMomentTransfer.lean | tee transfer-axioms.log
+    python3 check.py transfer-axioms.log
+    python3 -O check.py transfer-axioms.log
+    LEAN_PATH=. lean -DwarningAsError=true KernelRowTransfer.lean | tee adapter-axioms.log
+    python3 audit_kernel_rows.py adapter-axioms.log
 
-CI pins Lean 4.36.0 and the checkout action. Nine exports receive transitive axiom
-checks against propext, Classical.choice, and Quot.sound; proof escapes and
-unexpected imports are rejected. The exact rational suite checks 504 finite
-sample cases and six controls: independent equality, negative covariance,
-positive covariance failure, missing marginal failure, omitted diagonal failure,
-and empty lists. Python controls use explicit exceptions and remain active with
-optimization enabled; the general theorem is checked by Lean's kernel.
+The audits require the exact export inventories: 9 kernel, 14 transfer/row,
+and 6 adapter declarations, with only propext, Classical.choice, and Quot.sound.
+The Python suite checks 792 exact cases and seven controls. Its asymmetric
+lower-triangle falsifier shows why symmetry is essential to row assembly.

@@ -135,6 +135,27 @@ def signedReferenceCovariance (coords : List ι) (w q : ι → Rat)
   sumOn coords (fun i => sumOn coords (fun j =>
     w i * w j * (Q i j - q i * q j)))
 
+
+/-- Exact diagonal contribution when Q(i,i) = q(i). -/
+def diagonalBudget (coords : List ι) (w q : ι → Rat) : Rat :=
+  sumOn coords (fun i => w i * w i * (q i * (1 - q i)))
+
+/-- One signed covariance row against all later entries of the coordinate list. -/
+def tailRow (a : ι) (tail : List ι) (w q : ι → Rat)
+    (Q : ι → ι → Rat) : Rat :=
+  sumOn tail (fun b => w b * (Q a b - q a * q b))
+
+/-- Row certificates preserve the actual list order. They do not authorize
+sparse deletion or translation of a contiguous prefix certificate. -/
+def TailRowsNonpos (w q : ι → Rat) (Q : ι → ι → Rat) : List ι → Prop
+  | [] => True
+  | a :: tail => tailRow a tail w q Q ≤ 0 ∧ TailRowsNonpos w q Q tail
+
+/-- Each unordered pair is counted once, in list order. -/
+def signedUpperTriangle (w q : ι → Rat) (Q : ι → ι → Rat) : List ι → Rat
+  | [] => 0
+  | a :: tail => w a * tailRow a tail w q Q + signedUpperTriangle w q Q tail
+
 theorem first_moment_expansion (samples : List Ω) (coords : List ι)
     (w : ι → Rat) (I : ι → Ω → Rat) :
     sumOn samples (observation coords w I) =
@@ -203,6 +224,89 @@ theorem signed_reference_covariance_eq (coords : List ι) (w q : ι → Rat)
           intro j _
           grind
     _ = _ := by simp only [sumOn_sub]
+
+
+/-- Exact decomposition of the full ordered covariance square at its first
+coordinate. Symmetry identifies the lower row with the upper row. -/
+theorem signed_reference_covariance_cons (a : ι) (tail : List ι)
+    (w q : ι → Rat) (Q : ι → ι → Rat)
+    (hsym : ∀ b ∈ tail, Q b a = Q a b) :
+    signedReferenceCovariance (a :: tail) w q Q =
+      w a * w a * (Q a a - q a * q a) +
+        2 * w a * tailRow a tail w q Q +
+        signedReferenceCovariance tail w q Q := by
+  have hupper : sumOn tail (fun b => w a * w b * (Q a b - q a * q b)) =
+      w a * tailRow a tail w q Q := by
+    unfold tailRow
+    rw [← sumOn_mul_left]
+    apply sumOn_congr
+    intro b _
+    grind
+  have hlower : sumOn tail (fun b => w b * w a * (Q b a - q b * q a)) =
+      w a * tailRow a tail w q Q := by
+    unfold tailRow
+    rw [← sumOn_mul_left]
+    apply sumOn_congr
+    intro b hb
+    rw [hsym b hb]
+    grind
+  unfold signedReferenceCovariance
+  simp only [sumOn, sumOn_add]
+  rw [hupper, hlower]
+  grind
+
+/-- Full square = diagonal + twice the strict upper triangle. This identity
+is exact before any sign estimate is used. -/
+theorem signed_reference_covariance_eq_diagonal_add_twice_upper
+    (coords : List ι) (w q : ι → Rat) (Q : ι → ι → Rat)
+    (hsym : ∀ i ∈ coords, ∀ j ∈ coords, Q i j = Q j i)
+    (hdiag : ∀ i ∈ coords, Q i i = q i) :
+    signedReferenceCovariance coords w q Q =
+      diagonalBudget coords w q + 2 * signedUpperTriangle w q Q coords := by
+  induction coords with
+  | nil =>
+    simp only [signedReferenceCovariance, diagonalBudget, signedUpperTriangle, sumOn]
+    grind
+  | cons a tail ih =>
+    have hst : ∀ i ∈ tail, ∀ j ∈ tail, Q i j = Q j i :=
+      fun i hi j hj => hsym i (by simp [hi]) j (by simp [hj])
+    have hdt : ∀ i ∈ tail, Q i i = q i :=
+      fun i hi => hdiag i (by simp [hi])
+    have ht := ih hst hdt
+    have hrow : ∀ b ∈ tail, Q b a = Q a b :=
+      fun b hb => hsym b (by simp [hb]) a (by simp)
+    have ha := hdiag a (by simp)
+    change signedReferenceCovariance (a :: tail) w q Q =
+      (w a * w a * (q a * (1 - q a)) + diagonalBudget tail w q) +
+        2 * (w a * tailRow a tail w q Q + signedUpperTriangle w q Q tail)
+    rw [signed_reference_covariance_cons a tail w q Q hrow, ha, ht]
+    grind
+
+theorem signedUpperTriangle_nonpos (coords : List ι) (w q : ι → Rat)
+    (Q : ι → ι → Rat) (hw : ∀ i ∈ coords, 0 ≤ w i)
+    (hrows : TailRowsNonpos w q Q coords) :
+    signedUpperTriangle w q Q coords ≤ 0 := by
+  induction coords with
+  | nil => simp only [signedUpperTriangle]; decide
+  | cons a tail ih =>
+    have ha := hw a (by simp)
+    have ht := ih (fun b hb => hw b (by simp [hb])) hrows.2
+    have hr := Rat.mul_le_mul_of_nonneg_left hrows.1 ha
+    change w a * tailRow a tail w q Q + signedUpperTriangle w q Q tail ≤ 0
+    grind
+
+/-- Assembly of separately proved tail-row cancellations into the exact
+reference budget required by the empirical transfer theorem. -/
+theorem signed_reference_covariance_le_diagonalBudget
+    (coords : List ι) (w q : ι → Rat) (Q : ι → ι → Rat)
+    (hw : ∀ i ∈ coords, 0 ≤ w i)
+    (hsym : ∀ i ∈ coords, ∀ j ∈ coords, Q i j = Q j i)
+    (hdiag : ∀ i ∈ coords, Q i i = q i)
+    (hrows : TailRowsNonpos w q Q coords) :
+    signedReferenceCovariance coords w q Q ≤ diagonalBudget coords w q := by
+  rw [signed_reference_covariance_eq_diagonal_add_twice_upper coords w q Q hsym hdiag]
+  have h := signedUpperTriangle_nonpos coords w q Q hw hrows
+  grind
 
 theorem referenceMean_nonneg (coords : List ι) (w q : ι → Rat)
     (hw : ∀ i ∈ coords, 0 ≤ w i) (hq : ∀ i ∈ coords, 0 ≤ q i) :
@@ -371,6 +475,40 @@ theorem empirical_centered_second_moment_le_of_signed_reference
     grind
   · exact hmarginal
   · exact hpair
+
+
+/-- Tail-row cancellation, symmetry, and the actual diagonal now provide the
+reference budget; only empirical moment estimates remain as data hypotheses. -/
+theorem empirical_centered_second_moment_le_of_tail_rows
+    (samples : List Ω) (coords : List ι) (w q : ι → Rat)
+    (I : ι → Ω → Rat) (Q : ι → ι → Rat) (ε r : Rat)
+    (hw : ∀ i ∈ coords, 0 ≤ w i)
+    (hq : ∀ i ∈ coords, 0 ≤ q i ∧ q i ≤ 1)
+    (hε : 0 ≤ ε) (hr : 0 ≤ r)
+    (hsym : ∀ i ∈ coords, ∀ j ∈ coords, Q i j = Q j i)
+    (hdiag : ∀ i ∈ coords, Q i i = q i)
+    (hrows : TailRowsNonpos w q Q coords)
+    (hmarginal : ∀ i ∈ coords,
+      (samples.length : Rat) * ((1 - ε) * q i - r) ≤ sumOn samples (I i))
+    (hpair : ∀ i ∈ coords, ∀ j ∈ coords,
+      sumOn samples (fun x => I i x * I j x) ≤
+        (samples.length : Rat) * ((1 + ε) * Q i j + r)) :
+    sumOn samples (fun x =>
+      (observation coords w I x - referenceMean coords w q) *
+        (observation coords w I x - referenceMean coords w q)) ≤
+      (samples.length : Rat) * ((1 + ε) * diagonalBudget coords w q +
+        3 * ε * (referenceMean coords w q * referenceMean coords w q) +
+        3 * r * (weightMass coords w * weightMass coords w)) := by
+  exact empirical_centered_second_moment_le_of_signed_reference
+    samples coords w q I Q (diagonalBudget coords w q) ε r hw hq hε hr
+    (signed_reference_covariance_le_diagonalBudget coords w q Q hw hsym hdiag hrows)
+    hmarginal hpair
+
+#print axioms signed_reference_covariance_cons
+#print axioms signed_reference_covariance_eq_diagonal_add_twice_upper
+#print axioms signedUpperTriangle_nonpos
+#print axioms signed_reference_covariance_le_diagonalBudget
+#print axioms empirical_centered_second_moment_le_of_tail_rows
 
 #print axioms first_moment_expansion
 #print axioms second_moment_expansion
