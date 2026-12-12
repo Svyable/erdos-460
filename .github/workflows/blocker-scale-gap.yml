@@ -1,0 +1,40 @@
+name: Two-sided blocker scale gap core
+on:
+  pull_request:
+    paths: ['research/BlockerScaleGap.md', 'research/BlockerScaleGapCore.lean', 'research/check_scale_descent.py', '.github/workflows/blocker-scale-gap.yml']
+  workflow_dispatch:
+permissions:
+  contents: read
+jobs:
+  replay:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          ref: ${{ github.event.pull_request.head.sha || github.sha }}
+      - uses: leanprover/lean-action@v1
+        with:
+          build: false
+          test: false
+      - name: Kernel and standard axiom audit
+        run: |
+          set -eo pipefail
+          git rev-parse HEAD
+          lean --version
+          lean -DwarningAsError=true research/BlockerScaleGapCore.lean | tee scale-gap.log
+          python3 - <<'PY'
+          import re
+          from pathlib import Path
+          source=Path('research/BlockerScaleGapCore.lean').read_text()
+          if re.search(r'\b(sorry|admit|native_decide)\b',source):
+              raise SystemExit('prohibited proof escape')
+          log=Path('scale-gap.log').read_text()
+          for t in ['quotient_gap','distinct_slot_blockers','small_blocker_from_good','near_owner_floor','bad_mass_budget','shared_hit_control']:
+              m=re.search(r"'BlockerScaleGap460\."+t+r"' depends on axioms:\s*\[([^\]]*)\]",log)
+              if not m or not {a.strip() for a in m[1].split(',') if a.strip()} <= {'propext','Classical.choice','Quot.sound'}:
+                  raise SystemExit('axiom check failed: '+t+' '+log)
+          PY
+      - name: Exact localized budget replay
+        run: |
+          python3 research/check_scale_descent.py
+          python3 -O research/check_scale_descent.py
