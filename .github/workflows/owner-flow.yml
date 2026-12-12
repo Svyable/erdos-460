@@ -1,0 +1,33 @@
+name: Exact weighted owner Hall
+on:
+  push:
+    branches: ['research/460-label-flow-dec12']
+    paths: ['research/owner-flow/**', '.github/workflows/owner-flow.yml']
+  pull_request:
+    paths: ['research/owner-flow/**', '.github/workflows/owner-flow.yml']
+permissions:
+  contents: read
+jobs:
+  certify:
+    runs-on: ubuntu-latest
+    timeout-minutes: 20
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          ref: ${{ github.event.pull_request.head.sha || github.sha }}
+          persist-credentials: false
+      - name: Install pinned Lean
+        run: |
+          curl -sSfL https://raw.githubusercontent.com/leanprover/elan/master/elan-init.sh | sh -s -- -y --default-toolchain leanprover/lean4:v4.36.0
+          echo "$HOME/.elan/bin" >> "$GITHUB_PATH"
+      - uses: actions/cache@v4
+        with:
+          path: research/owner-flow/.lake
+          key: owner-flow-mathlib-fc4f59e577feb1a4956671bc04ac18aaaf8cd842
+      - name: Pinned Mathlib cache
+        working-directory: research/owner-flow
+        run: |
+          lake update
+          lake exe cache get Mathlib/Combinatorics/Hall/Finite.lean Mathlib/Data/Fintype/Sigma.lean Mathlib/Data/Fintype/Option.lean Mathlib/Algebra/BigOperators/Group/Finset/Sigma.lean Mathlib/Tactic.lean
+      - name: Exact-head build and named axioms
+        run: bash research/owner-flow/check.sh
