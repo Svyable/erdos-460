@@ -98,7 +98,9 @@ the asymptotic application is not.
 ## Repro
 
 bash research/residual-hyperbola/check.sh
-The gate compiles the exact acquisition source and candidate module,
-checks 20 named standard-only axiom reports and runs the independent
+The gate compiles the exact acquisition source and both candidate modules,
+checks 28 named standard-only axiom reports and runs the independent
 replay in normal and optimized Python. No build/CI success claimed
 until observed on the exact head. No merge, Palomar or upstream.
+
+See [COMPRESSION.md](COMPRESSION.md) for the two-tier wide-height packing extension.
