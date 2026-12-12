@@ -79,7 +79,8 @@ theorem common_shifted_modulus_lt {n b p r Q i j : Nat}
     have hbQ : p*(n%r)+b*(r-p)+p*r*j < Q := by omega
     have hD := Nat.mod_eq_zero_of_dvd (Nat.dvd_mul_left_of_dvd hM (r-p))
     by_cases hord : n/r+i ≤ n/p+j
-    · have hbal := shifted_balance_forward hpp (by omega) hb hord
+    · have hbal := shifted_balance_forward (n:=n) (b:=b) (p:=p) (r:=r) (i:=i) (j:=j)
+        hpp (by omega) hb hord
       have hE := Nat.mod_eq_zero_of_dvd
         (Nat.dvd_mul_left_of_dvd hgapF (p*r))
       have hm := congrArg (fun z : Nat => z%Q) hbal
@@ -87,7 +88,8 @@ theorem common_shifted_modulus_lt {n b p r Q i j : Nat}
         simpa only [Nat.add_mod,hE,hD,Nat.zero_add,Nat.mod_mod,
           Nat.mod_eq_of_lt haQ,Nat.mod_eq_of_lt hbQ] using hm
       exact False.elim (hne he)
-    · have hbal := shifted_balance_reverse hpp (by omega) hb (by omega)
+    · have hbal := shifted_balance_reverse (n:=n) (b:=b) (p:=p) (r:=r) (i:=i) (j:=j)
+        hpp (by omega) hb (by omega)
       have hE := Nat.mod_eq_zero_of_dvd
         (Nat.dvd_mul_left_of_dvd hgapB (p*r))
       have hm := congrArg (fun z : Nat => z%Q) hbal
@@ -197,6 +199,11 @@ theorem mixed_shift_falsifier :
 theorem lateness_falsifier :
     3*(43%2) = 2*(43%3)+(3-2) ∧ 2 ∣ 43-1 := by decide
 
+/-- Even the length-J envelope cannot pool different shift classes. -/
+theorem mixed_shift_block_falsifier :
+    ([2,3,5,7,11] : List Nat).prod = 2310 ∧
+    4*13*17+(17-13) = 888 ∧ 888 < (2310 : Nat) := by decide
+
 #print axioms shifted_balance_forward
 #print axioms shifted_balance_reverse
 #print axioms shifted_determinant_ne
@@ -209,4 +216,5 @@ theorem lateness_falsifier :
 #print axioms nonzero_shift_control
 #print axioms mixed_shift_falsifier
 #print axioms lateness_falsifier
+#print axioms mixed_shift_block_falsifier
 end Erdos460.ShiftedOwnerProfile

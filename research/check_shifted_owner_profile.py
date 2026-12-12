@@ -125,6 +125,21 @@ require(prod(q for q,_,_ in mixed) == 462 and 13*17+1*(17-13) == 225,
         "mixed falsifier values")
 require(462 > 225, "mixed falsifier strict")
 
+# Even the length-J cap is invalid if different shifts are pooled.
+chosen2311, owner2311 = history(2311)
+mixed2311 = [(2,1,1),(3,0,0),(5,2,0),(7,2,2),(11,1,3)]
+require(owner2311[13] == 62 and owner2311[17] == 84 and
+        all(owner2311[q] == 1 for q,_,_ in mixed2311), "length-J actual owner")
+groups2311 = defaultdict(list)
+for q,i,j in mixed2311:
+    require(i < 4 and j < 4 and 1 < 2311%13+i*13 < owner2311[13] and
+            1 < 2311%17+j*17 < owner2311[17], "length-J strictly late rows")
+    groups2311[i-j].append((q,i,j))
+for rows2311 in groups2311.values():
+    profile(2311,1,13,17,rows2311)
+require(prod(q for q,_,_ in mixed2311) == 2310 and 4*13*17+(17-13) == 888 and
+        2310 > 888, "length-J mixed-shift falsifier")
+
 # Removing target lateness permits exact zero determinant; strict bound fails.
 require(2*(43%3) - 3*(43%2) + (3-2) == 0, "late deletion zero")
 require((43-1) % 7 == 0 and (43//2) % 7 == 0 and (43//3) % 7 == 0,
@@ -134,5 +149,5 @@ require(462 % 4 != 0 and 462 % 2 == 0, "repeated-label falsifier")
 require(all(counts[k] > 0 for k in counts), ("vacuous test", counts))
 print(json.dumps({"status":"PASS","counts":counts,"first_shifted_multi_label":example,
                   "mixed_profile_falsifier":{"n":463,"owner":1,"Q":462,"old_cap":225},
-                  "controls":["forward/reverse/zero actual gaps","mixed shifts","late-target deletion","repeated label"]},
+                  "controls":["forward/reverse/zero actual gaps","mixed shifts","length-J mixed shifts","late-target deletion","repeated label"]},
                  sort_keys=True))

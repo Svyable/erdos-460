@@ -93,6 +93,11 @@ an asymptotic estimate.
 - Mixed-shift falsifier: n=463,b=1,p=13,r=17. Labels2,3,7,11 have valid
   pairs (1,1),(2,0),(0,6),(2,5). Their product462 exceeds the old
   zero-shift envelope225. It is invalid to pool those differences.
+- Stronger pooling falsifier: n=2311,b=1,p=13,r=17,J=4. Actual owner1
+  labels2,3,5,7,11 have slot pairs (1,1),(0,0),(2,0),(2,2),(1,3).
+  All hits precede target acquisition times62 and84. Their product2310
+  exceeds even Jpr+b(r-p)=888. The shift classes0,2,-2 each obey their
+  own bound. This is a finite control, not a rough-row asymptotic falsifier.
 - Removing target lateness allows zero determinant at n=43,b=1,p=2,r=3.
 - Repeating a prime does not justify product divisibility: 2|462 but
   4 does not divide462.
@@ -105,7 +110,7 @@ Reproduce:
 
 The dedicated workflow checks the exact PR head, compiles all four modules
 on Lean4.36.0 with warnings fatal, rejects admitted-proof tokens/new
-axioms, audits all twelve named extension declarations against
+axioms, audits all thirteen named extension declarations against
 propext/Classical.choice/Quot.sound, and runs Python normally and with -O.
 The imported donor's named reports are checked independently as well.
 The compiler result, not the existence of the source or this note, sets
