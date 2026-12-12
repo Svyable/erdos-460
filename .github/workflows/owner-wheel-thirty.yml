@@ -1,0 +1,60 @@
+name: Thirty-wheel owner capacity audit
+on:
+  push:
+    paths:
+      - 'research/owner-wheel/**'
+      - '.github/workflows/owner-wheel-thirty.yml'
+  pull_request:
+    paths:
+      - 'research/owner-wheel/**'
+      - '.github/workflows/owner-wheel-thirty.yml'
+permissions:
+  contents: read
+jobs:
+  certify:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - name: Fetch exact Lean 4.33.1 and mathlib commit
+        run: |
+          set -euo pipefail
+          curl -fsSL https://elan.lean-lang.org/elan-init.sh | sh -s -- -y --no-modify-path --default-toolchain leanprover/lean4:v4.33.1
+          export PATH="$HOME/.elan/bin:$PATH"
+          echo "$HOME/.elan/bin" >> "$GITHUB_PATH"
+          git init "$RUNNER_TEMP/mathlib"
+          cd "$RUNNER_TEMP/mathlib"
+          git remote add origin https://github.com/leanprover-community/mathlib4.git
+          git fetch --depth=1 origin 0df444a360eaa60ab8c11dca51a86af692955474
+          git checkout --detach FETCH_HEAD
+          lake exe cache get Mathlib/Data/Nat/Prime/Basic.lean Mathlib/Data/Nat/PrimeFin.lean Mathlib/Data/Nat/GCD/Basic.lean Mathlib/Data/Rat/Defs.lean Mathlib/Algebra/Order/BigOperators/Group/Finset.lean Mathlib/Algebra/Order/Field/Basic.lean Mathlib/Tactic/NormNum.lean Mathlib/Tactic/Linarith.lean Mathlib/Tactic/GCongr.lean Mathlib/Tactic/Ring.lean Mathlib/Data/Finset/Card.lean Mathlib/Tactic/IntervalCases.lean
+      - name: Kernel-check proof and axioms
+        run: |
+          set -euo pipefail
+          mkdir -p "$RUNNER_TEMP/proof"
+          cp "$GITHUB_WORKSPACE/research/half-rough-reserve/HalfRough.lean" "$RUNNER_TEMP/proof/"
+          cp "$GITHUB_WORKSPACE/research/quarter-rough/QuarterRough.lean" "$RUNNER_TEMP/proof/"
+          cp "$GITHUB_WORKSPACE/research/owner-wheel/OwnerWheel.lean" "$RUNNER_TEMP/proof/"
+          cp "$GITHUB_WORKSPACE/research/owner-wheel/OwnerWheelThirty.lean" "$RUNNER_TEMP/proof/"
+          cd "$RUNNER_TEMP/proof"
+          export LEAN_PATH="$PWD:$(printf '%s:' "$RUNNER_TEMP"/mathlib/.lake/build/lib/lean "$RUNNER_TEMP"/mathlib/.lake/packages/*/.lake/build/lib/lean)"
+          lean -DwarningAsError=true -o HalfRough.olean HalfRough.lean
+          lean -DwarningAsError=true -o QuarterRough.olean QuarterRough.lean
+          lean -DwarningAsError=true -o OwnerWheel.olean OwnerWheel.lean
+          lean -DwarningAsError=true OwnerWheelThirty.lean | tee "$RUNNER_TEMP/thirty-wheel.log"
+          python3 - <<'PY'
+          import os, re
+          s = open(os.environ['RUNNER_TEMP'] + '/thirty-wheel.log').read()
+          pat = r"'Erdos460\.HalfRough\.(\w+)' depends on axioms: \[([^\]]*)\]"
+          rows = dict(re.findall(pat, s))
+          expected = {'wheelMask_mod', 'wheelMask_residue_count',
+                      'owner_wheel_thirty', 'owner_interval_capacity_thirty',
+                      'owner_three_hits_sharp', 'greedy_three_hits_sharp'}
+          assert set(rows) == expected, (set(rows), expected)
+          assert all(set(s.split(', ')) <=
+              {'propext', 'Classical.choice', 'Quot.sound'} for s in rows.values())
+          PY
+      - name: Independent exact anchored replay, normal and optimized Python
+        run: |
+          set -euo pipefail
+          python3 research/owner-wheel/replay_thirty.py
+          python3 -O research/owner-wheel/replay_thirty.py
