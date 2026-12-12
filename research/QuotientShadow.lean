@@ -259,6 +259,144 @@ theorem shadow_index_injective {n D a b d e m l i j : Nat}
   rw [heq] at hx
   exact ⟨rfl,by omega⟩
 
+/-- A nonunit factor, not necessarily prime, has at most one actual owner. -/
+theorem owned_factor_unique {n a b d : Nat} {B : Nat → Prop}
+    (hg : Greedy n B) (ha : 0<a) (hb : 0<b) (han : a<n) (hbn : b<n)
+    (hBa : B a) (hBb : B b) (hd : 1<d)
+    (hda : d ∣ n-a) (hdb : d ∣ n-b) : a=b := by
+  by_cases h : a<b
+  · have hcop := (factor_unreserved hg hb hbn hBb hdb).2 a ha h hBa
+    have := common_one hcop (Nat.dvd_refl d) hda
+    omega
+  by_cases h' : b<a
+  · have hcop := (factor_unreserved hg ha han hBa hda).2 b hb h' hBb
+    have := common_one hcop (Nat.dvd_refl d) hdb
+    omega
+  omega
+
+/-- Enumerate all earlier integer quotients of a selected factor. -/
+def quotientBlock (n a d : Nat) : List Nat :=
+  (List.range ((a-1)/d)).map (fun i => (n-a)/d+i+1)
+
+def shadowPool (n : Nat) (L : List (Nat × Nat)) : List Nat :=
+  L.flatMap (fun t => quotientBlock n t.1 t.2)
+
+def ValidFactor (n D : Nat) (B : Nat → Prop) (t : Nat × Nat) : Prop :=
+  0<t.1 ∧ t.1≤D ∧ B t.1 ∧ 1<t.2 ∧ t.2≤D ∧ t.2 ∣ n-t.1
+
+theorem block_nodup (n a d : Nat) : (quotientBlock n a d).Nodup := by
+  unfold quotientBlock List.Nodup
+  rw [List.pairwise_map]
+  exact List.Pairwise.imp (fun {x y} h => by intro he; apply h; omega) List.nodup_range
+
+theorem block_mem_spec {n a d k : Nat} (hd : 0<d) (hda : d ∣ n-a)
+    (hk : k ∈ quotientBlock n a d) :
+    ∃ j, 0<j ∧ d*j<a ∧ k=(n-a)/d+j ∧ d*((n-a)/d)=n-a := by
+  obtain ⟨i,hi,hie⟩ := List.mem_map.mp hk
+  have hlt := List.mem_range.mp hi
+  have hle : i+1≤(a-1)/d := by omega
+  have hmul := (Nat.le_div_iff_mul_le hd).mp hle
+  rw [Nat.mul_comm (i+1) d] at hmul
+  have hapos : 0<a := by
+    have hh := Nat.mul_pos hd (show 0<i+1 by omega)
+    omega
+  refine ⟨i+1,by omega,by omega,by omega,?_⟩
+  rw [Nat.mul_comm]
+  exact Nat.div_mul_cancel hda
+
+theorem distinct_blocks_disjoint {n D : Nat} {B : Nat → Prop} {u v : Nat × Nat}
+    (hg : Greedy n B) (hN : D*D<n) (hu : ValidFactor n D B u)
+    (hv : ValidFactor n D B v) (hne : u≠v)
+    {k : Nat} (hku : k ∈ quotientBlock n u.1 u.2)
+    (hkv : k ∈ quotientBlock n v.1 v.2) : False := by
+  rcases u with ⟨a,d⟩
+  rcases v with ⟨b,e⟩
+  obtain ⟨ha,haD,hBa,hd,hdD,hda⟩ := hu
+  obtain ⟨hb,hbD,hBb,he,heD,hdb⟩ := hv
+  obtain ⟨i,hi,hia,hki,hm⟩ := block_mem_spec (by omega) hda hku
+  obtain ⟨j,hj,hjb,hkj,hl⟩ := block_mem_spec (by omega) hdb hkv
+  have hs := shadow_index_injective hN haD hbD (by omega) (by omega)
+    hdD heD hm hl hi hj hia hjb (hki.symm.trans hkj)
+  have hD : D ≤ D*D := by
+    have hh := Nat.mul_le_mul_left D (show 1 ≤ D by omega)
+    simpa using hh
+  have hab := owned_factor_unique hg ha hb (by omega) (by omega)
+    hBa hBb hd hda (hs.1.symm ▸ hdb)
+  exact hne (by cases hab; cases hs.1; rfl)
+
+theorem pool_nodup {n D : Nat} {B : Nat → Prop} (hg : Greedy n B)
+    (hN : D*D<n) (L : List (Nat × Nat)) (hL : L.Nodup)
+    (hv : ∀ t ∈ L, ValidFactor n D B t) :
+    (shadowPool n L).Nodup := by
+  induction L with
+  | nil => exact List.nodup_nil
+  | cons t L ih =>
+    have hn := List.nodup_cons.mp hL
+    unfold shadowPool
+    rw [List.flatMap_cons,List.nodup_append]
+    refine ⟨block_nodup n t.1 t.2,ih hn.2 (fun u hu => hv u (by simp [hu])),?_⟩
+    intro x hx y hy heq
+    subst y
+    obtain ⟨u,hu,hxu⟩ := List.mem_flatMap.mp hy
+    exact distinct_blocks_disjoint hg hN (hv t (by simp)) (hv u (by simp [hu]))
+      (fun h => hn.1 (h ▸ hu)) hx hxu
+
+theorem pool_mem_nonprime {n D : Nat} {B : Nat → Prop} (hg : Greedy n B)
+    (hN : D*D<n) {L : List (Nat × Nat)}
+    (hv : ∀ t ∈ L, ValidFactor n D B t)
+    {k : Nat} (hk : k ∈ shadowPool n L) :
+    D≤k ∧ k<n ∧ ¬ PrimeLike k := by
+  obtain ⟨⟨a,d⟩,ht,hmem⟩ := List.mem_flatMap.mp hk
+  obtain ⟨ha,haD,hBa,hd,hdD,hda⟩ := hv (a,d) ht
+  obtain ⟨j,hj,hja,hkj,hm⟩ := block_mem_spec (by omega) hda hmem
+  dsimp at ha haD hBa hd hdD hda hja hkj hm
+  have hD : D≤D*D := by
+    have hh := Nat.mul_le_mul_left D (show 1≤D by omega)
+    simpa using hh
+  have hpos := Nat.mul_pos (show 0<d by omega) hj
+  have heq : d*k=n-(a-d*j) := by
+    rw [hkj,Nat.mul_add]
+    omega
+  have hkn := Nat.mul_le_mul_right k (show 1≤d by omega)
+  rw [Nat.one_mul] at hkn
+  exact ⟨quotient_ge_cutoff hN hdD (by omega) heq,by omega,
+    prime_free_shadow (k := k) hg hN ha haD hBa hd hdD hda (by omega) (by omega)⟩
+
+/-- Exact packing inequality: the TOTAL predecessor count over any
+duplicate-free list of actual owner/factor pairs fits in a list of
+nonprime quotient values. No overlapping multiplicity is charged. -/
+theorem shadow_count_le {n D : Nat} {B : Nat → Prop} (hg : Greedy n B)
+    (hN : D*D<n) (L : List (Nat × Nat)) (hL : L.Nodup)
+    (hv : ∀ t ∈ L, ValidFactor n D B t)
+    (C : List Nat) (hc : ∀ k, D≤k → k<n → ¬ PrimeLike k → k∈C) :
+    (L.map (fun t => (t.1-1)/t.2)).sum ≤ C.length := by
+  have hn := pool_nodup hg hN L hL hv
+  have hsub : shadowPool n L ⊆ C := by
+    intro k hk
+    obtain ⟨h1,h2,h3⟩ := pool_mem_nonprime hg hN hv hk
+    exact hc k h1 h2 h3
+  have hlen := hn.length_le_of_subset hsub
+  unfold shadowPool at hlen
+  rw [List.length_flatMap] at hlen
+  have heq : L.map (fun t => (quotientBlock n t.1 t.2).length) =
+      L.map (fun t => (t.1-1)/t.2) := by
+    apply List.map_congr_left
+    intro t _
+    simp [quotientBlock]
+  rwa [heq] at hlen
+
+/-- The sufficient rough-cofactor deadline is not a necessary
+condition for prompt acquisition: n=68, p=7 at offset 5. -/
+theorem prompt_without_rough {B : Nat → Prop} (hg : Greedy 68 B) :
+    B 5 ∧ 7 ∣ 68-5 ∧ 68%7=5 ∧ 3 ∣ (68-5)/7 ∧ 3≤5 := by
+  have hB : B 5 := (second_window (q := 3) hg (by decide)
+    (fun r hr hlt hc => by
+      have h : r=2 := by omega
+      subst r
+      exact (by decide : ¬ Nat.Coprime 2 68) hc)
+    (by decide) (by decide) (by decide)).mpr (by decide)
+  exact ⟨hB, by decide, by decide, by decide, by decide⟩
+
 #print axioms factor_unreserved
 #print axioms earlier_multiple_rejected
 #print axioms quotient_witness
@@ -272,5 +410,13 @@ theorem shadow_index_injective {n D a b d e m l i j : Nat}
 #print axioms prime_quotient_deadline
 #print axioms rough_quotient_deadline
 #print axioms shadow_index_injective
+#print axioms owned_factor_unique
+#print axioms block_nodup
+#print axioms block_mem_spec
+#print axioms distinct_blocks_disjoint
+#print axioms pool_nodup
+#print axioms pool_mem_nonprime
+#print axioms shadow_count_le
+#print axioms prompt_without_rough
 
 end Erdos460.QuotientShadow
