@@ -30,7 +30,7 @@ jobs:
           python3 - <<'PY'
           import re
           s=open('audit.log').read()
-          for t in ['rejected','owner_unique','transfer','light_charge','quotient_index','early_of_owner','missed_window','delayed_transfer']:
+          for t in ['rejected','owner_unique','transfer','light_charge','quotient_index','early_of_owner','missed_window','delayed_transfer','window_budget']:
               m=re.search(r"'Erdos460\.Middle\."+t+r"' depends on axioms:\s*\[([^\]]*)\]",s)
               assert m and {a.strip() for a in m[1].split(',')} <= {'propext','Quot.sound','Classical.choice'}, s
           PY

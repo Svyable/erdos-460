@@ -83,9 +83,38 @@ theorem delayed_transfer {n Y J : ℕ} {A : Finset ℕ} {T : ℝ}
   unfold earlyCharge charge
   exact sum_nonneg (fun _ _ => by positivity)
 
+/-- A single external set of primes can pay for all early hits.
+The prime fibres need no separate disjointness assumption. -/
+theorem window_budget {n Y J : ℕ} {A U : Finset ℕ} {T : ℝ}
+    (g : Greedy true n A) (R : ℕ → Finset ℕ)
+    (hr : ∀ m ∈ band Y n A, ∀ p ∈ R m, p.Prime ∧ p ∣ m)
+    (hu : ∀ m ∈ band Y n A, ∀ p ∈ R m, EarlyWindow n J p → p ∈ U)
+    (ht : 2*T ≤ J) :
+    (∑ m ∈ band Y n A, charge (R m)) ≤ charge U +
+      2 * ∑ m ∈ band Y n A, max (charge (R m) - T / ((n-m : ℕ) : ℝ)) 0 := by
+  classical
+  let F := fun m => (R m).filter (EarlyWindow n J)
+  have hd : ((band Y n A : Finset ℕ) : Set ℕ).PairwiseDisjoint F := by
+    intro m hm b hb hne
+    apply disjoint_left.mpr
+    intro p hpm hpb
+    obtain ⟨hp,hm'⟩ := hr m hm p (mem_filter.mp hpm).1
+    have hb' := (hr b hb p (mem_filter.mp hpb).1).2
+    exact hne (owner_unique g (mem_filter.mp hm).1 (mem_filter.mp hb).1 hp hm' hb')
+  have hsub : (band Y n A).biUnion F ⊆ U := by
+    intro p hp
+    obtain ⟨m,hm,hpm⟩ := mem_biUnion.mp hp
+    exact hu m hm p (mem_filter.mp hpm).1 (mem_filter.mp hpm).2
+  apply (delayed_transfer g R hr ht).trans
+  refine add_le_add ?_ le_rfl
+  change (∑ m ∈ band Y n A, ∑ p ∈ F m, (1:ℝ) / p) ≤ ∑ p ∈ U, (1:ℝ) / p
+  rw [← sum_biUnion hd]
+  exact sum_le_sum_of_subset_of_nonneg hsub (fun _ _ _ => by positivity)
+
 end Erdos460.Middle
 
 #print axioms Erdos460.Middle.quotient_index
 #print axioms Erdos460.Middle.early_of_owner
 #print axioms Erdos460.Middle.missed_window
 #print axioms Erdos460.Middle.delayed_transfer
+#print axioms Erdos460.Middle.window_budget
