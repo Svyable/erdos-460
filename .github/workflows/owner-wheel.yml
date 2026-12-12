@@ -38,6 +38,7 @@ jobs:
           cp "$GITHUB_WORKSPACE/research/half-rough-reserve/HalfRough.lean" "$RUNNER_TEMP/proof/"
           cp "$GITHUB_WORKSPACE/research/quarter-rough/QuarterRough.lean" "$RUNNER_TEMP/proof/"
           cp "$GITHUB_WORKSPACE/research/owner-wheel/OwnerWheel.lean" "$RUNNER_TEMP/proof/"
+          cp "$GITHUB_WORKSPACE/research/owner-wheel/ThreeWheel.lean" "$RUNNER_TEMP/proof/"
           cd "$RUNNER_TEMP/proof"
           export LEAN_PATH="$PWD:$(printf '%s:' "$RUNNER_TEMP"/mathlib/.lake/build/lib/lean "$RUNNER_TEMP"/mathlib/.lake/packages/*/.lake/build/lib/lean)"
           lean -DwarningAsError=true -o HalfRough.olean HalfRough.lean
@@ -51,6 +52,20 @@ jobs:
                       'owner_wheel_three', 'owner_wheel_three_spacing', 'owner_twin_cofactors'}
           assert len(rows) == len(expected) and {k for k, _ in rows} == expected
           assert all(set(a.split(', ')) <= {'propext','Classical.choice','Quot.sound'} for _, a in rows)
+          PY
+      - name: Certify unconditional anchor three-wheel theorem and axioms
+        run: |
+          set -euo pipefail
+          cd "$RUNNER_TEMP/proof"
+          export LEAN_PATH="$PWD:$(printf '%s:' "$RUNNER_TEMP"/mathlib/.lake/build/lib/lean "$RUNNER_TEMP"/mathlib/.lake/packages/*/.lake/build/lib/lean)"
+          lean -DwarningAsError=true ThreeWheel.lean | tee "$RUNNER_TEMP/three-wheel.log"
+          python3 - <<'PY'
+          import os, re
+          s = open(os.environ['RUNNER_TEMP'] + '/three-wheel.log').read()
+          rows = re.findall(r"'Erdos460\\.HalfRough\\.(\\w+)' depends on axioms: \\[([^\\]]*)\\]", s)
+          expected = {'quarter_three_wheel_forced', 'three_wheel_arithmetic_control'}
+          assert len(rows) == len(expected) and {k for k, _ in rows} == expected, rows
+          assert all(set(a.split(', ')) <= {'propext', 'Classical.choice', 'Quot.sound'} for _, a in rows)
           PY
       - name: Independent strict-prefix checks
         run: |
