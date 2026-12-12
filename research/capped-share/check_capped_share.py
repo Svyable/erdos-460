@@ -2,11 +2,54 @@
 """Erdos 460 primorial capped-share test. Exact Fractions for H,M;
 T=sqrt(log Y) enclosed by float bounds widened by 1e-12 (labelled computational).
 Singleton bin = owners with exactly one qualifying assigned prime (least assignment)."""
-import sys, math
-sys.path.insert(0, '/home/hatch/workspace/erdos460-excess-compute')
-from compute_excess import python_compute, brute_selected, primorial
+import math
 from fractions import Fraction
-from math import isqrt
+from math import isqrt, gcd
+
+def primes_upto(N):
+    sieve=bytearray(b'\x01')*(N+1); sieve[0:2]=b'\x00\x00'
+    for i in range(2,isqrt(N)+1):
+        if sieve[i]: sieve[i*i:N+1:i]=b'\x00'*((N-i*i)//i+1)
+    return [i for i in range(N+1) if sieve[i]]
+
+def primorial(Y):
+    n=1
+    for p in primes_upto(Y): n*=p
+    return n
+
+def python_compute(Y):
+    n=primorial(Y); D=isqrt(n-1)
+    rough=bytearray(b'\x01')*(D+1); rough[0]=0
+    for p in primes_upto(Y): rough[p:D+1:p]=b'\x00'*((D-p)//p+1)
+    factors={}
+    for p in primes_upto(D-1):
+        if p<=Y: continue
+        r=n%p
+        for a in range(r,D+1,p):
+            if rough[a]: factors.setdefault(a,[]).append(p)
+    owner={}; selected=[]; least_used=set()
+    for a in range(1,D+1):
+        if not rough[a]: continue
+        fac=factors.get(a,[]); active=[p for p in fac if p in owner]
+        if not active:
+            selected.append(a)
+            for p in fac: owner[p]=a
+        elif a>Y: least_used.add(min(active))
+    primes_by_owner={}
+    for p in least_used:
+        a=owner[p]
+        if a>Y and p<=a*Y*Y: primes_by_owner.setdefault(a,set()).add(p)
+    H={a:sum((Fraction(1,p) for p in ps),Fraction(0)) for a,ps in primes_by_owner.items()}
+    return {'M':sum((Fraction(1,a) for a in selected if a>Y),Fraction(0)),
+            'least':{'H':H,'primes_by_owner':primes_by_owner}}
+
+def brute_selected(n,D):
+    sel=[]; marks=[]
+    for a in range(1,D+1):
+        m=n-a
+        if gcd(m,n)!=1: continue
+        if all(gcd(m,x)==1 for x in marks): sel.append(a); marks.append(m)
+    return sel
 
 def check(cond,msg):
     if not cond: raise SystemExit('FAIL: '+msg)
