@@ -131,7 +131,7 @@ theorem prime_is_witness {n p : ℕ} (hp : p.Prime) (hpn : p < n) :
     PureWitness n p p := by
   refine ⟨Finset.mem_Ico.mpr ⟨hp.one_le,hpn⟩,dvd_refl _,?_⟩
   intro q hq hqp
-  exact (hp.dvd_iff_eq hq.ne_one).mp hqp
+  exact ((hp.dvd_iff_eq hq.ne_one).mp hqp).symm
 
 /-- Every prime at or above sqrt(n), below n, and not consumed at
 zero is charged to a distinct selected translate no later than itself.
@@ -203,7 +203,7 @@ theorem proper_ge_intervalPrimeSum {b : Bool} {n : ℕ} {A : Finset ℕ}
   have hdata (p : ℕ) (hp : p ∈ intervalPrimes n) :
       p.Prime ∧ 2*p+2 ≤ n ∧ n < 3*p := (Finset.mem_filter.mp hp).2
   unfold properWeight
-  apply witness_budget (intervalPrimes n) (A \\ roughSet n) id
+  apply witness_budget (intervalPrimes n) (A \ roughSet n) id
     (fun _ hm => hG.1.1 (Finset.mem_sdiff.mp hm).1)
     (fun p hp => (hdata p hp).1)
   · intro p hp q hq _
@@ -261,7 +261,7 @@ theorem prime_power_is_witness {n p k : ℕ} (hp : p.Prime)
         rcases (show q ∣ p^j ∨ q ∣ p from (hq.dvd_mul).mp h) with h | h
         · exact ih h
         · exact h
-    exact (hp.dvd_iff_eq hq.ne_one).mp (hdiv k hqd)
+    exact ((hp.dvd_iff_eq hq.ne_one).mp (hdiv k hqd)).symm
 
 /-- A prime power cannot be reached before its prime has been acquired,
 except if the initial zero has already acquired it. -/
