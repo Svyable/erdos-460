@@ -2,7 +2,7 @@
 No Lean source is read by this checker. Python -O keeps every test.
 """
 from functools import lru_cache
-from math import gcd
+from math import gcd, isqrt
 
 
 def need(cond, *data):
@@ -79,6 +79,16 @@ def replay(n):
         if n < 2*p:
             need(owner[p] == n-p and (n-p) in chosen,
                  "large prime exact owner", n, p, owner[p])
+    # Independent exact integer-scaled cost bridge for all selected first hits
+    # from primes whose pairwise products exceed n.
+    hits = [(p, n % p) for p in ps if p > isqrt(n) and
+            n % p and owner[p] == n % p]
+    need(len(set(r for p, r in hits)) == len(hits), "large hit injectivity", n)
+    need(all(r in chosen for p, r in hits), "large hit not selected", n)
+    for K in (n, 2*n+1):
+        lower = sum(K // r for p, r in hits)
+        upper = sum(K // d for d in chosen[1:])
+        need(lower <= upper, "scaled cost lower bound", n, K, lower, upper)
     return len(chosen)-1, delays
 
 
