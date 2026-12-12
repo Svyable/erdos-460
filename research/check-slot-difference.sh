@@ -27,7 +27,7 @@ done
 python3 - "$slot_build" <<'PY'
 import re, sys
 from pathlib import Path
-names = set("""shifted_balance shifted_determinant_ne common_shifted_modulus_lt slot_difference_dvd same_owner_difference_product_lt same_owner_difference_power_lt unequal_slot_control""".split())
+names = set("""chronology_boundary bounded_balance_modulus_lt hit_lt_window chronological_modulus_lt same_owner_chronological_product_lt same_owner_chronological_power_lt shifted_balance shifted_determinant_ne common_shifted_modulus_lt slot_difference_dvd same_owner_difference_product_lt same_owner_difference_power_lt unequal_slot_control""".split())
 allowed = {"propext", "Classical.choice", "Quot.sound"}
 pattern = re.compile(r"'([^']+)' (?:depends on axioms:\s*\[([^\]]*)\]|does not depend on any axioms)")
 found = []
@@ -45,7 +45,7 @@ for module in ("AcquisitionFixedPoint", "SeedRetirement", "OwnerProfile", "SlotD
             found.append(name.rsplit(".", 1)[1])
 if len(found) != len(names) or set(found) != names:
     raise SystemExit(("wrong exact named audits", found, names-set(found)))
-print("PASS seven named signed-profile audits; all parent reports standard only")
+print("PASS thirteen named signed-profile audits; all parent reports standard only")
 PY
 LEAN_PATH="$slot_build" "${slot_checker[@]}" -v SlotDifferenceProfile
 python3 research/check_slot_difference.py
