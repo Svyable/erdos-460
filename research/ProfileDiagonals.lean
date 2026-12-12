@@ -110,7 +110,7 @@ theorem slot_difference_dvd {n b p r q i j u v : Nat}
   have hM0 := Nat.mod_eq_zero_of_dvd
     (Nat.dvd_mul_left_of_dvd hM (r-p))
   have heq : (rightSide n p r u)%q=(leftSide n b p r v)%q := by
-    simpa only [Nat.add_mod,hp0,hr0,hM0,Nat.zero_add,Nat.mod_mod] using hm
+    simpa only [Nat.add_mod,hp0,hr0,hM0,Nat.zero_mod,Nat.zero_add,Nat.mod_mod] using hm
   exact dvd_distance_of_mod_eq heq.symm
 
 def resultant (n b p r : Nat) (diags : List (Nat × Nat)) : Nat :=
@@ -212,11 +212,9 @@ theorem canonical_size {J : Nat} {d : Nat × Nat}
   rcases List.mem_append.mp hd with hd | hd
   · obtain ⟨k,hk,rfl⟩ := List.mem_map.mp hd
     have hk' := List.mem_range.mp hk
-    simp only [Prod.fst,Prod.snd]
     omega
   · obtain ⟨k,hk,rfl⟩ := List.mem_map.mp hd
     have hk' := List.mem_range.mp hk
-    simp only [Prod.fst,Prod.snd]
     omega
 
 theorem canonical_covers {i j J : Nat} (hi : i < J) (hj : j < J) :
