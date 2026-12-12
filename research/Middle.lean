@@ -67,8 +67,42 @@ theorem transfer (Y n : ℕ) (A : Finset ℕ) (T : ℝ) (H : ℕ → ℝ) :
   intro b _
   exact sub_le_iff_le_add'.mp (le_max_left _ _)
 
+/-- Restrict R at each owner to at most K primes for which the
+    acquisition delay (offset / prime) is at most K. This part alone
+    can carry at most K² times the actual middle weight. -/
+theorem light_charge {Y n K : ℕ} {A : Finset ℕ} (h : Greedy true n A)
+    (R : ℕ → Finset ℕ)
+    (hc : ∀ m ∈ band Y n A, (R m).card ≤ K)
+    (hd : ∀ m ∈ band Y n A, ∀ p ∈ R m, n-m ≤ K*p) :
+    (∑ m ∈ band Y n A, ∑ p ∈ R m, (1:ℝ) / p) ≤
+      (K:ℝ)^2 * weight n (band Y n A) := by
+  unfold weight
+  rw [Finset.mul_sum]
+  apply Finset.sum_le_sum
+  intro m hm
+  have hmn := (Finset.mem_Ico.mp (h.1.1 (Finset.mem_filter.mp hm).1)).2
+  have ha : (0:ℝ) < ((n-m : ℕ) : ℝ) := by exact_mod_cast Nat.sub_pos_of_lt hmn
+  calc
+    _ ≤ ∑ _p ∈ R m, (K:ℝ) / ((n-m : ℕ) : ℝ) := by
+      apply Finset.sum_le_sum
+      intro p hp
+      have hn := hd m hm p hp
+      have hpos : 0 < p := Nat.pos_of_ne_zero (by
+        intro he
+        rw [he, mul_zero] at hn
+        omega)
+      apply (div_le_div_iff₀ (by exact_mod_cast hpos : (0:ℝ) < p) ha).mpr
+      rw [one_mul]
+      exact_mod_cast hn
+    _ = ((R m).card : ℝ) * ((K:ℝ) / ((n-m : ℕ) : ℝ)) := by
+      rw [Finset.sum_const, nsmul_eq_mul]
+    _ ≤ (K:ℝ) * ((K:ℝ) / ((n-m : ℕ) : ℝ)) :=
+      mul_le_mul_of_nonneg_right (by exact_mod_cast hc m hm) (by positivity)
+    _ = _ := by ring
+
 end Erdos460.Middle
 
 #print axioms Erdos460.Middle.rejected
 #print axioms Erdos460.Middle.owner_unique
 #print axioms Erdos460.Middle.transfer
+#print axioms Erdos460.Middle.light_charge

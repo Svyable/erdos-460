@@ -10,6 +10,8 @@ jobs:
     runs-on: ubuntu-latest
     steps:
       - uses: actions/checkout@v4
+        with:
+          ref: ${{ github.event.pull_request.head.sha || github.sha }}
       - uses: leanprover/lean-action@v1
         with:
           build: false
@@ -19,11 +21,14 @@ jobs:
           set -eo pipefail
           lean --version
           lake build Finite
-          lake env lean research/Middle.lean | tee audit.log
+          git rev-parse HEAD
+          mkdir -p .lake/build/lib/lean/research
+          lake env lean -o .lake/build/lib/lean/research/Middle.olean research/Middle.lean | tee audit.log
+          lake env leanchecker -v research.Middle
           python3 - <<'PY'
           import re
           s=open('audit.log').read()
-          for t in ['rejected','owner_unique','transfer']:
+          for t in ['rejected','owner_unique','transfer','light_charge']:
               m=re.search(r"'Erdos460\.Middle\."+t+r"' depends on axioms:\s*\[([^\]]*)\]",s)
               assert m and {a.strip() for a in m[1].split(',')} <= {'propext','Quot.sound','Classical.choice'}, s
           PY
