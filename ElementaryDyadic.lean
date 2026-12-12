@@ -21,7 +21,7 @@ theorem harmonic_block (a : ℕ) (ha : 0 < a) :
       simp only [Finset.sum_const, Finset.card_Ico, nsmul_eq_mul,
         show 2*a-a=a by omega]
       have haR : (a:ℝ) ≠ 0 := by positivity
-      field_simp
+      field_simp <;> ring
 
 theorem harmonic_split (a b c : ℕ) (hab : a ≤ b) (hbc : b ≤ c) :
     (∑ d ∈ Finset.Ico a c, 1/(d:ℝ)) =
@@ -142,7 +142,7 @@ theorem far_band_budget (k : ℕ) :
     _ = (1/2:ℝ)^k := by
       rw [two_mul, pow_add, div_pow, one_pow]
       have h : (2:ℝ)^k ≠ 0 := by positivity
-      field_simp
+      field_simp <;> ring
 
 theorem geometric_half_prefix (K : ℕ) :
     (∑ k ∈ Finset.range K, (1/2:ℝ)^k) = 2-2*(1/2:ℝ)^K := by
