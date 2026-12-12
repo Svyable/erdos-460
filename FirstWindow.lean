@@ -90,7 +90,7 @@ theorem exact_window {n q d : ℕ} {A : Finset ℕ}
       exact hp
     · omega
     · rw [hdp]
-      exact avoid p hp (hdp.symm ▸ (dvd_rfl : p ∣ p))
+      exact avoid p hp (by simpa only [hdp] using (dvd_rfl : p ∣ p))
   · rintro (rfl | ⟨hp,_,hn⟩)
     · by_contra hc
       obtain ⟨p,hp,hpm,hpn⟩ := Nat.Prime.not_coprime_iff_dvd.mp hc
