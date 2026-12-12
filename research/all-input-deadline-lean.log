@@ -12,3 +12,5 @@
 'Erdos460.AllInputDeadline.full_rejection_witness' depends on axioms: [propext, Classical.choice, Quot.sound]
 'Erdos460.AllInputDeadline.owner_unique' depends on axioms: [propext, Quot.sound]
 'Erdos460.AllInputDeadline.prefix_witnesses' depends on axioms: [propext, Classical.choice, Quot.sound]
+'Erdos460.AllInputDeadline.anchored_to_unanchored' depends on axioms: [propext, Classical.choice, Quot.sound]
+'Erdos460.AllInputDeadline.unanchored_to_anchored' depends on axioms: [propext, Quot.sound]

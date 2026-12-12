@@ -224,9 +224,15 @@ interpolation to untested starts.
     diff -u research/deadline-envelope.csv /tmp/deadline.csv
     python3 -O research/deadline-envelope-check.py
 
-14 audited declarations (3 reused elementary prime lemmas, 11 new
+16 audited declarations (3 reused elementary prime lemmas, 13 new
 finite statements); only standard axioms, local strict check exit 0.
 The initial check rejected unsupported by_contra; repaired by cases.
+The adjacent-input shift is now kernel-checked in both directions for
+the strict anchored/unanchored scan predicates (anchored_to_unanchored,
+unanchored_to_anchored). The written telescoping reciprocal-weight
+difference is between 1/n and 1/2 for n>=2, so both conventions have
+the same full divergence or bounded-subsequence status; do not transport
+rough/proper labels. The weight inequality itself is not new Lean code.
 No claim of formalization of the real-valued envelope sums, sieve,
 or all-input asymptotic theorem. No reuse of an admitted spec.
 

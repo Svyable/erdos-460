@@ -210,6 +210,92 @@ theorem prefix_witnesses {n D : Nat} {B : Nat → Prop}
   obtain ⟨p,hp,hpd,hdiv,hw⟩ := full_rejection_witness h hd (by omega) hn
   exact ⟨p,hp,hpd,by omega,hdiv,hw⟩
 
+/-- The other convention, with no zero anchor and the same strict cutoff. -/
+def UnanchoredScan (n : Nat) (U : Nat → Prop) : Prop :=
+  (∀ a, U a → 0 < a ∧ a < n) ∧
+  ∀ d, 0 < d → d < n →
+    (U d ↔ ∀ b, U b → b < d → Nat.Coprime (n-d) (n-b))
+
+/-- The adjacent-input shift, with positivity explicit so it does not
+accidentally shift offset zero or the endpoint into the truncated sum. -/
+def Shift (B : Nat → Prop) (d : Nat) : Prop :=
+  d = 1 ∨ (1 < d ∧ B (d-1))
+
+theorem anchored_to_unanchored {n : Nat} {B : Nat → Prop}
+    (hn : 0 < n) (h : Scan n B) : UnanchoredScan (n+1) (Shift B) := by
+  constructor
+  · intro d hd
+    rcases hd with he | ⟨hd1,hb⟩
+    · omega
+    · have hB := h.1 _ hb
+      omega
+  · intro d hd0 hdn
+    by_cases he : d = 1
+    · subst d
+      constructor
+      · intro _ b hb hlt
+        rcases hb with hb | ⟨hb,_⟩ <;> omega
+      · intro _
+        exact Or.inl rfl
+    · have hd1 : 1 < d := by omega
+      have hde : n+1-d = n-(d-1) := by omega
+      constructor
+      · intro hu b hb hlt
+        have hB : B (d-1) := by
+          rcases hu with hu | ⟨_,hu⟩
+          · omega
+          · exact hu
+        have hc := (h.2 (d-1) (by omega) (by omega)).mp hB
+        rw [hde]
+        rcases hb with hb | ⟨hb1,hbB⟩
+        · subst b
+          rw [show n+1-1 = n by omega]
+          exact hc.1
+        · rw [show n+1-b = n-(b-1) by omega]
+          exact hc.2 (b-1) hbB (by omega)
+      · intro hc
+        have hz := hc 1 (Or.inl rfl) hd1
+        rw [hde, show n+1-1 = n by omega] at hz
+        refine Or.inr ⟨hd1,(h.2 (d-1) (by omega) (by omega)).mpr ⟨hz,?_⟩⟩
+        intro b hb hlt
+        have hb0 := (h.1 b hb).1
+        have hh := hc (b+1) (Or.inr ⟨by omega,by simpa using hb⟩) (by omega)
+        rw [hde, show n+1-(b+1) = n-b by omega] at hh
+        exact hh
+
+theorem unanchored_to_anchored {n : Nat} {U : Nat → Prop}
+    (hn : 0 < n) (h : UnanchoredScan (n+1) U) :
+    Scan n (fun a => 0 < a ∧ a < n ∧ U (a+1)) := by
+  have h1 : U 1 := by
+    apply (h.2 1 (by omega) (by omega)).mpr
+    intro b hb hlt
+    have hh := h.1 b hb
+    omega
+  constructor
+  · intro a ha
+    exact ⟨ha.1,ha.2.1⟩
+  · intro d hd0 hdn
+    constructor
+    · intro hd
+      have hc := (h.2 (d+1) (by omega) (by omega)).mp hd.2.2
+      constructor
+      · have hh := hc 1 h1 (by omega)
+        rwa [show n+1-(d+1) = n-d by omega, show n+1-1 = n by omega] at hh
+      · intro b hb hlt
+        have hh := hc (b+1) hb.2.2 (by omega)
+        rwa [show n+1-(d+1) = n-d by omega, show n+1-(b+1) = n-b by omega] at hh
+    · intro hc
+      refine ⟨hd0,hdn,(h.2 (d+1) (by omega) (by omega)).mpr ?_⟩
+      intro b hb hlt
+      have hb0 := (h.1 b hb).1
+      rw [show n+1-(d+1) = n-d by omega]
+      by_cases he : b = 1
+      · subst b
+        rw [show n+1-1 = n by omega]
+        exact hc.1
+      · rw [show n+1-b = n-(b-1) by omega]
+        exact hc.2 (b-1) ⟨by omega,by omega,by simpa [show b-1+1=b by omega] using hb⟩ (by omega)
+
 end Erdos460.AllInputDeadline
 
 #print axioms Erdos460.AllInputDeadline.prime_factor
@@ -226,3 +312,5 @@ end Erdos460.AllInputDeadline
 #print axioms Erdos460.AllInputDeadline.full_rejection_witness
 #print axioms Erdos460.AllInputDeadline.owner_unique
 #print axioms Erdos460.AllInputDeadline.prefix_witnesses
+#print axioms Erdos460.AllInputDeadline.anchored_to_unanchored
+#print axioms Erdos460.AllInputDeadline.unanchored_to_anchored
