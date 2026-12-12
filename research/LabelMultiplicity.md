@@ -22,7 +22,7 @@ The exact same-endpoint consequence, for ANY original legal assignment, is
 
 The heavy mass is proved equal to a filter of the original row inventory. All row occurrences and full weights are retained. A complete nodup label inventory is explicit. No bounded selected cost, sieve estimate, candidate supply, graph injectivity, or replacement allocation is assumed.
 
-If the original rows are distinct, each slot satisfies j<J and j<n/p, and J<=Z, then a given assigned q occurs at most once per target p. Therefore each heavy q occurs at more than K DISTINCT target primes. This uses the parent's same_prime_two_slots_impossible lemma. The slot validity conditions are explicit because natural subtraction would otherwise allow zero cofactors.
+If the original rows are distinct, each slot satisfies j<J and j<n/p, and J<=Z, then a given assigned q occurs at most once per target p. With the separate explicit hypothesis that every row target is prime, heavy_label_distinct_primes proves that each heavy q occurs at more than K DISTINCT target primes. This uses the parent's same_prime_two_slots_impossible lemma. The slot validity conditions are explicit because natural subtraction would otherwise allow zero cofactors.
 
 ## Written analytic consequence and remaining implication
 
@@ -41,4 +41,8 @@ The independent checker compares gcd scans with prime-reservation scans for n=2.
 - n=7: rows (7,1),(7,2) have truncated cofactor zero; dropping j<n/p also destroys the conclusion.
 - A kernel control checks a nontrivial heavy partition.
 
-Run bash research/check-label-multiplicity.sh. The script rebuilds the exact five-module closure, treats warnings as errors, requires twelve named standard-only axiom reports, and runs the independent checker normally and with Python optimization. Verification status must be read at the exact commit; creating this source is not itself a successful build.
+Run bash research/check-label-multiplicity.sh. The script rebuilds the exact five-module closure, treats warnings as errors, requires thirteen named standard-only axiom reports, and runs the independent checker normally and with Python optimization. Verification status must be read at the exact commit; creating this source is not itself a successful build.
+
+## Local checked source
+
+The final source blob 122daa397e1645edaa0f854f0093324e697e776e compiled on Lean 4.36.0 with warnings fatal, exit 0, after a fresh four-module parent build. All thirteen named transitive axiom reports are standard-only. The independent checker passed normally and under optimization with 299 endpoints, 8,812 legal rows, 17,940 weighted partitions, 4,889 label fibres, 621 shared-owner cases and 6,195 nonzero-heavy controls. See label-multiplicity-evidence/local.log. Remote CI remains a separate exact-head gate.

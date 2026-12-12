@@ -14,7 +14,7 @@ cat "$tmp/LabelMultiplicity.log"
 python3 - "$tmp" <<'PY'
 import re, sys
 from pathlib import Path
-names = set("distinct_label_tickets bounded_label_fibres family_heavy_partition family_heavy_concentration assignment_family_exact bounded_assignment_multiplicity heavy_assignment_exact same_endpoint_heavy_concentration heavy_partition_control same_label_target_injective same_label_targets_nodup assigned_targets_nodup".split())
+names = set("distinct_label_tickets bounded_label_fibres family_heavy_partition family_heavy_concentration assignment_family_exact bounded_assignment_multiplicity heavy_assignment_exact same_endpoint_heavy_concentration heavy_partition_control same_label_target_injective same_label_targets_nodup assigned_targets_nodup heavy_label_distinct_primes".split())
 seen = []
 allowed = {"propext", "Classical.choice", "Quot.sound"}
 for module in ("AcquisitionFixedPoint", "SeedRetirement", "OwnerCuts", "PrimeTicket", "LabelMultiplicity"):
@@ -31,7 +31,7 @@ for module in ("AcquisitionFixedPoint", "SeedRetirement", "OwnerCuts", "PrimeTic
             seen.append(name.rsplit(".", 1)[-1])
 if len(seen) != len(names) or set(seen) != names:
     raise SystemExit(("named audit mismatch", seen))
-print("PASS twelve exact named label-multiplicity audits")
+print("PASS thirteen exact named label-multiplicity audits")
 PY
 python3 research/check_label_multiplicity.py
 python3 -O research/check_label_multiplicity.py

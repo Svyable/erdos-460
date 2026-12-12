@@ -73,8 +73,8 @@ private theorem head_filter (w : Row → Nat) (fibres : Nat → List Row)
   | nil => rfl
   | cons q qs ih =>
     cases he : fibres q with
-    | nil => simp [he, headWeight, sumBy, ih]
-    | cons r rs => simp [he, headWeight, sumBy, ih]
+    | nil => simpa [he, headWeight, sumBy] using ih
+    | cons r rs => simpa [he, headWeight, sumBy] using ih
 
 private theorem heads_bound {n Z R D : Nat} {tau : Nat → Nat}
     (hn : 0 < n) (hR : 0 < R) (hz : R ≤ Z)
@@ -104,7 +104,7 @@ private theorem family_head_tail (w : Row → Nat) (fibres : Nat → List Row)
   rw [← sumBy_add]
   apply sumBy_congr
   intro q _
-  cases fibres q <;> simp [mass, headWeight]
+  cases he : fibres q <;> simp [he, mass, headWeight]
 
 /-- K uses per distinct prime label, with the original legal incidence.
 No bound on the number of labels sharing one owner is imposed. -/
@@ -143,7 +143,7 @@ theorem bounded_label_fibres {n Z R D : Nat} {tau : Nat → Nat}
       | nil => simp [he] at hr
       | cons a as =>
         have hm : r ∈ as := by simpa [he] using hr
-        simp [he, hm]
+        simp [hm]
     have htail := ih (fibres := fun q => (fibres q).tail) htailcap htaillegal
     rw [family_head_tail, Nat.mul_add, Nat.succ_mul]
     omega
@@ -164,7 +164,7 @@ theorem family_heavy_partition (w : Row → Nat) (fibres : Nat → List Row)
   intro q _
   by_cases h : (fibres q).length ≤ K
   · have hh : ¬ K < (fibres q).length := by omega
-    simp [h, hh, mass]
+    simp [h, hh]
   · have hh : K < (fibres q).length := by omega
     simp [h, hh, mass]
 
@@ -346,6 +346,28 @@ theorem assigned_targets_nodup {n Z R J : Nat} {tau : Nat → Nat}
         omega
     simp [he]
 
+/-- A heavy assigned label meets more than K distinct target PRIMES.
+Primality is an explicit row hypothesis; Legal alone does not supply it. -/
+theorem heavy_label_distinct_primes {n Z R J K q : Nat} {tau : Nat → Nat}
+    (hJ : J ≤ Z) (rows : List Row) (hrows : rows.Nodup)
+    (sigma : Row → Nat)
+    (hslots : ∀ r ∈ rows, r.2 < J ∧ r.2 < n/r.1)
+    (hlegal : ∀ r ∈ rows, Legal n Z R tau r (sigma r))
+    (hprime : ∀ r ∈ rows, Prime r.1)
+    (hmany : K < (labelFibres sigma rows q).length) :
+    ∃ ps : List Nat, ps.Nodup ∧ K < ps.length ∧
+      (∀ p ∈ ps, Prime p) ∧
+      (∀ p ∈ ps, ∃ j, (p,j) ∈ rows ∧ sigma (p,j) = q) := by
+  refine ⟨(labelFibres sigma rows q).map Prod.fst,
+    assigned_targets_nodup hJ rows hrows sigma hslots hlegal q, ?_, ?_, ?_⟩
+  · simpa only [List.length_map] using hmany
+  · intro p hp
+    obtain ⟨r,hr,rfl⟩ := List.mem_map.mp hp
+    exact hprime r (List.mem_filter.mp hr).1
+  · intro p hp
+    obtain ⟨⟨p,j⟩,hr,rfl⟩ := List.mem_map.mp hp
+    exact ⟨j,(List.mem_filter.mp hr).1,of_decide_eq_true (List.mem_filter.mp hr).2⟩
+
 #print axioms distinct_label_tickets
 #print axioms bounded_label_fibres
 #print axioms family_heavy_partition
@@ -358,4 +380,5 @@ theorem assigned_targets_nodup {n Z R J : Nat} {tau : Nat → Nat}
 #print axioms same_label_target_injective
 #print axioms same_label_targets_nodup
 #print axioms assigned_targets_nodup
+#print axioms heavy_label_distinct_primes
 end Erdos460.LabelMultiplicity
