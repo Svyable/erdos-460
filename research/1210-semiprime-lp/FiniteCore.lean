@@ -65,4 +65,52 @@ example : 6 * 6 ≤ 37 ∧ 37 - 6 ≤ 33 ∧ 33 < 37 ∧
 #print axioms square_window_product_no_two_small_factors
 #print axioms no_double_repeated_factors
 
+
+/-- In a square-root window the larger semiprime factor is at least the width. -/
+theorem short_larger_factor_large {n D p q : ℕ}
+    (hp : 0 < p) (hpq : p < q)
+    (hD : D * D ≤ n) (hm : n - D ≤ p * q) : D ≤ q := by
+  by_contra h
+  have hqD : q < D := by omega
+  exact square_window_product_no_two_small_factors hp (by omega) hqD hm hD
+
+/-- The larger factor cannot divide another integer in the same short window. -/
+theorem short_larger_factor_unique {n D p q u : ℕ}
+    (hp : 0 < p) (hpq : p < q) (hD : D * D ≤ n)
+    (hm : n - D ≤ p * q) (hmn : p * q < n)
+    (hu : n - D ≤ u) (hun : u < n) (hne : p * q ≠ u) :
+    ¬ q ∣ u := by
+  intro hqu
+  have hqM : q ∣ p * q := ⟨p, Nat.mul_comm p q⟩
+  have hlt := repeated_factor_lt_width hm hmn hu hun hne hqM hqu
+  have hge := short_larger_factor_large hp hpq hD hm
+  omega
+
+/-- Distinct owner classes in the short window are arithmetically compatible. -/
+theorem different_short_owners_coprime {n D p q r s : ℕ}
+    (hp : p.Prime) (hq : q.Prime) (hr : r.Prime) (hs : s.Prime)
+    (hpq : p < q) (hrs : r < s) (hD : D * D ≤ n)
+    (hm : n - D ≤ p * q) (hmn : p * q < n)
+    (hk : n - D ≤ r * s) (hkn : r * s < n)
+    (hne : p * q ≠ r * s) (ho : p ≠ r) :
+    Nat.Coprime (p * q) (r * s) := by
+  have hqnot : ¬ q ∣ r * s :=
+    short_larger_factor_unique hp.pos hpq hD hm hmn hk hkn hne
+  have hsnot : ¬ s ∣ p * q :=
+    short_larger_factor_unique hr.pos hrs hD hk hkn hm hmn (Ne.symm hne)
+  have hps : p ≠ s := by
+    intro heq
+    apply hsnot
+    rw [← heq]
+    exact ⟨q, rfl⟩
+  apply Nat.coprime_mul_iff_left.mpr
+  constructor
+  · apply Nat.coprime_mul_iff_right.mpr
+    exact ⟨(Nat.coprime_primes hp hr).mpr ho, (Nat.coprime_primes hp hs).mpr hps⟩
+  · exact hq.coprime_iff_not_dvd.mpr hqnot
+
+#print axioms short_larger_factor_large
+#print axioms short_larger_factor_unique
+#print axioms different_short_owners_coprime
+
 end Erdos1210.SemiprimeRounding
