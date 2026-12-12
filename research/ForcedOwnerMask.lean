@@ -73,7 +73,7 @@ theorem mask_target_prime {m b K p : Nat}
     have he : m-(m-2*p)=2*p := by omega
     rw [he] at hd
     have hq2 : Nat.Coprime q 2 := by
-      apply (coprime_iff_no_common_prime (by have := hq.1; omega)).mpr
+      apply (coprime_iff_no_common_prime (by have := hq.1; omega : 0 < q)).mpr
       intro r hr hrq hr2
       rcases hq.2 r hrq with he1 | heq
       · have := hr.1
@@ -188,7 +188,7 @@ theorem residue_mask_target_prime {m b K p : Nat}
     have hd := Nat.dvd_sub hqm hqt
     rw [show m-(m-2*p)=2*p by omega] at hd
     have hq2 : Nat.Coprime q 2 := by
-      apply (coprime_iff_no_common_prime (by have := hq.1; omega)).mpr
+      apply (coprime_iff_no_common_prime (by have := hq.1; omega : 0 < q)).mpr
       intro r hr hrq hr2
       rcases hq.2 r hrq with h1 | he
       · have := hr.1
