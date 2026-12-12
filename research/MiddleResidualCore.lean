@@ -23,7 +23,7 @@ theorem coupled_affordable_fails :
     excess 6 10 = 0 ∧ excess (6+6) 10 = 2 := by decide
 
 theorem distinct_prime_control :
-    excess 247 2470 = 0 ∧ excess 320 247 = 73 := by decide
+    excess 2470 2717 = 0 ∧ excess 3520 2717 = 803 := by decide
 
 #print axioms slack_identity
 #print axioms zero_increment_iff
