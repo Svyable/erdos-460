@@ -125,7 +125,7 @@ theorem seed_hit_card {n q H : Nat} {ds : List Nat}
     by_cases hz : d/q=0
     · rw [hz,Nat.zero_mul] at he
       omega
-    · omega
+    · exact Nat.pos_of_ne_zero hz
   have hnd : (ds.map f).Nodup := by
     rw [List.nodup_iff_pairwise_ne,List.pairwise_map]
     apply List.Pairwise.imp_of_mem _ (List.nodup_iff_pairwise_ne.mp hn)
