@@ -114,8 +114,8 @@ theorem owner_quotient_family {n q b H : Nat} {tau : Nat → Nat}
     intro d e hd he hne heq
     have hd' := hds d hd
     have he' := hds e he
-    exact hne (quotient_offsets_injective (by omega) (by omega)
-      hd'.2.2 he'.2.2 heq)
+    exact hne (quotient_offsets_injective (n := n) (q := q)
+      (by omega) (by omega) hd'.2.2 he'.2.2 heq)
   · intro m hm
     obtain ⟨d, hd, rfl⟩ := List.mem_map.mp hm
     obtain ⟨hbd, hdH, hqd⟩ := hds d hd
