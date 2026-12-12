@@ -87,3 +87,11 @@ roots = ["ElementaryTail"]
 [[lean_lib]]
 name = "ElementaryMean"
 roots = ["ElementaryMean"]
+
+[[lean_lib]]
+name = "ElementaryConsequences"
+roots = ["ElementaryConsequences"]
+
+[[lean_lib]]
+name = "ElementaryChallenge"
+roots = ["ElementaryChallenge"]
