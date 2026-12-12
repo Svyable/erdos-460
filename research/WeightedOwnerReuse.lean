@@ -66,7 +66,7 @@ theorem far_label_budget (F b K : Nat) (w : Nat → Nat) :
   | q::qs,h => by
     have hq := h q (by simp)
     have hmul : (F*b)*w q ≤ K :=
-      (Nat.mul_le_mul_right (w q) hq.1).trans hq.2
+      Nat.le_trans (Nat.mul_le_mul_right (w q) hq.1) hq.2
     have ht := far_label_budget F b K w qs
       (fun r hr => h r (by simp [hr]))
     simp only [weightedMass,Nat.mul_add,List.length_cons,Nat.succ_mul]
