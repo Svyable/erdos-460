@@ -1,11 +1,12 @@
 import OwnerCuts
+import SupportDeadlines
 
 set_option warningAsError true
 
 /-! Signed owner-cut coupling. The complete Legal graph is supplied by
 a membership equivalence; one global owner inventory is used. -/
 namespace Erdos460.CutSynergy
-open Erdos460.Acquisition Erdos460.SeedRetirement Erdos460.OwnerCuts
+open Erdos460.Acquisition Erdos460.SeedRetirement Erdos460.OwnerCuts Erdos460.SupportDeadlines
 
 def forced (tau : Nat → Nat) (labels : Row → List Nat)
     (U : Nat → Bool) (r : Row) : Bool :=
@@ -159,14 +160,14 @@ theorem capMass_eq_sumBy_filter (c : Nat → Nat) (U : Nat → Bool)
   induction owners with
   | nil => rfl
   | cons b bs ih =>
-    cases hu : U b <;> simp [capMass,List.filter_cons,hu,sumBy,ih]
+    cases hu : U b <;> simp [capMass,hu,sumBy,ih]
 
 theorem sumBy_filter_le (f : Nat → Nat) (U : Nat → Bool) (owners : List Nat) :
     sumBy f (owners.filter U) ≤ sumBy f owners := by
   induction owners with
   | nil => simp [sumBy]
   | cons b bs ih =>
-    cases hu : U b <;> simp [List.filter_cons,hu,sumBy] <;> omega
+    cases hu : U b <;> simp [hu,sumBy] <;> omega
 
 /-- Use the complete label graph and a nodup owner inventory. The
 SIGNED cut is bounded by the GLOBAL assignment excess, not a
