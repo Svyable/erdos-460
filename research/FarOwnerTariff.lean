@@ -65,7 +65,7 @@ theorem far_reciprocal_scaled {F b q u v T : Nat}
   · have hle := Nat.mul_le_mul_right u hf
     have hlt := Nat.mul_lt_mul_of_pos_left (by omega : v < F*u) hb
     rw [hu] at hle
-    rw [hv,show b*(F*u)=F*b*u by simp [Nat.mul_comm,Nat.mul_left_comm,Nat.mul_assoc]] at hlt
+    rw [hv,show b*(F*u)=F*b*u by simp [Nat.mul_comm,Nat.mul_left_comm]] at hlt
     omega
 
 /-- Sum a per-owner charge bound over the actual owner support. The
