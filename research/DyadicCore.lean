@@ -192,8 +192,12 @@ theorem legal_dyadic_core {n Z R D K : Nat} {tau : Nat → Nat}
       apply filter_eq_on
       intro r hr
       have hm := (hlegal r hr).2
-      simp only [sigma,hm,Prod.mk.injEq]
-      rfl
+      by_cases he : c.assign r = (q,m)
+      · simp [sigma,hm,he]
+      · have hn : ¬ ((c.assign r).1=q ∧ (c.assign r).2=m) := by
+          intro hh
+          exact he (Prod.ext hh.1 hh.2)
+        simp [sigma,hm,he,hn]
     rw [he]
     exact c.cap (q,m)
   refine ⟨c.remaining,c.remaining_sublist,?_,?_⟩

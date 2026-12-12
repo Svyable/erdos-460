@@ -33,3 +33,10 @@ priority, registry submission, or transfer of prior kernel status.
 Validation: dedicated exact-head CI, Lean 4.36.0, twice compiled dependency
 closure, two named standard-only audits, independent gcd replay normally
 and optimized. Candidate until actual compiler success.
+
+Independent V8 replay (integer gcd histories, BigInt rational weight comparison):
+5,388 endpoint/parameter/cap cases, 36,999 row occurrences, 14,921 deleted rows,
+2,805 nonempty residuals, 2,800 multi-round deletions. At n=46,R=1,J=2,Z=2,K=2,
+the dyadic assignment uses a prime more than K times across buckets. This
+is a strict allowance control, not a claim that the global core differs for
+all deletion orders. Python checker and Lean gates remain pending.
