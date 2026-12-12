@@ -1,8 +1,10 @@
-name: Centered owner profile refinement
+name: Centered profiles and exact quotient rows
 on:
   pull_request:
     paths:
       - 'research/CenteredOwnerProfile.lean'
+      - 'research/OwnerQuotientRows.lean'
+      - 'research/OwnerQuotientRows.md'
       - 'research/ShiftedOwnerProfile.lean'
       - 'research/CenteredOwnerProfile.md'
       - 'research/OwnerProfile.lean'

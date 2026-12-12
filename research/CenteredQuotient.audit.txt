@@ -1,0 +1,54 @@
+LOCAL EXACT-SOURCE CERTIFICATE — 2026-12-12
+
+Lean 4.36.0; warnings treated as errors; both new-source compiler commands exited 0.
+This is staged source verification with exact dependency modules. It is not a
+claim that an unobserved remote workflow or a clean full-head replay has passed.
+
+CenteredOwnerProfile.lean:
+  source blob ad90627e13212b9e912ec22e9f4257de6e019569
+  9 named transitive reports
+OwnerQuotientRows.lean:
+  source blob 7f7e0b08f4a80018cbd0c14d925ffc0052635ff4
+  8 named transitive reports
+
+Signed-parent source pinned at 7aece55ce81302f044cae08cb3040dede9a97a19.
+The signed parent compiled with all 18 named reports standard-only.
+AcquisitionFixedPoint, SeedRetirement and OwnerProfile exact compiled
+dependencies were reused in the exploratory final-module passes.
+The combined CI script rebuilds all six source modules at the PR head.
+
+The extra local leanchecker for the centered module timed out after 60 seconds
+without output. It is not counted as a successful independent replay.
+
+Normal and optimized Python passed 799 complete endpoints, 7783 owner profiles
+with both rows after the owner, 4416 strict centered improvements, 335447
+arithmetic common-modulus cases, and 823332 quotient-adjacency cases.
+Of 16552 deadline-free carriers, 5497 precede target acquisition and 11055 do not.
+The profile counts alone do not assert full legal-demand eligibility.
+
+Raw transitive axiom reports:
+
+'Erdos460.OwnerQuotientRows.row_parameters' depends on axioms: [propext, Classical.choice, Quot.sound]
+'Erdos460.OwnerQuotientRows.first_window_row_iff' depends on axioms: [propext, Classical.choice, Quot.sound]
+'Erdos460.OwnerQuotientRows.first_window_row_before_iff' depends on axioms: [propext, Classical.choice, Quot.sound]
+'Erdos460.OwnerQuotientRows.actual_owner_row_before_acquisition_iff' depends on axioms: [propext,
+ Classical.choice,
+ Quot.sound]
+'Erdos460.OwnerQuotientRows.actual_owner_first_window_row_iff' depends on axioms: [propext,
+ Classical.choice,
+ Quot.sound]
+'Erdos460.OwnerQuotientRows.owner_denominator_control' depends on axioms: [propext]
+'Erdos460.OwnerQuotientRows.self_hit_control' does not depend on any axioms
+'Erdos460.OwnerQuotientRows.zero_cofactor_control' does not depend on any axioms
+'Erdos460.CenteredOwnerProfile.determinant_ne_of_coprime' depends on axioms: [propext, Quot.sound]
+'Erdos460.CenteredOwnerProfile.determinant_eq_center' depends on axioms: [propext, Quot.sound]
+'Erdos460.CenteredOwnerProfile.determinant_abs_lt_centered' depends on axioms: [propext, Quot.sound]
+'Erdos460.CenteredOwnerProfile.centered_modulus_lt' depends on axioms: [propext, Quot.sound]
+'Erdos460.CenteredOwnerProfile.actual_profile_divisibility' depends on axioms: [propext, Classical.choice, Quot.sound]
+'Erdos460.CenteredOwnerProfile.same_owner_centered_product_lt' depends on axioms: [propext,
+ Classical.choice,
+ Quot.sound]
+'Erdos460.CenteredOwnerProfile.same_owner_centered_power_lt' depends on axioms: [propext, Classical.choice, Quot.sound]
+'Erdos460.CenteredOwnerProfile.centered_strict_control' does not depend on any axioms
+'Erdos460.CenteredOwnerProfile.coprime_boundary' depends on axioms: [propext]
+

@@ -107,11 +107,16 @@ to a neighboring endpoint without checking its actual ledger again.
 
 ## Controls and falsifiers
 
+The combined checker also verifies OwnerQuotientRows.lean; its exact arithmetic
+adjacency theorem and target-deadline scope are documented in OwnerQuotientRows.md.
+
 The exact checker independently compares the literal greedy GCD scan
 with prime-reservation ownership at 799 complete endpoints. It checks
 7,783 fixed-displacement profiles, including 6,888 nonzero displacements,
 18 profiles with multiple labels, and 12 combinations with multiple
-displacement classes. The centered envelope is strictly smaller than
+displacement classes. These profiles require both rows after the owner; they do NOT all require
+both rows before target acquisition. The new quotient-row theorem includes
+that additional deadline explicitly. The centered envelope is strictly smaller than
 the crude envelope in 4,416 of those profiles. All 7,783 profiles satisfy
 the chronological determinant identity and the existing chronological Jpr consequence. These extra controls do
 not assert that this module originated the chronology result.
@@ -150,8 +155,8 @@ the universal results are supplied by Lean.
 ## Verification and exact remaining wall
 
 Run bash research/check-centered-owner-profile.sh. The script prints
-the current commit, tree and source blobs, compiles the five-module
-dependency closure under Lean4.36.0 with warnings fatal, checks nine new and33 parent named
+the current commit, tree and source blobs, compiles the six-module
+dependency closure under Lean4.36.0 with warnings fatal, checks17 new (9 centered and8 quotient-row) and33 parent named
 audit reports, allows only propext/Classical.choice/Quot.sound,
 runs a separate leanchecker process, and replays the exact controls in
 ordinary and optimized Python. CI checks out the pull request head.

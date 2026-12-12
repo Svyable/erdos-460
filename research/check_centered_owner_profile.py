@@ -1,5 +1,5 @@
 #!/usr/bin/env python3
-"""Exact centered determinant and chronological-row controls; no asymptotic inference."""
+"""Exact owner-quotient adjacency and centered profiles; no asymptotic inference."""
 from collections import defaultdict
 from math import gcd, prod
 
@@ -70,12 +70,38 @@ def run():
     factors = factor_table(limit)
     counts = dict(endpoints=0, profiles=0, nonzero_shift=0, multi_label=0,
                   mixed_profiles=0, arithmetic=0, coprime_composite=0,
-                  strict_centered_gain=0, delayed_classes=0)
+                  strict_centered_gain=0, postowner_classes=0,
+                  quotient_cases=0, quotient_positive=0, live_positive=0,
+                  deadline_excluded=0)
     for n in range(2, limit + 1):
         owners, tau = owner_scan(n, factors)
         require(owners == direct_scan(n), ("independent scans", n))
         counts["endpoints"] += 1
         primes = [p for p in range(2, min(43, n) + 1) if factors[p] == [p]]
+        # Exact adjacency: enumerate rows independently, then compare the quotient test.
+        for b in owners:
+            for q in factors[n - b]:
+                if q < window:
+                    continue
+                m = (n - b) // q
+                for p in primes:
+                    rows = [j for j in range(window)
+                            if j < n // p and b < n % p + j * p
+                            and (n // p - j) % q == 0]
+                    live_rows = [j for j in rows if n % p + j * p < tau[p]]
+                    ell, k = m % p, m // p
+                    canonical = b + q * ell
+                    rhs = k > 0 and ell > 0 and canonical < window * p
+                    live_rhs = rhs and canonical < tau[p]
+                    require(bool(rows) == rhs and bool(live_rows) == live_rhs,
+                            ("exact quotient adjacency", n, b, p, q, rows, live_rows))
+                    require(all(n % p + j * p == canonical for j in rows),
+                            ("canonical hit", n, b, p, q, rows))
+                    require(len(rows) <= 1, ("large-label row uniqueness", n, b, p, q))
+                    counts["quotient_cases"] += 1
+                    counts["quotient_positive"] += bool(rows)
+                    counts["live_positive"] += bool(live_rows)
+                    counts["deadline_excluded"] += bool(rows) and not bool(live_rows)
         for b in owners:
             if b == 0:
                 continue
@@ -108,7 +134,7 @@ def run():
                                     ("delayed distances", n, b, p, r, h, q))
                         require(prod(shared) <= abs(D) < window * p * r,
                                 ("delayed class bound", n, b, p, r, h))
-                        counts["delayed_classes"] += 1
+                        counts["postowner_classes"] += 1
                         counts["profiles"] += 1
                         counts["nonzero_shift"] += h != 0
                         counts["multi_label"] += len(shared) >= 2
@@ -158,13 +184,35 @@ def run():
     require(n % p == n % r == 1 and D == 35 and
             7 > J * p * r and not (b < n % p),
             "chronological-row boundary; this b is not claimed to be an actual owner")
+    # The deadline version rejects post-acquisition rows at the same actual owner.
+    _, tau287 = owner_scan(287, factors)
+    require(tau287[11] == 1 and tau287[19] == 2 and
+            1 + 11 * (((287 - 1) // 11) % 19) == 78 > tau287[19],
+            "post-acquisition carrier must not become a live demand row")
+    require((465 - 28) % 19 == 0 and
+            28 + 19 * (((465 - 28) // 19) % 13) == 218 < 17 * 13 and
+            28 + 19 * ((465 // 19) % 13) == 237 > 17 * 13,
+            "owner denominator cannot be replaced by endpoint")
+    require((21 - 1) // 2 // 5 > 0 and ((21 - 1) // 2) % 5 == 0 and
+            21 % 5 == 1, "positive remainder excludes owner self-hit")
+    require((7 - 1) // 3 // 5 == 0 and ((7 - 1) // 3) % 5 > 0 and
+            7 % 5 + 5 == 7 and 7 // 5 - 1 == 0,
+            "positive quotient excludes zero cofactor at endpoint")
+    require(25 % 2 + 3 * 2 == 7 and (25 // 2 - 3) % 3 == 0 and
+            ((25 - 1) // 3) % 2 == 0,
+            "dropping J<=q admits a later representative, not the canonical remainder")
     require(tuple(counts[k] for k in ("endpoints", "profiles", "nonzero_shift",
                                     "multi_label", "mixed_profiles")) ==
             (799, 7783, 6888, 18, 12), "actual profile replay counts changed")
     require(counts["strict_centered_gain"] > 0 and
-            counts["delayed_classes"] == counts["profiles"],
-            "new centered and chronological mechanisms must be exercised")
-    print("CENTERED_PROFILE_REPLAY_PASS", counts)
+            counts["postowner_classes"] == counts["profiles"],
+            "centered refinement and chronological donor must be exercised")
+    require(counts["live_positive"] > 0 and counts["deadline_excluded"] > 0,
+            "the exact deadline must have positive and negative cases")
+    require(tuple(counts[k] for k in ("quotient_cases", "quotient_positive",
+                                    "live_positive", "deadline_excluded")) ==
+            (823332, 16552, 5497, 11055), "quotient replay counts changed")
+    print("CENTERED_AND_QUOTIENT_REPLAY_PASS", counts)
 
 
 if __name__ == "__main__":

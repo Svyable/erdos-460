@@ -69,7 +69,7 @@ theorem centered_modulus_lt {n b p r Q : Nat} {delta : Int}
   exact Nat.lt_of_le_of_lt (Nat.le_of_dvd hn hd)
     (determinant_abs_lt_centered hp hpr hb delta)
 
-/-- The exact same-endpoint incidence data needed by both refinements. -/
+/-- Exact same-endpoint incidence data for the centered product bound. -/
 theorem actual_profile_divisibility {n b p r : Nat} {tau : Nat → Nat}
     (h : Ledger n tau) (hb : Fresh n tau b)
     (hp : Prime p) (hpr : p < r)
