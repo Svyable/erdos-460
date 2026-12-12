@@ -130,7 +130,7 @@ theorem conflict_pair_budget {n D scale a b : Nat} {x : Nat → Nat}
   have hpb := Nat.dvd_trans hpg (Nat.gcd_dvd_right (n-a) (n-b))
   have hpair := pair_le_sumBelow (fun c => if p ∣ n-c then x c else 0) ha hb hne
   have hpack := h.packing p hp
-  simp only [if_pos hpa, if_pos hpb] at hpair
+  simp only [ite_eq_left hpa, ite_eq_left hpb] at hpair
   exact Nat.le_trans hpair hpack
 
 theorem nonunit_budget {n D scale a : Nat} {x : Nat → Nat}
@@ -138,7 +138,7 @@ theorem nonunit_budget {n D scale a : Nat} {x : Nat → Nat}
     x a ≤ scale := by
   obtain ⟨p,hp,hpa⟩ := prime_factor hm
   have ht := term_le_sumBelow (fun c => if p ∣ n-c then x c else 0) ha
-  simp only [if_pos hpa] at ht
+  simp only [ite_eq_left hpa] at ht
   exact Nat.le_trans ht (h.packing p hp)
 
 /-- Induction over the actual chronological greedy scan. -/
@@ -155,10 +155,10 @@ theorem chronological_rigidity {n D scale : Nat} {x : Nat → Nat}
         apply sumBelow_zero
         intro b hb
         by_cases hc : Nat.Coprime (n-a) (n-b)
-        · simp only [if_pos hc]
+        · simp only [ite_eq_left hc]
         · have hns : ¬ S b := fun hsb => hc (((g a).mp hs).2 b hb hsb)
           have heq := (ih b hb (by omega)).2 hns
-          simp only [if_neg hc, heq]
+          simp only [ite_eq_right hc, heq]
       have := h.coverage a ha
       rw [hz, Nat.add_zero] at this
       exact this
@@ -186,9 +186,9 @@ theorem nonunit_exact {n D scale a : Nat} {x : Nat → Nat}
   classical
   by_cases hs : S a
   · have hpos : 0 < n-a := by have := h.prefix_le; omega
-    simp only [greedyWeight, if_pos hs]
+    simp only [greedyWeight, ite_eq_left hs]
     exact selected_nonunit_exact g h ha hs (by omega)
-  · simp only [greedyWeight, if_neg hs]
+  · simp only [greedyWeight, ite_eq_right hs]
     exact (chronological_rigidity g h a ha).2 hs
 
 theorem unit_lower {n D scale a : Nat} {x : Nat → Nat}
@@ -197,7 +197,7 @@ theorem unit_lower {n D scale a : Nat} {x : Nat → Nat}
   have hz : blockerMass n x a = 0 := by
     apply sumBelow_zero
     intro b _
-    simp only [hm, Nat.Coprime, Nat.gcd_one_left, if_true]
+    simp only [hm, Nat.Coprime, Nat.gcd_one_left, ite_true]
   have hh := h.coverage a ha
   rw [hz, Nat.add_zero] at hh
   exact hh
@@ -207,9 +207,9 @@ theorem greedyWeight_le {n D scale : Nat} {x : Nat → Nat}
     (a : Nat) (ha : a < D) : greedyWeight scale S a ≤ x a := by
   classical
   by_cases hs : S a
-  · simp only [greedyWeight, if_pos hs]
+  · simp only [greedyWeight, ite_eq_left hs]
     exact (chronological_rigidity g h a ha).1 hs
-  · simp only [greedyWeight, if_neg hs]
+  · simp only [greedyWeight, ite_eq_right hs]
     exact Nat.zero_le _
 
 theorem every_cost_lower_bound {n D scale : Nat} {x : Nat → Nat}
@@ -229,42 +229,42 @@ theorem canonical_feasible {n D scale : Nat} {S : Nat → Prop}
   refine ⟨hD, ?_, ?_⟩
   · intro a ha
     by_cases hs : S a
-    · simp only [greedyWeight, if_pos hs]
+    · simp only [greedyWeight, ite_eq_left hs]
       exact Nat.le_add_right _ _
     · obtain ⟨b,hba,hbs,hbc⟩ :=
         rejected_has_blocker g (by omega : a < n) hs
       have ht := term_le_sumBelow
         (fun c => if Nat.Coprime (n-a) (n-c) then 0 else greedyWeight scale S c) hba
-      simp only [if_neg hbc, greedyWeight, if_pos hbs] at ht
+      simp only [ite_eq_right hbc, greedyWeight, ite_eq_left hbs] at ht
       exact Nat.le_trans ht (Nat.le_add_left _ _)
   · intro p hp
     apply sumBelow_at_most_one
     · intro a _
       by_cases hpa : p ∣ n-a
       · by_cases hs : S a
-        · simpa only [if_pos hpa, greedyWeight, if_pos hs] using (Nat.le_refl scale)
-        · simpa only [if_pos hpa, greedyWeight, if_neg hs] using (Nat.zero_le scale)
-      · simpa only [if_neg hpa] using (Nat.zero_le scale)
+        · simpa only [ite_eq_left hpa, greedyWeight, ite_eq_left hs] using (Nat.le_refl scale)
+        · simpa only [ite_eq_left hpa, greedyWeight, ite_eq_right hs] using (Nat.zero_le scale)
+      · simpa only [ite_eq_right hpa] using (Nat.zero_le scale)
     · intro a b _ _ hA hB
       have hpa : p ∣ n-a := by
         by_cases hpa : p ∣ n-a
         · exact hpa
-        · simp only [if_neg hpa] at hA
+        · simp only [ite_eq_right hpa] at hA
           exact False.elim (hA rfl)
       have hpb : p ∣ n-b := by
         by_cases hpb : p ∣ n-b
         · exact hpb
-        · simp only [if_neg hpb] at hB
+        · simp only [ite_eq_right hpb] at hB
           exact False.elim (hB rfl)
       have hsa : S a := by
         by_cases hs : S a
         · exact hs
-        · simp only [if_pos hpa, greedyWeight, if_neg hs] at hA
+        · simp only [ite_eq_left hpa, greedyWeight, ite_eq_right hs] at hA
           exact False.elim (hA rfl)
       have hsb : S b := by
         by_cases hs : S b
         · exact hs
-        · simp only [if_pos hpb, greedyWeight, if_neg hs] at hB
+        · simp only [ite_eq_left hpb, greedyWeight, ite_eq_right hs] at hB
           exact False.elim (hB rfl)
       exact unique_owner g hp hsa hsb hpa hpb
 
@@ -285,10 +285,11 @@ theorem feasible_iff_unit_slack {n D scale : Nat} {x : Nat → Nat}
       by_cases hm : n-a = 1
       · have hs := (hx a ha).1 hm
         by_cases hsa : S a
-        · simpa only [greedyWeight, if_pos hsa] using hs
-        · simp only [greedyWeight, if_neg hsa]
+        · simpa only [greedyWeight, ite_eq_left hsa] using hs
+        · simp only [greedyWeight, ite_eq_right hsa]
           exact Nat.zero_le _
       · rw [(hx a ha).2 hm]
+        exact Nat.le_refl _
     have hcan := canonical_feasible (scale := scale) g hD
     refine ⟨hD, ?_, ?_⟩
     · intro a ha
@@ -296,8 +297,8 @@ theorem feasible_iff_unit_slack {n D scale : Nat} {x : Nat → Nat}
         apply sumBelow_mono
         intro b hb
         by_cases hc : Nat.Coprime (n-a) (n-b)
-        · simpa only [if_pos hc] using (Nat.le_refl 0)
-        · simpa only [if_neg hc] using point b (by omega)
+        · simpa only [ite_eq_left hc] using (Nat.le_refl 0)
+        · simpa only [ite_eq_right hc] using point b (by omega)
       exact Nat.le_trans (hcan.coverage a ha) (Nat.add_le_add (point a ha) hmono)
     · intro p hp
       have hmono : primeMass n D x p ≤ primeMass n D (greedyWeight scale S) p := by
@@ -310,9 +311,9 @@ theorem feasible_iff_unit_slack {n D scale : Nat} {x : Nat → Nat}
             have heq : p = 1 := Nat.dvd_one.mp hpa
             have := hp.1
             omega
-          simpa only [if_pos hpa, (hx a ha).2 hm] using
+          simpa only [ite_eq_left hpa, (hx a ha).2 hm] using
             (Nat.le_refl (greedyWeight scale S a))
-        · simpa only [if_neg hpa] using (Nat.le_refl 0)
+        · simpa only [ite_eq_right hpa] using (Nat.le_refl 0)
       exact Nat.le_trans hmono (hcan.packing p hp)
 
 theorem capped_unique {n D scale : Nat} {x : Nat → Nat}
@@ -322,11 +323,11 @@ theorem capped_unique {n D scale : Nat} {x : Nat → Nat}
   classical
   intro a ha
   by_cases hs : S a
-  · simp only [greedyWeight, if_pos hs]
+  · simp only [greedyWeight, ite_eq_left hs]
     have hlo := (chronological_rigidity g h a ha).1 hs
     have hhi := hcap a ha
     omega
-  · simp only [greedyWeight, if_neg hs]
+  · simp only [greedyWeight, ite_eq_right hs]
     exact (chronological_rigidity g h a ha).2 hs
 
 theorem proper_prefix_unique {n D scale : Nat} {x : Nat → Nat}
