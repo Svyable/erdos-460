@@ -1,0 +1,6 @@
+all_inputs=2998 largest_upper_gap=73/792 at_n=2929
+primorial Y=7 forced=2 selected=2 upper=2
+primorial Y=11 forced=10 selected=10 upper=10
+primorial Y=13 forced=29 selected=29 upper=29
+primorial Y=17 forced=90 selected=93 upper=93
+primorial Y=19 forced=312 selected=328 upper=330
