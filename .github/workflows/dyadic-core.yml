@@ -1,0 +1,29 @@
+name: Erdős 460 full-neighborhood dyadic core
+on:
+  pull_request:
+    paths:
+      - 'research/DyadicCore.lean'
+      - 'research/check_dyadic_core.py'
+      - 'research/check-dyadic-core.sh'
+      - '.github/workflows/dyadic-core.yml'
+  push:
+    paths:
+      - 'research/DyadicCore.lean'
+      - 'research/check_dyadic_core.py'
+      - 'research/check-dyadic-core.sh'
+      - '.github/workflows/dyadic-core.yml'
+permissions:
+  contents: read
+jobs:
+  certify:
+    runs-on: ubuntu-latest
+    timeout-minutes: 30
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          ref: ${{ github.event.pull_request.head.sha || github.sha }}
+      - name: Install pinned Lean
+        run: |
+          curl -fsSL https://elan.lean-lang.org/elan-init.sh | sh -s -- -y --no-modify-path --default-toolchain leanprover/lean4:v4.36.0
+          echo "$HOME/.elan/bin" >> "$GITHUB_PATH"
+      - run: bash research/check-dyadic-core.sh
