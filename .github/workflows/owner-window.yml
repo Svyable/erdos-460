@@ -1,10 +1,16 @@
-name: Actual owner entire-window determinant
+name: Actual owner window and gap products
 on:
   push:
     branches: ['research/460-shifted-window-determinant']
   pull_request:
     paths:
       - 'research/OwnerWindow.lean'
+      - 'research/OwnerGapWindow.lean'
+      - 'research/OwnerGapWindow.md'
+      - 'research/FirstSlotReduction.md'
+      - 'research/check_owner_gap_window.py'
+      - 'research/audit_owner_gap_window.py'
+      - 'research/check-owner-gap-window.sh'
       - 'research/OwnerWindow.md'
       - 'research/OwnerProfile.lean'
       - 'research/SeedRetirement.lean'
@@ -30,3 +36,5 @@ jobs:
           test: false
       - name: Compile, audit and replay exact head
         run: bash research/check-owner-window.sh
+      - name: Stronger one-target gap budget
+        run: bash research/check-owner-gap-window.sh
