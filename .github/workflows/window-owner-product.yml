@@ -30,3 +30,6 @@ jobs:
         run: |
           bash research/window-owner-product/check.sh
           python3 -O research/window-owner-product/middle.py
+          c++ -O3 -std=c++17 -Wall -Wextra -Werror research/window-owner-product/extended.cpp -o /tmp/window-extended
+          /tmp/window-extended > /tmp/window-extended.csv
+          diff -u research/window-owner-product/extended.csv /tmp/window-extended.csv

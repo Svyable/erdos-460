@@ -465,6 +465,407 @@ theorem prefix_selected_count_lower {n Y L K : Nat} {tau : Nat → Nat}
   change (rows.filter (freshFlag n tau)).length + rejected.length = rows.length at hsum
   omega
 
+/-- A row-specific roughness certificate, valid at arbitrary anchors.
+The row price need not be the exact least prime factor. -/
+def PricedRow (n Y L : Nat) (price : Nat → Nat) (d : Nat) : Prop :=
+  L ≤ d ∧ d ≤ L+Y ∧ d < n ∧
+    Y < price d ∧ ∀ q, Prime q → q ∣ n-d → price d ≤ q
+
+theorem priced_row_prefix_blocker {n Y L d : Nat} {tau price : Nat → Nat}
+    (h : Ledger n tau) (hr : PricedRow n Y L price d)
+    (hbad : ¬ Fresh n tau d) :
+    ∃ q, Prime q ∧ price d ≤ q ∧ q ∣ n-d ∧ tau q < L ∧ q ∣ d-tau q := by
+  obtain ⟨hlo,hhi,hn,hprice,hp⟩ := hr
+  classical
+  have hex : ∃ q, Prime q ∧ q ∣ n-d ∧ tau q < d := by
+    apply Classical.byContradiction
+    intro hh
+    apply hbad
+    refine ⟨hn,?_⟩
+    intro q hq hqd
+    apply Classical.byContradiction
+    intro hlt
+    exact hh ⟨q,hq,hqd,by omega⟩
+  obtain ⟨q,hq,hqd,hqt⟩ := hex
+  have hqprice := hp q hq hqd
+  have hmark := h.incidence q hq (by omega)
+  have hg := Nat.dvd_sub hmark hqd
+  rw [show n-tau q-(n-d)=d-tau q by omega] at hg
+  have hle := Nat.le_of_dvd (by omega : 0 < d-tau q) hg
+  exact ⟨q,hq,hqprice,hqd,by omega,hg⟩
+
+private theorem product_map_le {f g : Nat → Nat} (xs : List Nat)
+    (h : ∀ x ∈ xs, f x ≤ g x) :
+    (xs.map f).prod ≤ (xs.map g).prod := by
+  induction xs with
+  | nil => simp
+  | cons x xs ih =>
+    simp only [List.map_cons,List.prod_cons]
+    exact Nat.mul_le_mul (h x (by simp)) (ih (fun y hy => h y (List.mem_cons_of_mem x hy)))
+
+/-- All anchors, no wheel-divisibility hypothesis. Every rejected
+priced row consumes its own tariff, and the product of these tariffs
+is bounded by prefix gcd capacity. The anchor zero is included in
+the covering prefix. -/
+theorem priced_rejected_product_bound {n Y L : Nat} {tau price : Nat → Nat}
+    (h : Ledger n tau) (rows rejected owners : List Nat)
+    (hs : rejected.Pairwise (· ≠ ·)) (hsub : ∀ d ∈ rejected, d ∈ rows)
+    (hr : ∀ d ∈ rejected, PricedRow n Y L price d ∧ ¬ Fresh n tau d)
+    (ha : ∀ a ∈ owners, a < n)
+    (hprefix : ∀ q, Prime q → tau q < L → tau q ∈ owners) :
+    (rejected.map price).prod ≤ (owners.map (windowOwnerGcd n rows)).prod := by
+  classical
+  have hex : ∀ d, d ∈ rejected →
+      ∃ q, Prime q ∧ price d ≤ q ∧ q ∣ n-d ∧ tau q < L ∧ q ∣ d-tau q := by
+    intro d hd
+    exact priced_row_prefix_blocker h (hr d hd).1 (hr d hd).2
+  let r : Nat → Nat := fun d => if hd : d ∈ rejected then Classical.choose (hex d hd) else 1
+  have hb : ∀ d ∈ rejected,
+      Prime (r d) ∧ price d ≤ r d ∧ r d ∣ n-d ∧ tau (r d) < L ∧ r d ∣ d-tau (r d) := by
+    intro d hd
+    simpa [r,hd] using Classical.choose_spec (hex d hd)
+  have hpairs : rejected.Pairwise (fun d e => Nat.Coprime (r d) (r e)) := by
+    apply hs.imp_of_mem
+    intro d e hd he hne
+    obtain ⟨hp,hprice,hdiv,_,_⟩ := hb d hd
+    obtain ⟨hq,_,hdiv',_,_⟩ := hb e he
+    apply window_distinct_prime_coprime hp hq
+    intro heq
+    rw [← heq] at hdiv'
+    obtain ⟨hdlo,hdhi,hdn,hdprice,_⟩ := (hr d hd).1
+    obtain ⟨helo,hehi,hen,_,_⟩ := (hr e he).1
+    by_cases hde : d < e
+    · have hg := Nat.dvd_sub hdiv hdiv'
+      rw [show n-d-(n-e)=e-d by omega] at hg
+      have hle := Nat.le_of_dvd (by omega : 0 < e-d) hg
+      omega
+    · have hg := Nat.dvd_sub hdiv' hdiv
+      rw [show n-e-(n-d)=d-e by omega] at hg
+      have hle := Nat.le_of_dvd (by omega : 0 < d-e) hg
+      omega
+  let caps := owners.map (windowOwnerGcd n rows)
+  have hcop : (rejected.map r).Pairwise Nat.Coprime := hpairs.map r (fun _ _ h => h)
+  have hdiv : ∀ q ∈ rejected.map r, q ∣ caps.prod := by
+    intro q hq
+    obtain ⟨d,hd,rfl⟩ := List.mem_map.mp hq
+    obtain ⟨hp,_,_,hlt,hgap⟩ := hb d hd
+    obtain ⟨hlo,_,hn,_,_⟩ := (hr d hd).1
+    have hown := hprefix (r d) hp hlt
+    have hmark := h.incidence (r d) hp (by omega)
+    have hmem : d-tau (r d) ∈
+        (rows.filter (fun e => tau (r d) < e)).map (fun e => e-tau (r d)) :=
+      List.mem_map.mpr ⟨d,List.mem_filter.mpr ⟨hsub d hd,by
+        have hlt' : tau (r d) < d := by omega
+        simpa using hlt'⟩,rfl⟩
+    have hcap : r d ∣ windowOwnerGcd n rows (tau (r d)) :=
+      Nat.dvd_gcd hmark (Nat.dvd_trans hgap (member_dvd_product hmem))
+    exact Nat.dvd_trans hcap (member_dvd_product (List.mem_map.mpr ⟨tau (r d),hown,rfl⟩))
+  have hprod := product_dvd_of_coprime (rejected.map r) hcop hdiv
+  have hpos : 0 < caps.prod := product_positive caps (by
+    intro c hc
+    obtain ⟨a,ham,rfl⟩ := List.mem_map.mp hc
+    exact Nat.gcd_pos_of_pos_left _ (by have := ha a ham; omega))
+  exact Nat.le_trans (product_map_le rejected (fun d hd => (hb d hd).2.1))
+    (Nat.le_of_dvd hpos hprod)
+
+private theorem sorted_prefix_product_le {xs ys : List Nat}
+    (h : ys.Sublist xs) (hs : xs.Pairwise (· ≤ ·)) :
+    (xs.take ys.length).prod ≤ ys.prod := by
+  induction h with
+  | slnil => simp
+  | @cons ys xs a h ih =>
+    rw [List.pairwise_cons] at hs
+    have hih := ih hs.2
+    cases hlen : ys.length with
+    | zero =>
+      simpa [hlen] using hih
+    | succ k =>
+      have hk : k < xs.length := by have := h.length_le; omega
+      rw [List.take_succ_cons,List.prod_cons]
+      rw [hlen,List.take_succ_eq_append_getElem hk,List.prod_append] at hih
+      simp only [List.prod_cons,List.prod_nil,Nat.mul_one] at hih
+      have hle := hs.1 xs[k] (List.getElem_mem hk)
+      rw [Nat.mul_comm a]
+      exact Nat.le_trans (Nat.mul_le_mul_left _ hle) hih
+  | @cons_cons ys xs a h ih =>
+    rw [List.pairwise_cons] at hs
+    simp only [List.length_cons,List.take_succ_cons,List.prod_cons]
+    exact Nat.mul_le_mul_left _ (ih hs.2)
+
+/-- Direct count floor from the product of the K+1 cheapest row
+tariffs. Rows are listed in nondecreasing price order, with distinct
+offsets. No assumption on n beyond the listed hypotheses. -/
+theorem priced_selected_count_lower {n Y L K : Nat} {tau price : Nat → Nat}
+    (h : Ledger n tau) (rows owners : List Nat)
+    (hs : rows.Pairwise (· ≠ ·))
+    (hsort : rows.Pairwise (fun d e => price d ≤ price e))
+    (hr : ∀ d ∈ rows, PricedRow n Y L price d)
+    (ha : ∀ a ∈ owners, a < n)
+    (hprefix : ∀ q, Prime q → tau q < L → tau q ∈ owners)
+    (hcap : (owners.map (windowOwnerGcd n rows)).prod <
+      ((rows.take (K+1)).map price).prod) :
+    rows.length-K ≤ (rows.filter (freshFlag n tau)).length := by
+  classical
+  let rejected := rows.filter (fun d => !freshFlag n tau d)
+  have hsub : rejected.Sublist rows := List.filter_sublist
+  have hbad : ∀ d ∈ rejected, PricedRow n Y L price d ∧ ¬ Fresh n tau d := by
+    intro d hd
+    have hf := (List.mem_filter.mp hd).2
+    exact ⟨hr d (hsub.subset hd),by simpa [freshFlag] using hf⟩
+  have hp := priced_rejected_product_bound h rows rejected owners
+    (hs.sublist hsub) hsub.subset hbad ha hprefix
+  have hlen : rejected.length ≤ K := by
+    apply Classical.byContradiction
+    intro hn
+    have htake := List.take_sublist (K+1) rejected
+    have hmap := (htake.trans hsub).map price
+    have hsort' : (rows.map price).Pairwise (· ≤ ·) := hsort.map _ (fun _ _ h => h)
+    have hlow := sorted_prefix_product_le hmap hsort'
+    have he : ((rejected.take (K+1)).map price).length = K+1 := by
+      rw [List.length_map,List.length_take]
+      omega
+    rw [he,← List.map_take] at hlow
+    have hle : ((rejected.take (K+1)).map price).prod ≤ (rejected.map price).prod := by
+      have hsplit := congrArg (fun xs => (xs.map price).prod) (List.take_append_drop (K+1) rejected)
+      simp only [List.map_append,List.prod_append] at hsplit
+      have hpos : 0 < ((rejected.drop (K+1)).map price).prod := product_positive _ (by
+        intro q hq
+        obtain ⟨d,hd,rfl⟩ := List.mem_map.mp hq
+        have hmem : d ∈ rejected := (List.drop_sublist _ _).subset hd
+        have := (hr d (hsub.subset hmem)).2.2.2.1
+        omega)
+      rw [← hsplit]
+      exact Nat.le_mul_of_pos_right _ hpos
+    omega
+  have hsum := filter_partition_length (freshFlag n tau) rows
+  change (rows.filter (freshFlag n tau)).length + rejected.length = rows.length at hsum
+  omega
+
+private def rowRecip (d : Nat) : Rat := (1 : Rat) / (d : Rat)
+
+private theorem rowRecip_nonneg (d : Nat) : 0 ≤ rowRecip d := by
+  have he : rowRecip d = Rat.divInt 1 (Int.ofNat d) := by
+    rw [Rat.divInt_eq_div]
+    rfl
+  rw [he]
+  exact Rat.divInt_nonneg (by decide) (Int.natCast_nonneg _)
+
+private theorem rowRecip_antitone {d U : Nat} (hd : 0 < d) (hdu : d ≤ U) :
+    rowRecip U ≤ rowRecip d := by
+  have hp : (0 : Rat) < (d : Rat) := Rat.natCast_lt_natCast.mpr hd
+  have hU_nat : 0 < U := Nat.lt_of_lt_of_le hd hdu
+  have hU : (0 : Rat) < (U : Rat) := Rat.natCast_lt_natCast.mpr hU_nat
+  have hle : (d : Rat) ≤ (U : Rat) := Rat.natCast_le_natCast.mpr hdu
+  have hi : (0 : Rat) < (U : Rat)⁻¹ := Rat.inv_pos.mpr hU
+  unfold rowRecip
+  rw [Rat.div_def,Rat.div_def,Rat.one_mul,Rat.one_mul]
+  apply Rat.le_of_mul_le_mul_right _ hp
+  rw [Rat.inv_mul_cancel _ (Rat.ne_of_gt hp)]
+  have hh := Rat.mul_le_mul_of_nonneg_left hle (Rat.le_of_lt hi)
+  rwa [Rat.inv_mul_cancel _ (Rat.ne_of_gt hU)] at hh
+
+private theorem harmonic_cons_eq (d : Nat) (xs : List Nat) :
+    harmonic (d::xs) = rowRecip d + harmonic xs := rfl
+
+private theorem harmonic_append_eq (xs ys : List Nat) :
+    harmonic (xs++ys) = harmonic xs + harmonic ys := by
+  induction xs with
+  | nil => simp [harmonic,Rat.zero_add]
+  | cons x xs ih =>
+    rw [List.cons_append,harmonic_cons_eq,harmonic_cons_eq,ih,Rat.add_assoc]
+
+private theorem harmonic_erase_eq (d : Nat) (xs : List Nat) (hd : d ∈ xs) :
+    harmonic xs = rowRecip d + harmonic (xs.erase d) := by
+  induction xs with
+  | nil => simp at hd
+  | cons x xs ih =>
+    by_cases he : x = d
+    · subst x
+      rw [List.erase_cons_head,harmonic_cons_eq]
+    · have hd' : d ∈ xs := by
+        rcases List.mem_cons.mp hd with he' | hh
+        · exact False.elim (he he'.symm)
+        · exact hh
+      rw [List.erase_cons_tail (by simpa using he),harmonic_cons_eq,ih hd',harmonic_cons_eq]
+      rw [← Rat.add_assoc,Rat.add_comm (rowRecip x),Rat.add_assoc]
+
+private theorem harmonic_subset_le (xs ys : List Nat) (hn : xs.Nodup)
+    (hs : ∀ d ∈ xs, d ∈ ys) : harmonic xs ≤ harmonic ys := by
+  induction xs generalizing ys with
+  | nil =>
+    change 0 ≤ harmonic ys
+    induction ys with
+    | nil => exact Rat.le_refl
+    | cons y ys ih =>
+      rw [harmonic_cons_eq]
+      exact Rat.add_nonneg (rowRecip_nonneg y) (ih (by simp))
+  | cons x xs ih =>
+    obtain ⟨hx,hxs⟩ := List.nodup_cons.mp hn
+    have hxys := hs x (by simp)
+    have hsub : ∀ d ∈ xs, d ∈ ys.erase x := by
+      intro d hd
+      apply (List.mem_erase_of_ne (by intro he; subst d; exact hx hd)).mpr
+      exact hs d (List.mem_cons_of_mem x hd)
+    rw [harmonic_cons_eq,harmonic_erase_eq x ys hxys]
+    exact Rat.add_le_add_left.mpr (ih _ hxs hsub)
+
+private theorem harmonic_count_floor (xs : List Nat) (U : Nat)
+    (h : ∀ d ∈ xs, 0 < d ∧ d ≤ U) :
+    (xs.length : Rat) * rowRecip U ≤ harmonic xs := by
+  induction xs with
+  | nil => simp [harmonic,Rat.zero_mul]
+  | cons d xs ih =>
+    have hd := h d (by simp)
+    have hrec := rowRecip_antitone hd.1 hd.2
+    have ht := ih (fun e he => h e (List.mem_cons_of_mem d he))
+    rw [harmonic_cons_eq,List.length_cons,Rat.natCast_add,Rat.add_mul]
+    change (xs.length : Rat) * rowRecip U + (1 : Rat) * rowRecip U ≤ _
+    rw [Rat.one_mul,Rat.add_comm ((xs.length : Rat) * rowRecip U)]
+    exact Rat.le_trans (Rat.add_le_add_right.mpr hrec) (Rat.add_le_add_left.mpr ht)
+
+/-- A certificate for an arbitrary-anchor window. Its rows are sorted
+by tariff, not necessarily by offset. Its owners may be an upper
+relaxation of the real earlier owners, including anchor zero. -/
+structure PricedWindow where
+  L : Nat
+  Y : Nat
+  K : Nat
+  rows : List Nat
+  owners : List Nat
+  price : Nat → Nat
+
+def PricedWindow.Valid (n : Nat) (tau : Nat → Nat) (b : PricedWindow) : Prop :=
+  0 < b.L ∧ b.rows.Pairwise (· ≠ ·) ∧
+  b.rows.Pairwise (fun d e => b.price d ≤ b.price e) ∧
+  (∀ d ∈ b.rows, PricedRow n b.Y b.L b.price d) ∧
+  (∀ a ∈ b.owners, a < n) ∧
+  (∀ q, Prime q → tau q < b.L → tau q ∈ b.owners) ∧
+  (b.owners.map (windowOwnerGcd n b.rows)).prod <
+      ((b.rows.take (b.K+1)).map b.price).prod
+
+def PricedWindow.credit (b : PricedWindow) : Rat :=
+  ((b.rows.length-b.K : Nat) : Rat) * rowRecip (b.L+b.Y)
+
+noncomputable def PricedWindow.accepted (n : Nat) (tau : Nat → Nat)
+    (b : PricedWindow) : List Nat := b.rows.filter (freshFlag n tau)
+
+theorem priced_window_credit_le {n : Nat} {tau : Nat → Nat} (h : Ledger n tau)
+    (b : PricedWindow) (hv : b.Valid n tau) :
+    b.credit ≤ harmonic (b.accepted n tau) := by
+  obtain ⟨hL,hs,hprice,hr,ha,hprefix,hcap⟩ := hv
+  have hc := priced_selected_count_lower h b.rows b.owners hs hprice hr ha hprefix hcap
+  have hc' : b.rows.length-b.K ≤ (b.accepted n tau).length := hc
+  have hr' : ∀ d ∈ b.accepted n tau, 0 < d ∧ d ≤ b.L+b.Y := by
+    intro d hd
+    have hmem : d ∈ b.rows := (List.mem_filter.mp hd).1
+    have hh := hr d hmem
+    exact ⟨by have := hh.1; omega,hh.2.1⟩
+  exact Rat.le_trans
+    (Rat.mul_le_mul_of_nonneg_right (Rat.natCast_le_natCast.mpr hc') (rowRecip_nonneg _))
+    (harmonic_count_floor _ _ hr')
+
+/-- Disjoint-window assembly. No owner or rejection budget is added
+twice as selected mass: only distinct actual selected offsets are billed. -/
+theorem priced_windows_credit_le {n : Nat} {tau : Nat → Nat}
+    (h : Ledger n tau) (bs : List PricedWindow)
+    (hv : ∀ b ∈ bs, b.Valid n tau)
+    (hdisj : (bs.flatMap (·.rows)).Nodup) :
+    (bs.map PricedWindow.credit).sum ≤ ledgerCost n tau := by
+  classical
+  have hsum : (bs.map PricedWindow.credit).sum ≤
+      harmonic (bs.flatMap (PricedWindow.accepted n tau)) := by
+    induction bs with
+    | nil => exact Rat.le_refl
+    | cons b bs ih =>
+      simp only [List.map_cons,List.sum_cons,List.flatMap_cons]
+      rw [harmonic_append_eq]
+      have hb := priced_window_credit_le h b (hv b (by simp))
+      have htail : (bs.flatMap (·.rows)).Nodup := (List.nodup_append.mp hdisj).2.1
+      have hi := ih (fun c hc => hv c (List.mem_cons_of_mem b hc)) htail
+      exact Rat.le_trans (Rat.add_le_add_right.mpr hb) (Rat.add_le_add_left.mpr hi)
+  have hfilter : bs.flatMap (PricedWindow.accepted n tau) =
+      (bs.flatMap (·.rows)).filter (freshFlag n tau) := by
+    clear hv hdisj hsum
+    induction bs with
+    | nil => rfl
+    | cons b bs ih =>
+      simp only [List.flatMap_cons,List.filter_append,PricedWindow.accepted] at *
+      rw [ih]
+  have hnodup : (bs.flatMap (PricedWindow.accepted n tau)).Nodup := by
+    rw [hfilter]
+    exact hdisj.sublist List.filter_sublist
+  have hmem : ∀ d ∈ bs.flatMap (PricedWindow.accepted n tau), d ∈ greedySupport n (Fresh n tau) := by
+    intro d hd
+    obtain ⟨b,hb,hacc⟩ := List.mem_flatMap.mp hd
+    obtain ⟨hr,hf⟩ := List.mem_filter.mp hacc
+    have hvalid := hv b hb
+    have hrow := hvalid.2.2.2.1 d hr
+    have hpos : 0 < d := by have := hvalid.1; have := hrow.1; omega
+    have hdn := hrow.2.2.1
+    have hf' : Fresh n tau d := by simpa [freshFlag] using hf
+    unfold greedySupport
+    exact List.mem_filter.mpr ⟨List.mem_range.mpr hdn,decide_eq_true ⟨hpos,hf'⟩⟩
+  rw [cost_eq h]
+  exact Rat.le_trans hsum (harmonic_subset_le _ _ hnodup hmem)
+
+/-- The uniform analytic gate has the exact all-input quantifiers.
+No primorial transfer, density-one argument or extra mathematical
+premise is hidden in the reduction. -/
+def PricedWindowDivergence : Prop :=
+  ∀ C : Nat, ∃ N : Nat, ∀ n, N ≤ n → ∀ tau, Ledger n tau →
+    ∃ bs : List PricedWindow, (∀ b ∈ bs, b.Valid n tau) ∧
+      (bs.flatMap (·.rows)).Nodup ∧
+      Rat.ofInt (Int.ofNat C) ≤ (bs.map PricedWindow.credit).sum
+
+theorem divergence_of_priced_windows (hw : PricedWindowDivergence) : TranslatedDivergence := by
+  apply translated_divergence_iff.mpr
+  intro C
+  obtain ⟨N,hN⟩ := hw C
+  refine ⟨N,?_⟩
+  intro n hn tau h
+  obtain ⟨bs,hv,hd,hc⟩ := hN n hn tau h
+  exact Rat.le_trans hc (priced_windows_credit_le h bs hv hd)
+
+/-- A genuinely restricted grid gate, excluding the tautological
+singleton certificate that simply restates actual selection.
+The width and horizon are chosen independently of the greedy ledger. -/
+def FixedGridDivergence (width cutoff : Nat → Nat) : Prop :=
+  ∀ C : Nat, ∃ N : Nat, ∀ n, N ≤ n → ∀ tau, Ledger n tau →
+    ∃ bs : List PricedWindow,
+      (∀ b ∈ bs, b.Valid n tau ∧ b.Y = width n ∧
+        0 < b.L ∧ (width n+1) ∣ b.L ∧ b.L+b.Y ≤ cutoff n) ∧
+      (bs.flatMap (·.rows)).Nodup ∧
+      Rat.ofInt (Int.ofNat C) ≤ (bs.map PricedWindow.credit).sum
+
+theorem divergence_of_fixed_grid {width cutoff : Nat → Nat}
+    (hw : FixedGridDivergence width cutoff) : TranslatedDivergence := by
+  apply divergence_of_priced_windows
+  intro C
+  obtain ⟨N,hN⟩ := hw C
+  refine ⟨N,?_⟩
+  intro n hn tau h
+  obtain ⟨bs,hv,hd,hc⟩ := hN n hn tau h
+  exact ⟨bs,fun b hb => (hv b hb).1,hd,hc⟩
+
+/-- One explicit all-input analytic target; other predetermined
+scales may be more effective. This proposition is NOT established. -/
+def LogGridDivergence : Prop :=
+  FixedGridDivergence (fun n => max 2 n.log2) (fun n => Nat.sqrt (n-1))
+
+theorem divergence_of_log_grid (h : LogGridDivergence) : TranslatedDivergence :=
+  divergence_of_fixed_grid h
+
+#print axioms divergence_of_fixed_grid
+#print axioms divergence_of_log_grid
+
+#print axioms priced_window_credit_le
+#print axioms priced_windows_credit_le
+#print axioms divergence_of_priced_windows
+
+#print axioms priced_row_prefix_blocker
+#print axioms priced_rejected_product_bound
+#print axioms priced_selected_count_lower
+
 #print axioms prefix_selected_count_lower
 
 #print axioms short_window_fresh_iff_prefix
