@@ -1,129 +1,118 @@
-# Translated owner profiles: a finite extension of #460's determinant restriction
+# Displacement classes remove the identical-slot hypothesis
 
-## Status and scope
+## Exact result
 
-This branch extends PR #184 at commit `90310ba5d7c5933b4a55b19ce65422b48b4917cb`. The parent treats common profiles whose slot indices agree. Here the two profiles may differ by a fixed translation. The arithmetic theorem also separates coprimality from primality; the actual acquisition-ledger corollary restores the prime and owner hypotheses.
+This extends OwnerProfile.lean at 90310ba5d7c5933b4a55b19ce65422b48b4917cb.
+The previous product bound required identical slots at two target primes.
+The new finite bounds allow arbitrary slot profiles at one actual anchored endpoint.
+Full Erdős #460 and the weighted owner-cut estimate remain unproved.
 
-This is finite arithmetic toward the weighted owner-overlap problem. It does not bound total owner excess, prove divergence, construct a bounded-cost subsequence, or certify the analytic supply in PR #170. The determinant method itself is elementary; no general-method novelty or full-result priority is claimed.
+Fix the exact Acquisition.Ledger n tau, an actual selected owner b<n,
+primes p<r with b<tau(p), and distinct prime labels all owned at b.
+A label q uses positive cofactor slots i(q)<floor(n/p), j(q)<floor(n/r):
+q divides floor(n/p)-i(q) and floor(n/r)-j(q).
 
-## 1. Derive the obstruction from the endpoint
+If every signed displacement i(q)-j(q)=h, then
 
-Fix an endpoint n, a selected owner b<n, and target primes p<r with b<tau(p). Put
+    product q < (|h|+1)pr+b(r-p).
 
-```
-M = n-b
-a = floor(n/p), c = floor(n/r)
-u = n mod p, v = n mod r
-G = a-c
-```
+If q>=B for all k labels, replace the left side by B^k.
+For J-slot windows, P<p<r<=2P and b<=2JP, each displacement class obeys
 
-If a prime q is owned at b, then q divides M. If it also blocks a p-slot i and an r-slot j, it divides a-i and c-j. Therefore it divides G-h, where h=i-j. Distinct such q's combine into a squarefree product Q dividing both M and G-h. All labels must refer to the same actual owner and endpoint.
+    B^k < 6 J P^2.
 
-The exact signed identity is
+For arbitrary profiles in the J slots, J>0, the complete bundle obeys
 
-```
-pr(G-h) = (r-p)M + D_h
-D_h = b(r-p) + pv - ru - prh.
-```
+    product q < [Jpr+b(r-p)]^(2J-1).
 
-Consequently Q divides D_h. It cannot be zero. If it were zero, reduction modulo p would give p | rM. Coprimality of p and r then gives p | M, contrary to the target still being unacquired at the selected owner b.
+The exact B^k version is also formalized. Main declarations are
+same_owner_displacement_product_lt, same_owner_displacement_block_power_lt,
+same_owner_arbitrary_profile_product_lt and same_owner_arbitrary_profile_power_lt.
+The theorem requires p unacquired at b; it does not require every chosen
+row itself to be delayed. It therefore applies to the stricter delayed
+rows after their additional hypotheses are supplied.
 
-Since 0<=u<p and 0<=v<r, we have |pv-ru|<pr. Hence the written sharper inequality is
+## Mechanism
 
-```
-Q <= |D_h| < pr + |b(r-p)-prh|
-             <= pr(1+|h|) + b(r-p).
-```
+Let t=floor(n/p), s=floor(n/r), a=n mod p, c=n mod r. Define
 
-The Lean declarations use natural-number translations s,t, with the p-profile at slot k+s and the r-profile at slot k+t. The finite bound is
+    D_h = pr(t-s-h)-(r-p)(n-b)
+        = pc-ra+b(r-p)-hpr.
 
-```
-Q < pr(max(s,t)+1) + b(r-p).
-```
+Since 0<=pc,ra<pr, its absolute value is below (|h|+1)pr+b(r-p).
+Vanishing would imply p divides r(n-b), hence n-b; actual synchrony would
+acquire p at b, contradicting b<tau(p). Every shared label in class h
+divides D_h. Distinct primality combines labels into one divisor.
 
-Both orders of the shifted quotients are treated explicitly, so natural subtraction cannot silently turn a negative difference into zero. Normalize min(s,t)=0 by moving their common part into k; then max(s,t)=|h| and the displayed natural-number envelope is the signed bound above. The centered absolute-value refinement is written and tested; it is not promoted to a Lean theorem unless a named declaration states it.
+For arbitrary profiles, each label divides a determinant for one of the
+2J-1 displacements from -(J-1) through J-1. All determinants are nonzero.
+The whole label product divides their absolute product, and each factor
+is below Jpr+b(r-p). Lean constructs the finite displacement inventory
+and proves this divisor transport explicitly.
 
-The arithmetic layer only needs positive coprime p<r and p not dividing M. The ledger layer obtains this last condition from actual selected ownership and target lateness. No prescribed distribution of owners enters the finite result.
+This is an elementary determinant mechanism applied and transported to
+the actual ledger. No historical-priority claim is made. The aggregate
+bound can be much weaker than the per-class bound: labels can spread
+among many displacements, so this does not yet control total owner load.
 
-## 2. What the translation adds
+## Actual-history falsifier
 
-The parent theorem applies when the same blocker label occupies equal slot indices for the two targets. That condition is restrictive: a label may recur on both targets with all indices displaced by one or more positions.
+At n=465, b=28 owns 19 and23; tau(13)=296 and tau(17)=176.
 
-For example, at the actual anchored greedy endpoint n=287:
+| Label | Slot for13 | Slot for17 | Offset for13 | Offset for17 |
+|---|---:|---:|---:|---:|
+|19|16|8|218|142|
+|23|12|4|166|74|
 
-```
-owner b=1: n-b=286=2*11*13
-targets p=17, r=19
-q=11: slots (5,4)
-q=13: slots (3,2)
-```
+All four rows are after owner28 and before their target acquisition.
+Both displacements equal8. The product437 exceeds the old envelope333
+but is below the corrected envelope2101. The shifted quotient gap is
+zero, while D_8=-1748. Thus zero shifted gaps must remain admissible.
+Here q>p, so this tests the finite theorem, not the parent's q<p/R regime.
 
-The two labels have the same translation h=1. Their product is Q=143, the determinant is -572, the centered envelope is 644, and the formal natural envelope is 648. The shifted quotient difference is zero in this example; the owner modulus remains controlled because the determinant is nonzero. This tests a boundary that a proof requiring a strictly positive quotient difference would miss.
+A separate exact CRT fixture has n=24575451021190070, b=1,
+p=323333,r=323339,J=5, labels[7,11,13,17,19], and slot pairs
+[(0,1),(1,2),(2,3),(3,0),(4,4)]. Classes are -1,3,0, with three
+labels in class-1. All labels divide n-1, so genuinely selected owner1
+holds them. Every first-five target occurrence is blocked there.
+This is exact prefix arithmetic, not a whole-endpoint scan.
 
-This extension compares translated common profiles while retaining the actual acquisition ledger. It does not turn different prime labels into different owners.
+The late-target equality at n=43, repeated-label control, negative
+displacement, and anchored n=6 selections[0,1,5] are also retained.
+Small endpoints use independently compared literal GCD and prime-reservation scans.
 
-## 3. Falsifiers and perturbations
+## Why arbitrary profile rigidity fails
 
-### Mixing translations
+For J>=2, choose distinct q_i>J, Q=product q_i, target primes p,r>Q,
+and any permutation pi of the slots. CRT gives a,c in[0,Q) satisfying
 
-At the same endpoint n=287 and owner b=1, take targets p=5 and r=17. Label 11 has translation -3, while label 13 has translation 2. Their product 143 exceeds the parent's equal-slot envelope
+    a=1-i*p (mod q_i), c=1-pi(i)*r (mod q_i).
 
-```
-5*17 + 1*(17-5) = 97.
-```
+Indices0 and1 ensure a,c are neither0 nor1. Choose arbitrarily large n
+with n=1 modQ, n=a modp, n=c modr. Actual owner1 holds every q_i
+and blocks the first-J target occurrences in the prescribed permutation.
+Only ordinary CRT and primes above Q are used, not Dirichlet's theorem.
+This written construction makes no roughness, seed-free, or bounded-full-cost claim.
 
-Thus the complete shared label set cannot be inserted into a theorem for one translation. Partitioning by translation is valid. With slots in [0,J), there are at most 2J-1 classes, and each class has its own determinant bound. Multiplying those bounds often loses too much to improve the elementary cardinality bound. This is a remaining obstacle, not an aggregate estimate.
+## Certification and remaining wall
 
-### Removing lateness
+The main proof through arbitrary-profile product transport compiled locally
+with Lean4.36.0, warnings fatal, exit0. The final power corollary and two
+numeric controls were added afterward; the complete eighteen-declaration
+audit must be read from the committed-source replay, not inferred from
+the earlier compilation. Python normal and -O passed559691 actual
+common-modulus checks each, including110894 negative and38888 zero gaps.
 
-For n=43, b=1, p=2, r=3 and h=0,
+Run bash research/check-shifted-owner-profile.sh.
+It compiles four modules, audits18new and15old exact declarations,
+allows only propext/Classical.choice/Quot.sound, independently launches
+leanchecker, and executes old/new arithmetic checks in both Python modes.
+Remote CI checks the PR head. Mathlib cache downloads are disabled because
+the dependency closure imports only core Lean. Pending CI is not green.
 
-```
-gcd(42, floor(43/2)-floor(43/3)) = 7 = 2*3+1*(3-2).
-```
-
-Strictness fails. The target 2 is already owned at b, so the required hypothesis really is absent.
-
-### Removing coprimality
-
-For n=1516, b=1, p=6, r=10 and h=0, p does not divide M=1515, but gcd(p,r)=2. The determinant vanishes and
-
-```
-gcd(1515,252-151) = 101 > 6*10+1*(10-6) = 64.
-```
-
-This rules out weakening the coprime hypothesis to mere distinctness of arbitrary strides.
-
-### Moving the endpoint
-
-The ticket consisting of owner 1 and labels 11,13 at n=287 cannot be copied to n=288: 143 does not divide 288-1, and the actual owner map changes. The replay checks this explicit perturbation as well as rebuilding every tested history independently.
-
-## 4. Computational replay
-
-The checker compares a direct greedy gcd scan against a separate prime-acquisition scan. It rebuilds full strict histories at all endpoints 2 through 800, then forms common legal profile labels at actual positive owners for primes p<r<=43 and slot window J=7.
-
-Both ordinary and optimized Python passed:
-
-| Check | Count |
-|---|---:|
-| Full endpoints | 799 |
-| Common profiles with a fixed translation | 7,783 |
-| Profiles with nonzero translation | 6,888 |
-| Profiles containing at least two labels | 18 |
-| Target/owner combinations with several translations | 12 |
-| Additional exact arithmetic cases | 335,447 |
-| Arithmetic cases containing a composite coprime stride | 260,771 |
-
-An independent JavaScript replay agreed on all five actual-profile counts before the Python checker was written. These are regression controls for exact finite statements. They provide no asymptotic evidence about the full reciprocal cost or the high-block demand of PR #170.
-
-## 5. Certification and the next mathematical gap
-
-The dedicated replay script pins Lean 4.36.0, compiles the actual parent dependency closure and the new module with warnings fatal, rejects proof escapes, audits every named transitive axiom report against propext/Classical.choice/Quot.sound, and runs a separate leanchecker process. It then runs the exact checker in both Python modes. The PR body records the checked commit and whether remote CI has completed; a parent's success is not a receipt for this branch.
-
-The remaining task is to control the sum of repeated row weights across different translations, target primes, and shared owners on the SAME endpoints with bounded FULL strict cost. A large family of actual common profiles must force either sufficient distinct owner cost or a quantitative obstruction that survives summing over the translation classes. No such weighted implication is proved here.
-
-Pyramid -> Bridge -> Clone record:
-
-- Crossed: actual ownership implies divisibility of n-b; common translated incidences imply a common shifted quotient divisor; selected-owner lateness prevents determinant zero; distinct prime labels combine into one product.
-- Crossed by finite arithmetic only: that product obeys the translated-profile envelope.
-- Still open: a sufficiently strong aggregate overlap estimate; the analytic row-supply formalization; the bounded-full-cost endpoint contradiction.
+Crossed: actual owner incidence/lateness; signed cofactor displacement;
+distinct-label products; arbitrary displacement inventory for one target pair.
+Not crossed: count/mass of different target pairs, repeated label use,
+load across all prime blocks, or o(log n) cut deficit on every same
+bounded-full-cost endpoint sequence. The parent analytic supply remains
+a separate written input. No main-branch merge or external submission.

@@ -1,220 +1,336 @@
 import OwnerProfile
 
-/-! Fixed translations of same-owner slot profiles at one endpoint.
-The arithmetic statements require coprime strides, not primality.
-Both orientations of the quotient difference are kept explicitly.
-No aggregate weighted owner-excess estimate is asserted. -/
+/-! Arbitrary signed slot displacement in the actual-owner determinant.
+This core was locally compiled with Lean 4.36.0 and warnings as errors.
+The same-endpoint weighted Hall deficit is not bounded by this module. -/
 namespace Erdos460.ShiftedOwnerProfile
 open Erdos460.Acquisition Erdos460.SeedRetirement Erdos460.OwnerProfile
 
-/-- The forward balanced determinant, with its natural-subtraction
-    hypothesis exposed. -/
-theorem shifted_balance {n b p r s t : Nat} (hp : 0 < p)
-    (hpr : p ≤ r) (hb : b ≤ n) (hs : s ≤ n/p-n/r+t) :
-    p*r*(n/p-n/r+t-s) + (r*(n%p)+p*r*s) =
-      (r-p)*(n-b) + (p*(n%r)+b*(r-p)+p*r*t) := by
-  have hbase := profile_balance (p:=p) (r:=r) hp hpr hb
-  have hx := congrArg (fun z : Nat => p*r*z)
-    (show n/p-n/r+t-s+s = n/p-n/r+t by omega)
-  simp only [Nat.mul_add] at hx
-  omega
+def determinant (n b p r : Nat) (h : Int) : Int :=
+  (p*r : Nat) * ((n/p-n/r : Nat) - h) - ((r-p)*(n-b) : Nat)
 
-/-- The complementary orientation prevents silently treating a
-    negative quotient difference as zero. -/
-theorem reverse_shifted_balance {n b p r s t : Nat} (hp : 0 < p)
-    (hpr : p ≤ r) (hb : b ≤ n) (hs : n/p-n/r+t ≤ s) :
-    (p*r*(s-(n/p-n/r+t)) + (r-p)*(n-b)) +
-      (p*(n%r)+b*(r-p)+p*r*t) = r*(n%p)+p*r*s := by
-  have hbase := profile_balance (p:=p) (r:=r) hp hpr hb
-  have hx := congrArg (fun z : Nat => p*r*z)
-    (show s-(n/p-n/r+t)+(n/p-n/r+t) = s by omega)
-  simp only [Nat.mul_add] at hx
-  omega
-
-/-- Vanishing would force the unowned stride to divide the owner's
-    mark. Only coprimality of the two strides is used. -/
-theorem shifted_determinant_ne {n b p r s t : Nat}
-    (hp : 0 < p) (hpr : p < r) (hb : b ≤ n)
-    (hcop : Nat.Coprime p r) (hfree : ¬ p ∣ n-b) :
-    p*(n%r)+b*(r-p)+p*r*t ≠ r*(n%p)+p*r*s := by
+/-- Vanishing at any integral displacement would put p in the owner mark. -/
+theorem determinant_ne {n b p r : Nat} {h : Int}
+    (hp : Prime p) (hr : Prime r) (hpr : p < r)
+    (hfree : ¬p ∣ n-b) : determinant n b p r h ≠ 0 := by
   intro he
-  have hbase := profile_balance (p:=p) (r:=r) hp (by omega) hb
-  have heq : p*r*(n/p-n/r+t) = (r-p)*(n-b)+p*r*s := by
-    rw [Nat.mul_add]
+  have heq : ((p*r : Nat) : Int) * ((n/p-n/r : Nat) - h) =
+      (((r-p)*(n-b) : Nat) : Int) := by
+    unfold determinant at he
     omega
-  have hleft : p ∣ p*r*(n/p-n/r+t) := by
-    rw [Nat.mul_assoc]
-    exact Nat.dvd_mul_right _ _
-  have hright : p ∣ p*r*s := by
-    rw [Nat.mul_assoc]
-    exact Nat.dvd_mul_right _ _
-  rw [heq] at hleft
-  have hd := Nat.dvd_sub hleft hright
-  rw [show (r-p)*(n-b)+p*r*s-p*r*s = (r-p)*(n-b) by omega] at hd
-  have hadd := Nat.dvd_add (Nat.dvd_mul_right p (n-b)) hd
-  rw [← Nat.add_mul, show p+(r-p)=r by omega] at hadd
-  exact hfree (hcop.dvd_of_dvd_mul_left hadd)
+  have hpi : (p : Int) ∣ (((r-p)*(n-b) : Nat) : Int) := by
+    rw [← heq, Int.natCast_mul, Int.mul_assoc]
+    exact ⟨(r : Int) * ((n/p-n/r : Nat) - h), rfl⟩
+  have hd : p ∣ (r-p)*(n-b) := Int.ofNat_dvd.mp hpi
+  have hs := Nat.dvd_add (Nat.dvd_mul_right p (n-b)) hd
+  rw [← Nat.add_mul, show p+(r-p)=r by omega] at hs
+  exact hfree ((prime_coprime_distinct hp hr (by omega)).dvd_of_dvd_mul_left hs)
 
-/-- Both nonnegative sides of the translated determinant are strictly
-    below one uniform envelope. -/
-theorem shifted_envelope_bounds {n b p r s t : Nat}
-    (hp : 0 < p) (hr : 0 < r) :
-    p*(n%r)+b*(r-p)+p*r*t < p*r*(max s t+1)+b*(r-p) ∧
-      r*(n%p)+p*r*s < p*r*(max s t+1)+b*(r-p) := by
-  have hremr := Nat.mul_lt_mul_of_pos_left (Nat.mod_lt n hr) hp
-  have hremp := Nat.mul_lt_mul_of_pos_left (Nat.mod_lt n hp) hr
-  rw [Nat.mul_comm r p] at hremp
-  have ht := Nat.mul_le_mul_left (p*r) (Nat.le_max_right s t)
-  have hs := Nat.mul_le_mul_left (p*r) (Nat.le_max_left s t)
-  have henv : p*r*(max s t+1) = p*r*(max s t)+p*r := by
-    rw [Nat.mul_add,Nat.mul_one]
-  rw [henv]
+/-- Exact signed version of the quotient/remainder balance. -/
+theorem determinant_eq {n b p r : Nat} (hp : 0 < p)
+    (hpr : p ≤ r) (hb : b ≤ n) (h : Int) :
+    determinant n b p r h =
+      ((p*(n%r)+b*(r-p) : Nat) : Int) - ((r*(n%p) : Nat) : Int) -
+        ((p*r : Nat) : Int)*h := by
+  have hbal := profile_balance hp hpr hb
+  have hi := congrArg (fun x : Nat => (x : Int)) hbal
+  simp only [Int.natCast_add, Int.natCast_mul] at hi
+  unfold determinant
+  simp only [Int.natCast_mul, Int.mul_sub]
   omega
 
-/-- A common modulus cannot exceed the translated determinant envelope.
-    Requiring divisibility of both truncated differences is equivalent
-    to divisibility of the absolute quotient difference. -/
-theorem common_translated_modulus_lt {n b p r s t Q : Nat}
-    (hp : 0 < p) (hpr : p < r) (hb : b ≤ n)
-    (hcop : Nat.Coprime p r) (hfree : ¬ p ∣ n-b)
-    (hM : Q ∣ n-b)
-    (hforward : Q ∣ n/p-n/r+t-s)
-    (hreverse : Q ∣ s-(n/p-n/r+t)) :
-    Q < p*r*(max s t+1)+b*(r-p) := by
+/-- Displacement costs its absolute size, not both slot indices separately. -/
+theorem determinant_abs_lt {n b p r : Nat} (hp : 0 < p)
+    (hpr : p < r) (hb : b ≤ n) (h : Int) :
+    (determinant n b p r h).natAbs <
+      (h.natAbs+1)*(p*r)+b*(r-p) := by
   have hr : 0 < r := by omega
-  have hne := shifted_determinant_ne (s:=s) (t:=t) hp hpr hb hcop hfree
-  obtain ⟨hA,hB⟩ := shifted_envelope_bounds (n:=n) (b:=b) (s:=s) (t:=t) hp hr
-  by_cases hlt : Q < p*r*(max s t+1)+b*(r-p)
-  · exact hlt
-  · have haQ : p*(n%r)+b*(r-p)+p*r*t < Q := by omega
-    have hbQ : r*(n%p)+p*r*s < Q := by omega
-    have hD := Nat.mod_eq_zero_of_dvd
-      (Nat.dvd_mul_left_of_dvd hM (r-p))
-    by_cases hshift : s ≤ n/p-n/r+t
-    · have hbal := shifted_balance hp (by omega : p ≤ r) hb hshift
-      have hE := Nat.mod_eq_zero_of_dvd
-        (Nat.dvd_mul_left_of_dvd hforward (p*r))
-      have hm := congrArg (fun x : Nat => x%Q) hbal
-      have he : r*(n%p)+p*r*s = p*(n%r)+b*(r-p)+p*r*t := by
-        simpa only [Nat.add_mod,hE,hD,Nat.zero_add,Nat.mod_mod,
-          Nat.mod_eq_of_lt haQ,Nat.mod_eq_of_lt hbQ] using hm
-      exact False.elim (hne he.symm)
-    · have hbal := reverse_shifted_balance hp (by omega : p ≤ r) hb
-        (by omega : n/p-n/r+t ≤ s)
-      have hE := Nat.mod_eq_zero_of_dvd
-        (Nat.dvd_mul_left_of_dvd hreverse (p*r))
-      have hm := congrArg (fun x : Nat => x%Q) hbal
-      have he : p*(n%r)+b*(r-p)+p*r*t = r*(n%p)+p*r*s := by
-        simpa only [Nat.add_mod,hE,hD,Nat.zero_mod,Nat.zero_add,Nat.mod_mod,
-          Nat.mod_eq_of_lt haQ,Nat.mod_eq_of_lt hbQ] using hm
-      exact False.elim (hne he)
+  have hA : p*(n%r)+b*(r-p) < p*r+b*(r-p) := by
+    have hm := Nat.mul_lt_mul_of_pos_left (Nat.mod_lt n hr) hp
+    omega
+  have hB : r*(n%p) < p*r := by
+    have hm := Nat.mul_lt_mul_of_pos_left (Nat.mod_lt n hp) hr
+    simpa only [Nat.mul_comm r p] using hm
+  have hlo : -(h.natAbs : Int) ≤ h := by
+    have hh : -h ≤ ((-h).natAbs : Int) := Int.le_natAbs
+    have hh' := Int.neg_le_neg hh
+    simpa only [Int.natAbs_neg, Int.neg_neg] using hh'
+  have hhi : h ≤ (h.natAbs : Int) := Int.le_natAbs
+  have hc : (0 : Int) ≤ ((p*r : Nat) : Int) := Int.natCast_nonneg _
+  have hmullo := Int.mul_le_mul_of_nonneg_left hlo hc
+  have hmulhi := Int.mul_le_mul_of_nonneg_left hhi hc
+  rw [determinant_eq hp (by omega) hb h]
+  rw [Int.mul_neg] at hmullo
+  have hmul : ((p*r : Nat) : Int) * (h.natAbs : Int) =
+      ((h.natAbs*(p*r) : Nat) : Int) := by
+    simp only [Int.natCast_mul]
+    ac_rfl
+  rw [hmul] at hmullo hmulhi
+  have hE : (h.natAbs+1)*(p*r)+b*(r-p) =
+      h.natAbs*(p*r)+(p*r+b*(r-p)) := by
+    rw [Nat.add_mul, Nat.one_mul, Nat.add_assoc]
+  rw [hE]
+  omega
 
-/-- Two translated positive cofactors give both oriented divisibilities,
-    even when their relative sizes reverse. -/
-theorem translated_slot_gaps_dvd {n p r q j s t : Nat}
-    (hp : 0 < p) (hpr : p ≤ r) (hjp : j+s < n/p) (hjr : j+t < n/r)
-    (hpq : q ∣ cofactor n p (j+s)) (hrq : q ∣ cofactor n r (j+t)) :
-    q ∣ n/p-n/r+t-s ∧ q ∣ s-(n/p-n/r+t) := by
-  have hts := Nat.div_le_div_left hpr hp (a:=n)
-  have hf := Nat.dvd_sub hpq hrq
-  have hr := Nat.dvd_sub hrq hpq
-  have hef : cofactor n p (j+s)-cofactor n r (j+t) = n/p-n/r+t-s := by
+/-- Negative shifted gaps and zero shifted gaps are both allowed. -/
+theorem common_dvd_determinant {n b p r Q : Nat} {h : Int}
+    (hM : Q ∣ n-b)
+    (hgap : (Q : Int) ∣ ((n/p-n/r : Nat) : Int)-h) :
+    (Q : Int) ∣ determinant n b p r h := by
+  unfold determinant
+  apply Int.dvd_sub
+  · obtain ⟨c,hc⟩ := hgap
+    refine ⟨((p*r : Nat) : Int)*c, ?_⟩
+    rw [hc]
+    ac_rfl
+  · exact Int.ofNat_dvd.mpr (Nat.dvd_mul_left_of_dvd hM _)
+
+/-- Any common modulus, without a same-slot restriction. -/
+theorem shifted_common_modulus_lt {n b p r Q : Nat} {h : Int}
+    (hp : Prime p) (hr : Prime r) (hpr : p < r) (hb : b ≤ n)
+    (hfree : ¬p ∣ n-b) (hM : Q ∣ n-b)
+    (hgap : (Q : Int) ∣ ((n/p-n/r : Nat) : Int)-h) :
+    Q < (h.natAbs+1)*(p*r)+b*(r-p) := by
+  have hd := Int.ofNat_dvd_left.mp (common_dvd_determinant hM hgap)
+  have hn : 0 < (determinant n b p r h).natAbs := by
+    have he := determinant_ne hp hr hpr hfree (h := h)
+    omega
+  exact Nat.lt_of_le_of_lt (Nat.le_of_dvd hn hd)
+    (determinant_abs_lt (by have := hp.1; omega) hpr hb h)
+
+
+theorem slots_gap_dvd {n p r q i j : Nat}
+    (hp : 0 < p) (hpr : p ≤ r) (hi : i < n/p) (hj : j < n/r)
+    (hpi : q ∣ cofactor n p i) (hrj : q ∣ cofactor n r j) :
+    (q : Int) ∣ ((n/p-n/r : Nat) : Int)-((i : Int)-(j : Int)) := by
+  have hts := Nat.div_le_div_left hpr hp (a := n)
+  have hd := Int.dvd_sub (Int.ofNat_dvd.mpr hpi) (Int.ofNat_dvd.mpr hrj)
+  have he : ((cofactor n p i : Nat) : Int)-((cofactor n r j : Nat) : Int) =
+      ((n/p-n/r : Nat) : Int)-((i : Int)-(j : Int)) := by
     unfold cofactor
     omega
-  have her : cofactor n r (j+t)-cofactor n p (j+s) = s-(n/p-n/r+t) := by
-    unfold cofactor
-    omega
-  rw [hef] at hf
-  rw [her] at hr
-  exact ⟨hf,hr⟩
+  rwa [he] at hd
 
-/-- Distinct labels with a common owner and one fixed slot translation
-    inherit the common-modulus restriction. The slot function may vary
-    across labels; the translation s-t is fixed across the list. -/
-theorem same_owner_translated_product_lt {n b p r s t : Nat} {tau : Nat → Nat}
+theorem prime_product_int_dvd {z : Int} (qs : List Nat) (hn : qs.Nodup)
+    (hp : ∀ q ∈ qs, Prime q) (hd : ∀ q ∈ qs, (q : Int) ∣ z) :
+    (qs.prod : Int) ∣ z := by
+  apply Int.ofNat_dvd_left.mpr
+  exact prime_product_dvd qs hn hp (fun q hq => Int.ofNat_dvd_left.mp (hd q hq))
+
+/-- One fixed displacement; both slot functions may vary between labels. -/
+theorem same_owner_displacement_product_lt {n b p r : Nat} {tau : Nat → Nat}
     (h : Ledger n tau) (hb : Fresh n tau b)
     (hp : Prime p) (hr : Prime r) (hpr : p < r) (hlate : b < tau p)
     (qs : List Nat) (hn : qs.Nodup)
     (hprime : ∀ q ∈ qs, Prime q) (howner : ∀ q ∈ qs, tau q = b)
-    (slot : Nat → Nat)
-    (hslot : ∀ q ∈ qs, slot q+s < n/p ∧ slot q+t < n/r ∧
-      q ∣ cofactor n p (slot q+s) ∧ q ∣ cofactor n r (slot q+t)) :
-    qs.prod < p*r*(max s t+1)+b*(r-p) := by
-  have hpp : 0 < p := by have := hp.1; omega
+    (slotP slotR : Nat → Nat) (delta : Int)
+    (hslot : ∀ q ∈ qs, slotP q < n/p ∧ slotR q < n/r ∧
+      q ∣ cofactor n p (slotP q) ∧ q ∣ cofactor n r (slotR q) ∧
+      (slotP q : Int)-(slotR q : Int) = delta) :
+    qs.prod < (delta.natAbs+1)*(p*r)+b*(r-p) := by
   have hM : qs.prod ∣ n-b := prime_product_dvd qs hn hprime (by
     intro q hq
     have ho := howner q hq
     have hi := h.incidence q (hprime q hq) (by have := hb.1; omega : tau q < n)
     rwa [ho] at hi)
-  have hgap : ∀ q ∈ qs, q ∣ n/p-n/r+t-s ∧ q ∣ s-(n/p-n/r+t) := by
-    intro q hq
-    obtain ⟨hjp,hjr,hpq,hrq⟩ := hslot q hq
-    exact translated_slot_gaps_dvd hpp (by omega) hjp hjr hpq hrq
-  exact common_translated_modulus_lt hpp hpr (by have := hb.1; omega)
-    (prime_coprime_distinct hp hr (by omega)) (late_not_owner_dvd h hb hp hlate) hM
-    (prime_product_dvd qs hn hprime (fun q hq => (hgap q hq).1))
-    (prime_product_dvd qs hn hprime (fun q hq => (hgap q hq).2))
+  have hgap : (qs.prod : Int) ∣ ((n/p-n/r : Nat) : Int)-delta :=
+    prime_product_int_dvd qs hn hprime (by
+      intro q hq
+      obtain ⟨hi,hj,hpi,hrj,he⟩ := hslot q hq
+      have hd := slots_gap_dvd (by have := hp.1; omega) (by omega) hi hj hpi hrj
+      rwa [he] at hd)
+  exact shifted_common_modulus_lt hp hr hpr (by have := hb.1; omega)
+    (late_not_owner_dvd h hb hp hlate) hM hgap
 
-/-- Power form for labels bounded below; this is a fixed-translation
-    bound, not an aggregate bound on all assignments to an owner. -/
-theorem same_owner_translated_power_lt {n b p r s t B : Nat} {tau : Nat → Nat}
+theorem same_owner_displacement_power_lt {n b p r B : Nat} {tau : Nat → Nat}
     (h : Ledger n tau) (hb : Fresh n tau b)
     (hp : Prime p) (hr : Prime r) (hpr : p < r) (hlate : b < tau p)
     (qs : List Nat) (hn : qs.Nodup)
     (hprime : ∀ q ∈ qs, Prime q) (howner : ∀ q ∈ qs, tau q = b)
-    (hlarge : ∀ q ∈ qs, B ≤ q) (slot : Nat → Nat)
-    (hslot : ∀ q ∈ qs, slot q+s < n/p ∧ slot q+t < n/r ∧
-      q ∣ cofactor n p (slot q+s) ∧ q ∣ cofactor n r (slot q+t)) :
-    B^qs.length < p*r*(max s t+1)+b*(r-p) :=
+    (hlarge : ∀ q ∈ qs, B ≤ q) (slotP slotR : Nat → Nat) (delta : Int)
+    (hslot : ∀ q ∈ qs, slotP q < n/p ∧ slotR q < n/r ∧
+      q ∣ cofactor n p (slotP q) ∧ q ∣ cofactor n r (slotR q) ∧
+      (slotP q : Int)-(slotR q : Int) = delta) :
+    B^qs.length < (delta.natAbs+1)*(p*r)+b*(r-p) :=
   Nat.lt_of_le_of_lt (power_le_product B qs hlarge)
-    (same_owner_translated_product_lt h hb hp hr hpr hlate qs hn hprime howner slot hslot)
+    (same_owner_displacement_product_lt h hb hp hr hpr hlate qs hn hprime howner
+      slotP slotR delta hslot)
 
-/-- A nonzero translation with two shared distinct labels. Actual
-    acquisition-history checks for this fixture are in the replay. -/
-theorem translated_two_label_control :
-    Nat.gcd (287-1) (287/17-287/19-1) = 286 ∧
-      ([11,13] : List Nat).prod = 143 ∧
-      11 ∣ (287/17-5) ∧ 11 ∣ (287/19-4) ∧
-      13 ∣ (287/17-3) ∧ 13 ∣ (287/19-2) ∧
-      143 < 17*19*(1+1)+(19-17) := by decide
+theorem displacement_abs_lt {i j J : Nat} (hi : i < J) (hj : j < J) :
+    ((i : Int)-(j : Int)).natAbs < J := by omega
 
-/-- The reverse difference is not discarded when the translation is
-    larger than the unshifted quotient gap. -/
-theorem reversed_gap_control :
-    Nat.gcd (463-1) (9-(463/13-463/17)) = 1 ∧
-      463/13-463/17-9 = 0 ∧
-      13*17*((463/13-463/17)-9)+(17*(463%13)+13*17*9) ≠
-        (17-13)*(463-1)+(13*(463%17)+1*(17-13)) := by decide
+theorem displacement_block_envelope {b p r P J : Nat} {delta : Int}
+    (hdelta : delta.natAbs < J) (hp : P < p) (hpP : p ≤ 2*P)
+    (hrP : r ≤ 2*P) (hb : b ≤ 2*J*P) :
+    (delta.natAbs+1)*(p*r)+b*(r-p) ≤ 6*J*P*P := by
+  have hpr := Nat.mul_le_mul hpP hrP
+  have hterm := Nat.mul_le_mul (show delta.natAbs+1 ≤ J by omega) hpr
+  have hbr := Nat.mul_le_mul hb (show r-p ≤ P by omega)
+  have hpoly : J*((2*P)*(2*P))+(2*J*P)*P = 6*J*P*P := by
+    calc
+      J*((2*P)*(2*P))+(2*J*P)*P = 4*(J*P*P)+2*(J*P*P) := by
+        change J*((2*P)*(2*P))+(2*J*P)*P = (2*2)*(J*P*P)+2*(J*P*P)
+        congr 1 <;> ac_rfl
+      _ = 6*J*P*P := by
+        rw [← Nat.add_mul]
+        change 6*(J*P*P) = 6*J*P*P
+        ac_rfl
+  exact Nat.le_trans (Nat.add_le_add hterm hbr) (Nat.le_of_eq hpoly)
 
-theorem translated_lateness_boundary :
-    Nat.gcd (43-1) (43/2-43/3) = 7 ∧
-      2*3*(max 0 0+1)+1*(3-2) = 7 ∧ 2 ∣ 43-1 := by decide
+theorem same_owner_displacement_block_power_lt {n b p r B P J : Nat}
+    {tau : Nat → Nat} (h : Ledger n tau) (hb : Fresh n tau b)
+    (hp : Prime p) (hr : Prime r) (hpr : p < r) (hlate : b < tau p)
+    (hPp : P < p) (hpP : p ≤ 2*P) (hrP : r ≤ 2*P)
+    (hbP : b ≤ 2*J*P) (delta : Int) (hd : delta.natAbs < J)
+    (qs : List Nat) (hn : qs.Nodup)
+    (hprime : ∀ q ∈ qs, Prime q) (howner : ∀ q ∈ qs, tau q = b)
+    (hlarge : ∀ q ∈ qs, B ≤ q) (slotP slotR : Nat → Nat)
+    (hslot : ∀ q ∈ qs, slotP q < n/p ∧ slotR q < n/r ∧
+      q ∣ cofactor n p (slotP q) ∧ q ∣ cofactor n r (slotR q) ∧
+      (slotP q : Int)-(slotR q : Int) = delta) :
+    B^qs.length < 6*J*P*P :=
+  Nat.lt_of_lt_of_le
+    (same_owner_displacement_power_lt h hb hp hr hpr hlate qs hn hprime howner
+      hlarge slotP slotR delta hslot)
+    (displacement_block_envelope hd hPp hpP hrP hbP)
 
-/-- The arithmetic generalization really needs coprime strides. -/
-theorem noncoprime_boundary :
-    ¬ Nat.Coprime 6 10 ∧ ¬ 6 ∣ 1516-1 ∧
-      Nat.gcd (1516-1) (1516/6-1516/10) = 101 ∧
-      6*10+1*(10-6) = 64 ∧
-      6*(1516%10)+1*(10-6) = 10*(1516%6) := by decide
+def displacementFactors (n b p r J : Nat) : List Nat :=
+  (List.range (2*J-1)).map fun (k : Nat) =>
+    (determinant n b p r ((k : Int)-(J-1 : Nat))).natAbs
 
-/-- Different translations cannot be pooled into the zero-shift bound. -/
-theorem mixed_translation_boundary :
-    ([11,13] : List Nat).prod = 143 ∧
-      143 > 5*17+1*(17-5) ∧
-      11 ∣ (287/5-2) ∧ 11 ∣ (287/17-5) ∧
-      13 ∣ (287/5-5) ∧ 13 ∣ (287/17-3) := by decide
+private theorem member_dvd_product {a : Nat} :
+    ∀ xs : List Nat, a ∈ xs → a ∣ xs.prod
+  | [], hm => by simp at hm
+  | x::xs, hm => by
+    rcases List.mem_cons.mp hm with he | ht
+    · subst x
+      exact Nat.dvd_mul_right _ _
+    · exact Nat.dvd_mul_left_of_dvd (member_dvd_product xs ht) _
 
-#print axioms shifted_balance
-#print axioms reverse_shifted_balance
-#print axioms shifted_determinant_ne
-#print axioms shifted_envelope_bounds
-#print axioms common_translated_modulus_lt
-#print axioms translated_slot_gaps_dvd
-#print axioms same_owner_translated_product_lt
-#print axioms same_owner_translated_power_lt
-#print axioms translated_two_label_control
-#print axioms reversed_gap_control
-#print axioms translated_lateness_boundary
-#print axioms noncoprime_boundary
-#print axioms mixed_translation_boundary
+private theorem product_le_power {E : Nat} :
+    ∀ xs : List Nat, (∀ x ∈ xs, x ≤ E) → xs.prod ≤ E^xs.length
+  | [], _ => by simp
+  | x::xs, hx => by
+    have ht := product_le_power xs (fun z hz => hx z (by simp [hz]))
+    have hh := hx x (by simp)
+    simpa only [List.prod_cons,List.length_cons,Nat.pow_succ,Nat.mul_comm] using
+      Nat.mul_le_mul hh ht
+
+private theorem product_lt_power {E : Nat} (hE : 0 < E) (xs : List Nat)
+    (hn : xs.length ≠ 0) (hx : ∀ x ∈ xs, x < E) : xs.prod < E^xs.length := by
+  have hl : xs.prod ≤ (E-1)^xs.length :=
+    product_le_power xs (fun x hm => by have := hx x hm; omega)
+  exact Nat.lt_of_le_of_lt hl (Nat.pow_lt_pow_left (by omega : E-1 < E) hn)
+
+theorem slot_displacement_index {i j J : Nat} (hi : i < J) (hj : j < J) :
+    J-1+i-j < 2*J-1 ∧
+      ((J-1+i-j : Nat) : Int)-(J-1 : Nat) = (i : Int)-(j : Int) := by
+  omega
+
+/-- All shared labels, with arbitrary profiles, divide this determinant product. -/
+theorem arbitrary_profile_product_dvd {n b p r J : Nat} {tau : Nat → Nat}
+    (h : Ledger n tau) (hb : Fresh n tau b)
+    (hp : Prime p) (hpr : p < r)
+    (qs : List Nat) (hn : qs.Nodup)
+    (hprime : ∀ q ∈ qs, Prime q) (howner : ∀ q ∈ qs, tau q = b)
+    (slotP slotR : Nat → Nat)
+    (hslot : ∀ q ∈ qs, slotP q < n/p ∧ slotR q < n/r ∧
+      slotP q < J ∧ slotR q < J ∧
+      q ∣ cofactor n p (slotP q) ∧ q ∣ cofactor n r (slotR q)) :
+    qs.prod ∣ (displacementFactors n b p r J).prod := by
+  apply prime_product_dvd qs hn hprime
+  intro q hq
+  obtain ⟨hi,hj,hiJ,hjJ,hpi,hrj⟩ := hslot q hq
+  obtain ⟨hk,he⟩ := slot_displacement_index hiJ hjJ
+  have hM : q ∣ n-b := by
+    have ho := howner q hq
+    have hh := h.incidence q (hprime q hq) (by have := hb.1; omega : tau q < n)
+    rwa [ho] at hh
+  have hd := slots_gap_dvd (by have := hp.1; omega) (by omega) hi hj hpi hrj
+  have hdet := Int.ofNat_dvd_left.mp (common_dvd_determinant hM hd)
+  apply Nat.dvd_trans hdet
+  apply member_dvd_product
+  unfold displacementFactors
+  exact List.mem_map.mpr ⟨J-1+slotP q-slotR q,List.mem_range.mpr hk,by rw [he]⟩
+
+theorem same_owner_arbitrary_profile_product_lt {n b p r J : Nat} {tau : Nat → Nat}
+    (h : Ledger n tau) (hb : Fresh n tau b)
+    (hp : Prime p) (hr : Prime r) (hpr : p < r) (hlate : b < tau p)
+    (hJ : 0 < J) (qs : List Nat) (hn : qs.Nodup)
+    (hprime : ∀ q ∈ qs, Prime q) (howner : ∀ q ∈ qs, tau q = b)
+    (slotP slotR : Nat → Nat)
+    (hslot : ∀ q ∈ qs, slotP q < n/p ∧ slotR q < n/r ∧
+      slotP q < J ∧ slotR q < J ∧
+      q ∣ cofactor n p (slotP q) ∧ q ∣ cofactor n r (slotR q)) :
+    qs.prod < (J*(p*r)+b*(r-p))^(2*J-1) := by
+  have hfree := late_not_owner_dvd h hb hp hlate
+  have hlen : (displacementFactors n b p r J).length = 2*J-1 := by
+    simp [displacementFactors]
+  have hpos : 0 < (displacementFactors n b p r J).prod := by
+    apply List.prod_pos_iff_forall_pos_nat.mpr
+    intro x hx
+    obtain ⟨k,hk,rfl⟩ := List.mem_map.mp hx
+    have he := determinant_ne hp hr hpr hfree (h := (k : Int)-(J-1 : Nat))
+    omega
+  have hlt : (displacementFactors n b p r J).prod <
+      (J*(p*r)+b*(r-p))^(2*J-1) := by
+    have hpp : 0 < p*r := Nat.mul_pos (by have := hp.1; omega) (by have := hr.1; omega)
+    have hE : 0 < J*(p*r)+b*(r-p) := by have := Nat.mul_pos hJ hpp; omega
+    rw [← hlen]
+    apply product_lt_power hE _ (by rw [hlen]; omega)
+    intro x hx
+    obtain ⟨k,hk,rfl⟩ := List.mem_map.mp hx
+    have hk' := List.mem_range.mp hk
+    have hd : ((k : Int)-(J-1 : Nat)).natAbs < J := by omega
+    have he := determinant_abs_lt (n := n) (b := b) (by have := hp.1; omega) hpr
+      (by have := hb.1; omega) ((k : Int)-(J-1 : Nat))
+    have hmul := Nat.mul_le_mul_right (p*r) (show ((k : Int)-(J-1 : Nat)).natAbs+1 ≤ J by omega)
+    omega
+  exact Nat.lt_of_le_of_lt
+    (Nat.le_of_dvd hpos (arbitrary_profile_product_dvd h hb hp hpr qs hn hprime howner
+      slotP slotR hslot)) hlt
+
+theorem same_owner_arbitrary_profile_power_lt {n b p r J B : Nat} {tau : Nat → Nat}
+    (h : Ledger n tau) (hb : Fresh n tau b)
+    (hp : Prime p) (hr : Prime r) (hpr : p < r) (hlate : b < tau p)
+    (hJ : 0 < J) (qs : List Nat) (hn : qs.Nodup)
+    (hprime : ∀ q ∈ qs, Prime q) (howner : ∀ q ∈ qs, tau q = b)
+    (hlarge : ∀ q ∈ qs, B ≤ q) (slotP slotR : Nat → Nat)
+    (hslot : ∀ q ∈ qs, slotP q < n/p ∧ slotR q < n/r ∧
+      slotP q < J ∧ slotR q < J ∧
+      q ∣ cofactor n p (slotP q) ∧ q ∣ cofactor n r (slotR q)) :
+    B^qs.length < (J*(p*r)+b*(r-p))^(2*J-1) :=
+  Nat.lt_of_le_of_lt (power_le_product B qs hlarge)
+    (same_owner_arbitrary_profile_product_lt h hb hp hr hpr hlate hJ qs hn hprime
+      howner slotP slotR hslot)
+
+theorem displacement_factor_control :
+    (465/13-465/17 : Nat) = 8 ∧
+    determinant 465 28 13 17 8 = -1748 ∧
+    19*23 = 465-28 ∧
+    13*17+28*(17-13) < 19*23 ∧
+    19*23 < (8+1)*(13*17)+28*(17-13) := by decide
+
+theorem negative_displacement_control :
+    determinant 43 1 11 13 (-1) = 59 ∧
+    determinant 43 1 11 13 1 = -227 := by decide
+
+#print axioms determinant_ne
+#print axioms determinant_eq
+#print axioms determinant_abs_lt
+#print axioms common_dvd_determinant
+#print axioms shifted_common_modulus_lt
+#print axioms slots_gap_dvd
+#print axioms prime_product_int_dvd
+#print axioms same_owner_displacement_product_lt
+#print axioms same_owner_displacement_power_lt
+#print axioms displacement_abs_lt
+#print axioms displacement_block_envelope
+#print axioms same_owner_displacement_block_power_lt
+#print axioms slot_displacement_index
+#print axioms arbitrary_profile_product_dvd
+#print axioms same_owner_arbitrary_profile_product_lt
+#print axioms same_owner_arbitrary_profile_power_lt
+#print axioms displacement_factor_control
+#print axioms negative_displacement_control
 end Erdos460.ShiftedOwnerProfile
