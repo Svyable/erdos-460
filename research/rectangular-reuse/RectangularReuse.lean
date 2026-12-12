@@ -73,7 +73,7 @@ theorem late_not_blocker {n H d b q : Nat} {S : Nat → Prop}
     (h : Greedy n S) (hd : d ≤ H) (hH : H < n)
     (hl : H < owner n S q) : ¬ Blocker n S b q d := by
   intro hb
-  have he := (owner_spec h hb.2.2.1 (by have := hb.1; omega)).mpr
+  have he := (owner_spec h (d := b) hb.2.2.1 (by have := hb.1; omega)).mpr
     ⟨hb.2.1,hb.2.2.2.1⟩
   have := hb.1
   omega
@@ -170,7 +170,9 @@ theorem checked_prefix {n H : Nat} {S : Nat → Prop}
   induction d using Nat.strongRecOn with
   | ind d ih =>
     intro hd
-    have hrow := List.all_eq_true.mp hc d (List.mem_range.mpr (by omega : d < H+1))
+    have hrow := List.all_eq_true.mp (show (List.range (H+1)).all
+      (fun x => decide (x ∈ xs) == priorOK n x xs) = true from hc)
+      d (List.mem_range.mpr (by omega : d < H+1))
     have he : decide (d ∈ xs) = priorOK n d xs := by simpa using hrow
     have hlocal : d ∈ xs ↔ ∀ b ∈ xs, b < d → Nat.Coprime (n-d) (n-b) := by
       rw [← priorOK_iff, ← he, decide_eq_true_eq]
