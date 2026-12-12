@@ -1,0 +1,39 @@
+name: Erdős 460 global prime multiplicity
+on:
+  pull_request:
+    paths:
+      - 'research/PrimeMultiplicity.lean'
+      - 'research/RoughShadowControl.lean'
+      - 'research/PrimeTicket.lean'
+      - 'research/OwnerCuts.lean'
+      - 'research/SeedRetirement.lean'
+      - 'research/AcquisitionFixedPoint.lean'
+      - 'research/check-prime-multiplicity.sh'
+      - 'research/check_prime_multiplicity.py'
+      - 'research/check_rough_shadow.py'
+      - '.github/workflows/prime-multiplicity.yml'
+  push:
+    branches: ['research/460-global-maximum-tickets']
+    paths:
+      - 'research/PrimeMultiplicity.lean'
+      - 'research/RoughShadowControl.lean'
+      - 'research/check-prime-multiplicity.sh'
+      - 'research/check_prime_multiplicity.py'
+      - 'research/check_rough_shadow.py'
+      - '.github/workflows/prime-multiplicity.yml'
+permissions:
+  contents: read
+jobs:
+  replay:
+    runs-on: ubuntu-latest
+    timeout-minutes: 15
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          ref: ${{ github.event.pull_request.head.sha || github.sha }}
+      - uses: leanprover/lean-action@v1
+        with:
+          build: false
+          test: false
+      - name: Verify actual source, axioms and arithmetic controls
+        run: bash research/check-prime-multiplicity.sh
