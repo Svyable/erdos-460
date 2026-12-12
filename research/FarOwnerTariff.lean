@@ -60,12 +60,13 @@ theorem far_reciprocal_scaled {F b q u v T : Nat}
     (hb : 0 < b) (hf : F*b ≤ q)
     (hu : q*u = T) (hv : b*v = T) :
     F*u ≤ v := by
-  by_contra! h
-  have hle := Nat.mul_le_mul_right u hf
-  have hlt := Nat.mul_lt_mul_of_pos_left h hb
-  rw [hu] at hle
-  rw [hv,show b*(F*u)=F*b*u by ac_rfl] at hlt
-  omega
+  by_cases h : F*u ≤ v
+  · exact h
+  · have hle := Nat.mul_le_mul_right u hf
+    have hlt := Nat.mul_lt_mul_of_pos_left (by omega : v < F*u) hb
+    rw [hu] at hle
+    rw [hv,show b*(F*u)=F*b*u by simp [Nat.mul_comm,Nat.mul_left_comm,Nat.mul_assoc]] at hlt
+    omega
 
 /-- Sum a per-owner charge bound over the actual owner support. The
 arithmetic estimate giving the per-owner cap is deliberately external. -/
