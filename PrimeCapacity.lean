@@ -164,6 +164,78 @@ theorem rough_add_proper_budget {b : Bool} {n : ℕ} {A : Finset ℕ}
   have hb := proper_witness_budget hG Q t hp hsep ht hres
   linarith
 
+/-- The actual finite large-prime set is definable without a choice
+of witnesses. Only primes consumed by initial zero are removed. -/
+noncomputable def largePrimes (b : Bool) (n : ℕ) : Finset ℕ := by
+  classical
+  exact (Finset.range n).filter fun p =>
+    p.Prime ∧ n ≤ p*p ∧ (b = true → ¬ p ∣ n)
+
+/-- Pointwise lower bound for every input and both conventions.
+All constraints on the witness family have been discharged. -/
+theorem full_ge_largePrimeSum {b : Bool} {n : ℕ} {A : Finset ℕ}
+    (hG : Greedy b n A) :
+    (∑ p ∈ largePrimes b n, 1/((n-p:ℕ):ℝ)) ≤ weight n A := by
+  classical
+  apply large_prime_budget hG (largePrimes b n)
+  · intro p h
+    exact (Finset.mem_filter.mp h).2.1
+  · intro p h
+    exact Finset.mem_range.mp (Finset.mem_filter.mp h).1
+  · intro p h
+    exact (Finset.mem_filter.mp h).2.2.1
+  · intro p h
+    exact (Finset.mem_filter.mp h).2.2.2
+
+/-- The exact interval from the earlier single-witness lemma, now
+summed over every prime in the interval without double counting. -/
+noncomputable def intervalPrimes (n : ℕ) : Finset ℕ := by
+  classical
+  exact (Finset.range n).filter fun p =>
+    p.Prime ∧ 2*p+2 ≤ n ∧ n < 3*p
+
+/-- Unconditional collective lower bound for the proper weight once
+n >= 9. The bound is a reciprocal sum, not merely one witness. -/
+theorem proper_ge_intervalPrimeSum {b : Bool} {n : ℕ} {A : Finset ℕ}
+    (hG : Greedy b n A) (hn : 9 ≤ n) :
+    (∑ p ∈ intervalPrimes n, 1/((n-p:ℕ):ℝ)) ≤ properWeight n A := by
+  classical
+  have hdata (p : ℕ) (hp : p ∈ intervalPrimes n) :
+      p.Prime ∧ 2*p+2 ≤ n ∧ n < 3*p := (Finset.mem_filter.mp hp).2
+  unfold properWeight
+  apply witness_budget (intervalPrimes n) (A \\ roughSet n) id
+    (fun _ hm => hG.1.1 (Finset.mem_sdiff.mp hm).1)
+    (fun p hp => (hdata p hp).1)
+  · intro p hp q hq _
+    have hp3 : 3 ≤ p := by have := (hdata p hp).2.2; omega
+    have hq3 : 3 ≤ q := by have := (hdata q hq).2.2; omega
+    have hmul : 3*p ≤ p*q := by
+      simpa [Nat.mul_comm] using Nat.mul_le_mul_left p hq3
+    exact (le_of_lt (hdata p hp).2.2).trans hmul
+  · intro p hp
+    obtain ⟨m,hm,hpm⟩ := prime_interval_forces_proper hG
+      (hdata p hp).1 (hdata p hp).2.1 (hdata p hp).2.2
+    have hi := Finset.mem_Ico.mp (hG.1.1 (Finset.mem_sdiff.mp hm).1)
+    exact ⟨m,hm,hpm,Nat.le_of_dvd (by omega) hpm⟩
+
+/-- Cardinality form of the interval bound, useful for importing
+a prime-counting lower bound without touching the greedy proof. -/
+theorem proper_ge_intervalPrimeCount {b : Bool} {n : ℕ} {A : Finset ℕ}
+    (hG : Greedy b n A) (hn : 9 ≤ n) :
+    ((intervalPrimes n).card:ℝ)/(n:ℝ) ≤ properWeight n A := by
+  classical
+  calc
+    _ = ∑ _p ∈ intervalPrimes n, 1/(n:ℝ) := by
+      simp [Finset.sum_const,nsmul_eq_mul,div_eq_mul_inv]
+    _ ≤ ∑ p ∈ intervalPrimes n, 1/((n-p:ℕ):ℝ) := by
+      apply Finset.sum_le_sum
+      intro p hp
+      have hpn := Finset.mem_range.mp (Finset.mem_filter.mp hp).1
+      apply one_div_le_one_div_of_le
+      · exact_mod_cast (show 0 < n-p by omega)
+      · exact_mod_cast (Nat.sub_le n p)
+    _ ≤ _ := proper_ge_intervalPrimeSum hG hn
+
 end Erdos460.PrimeCapacity
 
 #print axioms Erdos460.PrimeCapacity.owner_before_witness
@@ -174,3 +246,7 @@ end Erdos460.PrimeCapacity
 #print axioms Erdos460.PrimeCapacity.prime_is_witness
 #print axioms Erdos460.PrimeCapacity.large_prime_budget
 #print axioms Erdos460.PrimeCapacity.rough_add_proper_budget
+
+#print axioms Erdos460.PrimeCapacity.full_ge_largePrimeSum
+#print axioms Erdos460.PrimeCapacity.proper_ge_intervalPrimeSum
+#print axioms Erdos460.PrimeCapacity.proper_ge_intervalPrimeCount
