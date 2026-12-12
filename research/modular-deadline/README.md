@@ -2,7 +2,7 @@
 
 **Status:** unconditional finite results; not a resolution of Erdős #460.
 No priority claim. The dedicated workflow compiles the complete module against
-Lean 4.36.0 and audits all 18 named declarations. The exact workflow checkout,
+Lean 4.36.0 and audits all 20 named declarations. The exact workflow checkout,
 exit status, and axiom lists are the certification record for each head.
 
 The earlier eight declarations were certified at
@@ -107,6 +107,30 @@ The Lean statement uses translates and includes x=z explicitly; for x>1
 this agrees with the displayed gcd incidence. This theorem retains every
 multi-prime candidate clause. It still requires a valid capacity certificate;
 choosing charges is a separate mathematical problem.
+
+### 3. Retaining conflicts between possible owners
+
+The cover-only relaxation can select mutually incompatible owner slots.
+To retain this restriction, give a nonnegative penalty mu(e) to each chosen
+pair e={c,d} of distinct possible owners with gcd(n-c,n-d)>1. Require
+
+    load_lambda(c) <= 1/c + sum_{e incident to c} mu(e)
+
+at every anchor-compatible nonterminal owner slot. Here load_lambda is the
+all-candidate load in the preceding subsection. Then
+`candidate_conflict_charge` proves
+
+    sum lambda - sum mu + 1/(n-1) <= S(n).
+
+The proof is finite and kernel checked. First assign each candidate charge
+to one actual owner. When summing owner capacities, an actual selected family
+can contain at most one endpoint of any conflict edge. Thus each edge penalty
+is paid at most once. The generic version is
+`finite_conflict_cover_charge`. Zero penalties recover the cover-only bound.
+
+This is the surviving repair after the n=353 falsifier below. It retains both
+the directed cover clauses and the incompatibility of actual selected owners.
+A charge without its necessary penalty is not a valid lower bound.
 
 ## Higher-order product residues
 
@@ -223,6 +247,66 @@ This only falsifies the proposed canonical choice of charges. It does not
 falsify finite weak duality, rule out other certificates, or construct a bounded
 subsequence of S(n).
 
+## Stronger falsifier: complete coverage can still be too cheap
+
+At n=353, let B be the actual positive nonterminal selected offsets and set
+
+    Y = (B minus {18,30}) union {13,286,334}.
+
+Every nonterminal row a=1,...,351 is covered by some c in Y with
+c<=a and gcd(353-c,353-a)>1. Nevertheless,
+
+    sum_{a in B} 1/a - sum_{c in Y} 1/c
+      = 1/18 + 1/30 - 1/13 - 1/286 - 1/334
+      = 5884/1074645 > 0.
+
+The only incompatible pair of distinct slots in Y is (1,13), whose translates
+352 and 340 have gcd 4. Thus complete coverage plus all but this one
+compatibility relation permits a strictly cheaper integer cover. No fractional
+optimizer is needed to prove the gap; no minimality claim is made for n=353.
+
+The exchange has a direct arithmetic proof. Removed row18 has translate
+335=5*67; removed row30 has translate323=17*19. Added row13 has
+translate340=2^2*5*17 and covers the factors5 and17 earlier. Added rows286
+and334 cover the residual prime rows67 and19. For a later multiple67*k
+with k>=2 and value at most335, k<=5, so factors2,3,5 already cover it.
+For a later multiple19*k with k>=2 and value at most323, k<=17, and its
+cofactor has a prime in {2,3,5,7,11,13,17}. All these primes already have
+retained or added cover slots at1,2,10,13. The full finite replay checks
+every row as well as this cost comparison.
+
+This falsifies exactness of the cover-only optimization. It does not falsify
+weak duality or show that its value stays bounded as n grows.
+The conflict-penalty theorem includes precisely the relation that Y violates.
+
+## Backward exact certificates (written finite proof; replay checked)
+
+The following construction explains why conflict penalties are a faithful
+finite formulation. It is a written argument, not a separately formalized
+Lean algorithm. `conflict_replay.py` checks the exact construction at every
+n=2,...,353 and n=619.
+
+Start with lambda(a)=1/a on actual positive nonterminal selected rows.
+Process rejected anchor-compatible owner slots c in decreasing offset order.
+Let delta=max(0, load_lambda(c)-1/c). Choose an actual earlier blocker b<c.
+Add delta to the penalty on {b,c}, and also add delta to lambda(b).
+
+This fixes the capacity at c. Increasing lambda(b) affects only columns at
+offsets at most b<c, so it cannot damage any rejected column already processed.
+At every selected b, independence makes its only charged selected-row incidence
+itself; its increased charge exactly equals its cost plus incident penalties.
+Every update increases total charge and total penalty by the same amount.
+
+At n=353 this needs exactly one penalty: mu({1,13})=7/585. Only the first
+selected-row charge changes, from1 to592/585. The penalty and extra charge
+cancel in the objective while enforcing the formerly missing conflict.
+
+At the end all capacities hold, and the net objective is exactly the true
+nonterminal greedy mass. The terminal term restores S(n). This statement uses
+the actual history in its construction: it supplies no uniform lower estimate
+on the objective and is not an asymptotic proof. The useful next step must
+control the net charge after penalties without presupposing its growth.
+
 ## Earlier quotient-shadow results and controls
 
 The previous finite results are preserved and audited:
@@ -249,8 +333,9 @@ A sufficient next flip is the following uniform certificate theorem, stated
 entirely at the same n:
 
     For every C>0 there exists N such that, for every n>=N, there are a finite
-    candidate set Q and nonnegative charges lambda satisfying all capacities
-    in the candidate-fibre theorem, with sum lambda + 1/(n-1) > C.
+    candidate set Q, conflict set E, and nonnegative charges lambda and
+    penalties mu satisfying all capacities in the conflict-cover theorem,
+    with sum lambda - sum mu + 1/(n-1) > C.
 
 The required certificate may depend on n. Neither averaging over endpoints,
 a density estimate, nor a primorial-only family proves this quantifier.
@@ -258,9 +343,11 @@ No such uniform certificate construction is supplied here.
 
 Equivalently for the backward attack, S(n)<=C forces every valid finite
 certificate at that same n to have total at most C. Contradicting this
-constraint uniformly is still open in this work. The cover linear relaxation
-does not impose pairwise admissibility on its possible owners, so equivalence
-of full greedy history must not be transferred to the relaxed optimization.
+constraint uniformly is still open in this work. The cover-only linear relaxation
+does not impose pairwise admissibility on its possible owners; n=353 proves
+that this loses the exact objective. The conflict-cover formulation restores
+the missing restriction, but its written backward construction uses the actual
+history. Neither representation alone proves the required uniform growth.
 
 Conversely, bounded values of either the prime or candidate lower bound along
 some sequence only kill that lower-bound route. A counterexample to #460 still
@@ -284,12 +371,14 @@ python3 research/modular-deadline/group_replay.py
 python3 -O research/modular-deadline/group_replay.py
 python3 research/modular-deadline/history_replay.py
 python3 -O research/modular-deadline/history_replay.py
+python3 research/modular-deadline/conflict_replay.py
+python3 -O research/modular-deadline/conflict_replay.py
 ```
 
 The dedicated workflow compares its checkout with the event's exact head,
 checks the toolchain and Mathlib revision, builds `Finite`, compiles the module
 with warnings treated as errors, rejects proof placeholders/custom declarations,
-and verifies the transitive axioms of all 18 named targets. Only
+and verifies the transitive axioms of all 20 named targets. Only
 `propext`, `Classical.choice`, and `Quot.sound` are allowed.
 The finite Lean examples use kernel `decide`, not native evaluation.
 Computational replays use explicit checks that remain active under Python -O.

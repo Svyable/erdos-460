@@ -411,6 +411,112 @@ theorem fake44_not_greedy : ¬ Greedy true 44 fake44 := by
   have h35 : 35 ∈ fake44 := hG.2.2 35 (by decide) (by decide) (by decide)
   exact (show 35 ∉ fake44 by decide) h35
 
+
+/-- Weak duality with penalties for forbidden pairs of owners. An actual
+owner set pays at most one endpoint penalty for each conflict edge. -/
+theorem finite_conflict_cover_charge {P B : Finset ℕ} {E : Finset (ℕ × ℕ)}
+    (R : ℕ → ℕ → Prop) [DecidableRel R]
+    (charge cost : ℕ → ℝ) (penalty : (ℕ × ℕ) → ℝ)
+    (hnon : ∀ p ∈ P, 0 ≤ charge p)
+    (hpen : ∀ e ∈ E, 0 ≤ penalty e)
+    (hex : ∀ p ∈ P, ∃ z ∈ B, R p z)
+    (hconflict : ∀ e ∈ E, ¬ (e.1 ∈ B ∧ e.2 ∈ B))
+    (hcap : ∀ z ∈ B,
+      (∑ p ∈ P.filter (fun p => R p z), charge p) ≤ cost z +
+        ∑ e ∈ E, ((if z = e.1 then penalty e else 0) +
+          (if z = e.2 then penalty e else 0))) :
+    (∑ p ∈ P, charge p) ≤ (∑ z ∈ B, cost z) + ∑ e ∈ E, penalty e := by
+  classical
+  have hpays : (∑ z ∈ B, ∑ e ∈ E,
+      ((if z = e.1 then penalty e else 0) +
+        (if z = e.2 then penalty e else 0))) ≤ ∑ e ∈ E, penalty e := by
+    rw [Finset.sum_comm]
+    apply Finset.sum_le_sum
+    intro e he
+    have hsingle (v : ℕ) :
+        (∑ z ∈ B, if z = v then penalty e else 0) =
+          (if v ∈ B then penalty e else 0) := by
+      by_cases hv : v ∈ B
+      · rw [if_pos hv, Finset.sum_eq_single v]
+        · simp
+        · intro z hz hne
+          simp [hne]
+        · intro hn
+          exact (hn hv).elim
+      · rw [if_neg hv]
+        apply Finset.sum_eq_zero
+        intro z hz
+        have hne : z ≠ v := by
+          intro h
+          exact hv (h ▸ hz)
+        simp [hne]
+    rw [Finset.sum_add_distrib, hsingle, hsingle]
+    by_cases h1 : e.1 ∈ B
+    · have h2 : e.2 ∉ B := fun h2 => hconflict e he ⟨h1, h2⟩
+      simp [h1, h2]
+    · by_cases h2 : e.2 ∈ B
+      · simp [h1, h2]
+      · simpa [h1, h2] using hpen e he
+  calc
+    (∑ p ∈ P, charge p) ≤ ∑ z ∈ B, (cost z +
+        ∑ e ∈ E, ((if z = e.1 then penalty e else 0) +
+          (if z = e.2 then penalty e else 0))) :=
+      finite_cover_charge R charge _ hnon hex hcap
+    _ = (∑ z ∈ B, cost z) + (∑ z ∈ B, ∑ e ∈ E,
+        ((if z = e.1 then penalty e else 0) +
+          (if z = e.2 then penalty e else 0))) := Finset.sum_add_distrib
+    _ ≤ (∑ z ∈ B, cost z) + ∑ e ∈ E, penalty e := add_le_add_left hpays _
+
+/-- The all-candidate dual strengthened by pairwise-coprimality conflicts.
+Its lower-bound objective is total charge minus total penalty. -/
+theorem candidate_conflict_charge {n : ℕ} {A Q : Finset ℕ}
+    {E : Finset (ℕ × ℕ)} (charge : ℕ → ℝ) (penalty : (ℕ × ℕ) → ℝ)
+    (hn : 2 ≤ n) (hG : Greedy true n A)
+    (hQ : ∀ x ∈ Q, 1 < x ∧ x < n ∧ Nat.Coprime x n)
+    (hE : ∀ e ∈ E, e.1 ≠ e.2 ∧ ¬ Nat.Coprime e.1 e.2)
+    (hnon : ∀ x ∈ Q, 0 ≤ charge x)
+    (hpen : ∀ e ∈ E, 0 ≤ penalty e)
+    (hcap : ∀ z : ℕ, 1 < z → z < n → Nat.Coprime z n →
+      (∑ x ∈ Q.filter (fun x => x ≤ z ∧ (x = z ∨ ¬ Nat.Coprime x z)),
+        charge x) ≤ 1 / ((n-z : ℕ) : ℝ) +
+        ∑ e ∈ E, ((if z = e.1 then penalty e else 0) +
+          (if z = e.2 then penalty e else 0))) :
+    (∑ x ∈ Q, charge x) + 1 / ((n-1 : ℕ) : ℝ) ≤
+      weight n A + ∑ e ∈ E, penalty e := by
+  classical
+  have hex : ∀ x ∈ Q, ∃ z ∈ A.erase 1,
+      x ≤ z ∧ (x = z ∨ ¬ Nat.Coprime x z) := by
+    intro x hx
+    have hxi := hQ x hx
+    obtain ⟨z, hz, hxz, hrel⟩ := candidate_owner hG
+      (Finset.mem_Ico.mpr ⟨by omega, hxi.2.1⟩) hxi.2.2
+    exact ⟨z, Finset.mem_erase.mpr ⟨by omega, hz⟩, hxz, hrel⟩
+  have hbase : (∑ x ∈ Q, charge x) ≤
+      (∑ z ∈ A.erase 1, 1 / ((n-z : ℕ) : ℝ)) + ∑ e ∈ E, penalty e := by
+    refine finite_conflict_cover_charge (P := Q) (B := A.erase 1) (E := E)
+      (fun x z => x ≤ z ∧ (x = z ∨ ¬ Nat.Coprime x z)) charge
+      (fun z => 1 / ((n-z : ℕ) : ℝ)) penalty hnon hpen hex ?_ ?_
+    · intro e he hb
+      have h1 := (Finset.mem_erase.mp hb.1).2
+      have h2 := (Finset.mem_erase.mp hb.2).2
+      exact (hE e he).2 (hG.1.2 h1 h2 (hE e he).1)
+    · intro z hz
+      obtain ⟨hz1, hzA⟩ := Finset.mem_erase.mp hz
+      have hzi := Finset.mem_Ico.mp (hG.1.1 hzA)
+      exact hcap z (by omega) hzi.2 (hG.2.1 z hzA rfl)
+  have hsplit : (∑ z ∈ A.erase 1, 1 / ((n-z : ℕ) : ℝ)) +
+      1 / ((n-1 : ℕ) : ℝ) = weight n A := by
+    unfold weight
+    exact Finset.sum_erase_add A (fun z => 1 / ((n-z : ℕ) : ℝ))
+      (terminal_selected hn hG)
+  calc
+    (∑ x ∈ Q, charge x) + 1 / ((n-1 : ℕ) : ℝ) ≤
+        ((∑ z ∈ A.erase 1, 1 / ((n-z : ℕ) : ℝ)) + ∑ e ∈ E, penalty e) +
+          1 / ((n-1 : ℕ) : ℝ) := add_le_add_right hbase _
+    _ = ((∑ z ∈ A.erase 1, 1 / ((n-z : ℕ) : ℝ)) +
+        1 / ((n-1 : ℕ) : ℝ)) + ∑ e ∈ E, penalty e := by ring
+    _ = weight n A + ∑ e ∈ E, penalty e := by rw [hsplit]
+
 /-- Direct finite scan for small, kernel-reduced regression examples. -/
 def scan (n : ℕ) : List ℕ :=
   (List.range n).foldl (fun bs a =>
@@ -441,6 +547,11 @@ example {n z : ℕ} (hz : z < n) :
   · simp
   · simp
 
+example : (1/18 : ℚ) + 1/30 - 1/13 - 1/286 - 1/334 =
+    5884/1074645 := by norm_num
+example : (1/18 : ℚ) + 1/30 - 1/13 = 7/585 := by norm_num
+example : Nat.gcd (353-1) (353-13) = 4 := by decide
+
 #print axioms suffix_max
 #print axioms blocked
 #print axioms quotient_shadow
@@ -460,5 +571,8 @@ example {n z : ℕ} (hz : z < n) :
 #print axioms greedy_iff_candidate_cover
 #print axioms candidate_fibre_charge
 #print axioms fake44_not_greedy
+
+#print axioms finite_conflict_cover_charge
+#print axioms candidate_conflict_charge
 
 end Erdos460.ModularDeadline

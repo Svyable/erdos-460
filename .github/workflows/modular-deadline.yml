@@ -55,13 +55,14 @@ jobs:
                       'finite_cover_charge','terminal_selected','deadline_fibre_charge',
                       'prime_product_dvd','group_owner_rho','group_deadline_rho',
                       'candidate_owner','greedy_iff_candidate_cover',
-                      'candidate_fibre_charge','fake44_not_greedy'}
+                      'candidate_fibre_charge','fake44_not_greedy',
+                      'finite_conflict_cover_charge','candidate_conflict_charge'}
           if set(rows) != expected:
               raise SystemExit(s)
           for name, value in rows.items():
               if not {v.strip() for v in value.split(',') if v.strip()} <= {'propext','Classical.choice','Quot.sound'}:
                   raise SystemExit((name,value))
-          print('All 18 declarations: standard axioms only')
+          print('All 20 declarations: standard axioms only')
           PY
       - name: Replay full strict anchored histories
         run: |
@@ -73,3 +74,5 @@ jobs:
           python3 -O research/modular-deadline/group_replay.py
           python3 research/modular-deadline/history_replay.py
           python3 -O research/modular-deadline/history_replay.py
+          python3 research/modular-deadline/conflict_replay.py
+          python3 -O research/modular-deadline/conflict_replay.py
