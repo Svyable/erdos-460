@@ -32,23 +32,9 @@ private theorem le_two_pow_aux (k : ℕ) : k ≤ (2:ℕ)^k := by
 
 theorem bandLevel_mono {p N : ℕ} (hp : p ≤ N) :
     bandLevel p ≤ bandLevel N := by
-  by_contra hn
-  have hl := bandLevel_lower (show 2 ≤ p by
-    by_contra h
-    have hp' : p < 2 := by omega
-    have hz : bandLevel p = 0 := by
-      unfold bandLevel
-      apply Nat.eq_zero_of_le_zero
-      apply Nat.find_min'
-      change p < bandBase (0+1)
-      norm_num [bandBase]
-      omega
-    omega)
-  have hu := bandLevel_upper N
-  have hm : bandBase (bandLevel N+1) ≤ bandBase (bandLevel p) := by
-    unfold bandBase
-    exact two_pow_mono (two_pow_mono (by omega))
-  omega
+  unfold bandLevel
+  apply Nat.find_min'
+  exact hp.trans_lt (bandLevel_upper N)
 
 /-- Every dyadic block contributes at least one half. -/
 theorem harmonic_block_lower (a : ℕ) (ha : 0 < a) :
@@ -205,9 +191,14 @@ theorem minFac_level_sum_le (N : ℕ) :
         intro m hm
         exact_mod_cast (hlevel m hm).trans hsmall
       _ ≤ _ := by
-        simp only [Finset.sum_const,nsmul_eq_mul,mul_one,Finset.card_Icc]
-        have h : N+1-2 ≤ N := by omega
-        have hR : ((N+1-2:ℕ):ℝ) ≤ N := by exact_mod_cast h
+        have hsub : Finset.Icc 2 N ⊆ Finset.Icc 1 N := by
+          intro m hm
+          have h := Finset.mem_Icc.mp hm
+          exact Finset.mem_Icc.mpr ⟨by omega,h.2⟩
+        have hcard := Finset.card_le_card hsub
+        have hcard' : (Finset.Icc 2 N).card ≤ N := by simpa using hcard
+        have hR : ((Finset.Icc 2 N).card:ℝ) ≤ N := by exact_mod_cast hcard'
+        simp only [Finset.sum_const,nsmul_eq_mul,mul_one]
         have hN : (0:ℝ) ≤ N := by positivity
         linarith
   · have hK2 : 2 ≤ K := by omega
