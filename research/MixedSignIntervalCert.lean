@@ -70,7 +70,8 @@ theorem mem_mulRat {S x : ℚ} {I : ℤ × ℤ} {num den : ℕ}
     have h3 : S * ((num : ℚ) / den * x) = (S * x * num) / den := by ring
     rw [h3]
     refine h1.trans ?_
-    rw [div_le_div_right hden']
+    rw [div_eq_mul_inv, div_eq_mul_inv]
+    apply mul_le_mul_of_nonneg_right _ (inv_nonneg.mpr hden'.le)
     push_cast; linarith [h2]
   · have h1 : (I.2 * num : ℚ) / den ≤ ((⌈(I.2 * num : ℚ) / den⌉ : ℤ) : ℚ) :=
       Int.le_ceil _
@@ -79,7 +80,8 @@ theorem mem_mulRat {S x : ℚ} {I : ℤ × ℤ} {num den : ℕ}
     have h3 : S * ((num : ℚ) / den * x) = (S * x * num) / den := by ring
     rw [h3]
     refine (by
-      rw [div_le_div_right hden']
+      rw [div_eq_mul_inv, div_eq_mul_inv]
+      apply mul_le_mul_of_nonneg_right _ (inv_nonneg.mpr hden'.le)
       push_cast; linarith [h2]).trans h1
 
 /-- Endpoint form: membership at scale `S > 0` is
