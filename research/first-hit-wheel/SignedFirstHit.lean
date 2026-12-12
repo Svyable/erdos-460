@@ -216,7 +216,7 @@ theorem positive_after_center_first_iff {M Y s d : Nat}
         · exact hsp
         · have hne : p ≠ s := by
             intro he
-            exact hpn (Nat.dvd_add hpM (by simpa [he] using Nat.dvd_refl p))
+            exact hpn (Nat.dvd_add hpM (by simp [he]))
           have hplt : p < s := by omega
           have ha : Candidate (M+s) (s-p) :=
             prime_displacement_candidate hw hM hp (by omega) (by omega)

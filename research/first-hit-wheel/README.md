@@ -63,12 +63,12 @@ Normal and optimized Python use explicit checks and compare reports.
 Finite tests are falsifiers and regression controls, never asymptotic evidence.
 
 The core bridge was checked locally with Lean 4.36.0, warning-as-error:
-seven named new declarations, only propext/Classical.choice/Quot.sound.
+twelve named new declarations, only propext/Classical.choice/Quot.sound.
 Remote exact-head checks and the weighted proof are tracked independently.
 No full root Lake build, full-conjecture certificate, merge or external
 submission is claimed.
 
-## Extensions queued for certification
+## Additional core transport
 
 The stronger after-center statement classifies L1(M+s,d), for s<d<=Y,
 as exactly d=s+1 or d=s+p with prime p>s. It distinguishes first-round
@@ -76,5 +76,5 @@ membership from the broader actual-selection prefix already studied in #162.
 HalfRoughFirstHit transports the known parity cutoff from #104: an even
 anchor and eligible d with every prime factor p of n-d satisfying d<=2p
 force first-round membership. The n=88,d=7 control lies one unit below
-that threshold and strictly below sqrt(n). These extensions are candidates
-until their exact-head core audit passes.
+that threshold and strictly below sqrt(n). Both extensions passed a local Lean 4.36.0 warning-as-error replay, with
+only the standard axioms. Remote exact-head CI remains separate.

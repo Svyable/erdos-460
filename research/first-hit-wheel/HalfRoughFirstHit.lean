@@ -29,7 +29,7 @@ stand in for PR #113's unbounded owner-amplification construction. -/
 theorem half_rough_boundary_control :
     2 ∣ 88 ∧ Candidate 88 7 ∧ 7*7 < 88 ∧
     Prime 3 ∧ 3 ∣ 88-7 ∧ 7 = 2*3+1 ∧ ¬lower 88 1 7 := by
-  refine ⟨by decide, by decide, by decide,
+  refine ⟨by decide, by unfold Candidate; decide, by decide,
     first_round_strict.2.1, by decide, by decide, ?_⟩
   intro h
   have hb := ((bool_bounds_spec 88 1).1 7).mpr h

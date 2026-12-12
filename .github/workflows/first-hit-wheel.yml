@@ -19,7 +19,7 @@ on:
 permissions:
   contents: read
 concurrency:
-  group: first-hit-wheel-${{ github.event.pull_request.number || github.ref }}
+  group: first-hit-wheel-${{ github.head_ref || github.ref_name }}
   cancel-in-progress: true
 jobs:
   core:
