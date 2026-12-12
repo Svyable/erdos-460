@@ -62,3 +62,14 @@ cover is suspect: averaging the cost of the prime-translate cover over
 n in [N,2N] gives O(1), by the prime counting upper bound and the
 harmonic sum bound. Thus the relaxed full-floor divergence is false
 in ordinary mathematics; this analytic obstruction is not Lean checked.
+
+## Complete logical bridge
+witness_exists establishes completeness for bounded candidate lists.
+trace_divergence_equiv proves the all-input witness formulation is
+equivalent to the anchored divergence target. trace_middle_equiv
+does the same for the middle-band target for any primorial function.
+These are unconditional logical equivalences, not proofs of divergence.
+The remaining quantitative obligation is a uniform lower bound on
+the weight of actual chronological traces. Primorial-only divergence
+does not imply all-input divergence. The offset-to-original-statement
+translation and analytic middle-band estimates remain uncertified here.

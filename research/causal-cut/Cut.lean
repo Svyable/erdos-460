@@ -390,3 +390,71 @@ theorem trace_exists (n : Nat) (used todo : List Nat) :
       exact ⟨fun hh => by contradiction, fun hf => False.elim (h hf)⟩
 #print axioms trace_exists
 end CausalCut
+namespace CausalCut
+theorem witness_exists (n : Nat) (used todo : List Nat)
+    (hb : ∀ b ∈ todo, b < n) :
+    ∃ tr : List (Nat × Bool), tr.map Prod.fst = todo ∧ WitnessTrace n used tr := by
+  induction todo generalizing used with
+  | nil => exact ⟨[],rfl,True.intro⟩
+  | cons b bs ih =>
+    classical
+    have ht : ∀ x ∈ bs, x < n := fun x hx => hb x (by simp [hx])
+    by_cases h : Fresh n b used
+    · obtain ⟨tr,hm,hv⟩ := ih (b::used) ht
+      exact ⟨(b,true)::tr, by simp [hm], ⟨h,hv⟩⟩
+    · obtain ⟨tr,hm,hv⟩ := ih used ht
+      obtain ⟨c,hc,g,hg,hd,he,_⟩ :=
+        scan_rejection n used bs b (hb b (by simp)) h
+      exact ⟨(b,false)::tr, by simp [hm], ⟨⟨c,hc,g,hg,hd,he⟩,hv⟩⟩
+def TraceDiverges : Prop :=
+  ∀ C : Rat, ∃ N : Nat, ∀ n ≥ N,
+    ∀ tr : List (Nat × Bool),
+      tr.map Prod.fst = (List.range n |>.drop 1) →
+      WitnessTrace n [0] tr → C < weight (executeTrace [0] tr)
+theorem trace_divergence_equiv : TraceDiverges ↔ Diverges := by
+  constructor
+  · intro h C
+    obtain ⟨N,hN⟩ := h C
+    refine ⟨N,?_⟩
+    intro n hn
+    obtain ⟨tr,hm,hv⟩ := witness_exists n [0] (List.range n |>.drop 1)
+      (fun b hb => List.mem_range.mp (List.mem_of_mem_drop hb))
+    have hw := hN n hn tr hm hv
+    rw [witness_trace_exact n [0] tr hv, hm] at hw
+    exact hw
+  · intro h C
+    obtain ⟨N,hN⟩ := h C
+    refine ⟨N,?_⟩
+    intro n hn tr hm hv
+    rw [witness_trace_exact n [0] tr hv, hm]
+    exact hN n hn
+#print axioms witness_exists
+#print axioms trace_divergence_equiv
+end CausalCut
+namespace CausalCut
+def TraceMiddleDiverges (P : Nat → Nat) : Prop :=
+  ∀ C : Rat, ∃ N : Nat, ∀ Y ≥ N,
+    ∀ tr : List (Nat × Bool),
+      tr.map Prod.fst = (List.range (P Y) |>.drop 1) →
+      WitnessTrace (P Y) [0] tr →
+      C < weight ((executeTrace [0] tr).filter (fun a => Y < a && a*a < P Y))
+theorem trace_middle_equiv (P : Nat → Nat) :
+    TraceMiddleDiverges P ↔ PrimorialMiddleDiverges P := by
+  constructor
+  · intro h C
+    obtain ⟨N,hN⟩ := h C
+    refine ⟨N,?_⟩
+    intro Y hY
+    obtain ⟨tr,hm,hv⟩ := witness_exists (P Y) [0] (List.range (P Y) |>.drop 1)
+      (fun b hb => List.mem_range.mp (List.mem_of_mem_drop hb))
+    have hw := hN Y hY tr hm hv
+    rw [witness_trace_exact (P Y) [0] tr hv, hm] at hw
+    exact hw
+  · intro h C
+    obtain ⟨N,hN⟩ := h C
+    refine ⟨N,?_⟩
+    intro Y hY tr hm hv
+    rw [witness_trace_exact (P Y) [0] tr hv, hm]
+    exact hN Y hY
+#print axioms trace_middle_equiv
+end CausalCut
