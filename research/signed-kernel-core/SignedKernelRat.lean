@@ -14,13 +14,13 @@ def positiveSum (f : Nat → Rat) : Nat → Rat
 theorem positiveSum_add (f g : Nat → Rat) (N : Nat) :
     positiveSum (fun h => f h + g h) N = positiveSum f N + positiveSum g N := by
   induction N with
-  | zero => simp
+  | zero => simp [Rat.add_zero]
   | succ n ih => simp only [positiveSum_succ, ih]; grind
 
 theorem positiveSum_sub (f g : Nat → Rat) (N : Nat) :
     positiveSum (fun h => f h - g h) N = positiveSum f N - positiveSum g N := by
   induction N with
-  | zero => simp
+  | zero => simp [Rat.sub_self]
   | succ n ih => simp only [positiveSum_succ, ih]; grind
 
 theorem positiveSum_mul_const (f : Nat → Rat) (c : Rat) (N : Nat) :
@@ -50,6 +50,7 @@ theorem positiveSum_mono {f g : Nat → Rat} (N : Nat)
   | succ n ih =>
     have h1 := ih (fun i hi hin => h i hi (by omega))
     have h2 := h (n + 1) (by omega) (by omega)
+    simp only [positiveSum_succ]
     grind
 
 /-- Exact finite Abel consequence, requiring only signed prefix bounds. -/
@@ -93,7 +94,7 @@ theorem positiveSum_dvd_indicator (d H : Nat) :
   | zero => simp
   | succ H ih =>
     rw [positiveSum_succ, ih, Nat.succ_div]
-    split <;> simp_all [Rat.natCast_add]
+    split <;> simp_all [Rat.natCast_add, Rat.add_zero]
 
 /-- A finite nonnegative divisor expansion; repeated moduli are permitted. -/
 def divisorKernel : List (Nat × Rat) → Nat → Rat
@@ -181,11 +182,20 @@ theorem weighted_divisor_prefix_nonpos (D : List (Nat × Rat)) (w : Nat → Rat)
 theorem nonmonotone_weight_falsifier :
     divisorDensity [(2, (2 : Rat))] = 1 ∧
     positiveSum (fun h => (divisorKernel [(2, (2 : Rat))] h - 1) *
-      (if h = 2 then 1 else 0)) 2 = 1 := by decide
+      (if h = 2 then 1 else 0)) 2 = 1 := by
+  constructor
+  · change (2 / 2 + 0 : Rat) = 1
+    have htwo : (2 : Rat) ≠ 0 := by decide
+    have h := Rat.mul_div_cancel (a := (1 : Rat)) (b := (2 : Rat)) htwo
+    simpa only [Rat.one_mul, Rat.add_zero] using h
+  · change (0 + ((0 + 0 - 1) * 0) + ((2 + 0 - 1) * 1) : Rat) = 1
+    grind
 
 /-- The mean bound is necessary: a constant kernel of mean two has positive discrepancy. -/
 theorem excessive_density_falsifier :
-    positiveSum (fun h => divisorKernel [(1, (2 : Rat))] h - 1) 1 = 1 := by decide
+    positiveSum (fun h => divisorKernel [(1, (2 : Rat))] h - 1) 1 = 1 := by
+  change (0 + (2 + 0 - 1) : Rat) = 1
+  grind
 
 end Erdos460.SignedKernelRat
 
