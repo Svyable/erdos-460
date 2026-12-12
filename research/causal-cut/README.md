@@ -11,3 +11,11 @@ No ordering hypothesis is needed for the cover theorem; chronological
 interpretation requires increasing input. No analytic amortization or
 divergence claim. The cover uses divisors, not explicitly prime factors.
 Replay: lean -DwarningAsError=true research/causal-cut/Cut.lean
+
+## Unique ownership extension
+scan_compatible preserves pairwise coprimality. unique_divisor proves
+each nontrivial divisor has at most one distinct owner offset.
+anchored_unique excludes positive ownership of anchor divisors.
+persistent_unique_witness combines chronological rejection with
+unique ownership in the final scan. This does not assert a unique
+choice of witness divisor, or bound its reciprocal weight.

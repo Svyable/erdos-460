@@ -87,3 +87,65 @@ theorem scan_cover (n : Nat) (used todo : List Nat)
       · exact ih used ht b hb
 #print axioms scan_cover
 end CausalCut
+namespace CausalCut
+def Compatible (n : Nat) (xs : List Nat) : Prop :=
+  xs.Pairwise (fun a b => Nat.Coprime (n-a) (n-b))
+theorem scan_compatible (n : Nat) (used todo : List Nat)
+    (h : Compatible n used) : Compatible n (scan n used todo) := by
+  induction todo generalizing used with
+  | nil => exact h
+  | cons b bs ih =>
+    simp only [scan]
+    split
+    next ht =>
+      apply ih
+      unfold Compatible
+      apply List.pairwise_cons.mpr
+      constructor
+      · simpa only [List.all_eq_true, decide_eq_true_eq] using ht
+      · exact h
+    next => exact ih used h
+theorem unique_divisor (n : Nat) (xs : List Nat)
+    (h : Compatible n xs) (p : Nat) (hp : 2 ≤ p) :
+    ∀ a ∈ xs, ∀ b ∈ xs, p ∣ n-a → p ∣ n-b → a = b := by
+  induction xs with
+  | nil => simp
+  | cons x tail ih =>
+    have hh := List.pairwise_cons.mp h
+    intro a ha b hb hpa hpb
+    simp only [List.mem_cons] at ha hb
+    rcases ha with rfl | ha
+    · rcases hb with rfl | hb
+      · rfl
+      · have hd := Nat.dvd_gcd hpa hpb
+        rw [hh.1 b hb] at hd
+        have := Nat.le_of_dvd (by decide : 0 < 1) hd
+        omega
+    · rcases hb with rfl | hb
+      · have hd := Nat.dvd_gcd hpb hpa
+        rw [hh.1 a ha] at hd
+        have := Nat.le_of_dvd (by decide : 0 < 1) hd
+        omega
+      · exact ih hh.2 a ha b hb hpa hpb
+#print axioms scan_compatible
+#print axioms unique_divisor
+end CausalCut
+namespace CausalCut
+theorem anchored_unique (n : Nat) (todo : List Nat) (p : Nat)
+    (hp : 2 ≤ p) (hpn : p ∣ n) :
+    ∀ a ∈ scan n [0] todo, p ∣ n-a → a = 0 := by
+  have hc : Compatible n [0] := by simp [Compatible]
+  intro a ha hd
+  exact unique_divisor n _ (scan_compatible n [0] todo hc) p hp
+    a ha 0 (scan_preserves n [0] todo 0 (by simp)) hd (by simpa using hpn)
+theorem persistent_unique_witness (n : Nat) (used bs : List Nat) (b : Nat)
+    (hb : b < n) (h : ¬ Fresh n b used) (hc : Compatible n used) :
+    ∃ c ∈ used, ∃ g : Nat, 2 ≤ g ∧ g ∣ n-b ∧ g ∣ n-c ∧
+      c ∈ scan n used (b :: bs) ∧
+      ∀ x ∈ scan n used (b :: bs), g ∣ n-x → x = c := by
+  obtain ⟨c, hm, g, hg, hd, he, hs⟩ := scan_rejection n used bs b hb h
+  exact ⟨c, hm, g, hg, hd, he, hs, fun x hx hdx =>
+    unique_divisor n _ (scan_compatible n used (b::bs) hc) g hg x hx c hs hdx he⟩
+#print axioms anchored_unique
+#print axioms persistent_unique_witness
+end CausalCut

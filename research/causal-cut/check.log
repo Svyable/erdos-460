@@ -3,3 +3,7 @@
 'CausalCut.scan_preserves' depends on axioms: [propext]
 'CausalCut.scan_rejection' depends on axioms: [propext, Classical.choice, Quot.sound]
 'CausalCut.scan_cover' depends on axioms: [propext, Classical.choice, Quot.sound]
+'CausalCut.scan_compatible' depends on axioms: [propext, Quot.sound]
+'CausalCut.unique_divisor' depends on axioms: [propext, Quot.sound]
+'CausalCut.anchored_unique' depends on axioms: [propext, Quot.sound]
+'CausalCut.persistent_unique_witness' depends on axioms: [propext, Classical.choice, Quot.sound]
