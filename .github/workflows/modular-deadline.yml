@@ -3,10 +3,20 @@ on:
   push:
     paths:
       - 'research/modular-deadline/**'
+      - 'Finite.lean'
+      - 'Finite/**'
+      - 'lean-toolchain'
+      - 'lake-manifest.json'
+      - 'lakefile.toml'
       - '.github/workflows/modular-deadline.yml'
   pull_request:
     paths:
       - 'research/modular-deadline/**'
+      - 'Finite.lean'
+      - 'Finite/**'
+      - 'lean-toolchain'
+      - 'lake-manifest.json'
+      - 'lakefile.toml'
       - '.github/workflows/modular-deadline.yml'
   workflow_dispatch:
 permissions:
@@ -26,11 +36,17 @@ jobs:
           test "$(git rev-parse HEAD)" = "$EXPECTED_HEAD"
           git rev-parse HEAD
           python3 - <<'PY'
-          import json
+          import hashlib, json
           packages = json.load(open('lake-manifest.json'))['packages']
           revisions = {p['name']: p.get('rev') for p in packages}
           if revisions.get('mathlib') != 'fc4f59e577feb1a4956671bc04ac18aaaf8cd842':
               raise SystemExit(revisions)
+          core = open('Finite/Core.lean').read()
+          shared = core.split('-- BEGIN SHARED DEFINITIONS\n', 1)[1].split('-- END SHARED DEFINITIONS', 1)[0]
+          if hashlib.sha256(shared.encode()).hexdigest() != 'b5044ef6d759b1dbaead6b0761e96388fd2ccbadfa96ca7f9b1011fc0f5be0a7':
+              raise SystemExit('The pinned shared finite definitions changed')
+          if 'public import Finite.Core' not in open('Finite.lean').read():
+              raise SystemExit('Finite must re-export the shared core')
           PY
       - uses: leanprover/lean-action@v1
         with:
@@ -38,31 +54,27 @@ jobs:
           test: false
       - name: Build existing anchored finite model
         run: lake build Finite
-      - name: Compile candidate and check transitive axioms
+      - name: Compile research modules and check transitive axioms
         run: |
           set -euo pipefail
-          if grep -En '\b(sorry|admit|axiom)\b' research/modular-deadline/ModularDeadline.lean; then exit 1; fi
-          lake env lean -DwarningAsError=true research/modular-deadline/ModularDeadline.lean | tee /tmp/modular-deadline.log
+          if grep -En '\b(sorry|admit|axiom)\b' Finite/Core.lean research/modular-deadline/BridgeGeometry.lean research/modular-deadline/ModularDeadline.lean; then exit 1; fi
+          mkdir -p .lake/build/lib/lean
+          lake env lean --root=research/modular-deadline -DwarningAsError=true -o .lake/build/lib/lean/BridgeGeometry.olean research/modular-deadline/BridgeGeometry.lean | tee /tmp/bridge-geometry.log
+          lake env lean --root=research/modular-deadline -DwarningAsError=true research/modular-deadline/ModularDeadline.lean | tee /tmp/modular-deadline.log
           python3 - <<'PY'
           import re
-          s = open('/tmp/modular-deadline.log').read()
+          s = open('/tmp/bridge-geometry.log').read() + open('/tmp/modular-deadline.log').read()
           prefix = r"'Erdos460\.ModularDeadline\.(\w+)'"
-          rows = dict(re.findall(prefix + r" depends on axioms: \[([^\]]*)\]", s))
-          for key in re.findall(prefix + r" does not depend on any axioms", s):
-              rows[key] = ''
-          expected = {'suffix_max','blocked','quotient_shadow','prime_shadow_deadline',
-                      'demand_owner','rho_le_offset','shared_owner_rho','deadline_charge',
-                      'finite_cover_charge','terminal_selected','deadline_fibre_charge',
-                      'prime_product_dvd','group_owner_rho','group_deadline_rho',
-                      'candidate_owner','greedy_iff_candidate_cover',
-                      'candidate_fibre_charge','fake44_not_greedy',
-                      'finite_conflict_cover_charge','candidate_conflict_charge'}
-          if set(rows) != expected:
+          matches = re.findall(prefix + r" depends on axioms: \[([^\]]*)\]", s)
+          matches += [(key, '') for key in re.findall(prefix + r" does not depend on any axioms", s)]
+          rows = dict(matches)
+          expected = {'greedy_indicator_fractional', 'fractional_history_rigidity', 'fractional_history_mass', 'fractional_history_indicator', 'capacity_sum_two_penalties', 'scaled_seed_obstruction', 'scaled_seed_with_remainder', 'suffix_max', 'blocked', 'quotient_shadow', 'prime_shadow_deadline', 'demand_owner', 'rho_le_offset', 'shared_owner_rho', 'deadline_charge', 'finite_cover_charge', 'terminal_selected', 'deadline_fibre_charge', 'prime_product_dvd', 'group_owner_rho', 'group_deadline_rho', 'candidate_owner', 'greedy_iff_candidate_cover', 'candidate_fibre_charge', 'fake44_not_greedy', 'finite_conflict_cover_charge', 'candidate_conflict_charge', 'selected_timely', 'first_demand', 'timely_coprime_first', 'deadline_filtered_candidate_charge', 'rough_demand', 'rough_timely', 'rough_timely_conflict_eq', 'rough_timely_coprime_of_ne', 'greedy_ordered_history', 'weight_eq_offset_sum', 'greedy_fractional_mass', 'greedy_fractional_attained'}
+          if set(rows) != expected or len(matches) != len(expected):
               raise SystemExit(s)
           for name, value in rows.items():
               if not {v.strip() for v in value.split(',') if v.strip()} <= {'propext','Classical.choice','Quot.sound'}:
                   raise SystemExit((name,value))
-          print('All 20 declarations: standard axioms only')
+          print('All 39 declarations: standard axioms only')
           PY
       - name: Replay full strict anchored histories
         run: |
@@ -76,3 +88,7 @@ jobs:
           python3 -O research/modular-deadline/history_replay.py
           python3 research/modular-deadline/conflict_replay.py
           python3 -O research/modular-deadline/conflict_replay.py
+      - name: Replay fractional and timely bridge controls
+        run: |
+          python3 research/modular-deadline/bridge_replay.py
+          python3 -O research/modular-deadline/bridge_replay.py

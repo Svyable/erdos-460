@@ -1,8 +1,8 @@
 # Greedy coverage, modular deadlines, and finite capacity
 
 **Status:** unconditional finite results; not a resolution of Erdős #460.
-No priority claim. The dedicated workflow compiles the complete module against
-Lean 4.36.0 and audits all 20 named declarations. The exact workflow checkout,
+No priority claim. The dedicated workflow builds the shared finite model and both research modules
+against Lean 4.36.0, auditing all 39 named declarations. The exact workflow checkout,
 exit status, and axiom lists are the certification record for each head.
 
 The earlier eight declarations were certified at
@@ -11,6 +11,19 @@ The earlier eight declarations were certified at
 Certification of additions must use the newer head's own run; the earlier
 success does not certify a later commit. This draft is not merged or submitted
 to an upstream project or problem registry.
+
+## Latest formal bridges
+
+The exact continuous optimum now equals the complete anchored S(n): every
+feasible fractional history has at least its reciprocal cost, and the genuine
+selected indicator attains it. The new arithmetic bridge restricts capacities
+to owner columns meeting every prime deadline. Rough candidates are isolated
+among those columns. See [bridges.md](bridges.md) for the exact statements,
+proofs, qualification falsifiers, and status ledger.
+
+The incidence and scalar budget lemmas also expose concrete failures of flat
+harmonic charge families. The analytic count and asymptotic specialization are
+separately labeled in [fixed-sieve-seed-wall.md](fixed-sieve-seed-wall.md).
 
 ## Exact model and scope
 
@@ -22,7 +35,9 @@ The existing `Finite.lean` predicate `Greedy true n A` uses positive translates
 A={n-a : a in B(n), a>0}. It excludes the anchor n and includes the terminal
 translate 1. `weight n A` equals the full S(n). Every theorem here concerns
 one and the same n; there is no density, average, or endpoint substitution.
-The module imports `Finite`, not the challenge file with open proof holes.
+The module imports `Finite.Core`, the same five accepted definitions re-exported
+by `Finite`, and the independent `BridgeGeometry` module. The shared definition
+texts are preserved verbatim; the workflow checks their pinned text hash.
 
 | Offset notation | Lean translate notation |
 | --- | --- |
@@ -407,7 +422,9 @@ At the exact commit:
 
 ```sh
 lake build Finite
-lake env lean -DwarningAsError=true research/modular-deadline/ModularDeadline.lean
+mkdir -p .lake/build/lib/lean
+lake env lean --root=research/modular-deadline -DwarningAsError=true -o .lake/build/lib/lean/BridgeGeometry.olean research/modular-deadline/BridgeGeometry.lean
+lake env lean --root=research/modular-deadline -DwarningAsError=true research/modular-deadline/ModularDeadline.lean
 python3 research/modular-deadline/replay.py
 python3 -O research/modular-deadline/replay.py
 python3 research/modular-deadline/group_replay.py
@@ -416,12 +433,15 @@ python3 research/modular-deadline/history_replay.py
 python3 -O research/modular-deadline/history_replay.py
 python3 research/modular-deadline/conflict_replay.py
 python3 -O research/modular-deadline/conflict_replay.py
+python3 research/modular-deadline/bridge_replay.py
+python3 -O research/modular-deadline/bridge_replay.py
 ```
 
 The dedicated workflow compares its checkout with the event's exact head,
-checks the toolchain and Mathlib revision, builds `Finite`, compiles the module
-with warnings treated as errors, rejects proof placeholders/custom declarations,
-and verifies the transitive axioms of all 20 named targets. Only
+checks the toolchain, Mathlib revision, and shared-definition text hash; builds
+`Finite`; compiles both research modules with warnings treated as errors;
+rejects proof placeholders/custom declarations; and verifies the transitive
+axioms of all 39 named targets. Only
 `propext`, `Classical.choice`, and `Quot.sound` are allowed.
 The finite Lean examples use kernel `decide`, not native evaluation.
 Computational replays use explicit checks that remain active under Python -O.

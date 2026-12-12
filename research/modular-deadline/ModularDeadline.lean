@@ -1,4 +1,8 @@
-import Finite
+import Finite.Core
+import BridgeGeometry
+import Mathlib.Data.Nat.Prime.Basic
+import Mathlib.Tactic.NormNum
+import Mathlib.Tactic.Ring
 
 open scoped BigOperators
 namespace Erdos460.ModularDeadline
@@ -439,13 +443,13 @@ theorem finite_conflict_cover_charge {P B : Finset ℕ} {E : Finset (ℕ × ℕ)
         (∑ z ∈ B, if z = v then penalty e else 0) =
           (if v ∈ B then penalty e else 0) := by
       by_cases hv : v ∈ B
-      · rw [if_pos hv, Finset.sum_eq_single v]
+      · rw [ite_eq_left hv, Finset.sum_eq_single v]
         · simp
         · intro z hz hne
           simp [hne]
         · intro hn
           exact (hn hv).elim
-      · rw [if_neg hv]
+      · rw [ite_eq_right hv]
         apply Finset.sum_eq_zero
         intro z hz
         have hne : z ≠ v := by
@@ -519,6 +523,288 @@ theorem candidate_conflict_charge {n : ℕ} {A Q : Finset ℕ}
         1 / ((n-1 : ℕ) : ℝ)) + ∑ e ∈ E, penalty e := by ring
     _ = weight n A + ∑ e ∈ E, penalty e := by rw [hsplit]
 
+/-- A possible owner must meet every independent deadline for every prime
+it would claim. Source rows need not satisfy this owner-column predicate. -/
+def Timely (n z : ℕ) : Prop :=
+  ∀ p a : ℕ, Demand n p a → p ∣ z → n-a ≤ z
+
+/-- Prime ownership is unique in an admissible greedy history, so an actual
+selected owner meets all independent deadlines of all its prime factors. -/
+theorem selected_timely {n z : ℕ} {A : Finset ℕ}
+    (hG : Greedy true n A) (hz : z ∈ A) : Timely n z := by
+  intro p a hD hpz
+  obtain ⟨w, hw, hbefore, hpw⟩ := demand_owner hG hD
+  have he : z = w := by
+    by_contra hne
+    exact (Nat.Prime.not_coprime_iff_dvd.mpr ⟨p, hD.prime, hpz, hpw⟩)
+      (hG.1.2 hz hw hne)
+  exact he.symm ▸ hbefore
+
+/-- Every prime factor of the first positive translate is due at offset 1. -/
+theorem first_demand {n p : ℕ} (hn : 2 ≤ n)
+    (hp : p.Prime) (hdiv : p ∣ n-1) : Demand n p 1 := by
+  refine ⟨by omega, by omega, hp, hdiv, ?_, ?_⟩
+  · intro hpn
+    have hd : p ∣ 1 := by
+      have hd' := Nat.dvd_sub hpn hdiv
+      simpa [show n-(n-1) = 1 by omega] using hd'
+    have hle := Nat.le_of_dvd (by decide : 0 < 1) hd
+    have htwo := hp.two_le
+    omega
+  · intro q hq _ hq1
+    have htwo := hq.two_le
+    omega
+
+/-- Among timely owner columns, the first positive translate has no
+conflict with any later column. Source rows are not removed by this fact. -/
+theorem timely_coprime_first {n z : ℕ} (hn : 2 ≤ n)
+    (hz : z < n-1) (ht : Timely n z) : Nat.Coprime z (n-1) := by
+  by_contra h
+  obtain ⟨p, hp, hpz, hpf⟩ := Nat.Prime.not_coprime_iff_dvd.mp h
+  have hbefore := ht p 1 (first_demand hn hp hpf) hpz
+  omega
+
+/-- Combine all candidate rows and pairwise owner conflicts while imposing
+capacities only on owner slots that meet every prime deadline. -/
+theorem deadline_filtered_candidate_charge {n : ℕ} {A Q : Finset ℕ}
+    {E : Finset (ℕ × ℕ)} (charge : ℕ → ℝ) (penalty : (ℕ × ℕ) → ℝ)
+    (hn : 2 ≤ n) (hG : Greedy true n A)
+    (hQ : ∀ x ∈ Q, 1 < x ∧ x < n ∧ Nat.Coprime x n)
+    (hE : ∀ e ∈ E, e.1 ≠ e.2 ∧ ¬ Nat.Coprime e.1 e.2)
+    (hnon : ∀ x ∈ Q, 0 ≤ charge x)
+    (hpen : ∀ e ∈ E, 0 ≤ penalty e)
+    (hcap : ∀ z : ℕ, 1 < z → z < n → Nat.Coprime z n → Timely n z →
+      (∑ x ∈ Q.filter (fun x => x ≤ z ∧ (x = z ∨ ¬ Nat.Coprime x z)),
+        charge x) ≤ 1 / ((n-z : ℕ) : ℝ) +
+        ∑ e ∈ E, ((if z = e.1 then penalty e else 0) +
+          (if z = e.2 then penalty e else 0))) :
+    (∑ x ∈ Q, charge x) + 1 / ((n-1 : ℕ) : ℝ) ≤
+      weight n A + ∑ e ∈ E, penalty e := by
+  classical
+  have hex : ∀ x ∈ Q, ∃ z ∈ A.erase 1,
+      x ≤ z ∧ (x = z ∨ ¬ Nat.Coprime x z) := by
+    intro x hx
+    have hxi := hQ x hx
+    obtain ⟨z, hz, hxz, hrel⟩ := candidate_owner hG
+      (Finset.mem_Ico.mpr ⟨by omega, hxi.2.1⟩) hxi.2.2
+    exact ⟨z, Finset.mem_erase.mpr ⟨by omega, hz⟩, hxz, hrel⟩
+  have hbase : (∑ x ∈ Q, charge x) ≤
+      (∑ z ∈ A.erase 1, 1 / ((n-z : ℕ) : ℝ)) + ∑ e ∈ E, penalty e := by
+    refine finite_conflict_cover_charge (P := Q) (B := A.erase 1) (E := E)
+      (fun x z => x ≤ z ∧ (x = z ∨ ¬ Nat.Coprime x z)) charge
+      (fun z => 1 / ((n-z : ℕ) : ℝ)) penalty hnon hpen hex ?_ ?_
+    · intro e he hb
+      have h1 := (Finset.mem_erase.mp hb.1).2
+      have h2 := (Finset.mem_erase.mp hb.2).2
+      exact (hE e he).2 (hG.1.2 h1 h2 (hE e he).1)
+    · intro z hz
+      obtain ⟨hz1, hzA⟩ := Finset.mem_erase.mp hz
+      have hzi := Finset.mem_Ico.mp (hG.1.1 hzA)
+      exact hcap z (by omega) hzi.2 (hG.2.1 z hzA rfl) (selected_timely hG hzA)
+  have hsplit : (∑ z ∈ A.erase 1, 1 / ((n-z : ℕ) : ℝ)) +
+      1 / ((n-1 : ℕ) : ℝ) = weight n A := by
+    unfold weight
+    exact Finset.sum_erase_add A (fun z => 1 / ((n-z : ℕ) : ℝ))
+      (terminal_selected hn hG)
+  calc
+    (∑ x ∈ Q, charge x) + 1 / ((n-1 : ℕ) : ℝ) ≤
+        ((∑ z ∈ A.erase 1, 1 / ((n-z : ℕ) : ℝ)) + ∑ e ∈ E, penalty e) +
+          1 / ((n-1 : ℕ) : ℝ) := _root_.add_le_add hbase le_rfl
+    _ = ((∑ z ∈ A.erase 1, 1 / ((n-z : ℕ) : ℝ)) +
+        1 / ((n-1 : ℕ) : ℝ)) + ∑ e ∈ E, penalty e := by ring
+    _ = weight n A + ∑ e ∈ E, penalty e := by rw [hsplit]
+
+
+example : Demand 353 2 1 := by
+  refine ⟨by decide, by decide, by decide, by decide, by decide, ?_⟩
+  intro q hq _ hqa
+  have htwo := hq.two_le
+  omega
+
+/-- The cheaper unfiltered cover at n=353 uses an already impossible owner.
+The n=3771 replay shows why the remaining conflict constraints still matter. -/
+example : ¬ Timely 353 340 := by
+  intro h
+  have hD : Demand 353 2 1 := by
+    refine ⟨by decide, by decide, by decide, by decide, by decide, ?_⟩
+    intro q hq _ hqa
+    have htwo := hq.two_le
+    omega
+  have hh := h 2 1 hD (by decide : 2 ∣ 340)
+  omega
+
+/-- Each prime factor of a nonterminal rough translate has its deadline at
+that translate's own offset. No assumption about an actual history is needed. -/
+theorem rough_demand {n x p : ℕ}
+    (hx : 1 < x) (hxn : x < n) (hr : Rough x (n-x))
+    (hp : p.Prime) (hpx : p ∣ x) : Demand n p (n-x) := by
+  have hrough : ∀ q : ℕ, q.Prime → q ∣ x → n-x < q :=
+    hr.resolve_left (by omega : x ≠ 1)
+  have hsub : n-(n-x) = x := by omega
+  refine ⟨by omega, by omega, hp, ?_, ?_, ?_⟩
+  · simpa [hsub] using hpx
+  · intro hpn
+    have hd : p ∣ n-x := Nat.dvd_sub hpn hpx
+    have hle := Nat.le_of_dvd (by omega : 0 < n-x) hd
+    have hbig := hrough p hp hpx
+    omega
+  · intro q hq hdiv hsmall
+    have hqx : q ∣ x := by simpa [hsub] using hdiv
+    have hbig := hrough q hq hqx
+    omega
+
+/-- Rough translates themselves meet every independent prime deadline,
+without an assumed or constructed greedy history. -/
+theorem rough_timely {n x : ℕ}
+    (hx : 1 < x) (hxn : x < n) (hr : Rough x (n-x)) :
+    Timely n x := by
+  intro p a hD hpx
+  by_contra h
+  have hlt : x < n-a := by omega
+  have hd : p ∣ (n-a)-x := Nat.dvd_sub hD.factor hpx
+  have hle := Nat.le_of_dvd (by omega : 0 < (n-a)-x) hd
+  have hrough : ∀ q : ℕ, q.Prime → q ∣ x → n-x < q :=
+    hr.resolve_left (by omega : x ≠ 1)
+  have hbig := hrough p hD.prime hpx
+  omega
+
+/-- A rough translate is isolated among distinct timely owner slots.
+The lower bound `1 < z` is unnecessary: timeliness plus a common prime
+already excludes every smaller or degenerate alternative. -/
+theorem rough_timely_conflict_eq {n x z : ℕ}
+    (hx : 1 < x) (hxn : x < n) (hr : Rough x (n-x))
+    (hzn : z < n) (ht : Timely n z)
+    (hconf : ¬ Nat.Coprime x z) : x = z := by
+  obtain ⟨p, hp, hpx, hpz⟩ := Nat.Prime.not_coprime_iff_dvd.mp hconf
+  have hD : Demand n p (n-x) := rough_demand hx hxn hr hp hpx
+  have hbefore := ht p (n-x) hD hpz
+  have hxz : x ≤ z := by omega
+  by_contra hne
+  have hlt : x < z := by omega
+  have hd : p ∣ z-x := Nat.dvd_sub hpz hpx
+  have hle := Nat.le_of_dvd (by omega : 0 < z-x) hd
+  have hrough : ∀ q : ℕ, q.Prime → q ∣ x → n-x < q :=
+    hr.resolve_left (by omega : x ≠ 1)
+  have hbig := hrough p hp hpx
+  omega
+
+theorem rough_timely_coprime_of_ne {n x z : ℕ}
+    (hx : 1 < x) (hxn : x < n) (hr : Rough x (n-x))
+    (hzn : z < n) (ht : Timely n z) (hne : x ≠ z) :
+    Nat.Coprime x z := by
+  by_contra hconf
+  exact hne (rough_timely_conflict_eq hx hxn hr hzn ht hconf)
+
+
+/-- Positive offsets whose translates are compatible with the fixed anchor.
+The terminal offset is included. -/
+def candidateOffsets (n : ℕ) : Finset ℕ :=
+  (Finset.Ico 1 n).filter (fun a => Nat.Coprime (n-a) n)
+
+/-- The offset form of a selected set given in translated coordinates. -/
+def selectedOffsets (n : ℕ) (A : Finset ℕ) : Finset ℕ :=
+  A.image (fun z => n-z)
+
+/-- The accepted anchored greedy definition supplies the complete ordered
+history needed by the continuous rigidity theorem. -/
+theorem greedy_ordered_history {n : ℕ} {A : Finset ℕ}
+    (hG : Greedy true n A) :
+    OrderedGreedyHistory (candidateOffsets n) (selectedOffsets n A)
+      (fun b c => ¬ Nat.Coprime (n-b) (n-c)) := by
+  classical
+  constructor
+  · intro a ha
+    obtain ⟨x, hx, rfl⟩ := Finset.mem_image.mp ha
+    have hxi := Finset.mem_Ico.mp (hG.1.1 hx)
+    have hdouble : n-(n-x) = x := by omega
+    apply Finset.mem_filter.mpr
+    refine ⟨Finset.mem_Ico.mpr ⟨by omega, by omega⟩, ?_⟩
+    simpa only [hdouble] using hG.2.1 x hx rfl
+  · intro b hb c hc hbc hconf
+    obtain ⟨x, hx, rfl⟩ := Finset.mem_image.mp hb
+    obtain ⟨z, hz, rfl⟩ := Finset.mem_image.mp hc
+    have hxi := Finset.mem_Ico.mp (hG.1.1 hx)
+    have hzi := Finset.mem_Ico.mp (hG.1.1 hz)
+    have hxdouble : n-(n-x) = x := by omega
+    have hzdouble : n-(n-z) = z := by omega
+    apply hconf
+    simpa only [hxdouble, hzdouble] using
+      hG.1.2 hx hz (by omega : x ≠ z)
+  · intro c hc hcB
+    obtain ⟨hci, hcop⟩ := Finset.mem_filter.mp hc
+    have hcb := Finset.mem_Ico.mp hci
+    obtain ⟨z, hz, hxz, hrel⟩ := candidate_owner hG
+      (Finset.mem_Ico.mpr ⟨by omega, by omega⟩) hcop
+    have hzi := Finset.mem_Ico.mp (hG.1.1 hz)
+    have hne : n-c ≠ z := by
+      intro he
+      apply hcB
+      exact Finset.mem_image.mpr ⟨z, hz, by omega⟩
+    have hconf : ¬ Nat.Coprime (n-c) z := hrel.resolve_left hne
+    refine ⟨n-z, Finset.mem_image.mpr ⟨z, hz, rfl⟩, by omega, ?_⟩
+    intro h
+    apply hconf
+    simpa only [show n-(n-z) = z by omega] using h.symm
+
+/-- The translated reciprocal sum is exactly the reciprocal sum over its
+selected offsets; subtraction is injective on the admissible interval. -/
+theorem weight_eq_offset_sum {n : ℕ} {A : Finset ℕ}
+    (hA : Admissible n A) :
+    weight n A = ∑ a ∈ selectedOffsets n A, 1 / (a : ℝ) := by
+  classical
+  have hinj : Set.InjOn (fun z : ℕ => n-z) (A : Set ℕ) := by
+    intro x hx z hz he
+    change n-x = n-z at he
+    have hxi := Finset.mem_Ico.mp (hA.1 hx)
+    have hzi := Finset.mem_Ico.mp (hA.1 hz)
+    omega
+  unfold weight selectedOffsets
+  rw [Finset.sum_image hinj]
+
+/-- A full fractional candidate history, with every pair conflict retained,
+has reciprocal objective at least the actual anchored greedy sum. -/
+theorem greedy_fractional_mass {n : ℕ} {A : Finset ℕ}
+    (y : ℕ → ℝ) (hG : Greedy true n A)
+    (hy : FractionalHistory (candidateOffsets n)
+      (fun b c => ¬ Nat.Coprime (n-b) (n-c)) y) :
+    weight n A ≤ ∑ a ∈ candidateOffsets n, (1 / (a : ℝ)) * y a := by
+  rw [weight_eq_offset_sum hG.1]
+  apply fractional_history_mass
+    (fun b c => ¬ Nat.Coprime (n-b) (n-c)) y (fun a => 1 / (a : ℝ))
+    (greedy_ordered_history hG) hy
+  intro a ha
+  exact one_div_nonneg.mpr (Nat.cast_nonneg a)
+
+/-- The actual selected indicator is feasible and attains that lower bound. -/
+theorem greedy_fractional_attained {n : ℕ} {A : Finset ℕ}
+    (hG : Greedy true n A) :
+    ∃ y : ℕ → ℝ,
+      FractionalHistory (candidateOffsets n)
+        (fun b c => ¬ Nat.Coprime (n-b) (n-c)) y ∧
+      (∑ a ∈ candidateOffsets n, (1 / (a : ℝ)) * y a) = weight n A := by
+  classical
+  let y : ℕ → ℝ := fun a => if a ∈ selectedOffsets n A then 1 else 0
+  have hord := greedy_ordered_history hG
+  refine ⟨y, greedy_indicator_fractional _ hord, ?_⟩
+  rw [weight_eq_offset_sum hG.1]
+  calc
+    (∑ a ∈ candidateOffsets n, (1 / (a : ℝ)) * y a) =
+        ∑ a ∈ selectedOffsets n A, (1 / (a : ℝ)) * y a := by
+      symm
+      apply Finset.sum_subset hord.subset
+      intro a ha hnot
+      simp [y, hnot]
+    _ = ∑ a ∈ selectedOffsets n A, 1 / (a : ℝ) := by
+      apply Finset.sum_congr rfl
+      intro a ha
+      simp [y, ha]
+
+example : candidateOffsets 0 = ∅ := by decide
+example : candidateOffsets 1 = ∅ := by decide
+example : candidateOffsets 2 = {1} := by decide
+example : selectedOffsets 2 {1} = {1} := by decide
+
+
 /-- Direct finite scan for small, kernel-reduced regression examples. -/
 def scan (n : ℕ) : List ℕ :=
   (List.range n).foldl (fun bs a =>
@@ -576,5 +862,19 @@ example : Nat.gcd (353-1) (353-13) = 4 := by decide
 
 #print axioms finite_conflict_cover_charge
 #print axioms candidate_conflict_charge
+
+#print axioms selected_timely
+#print axioms first_demand
+#print axioms timely_coprime_first
+#print axioms deadline_filtered_candidate_charge
+#print axioms rough_demand
+#print axioms rough_timely
+#print axioms rough_timely_conflict_eq
+#print axioms rough_timely_coprime_of_ne
+
+#print axioms greedy_ordered_history
+#print axioms weight_eq_offset_sum
+#print axioms greedy_fractional_mass
+#print axioms greedy_fractional_attained
 
 end Erdos460.ModularDeadline
