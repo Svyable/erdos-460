@@ -105,7 +105,7 @@ theorem common_translated_modulus_lt {n b p r s t Q : Nat}
         (Nat.dvd_mul_left_of_dvd hreverse (p*r))
       have hm := congrArg (fun x : Nat => x%Q) hbal
       have he : p*(n%r)+b*(r-p)+p*r*t = r*(n%p)+p*r*s := by
-        simpa only [Nat.add_mod,hE,hD,Nat.zero_add,Nat.mod_mod,
+        simpa only [Nat.add_mod,hE,hD,Nat.zero_mod,Nat.zero_add,Nat.mod_mod,
           Nat.mod_eq_of_lt haQ,Nat.mod_eq_of_lt hbQ] using hm
       exact False.elim (hne he)
 
