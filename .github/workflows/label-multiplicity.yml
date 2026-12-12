@@ -1,0 +1,27 @@
+name: Erdős 460 repeated-label concentration
+on:
+  push:
+    branches: ['research/460-label-concentration-dec12']
+  pull_request:
+    paths:
+      - 'research/LabelMultiplicity.lean'
+      - 'research/check-label-multiplicity.sh'
+      - 'research/check_label_multiplicity.py'
+      - '.github/workflows/label-multiplicity.yml'
+  workflow_dispatch:
+permissions:
+  contents: read
+jobs:
+  replay:
+    runs-on: ubuntu-latest
+    timeout-minutes: 15
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          ref: ${{ github.event.pull_request.head.sha || github.sha }}
+          persist-credentials: false
+      - uses: leanprover/lean-action@v1
+        with:
+          build: false
+          test: false
+      - run: bash research/check-label-multiplicity.sh
