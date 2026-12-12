@@ -1,0 +1,105 @@
+# Causal prime-cover rigidity
+
+**Existing written theorem moved into Lean; exact-head certification required.**
+This formalizes the finite prefix-packing argument in
+[ExactSignedPrimeDual.md, section 1](../ExactSignedPrimeDual.md), dated
+2026-12-07. It is not a new mathematical mechanism, a proof of pointwise
+divergence, or an estimate for the remaining #170 owner excess.
+
+Base: #170 at deb2c3e28072df1039362bb48830a32bca002c7f.
+Actual model: the unchanged AcquisitionFixedPoint.Greedy, anchored at zero,
+strict offsets a<n. Module is core-only Lean 4.36.0. No Mathlib or analytic
+hypothesis is imported. Parent source blob:
+8f72fe48981c6466fd41659726ad9fea33f56ea1.
+
+## Exact theorem
+
+Fix a prefix 0<=a<D<=n, a nonnegative integer scale k, and integer weights
+x_a>=0. For each row a require
+
+    k <= x_a + sum_{b<a, gcd(n-a,n-b)>1} x_b.
+
+For each prime p require
+
+    sum_{a<D, p divides n-a} x_a <= k.
+
+There is no coordinate cap. The formal theorem feasible_iff_unit_slack
+classifies every feasible vector:
+
+* If n-a>1, x_a=k exactly when a is selected by the actual greedy scan,
+  and x_a=0 otherwise.
+* At the unit n-a=1, only x_a>=k is required.
+* No restriction is imposed outside the prefix.
+
+The canonical scaled greedy indicator is feasible. Thus every
+nonnegative integer cost vector has minimum exactly its cost on the
+greedy indicator, including zero costs. Adding x_a<=k makes the vector
+unique on the whole prefix. Without that cap it is already unique when
+D<n, since the unit is then outside the prefix. Scale zero and empty
+prefixes are included; the denominator interpretation requires k>0.
+
+The Lean statements are over Nat. For rational nonnegative vectors and
+rational costs, choosing positive common denominators gives the usual
+fractional-LP exactness as an immediate written consequence. No Real or
+Rat LP adapter is claimed to be formalized here.
+
+## Proof mechanism and scope
+
+Induct over the actual earlier rows. For a rejected row a, an earlier
+selected b shares a prime. Its weight is already at least k, and the
+prime packing inequality forces x_a=0. For a selected row, every
+earlier conflicting column has consequently vanished; chronological
+coverage forces x_a>=k. Any prime of its mark supplies the reverse
+inequality. The unit has no such prime and is deliberately left as slack.
+
+This certifies why the whole causal cover cannot gain by fractional
+weights. It does not certify the restricted high-band demand relation
+in #170: dropping any missing chronological row is a genuine relaxation.
+It also does not provide a uniform analytic dual or make the cost grow.
+
+## Falsifiers and controls
+
+The kernel control packing_falsifier uses n=4 and x=(1,1,1,1):
+coverage holds but prime 2 has mass 2, exceeding scale 1.
+The kernel control zero_scale_unit_slack allows mass 7 on the unit
+when k=0, so a silent unit cap would change the theorem.
+
+The independent checker exhaustively enumerates small scaled vectors,
+including half weights, uncapped unit mass, zero scale and empty prefixes.
+It separately checks lower-selected / raise-rejected perturbation pairs.
+
+At n=14, the unordered alternative {0,1,3,9,11,13} retains the anchor
+and first positive selection, packs every prime and covers every row
+if future owners are allowed. It misses the chronological demand at 5.
+The actual scan is {0,1,3,5,9,13}; the cheaper relaxation saves 6/55.
+This is a counterexample to discarding chronology, not to #460.
+
+## Same-endpoint analytic wall
+
+#170's normalized demand is written Omega(log n) at each endpoint.
+To contradict a bounded full strict selected sum, its remaining actual
+positive-owner incidence excess must be o(log n), or one must produce
+an equally strong legal fractional allocation and prove its bound.
+Nothing in this file proves that estimate, the written sieve inputs,
+a density-to-pointwise transfer, or boundedness of any full tail.
+
+The signed dual already supplies a written exact finite certificate;
+this module certifies the primal rigidity underlying it. The backwards
+dual construction, infinite asymptotics, and full conjecture remain
+separate obligations. Existing #155/#171 quadratic reuse results are
+not duplicated or treated as analytic certification.
+
+## Reproduction and certification
+
+    bash research/causal-cover/check.sh
+
+The workflow checks the actual head SHA, compiles the unchanged parent
+and this module with warnings fatal, requires exactly 14 named transitive
+axiom reports (standard axioms only, with the zero-axiom form accepted),
+rejects four malformed/unsafe audit controls, and runs the independent
+checker normally and with python -O. Remote CI success is a separate
+observed fact, not implied by committing the workflow.
+
+Local replay of the initial module was interrupted when the workspace
+went offline. No successful local replay of the new module is claimed.
+The parent core alone had compiled before the disconnect.
