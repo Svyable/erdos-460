@@ -1,0 +1,43 @@
+name: Global codegree audit
+on:
+  push:
+    paths:
+      - 'research/global-codegree/**'
+      - 'research/AcquisitionFixedPoint.lean'
+      - 'research/root-fibre/RootFibre.lean'
+      - 'research/middle-delay/Delay.lean'
+      - '.github/workflows/global-codegree.yml'
+      - 'lean-toolchain'
+  pull_request:
+    paths:
+      - 'research/global-codegree/**'
+      - 'research/AcquisitionFixedPoint.lean'
+      - 'research/root-fibre/RootFibre.lean'
+      - 'research/middle-delay/Delay.lean'
+      - '.github/workflows/global-codegree.yml'
+      - 'lean-toolchain'
+  workflow_dispatch:
+permissions:
+  contents: read
+jobs:
+  verify:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          ref: ${{ github.event.pull_request.head.sha || github.sha }}
+      - name: Install pinned Lean
+        run: |
+          curl -fsSL https://raw.githubusercontent.com/leanprover/elan/master/elan-init.sh | sh -s -- -y --default-toolchain none
+          echo "$HOME/.elan/bin" >> "$GITHUB_PATH"
+          "$HOME/.elan/bin/elan" toolchain install "$(cat lean-toolchain)"
+      - name: Exact head audit
+        run: |
+          set -o pipefail
+          git rev-parse HEAD
+          bash research/global-codegree/check.sh | tee global-codegree.log
+      - uses: actions/upload-artifact@v4
+        if: always()
+        with:
+          name: global-codegree-${{ github.sha }}
+          path: global-codegree.log
