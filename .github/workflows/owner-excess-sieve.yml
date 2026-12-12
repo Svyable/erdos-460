@@ -5,6 +5,8 @@ on:
       - 'research/OwnerExcessSieveCore.lean'
       - 'research/OwnerExcessSieve.md'
       - 'research/check_owner_excess_sieve.py'
+      - 'research/OwnerHistogram.md'
+      - 'research/check_excess_histogram.py'
       - '.github/workflows/owner-excess-sieve.yml'
       - 'lean-toolchain'
   workflow_dispatch:
@@ -43,3 +45,5 @@ jobs:
         run: |
           python3 research/check_owner_excess_sieve.py
           python3 -O research/check_owner_excess_sieve.py
+          python3 research/check_excess_histogram.py
+          python3 -O research/check_excess_histogram.py
