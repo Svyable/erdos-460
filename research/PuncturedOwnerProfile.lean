@@ -432,7 +432,7 @@ theorem shifted_budget_boundary :
 
 /-
 BLOCKED: the unconditional #460 step remains the same-endpoint weighted
-Hall estimate from #170/#186. For every unbounded sequence n_j with FULL
+Hall estimate from #170/#186. For every sequence n_j tending to infinity with FULL
 strict anchored reciprocal cost W(n_j) <= C, prove delta(n_j)=o(log n_j),
 where delta is the maximum over subsets A of the actual legal rough rows
 of sum_{r in A} w_r - sum_{b in N(A)} log(n)/(sqrt(log log(n))*b).
