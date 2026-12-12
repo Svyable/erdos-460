@@ -305,6 +305,63 @@ theorem rejection_iff_progression {n d : Nat} {S : Nat → Prop} (hs : Schedule 
     have hpd := (collision_gap (Nat.le_of_lt had) (Nat.le_of_lt hdn) ha.2).mpr hg
     have he := owner_unique hs hp ha ⟨h,hpd⟩
     omega
+/-- Unanchored greedy rule, with the first positive offset selected. -/
+def Unanchored (m : Nat) (G : Nat → Prop) : Prop :=
+  (∀ a, G a → 0 < a ∧ a < m) ∧
+  (∀ a b, G a → G b → a ≠ b → Nat.Coprime (m-a) (m-b)) ∧
+  (∀ d, 0 < d → d < m → (∀ a, G a → a < d → Nat.Coprime (m-d) (m-a)) → G d)
+
+/-- Shift conjugacy: the anchored schedule at n is the unanchored
+    schedule at n+1, including its first offset. -/
+theorem shift_unanchored {n : Nat} {S : Nat → Prop} (hs : Schedule n S) :
+    Unanchored (n+1) (fun a => 0 < a ∧ S (a-1)) := by
+  refine ⟨?_, ?_, ?_⟩
+  · intro a ha
+    have h := hs.2.1 (a-1) ha.2
+    exact ⟨ha.1,by omega⟩
+  · intro a b ha hb hab
+    have h1 := hs.2.1 (a-1) ha.2
+    have h2 := hs.2.1 (b-1) hb.2
+    have ea : n+1-a = n-(a-1) := by omega
+    have eb : n+1-b = n-(b-1) := by omega
+    rw [ea,eb]
+    apply (coprime_iff_no_divisor _ _ (by omega) (by omega)).mpr
+    intro ⟨p,hp,hpa,hpb⟩
+    have he := hs.2.2.1 (a-1) (b-1) p ha.2 hb.2 hp hpa hpb
+    omega
+  · intro d hd hdn hprev
+    refine ⟨hd,?_⟩
+    by_cases he : d = 1
+    · simpa [he] using hs.1
+    · apply (transition hs (by omega : 0 < d-1) (by omega : d-1 < n)).mpr
+      intro ⟨a,p,ha,had,hp,hpd⟩
+      have hc := hprev (a+1) ⟨by omega,by simpa using ha.1⟩ (by omega)
+      have ea : n+1-(a+1) = n-a := by omega
+      have ed : n+1-d = n-(d-1) := by omega
+      rw [ea,ed] at hc
+      exact (coprime_iff_no_divisor _ _ (by omega) (by omega)).mp hc ⟨p,hp,hpd,ha.2⟩
+
+/-- The full pointwise divergence target, with no subsequence restriction. -/
+def Diverges (W : Nat → Rat) : Prop :=
+  ∀ C : Nat, ∃ N : Nat, ∀ n, N ≤ n → (C : Rat) < W n
+
+def FullTarget : Prop := Diverges (fun n => Cost n (Run n))
+
+/-- A uniform lower bound on the canonical run proves the original
+    positive-offset greedy divergence for every family of schedules. -/
+theorem full_target_transfer (h : FullTarget) (G : Nat → Nat → Prop)
+    (hg : ∀ n, 0 < n → GreedyOffsets n (G n)) :
+    Diverges (fun n => Cost n (G n)) := by
+  intro C
+  obtain ⟨N,hN⟩ := h C
+  refine ⟨N+1,?_⟩
+  intro n hn
+  change (C : Rat) < Cost n (G n)
+
+  rw [greedy_cost_exact (by omega : 0 < n) (hg n (by omega))]
+  exact hN n (by omega)
+#print axioms full_target_transfer
+#print axioms shift_unanchored
 #print axioms rejection_iff_progression
 #print axioms rejection_gap_bound
 #print axioms collision_gap
