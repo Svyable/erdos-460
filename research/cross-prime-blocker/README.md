@@ -107,7 +107,7 @@ Exact replay (no floating point, `require` remains active under `-O`):
 
 Both passed 86,292 bounded exact capacity instances (n=10..239,
 several prime blocks and random finite windows), in addition to
-the real greedy and negative/boundary fixtures above. These are
+the real greedy and negative/boundary fixtures above. An additional 56\nactual-greedy (n,P) configurations checked 311 delayed target hits\nagainst chosen earlier owners and the full summed bound (D),\nwith all anchor-coprime conditions enforced. These are
 finite regression checks, not a proof of the unrestricted theorem.
 
 ## 5. Remaining flip and verification boundary
