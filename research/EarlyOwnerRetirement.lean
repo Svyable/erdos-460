@@ -111,7 +111,8 @@ def reciprocal (b : Nat) : Rat := 1/(b : Rat)
 theorem reciprocal_nonneg (b : Nat) : 0 ≤ reciprocal b := by
   by_cases hb : b = 0
   · subst b
-    decide
+    unfold reciprocal
+    decide +kernel
   · have hb' : 0 < (b : Rat) := Rat.natCast_pos.mpr (Nat.pos_of_ne_zero hb)
     simpa [reciprocal, Rat.div_def] using Rat.le_of_lt (Rat.inv_pos.mpr hb')
 
@@ -119,7 +120,8 @@ theorem mass_reciprocal_eq (bs : List Nat) : mass reciprocal bs = harmonic bs :=
   induction bs with
   | nil => rfl
   | cons b bs ih =>
-      simpa [mass, harmonic, reciprocal] using congrArg (fun x => reciprocal b+x) ih
+      change reciprocal b+mass reciprocal bs = reciprocal b+harmonic bs
+      exact congrArg (fun x => reciprocal b+x) ih
 
 /-- Early-owner cardinality is paid by reciprocal cost at the same endpoint. -/
 theorem early_card_le_cost {B : Nat} (bs : List Nat)
@@ -194,7 +196,9 @@ theorem chronology_is_required :
     (∀ d ∈ [1, 7, 13, 19], d ≤ 19 ∧ 6 ∣ 31-d) := by decide
 
 theorem rational_row_control :
-    mass (fun _ => (1/5 : Rat) + 1/7) [7, 13, 19] = 36/35 := by decide
+    mass (fun _ => (1/5 : Rat) + 1/7) [7, 13, 19] = 36/35 := by
+  unfold mass
+  decide +kernel
 
 #print axioms shifted_owner_hit_card
 #print axioms ledger_owner_hit_card
@@ -207,3 +211,4 @@ theorem rational_row_control :
 #print axioms chronology_is_required
 #print axioms rational_row_control
 end Erdos460.EarlyOwnerRetirement
+

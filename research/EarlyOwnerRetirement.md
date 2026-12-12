@@ -1,8 +1,10 @@
 # Retiring early owners at the same endpoint
 
 **Status:** finite rational arithmetic and actual-ledger transport in
-EarlyOwnerRetirement.lean, awaiting this extension's exact-head Lean
-audit. The asymptotic deduction below is **conditional on the written
+EarlyOwnerRetirement.lean. The exact source blob
+a45246f681ddc5f9a6bc5ff7725ebbba5b78a462 passed a local Lean 4.36.0
+warning-as-error audit with ten named standard-axiom reports. Remote
+exact-head CI remains a separate gate. The asymptotic deduction below is **conditional on the written
 analytic estimates in PR #170**. It is not a proof of divergence, an
 exact-primorial-only result, a novel sieve, or a bounded full-cost
 construction.
@@ -139,10 +141,10 @@ separately supplied rounding theorem has its own certification scope.
 ## Controls and verification
 
 The independent Python replay compares literal gcd and prime-reservation
-scans for every n=2..400. Before the local execution environment became
-unavailable, normal mode passed 41,484 shifted fibres, 10,157 rational
-label capacities, 20,237 actual target rows and 28,997 early-owner
-budgets. The dedicated CI runs normal and optimized modes.
+scans for every n=2..400. After recovery of the local execution environment, normal and optimized
+modes both passed 41,484 shifted fibres, 10,157 rational label capacities,
+20,237 actual target rows and 28,997 early-owner budgets. The dedicated
+CI repeats both modes.
 
 The chronology falsifier includes the owner's own row: n=31,b=1,q=6,
 H=19 gives four divisible offsets 1,7,13,19 but (H-b)/q=3.
@@ -159,5 +161,6 @@ This is a standalone Lean 4.36.0 audit, not a full Mathlib Lake build.
 It checks imports and the new module with warnings as errors, rejects
 proof placeholders and new axioms, and requires all ten named axiom
 reports to use only propext, Classical.choice, Quot.sound or none.
+The local exact-source receipt is in early-owner-evidence/verified-local.log.
 CI must be read at the exact commit; #170's earlier green run does not
 certify these new declarations. No merge or external submission.
