@@ -1,0 +1,40 @@
+name: Punctured owner profile certificate
+on:
+  push:
+    paths:
+      - 'research/PuncturedOwnerProfile.lean'
+      - 'research/ShiftedProfileWitness.lean'
+      - 'research/PuncturedOwnerProfile.md'
+      - 'research/check-punctured-profile.sh'
+      - 'research/audit_punctured_profile.py'
+      - 'research/check_punctured_owner_profile.py'
+      - '.github/workflows/punctured-owner-profile.yml'
+  pull_request:
+    paths:
+      - 'research/PuncturedOwnerProfile.lean'
+      - 'research/ShiftedProfileWitness.lean'
+      - 'research/check-punctured-profile.sh'
+      - 'research/audit_punctured_profile.py'
+      - 'research/check_punctured_owner_profile.py'
+      - '.github/workflows/punctured-owner-profile.yml'
+  workflow_dispatch:
+permissions:
+  contents: read
+jobs:
+  exact-head:
+    runs-on: ubuntu-latest
+    timeout-minutes: 25
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          ref: ${{ github.event.pull_request.head.sha || github.sha }}
+      - uses: leanprover/lean-action@v1
+        with:
+          auto-config: false
+          build: false
+          test: false
+          lint: false
+          use-mathlib-cache: false
+          use-github-cache: false
+      - name: Compile, audit and independently replay exact head
+        run: bash research/check-punctured-profile.sh
