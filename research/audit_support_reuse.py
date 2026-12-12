@@ -30,6 +30,10 @@ EXPECTED["Erdos460.NearPeriodBudget."] = set("""
     hit_slot_unique fixed_hit_primary_dvd separated_divisor_budget
     fixed_period_budget repeated_primary_falsifier
 """.split())
+EXPECTED["Erdos460.CoreCorridorFalsifier."] = set("""
+    greedy106 actual_acquisitions legal_labels_exact old_corridor_factors
+    two_target_long_period_falsifier graph_complete stable_two_row_core
+""".split())
 ALLOWED = {"propext", "Classical.choice", "Quot.sound"}
 REPORT = re.compile(
     r"^'([^'\n]+)' (?:depends on axioms:\s*\[([^\]]*)\]|does not depend on any axioms)[ \t]*$",
@@ -83,7 +87,7 @@ def main():
     parser_controls()
     directory = Path(sys.argv[1])
     names = ("AcquisitionFixedPoint", "SeedRetirement", "OwnerCuts", "PrimeTicket",
-             "PrimeReuseCore", "SupportDeadlines", "SupportReuseBridge", "NearPeriodBudget")
+             "PrimeReuseCore", "SupportDeadlines", "SupportReuseBridge", "NearPeriodBudget", "CoreCorridorFalsifier")
     combined = "\n".join((directory/(name+".log")).read_text() for name in names)
     count = verify(combined)
     print(f"PASS: {count} exact new axiom reports; all printed dependencies standard-only.")

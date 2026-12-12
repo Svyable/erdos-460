@@ -12,7 +12,7 @@ lean_version="$("$lean_exec" --version)"
 printf '%s\n' "$lean_version"
 [[ "$lean_version" == *"version 4.36.0,"* ]]
 git rev-parse HEAD
-modules=(AcquisitionFixedPoint SeedRetirement OwnerCuts PrimeTicket PrimeReuseCore SupportDeadlines SupportReuseBridge NearPeriodBudget)
+modules=(AcquisitionFixedPoint SeedRetirement OwnerCuts PrimeTicket PrimeReuseCore SupportDeadlines SupportReuseBridge NearPeriodBudget CoreCorridorFalsifier)
 for module in "${modules[@]}"; do
   file="research/$module.lean"
   python3 - "$file" <<'PY'
@@ -30,14 +30,15 @@ PY
     exit 1
   fi
 done
-cat "$proof_dir/PrimeReuseCore.log" "$proof_dir/SupportDeadlines.log" "$proof_dir/SupportReuseBridge.log" "$proof_dir/NearPeriodBudget.log"
+cat "$proof_dir/PrimeReuseCore.log" "$proof_dir/SupportDeadlines.log" "$proof_dir/SupportReuseBridge.log" "$proof_dir/NearPeriodBudget.log" "$proof_dir/CoreCorridorFalsifier.log"
 python3 research/audit_support_reuse.py "$proof_dir"
 if command -v leanchecker >/dev/null 2>&1; then
   leanchecker -v PrimeReuseCore > "$proof_dir/reuse-kernel.log"
   leanchecker -v SupportDeadlines > "$proof_dir/support-kernel.log"
   leanchecker -v SupportReuseBridge > "$proof_dir/bridge-kernel.log"
   leanchecker -v NearPeriodBudget > "$proof_dir/near-period-kernel.log"
-  cat "$proof_dir/reuse-kernel.log" "$proof_dir/support-kernel.log" "$proof_dir/bridge-kernel.log" "$proof_dir/near-period-kernel.log"
+  leanchecker -v CoreCorridorFalsifier > "$proof_dir/falsifier-kernel.log"
+  cat "$proof_dir/reuse-kernel.log" "$proof_dir/support-kernel.log" "$proof_dir/bridge-kernel.log" "$proof_dir/near-period-kernel.log" "$proof_dir/falsifier-kernel.log"
 fi
 python3 research/check_prime_reuse_core.py
 python3 -O research/check_prime_reuse_core.py

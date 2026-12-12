@@ -382,6 +382,45 @@ direct-gcd and prime-owner implementations.
   This is a computational exact-history falsifier, not an asymptotic
   counterexample or a claim of least endpoint.
 
+### Smaller kernel-certified core falsifier: n=106
+
+For the complete computational inventory with (J,Z,sep,K)=(4,5,1,1),
+the least endpoint exhibiting this failure after BOTH deletions is n=106.
+Exhaustive full-history replay tests every 2<=n<=105 before returning it.
+This is minimality for these exact parameters and inventory restrictions,
+not over other parameter choices and not an asymptotic high-band claim.
+
+The full actual selected offsets are
+
+    [0,1,3,5,9,17,23,27,33,35,39,45,47,59,63,65,
+     69,75,77,83,87,89,93,95,105].
+
+The complete graph in that computational scope consists of
+
+| Row | Hit a | Mark n-a | Complete Legal labels | Period k |
+| --- | ---: | --- | --- | ---: |
+| (13,1) | 15 | 91=7*13 | {7} | 2 |
+| (11,2) | 29 | 77=7*11 | {7} | 4 |
+
+The actual owners are tau(2)=0, tau(3)=tau(7)=1, tau(13)=93, tau(11)=95.
+Thus both periods exceed one and the only incident label has degree two.
+For the first row, (n-a)/7=13 and its next cofactor14 has only the old
+factors2 and7. For the second, the next cofactor12 has only old factors2
+and3. Moreover 1+3*7=22>15 and 1+5*7=36>29.
+
+CoreCorridorFalsifier.lean proves the full greedy106 history, those actual
+acquisitions, the COMPLETE Legal label set on each stated row, both old-
+factor claims, and the failed extra periods. Its stable_two_row_core
+theorem proves that EVERY K=1 Peel on the complete two-row graph leaves
+both rows unchanged, including arbitrary zero-degree steps.
+
+The formal graph-completeness statement is about all Legal labels on the
+two stated rows. Identification with the complete enumerated inventory,
+and minimality over smaller endpoints, are separate exact computational
+results. The finite falsifier kills an unqualified implication from high
+reuse and long periods to consecutive future-prime support. It does not
+kill an eventual aggregate weighted estimate or the main conjecture.
+
 ## 6. Exact remaining implication
 
 On the SAME hypothetical unbounded sequence with full strict W(n)<=C,
@@ -446,9 +485,9 @@ the explicit future-factor cover of the subsequent cofactor run.
 
 ## 7. Verification and reproduction
 
-The dedicated script compiles the exact eight-module dependency closure on
+The dedicated script compiles the exact nine-module dependency closure on
 Lean 4.36.0, with warnings fatal, checks every reported axiom against
-propext/Classical.choice/Quot.sound, requires all 51 named new reports, replays
+propext/Classical.choice/Quot.sound, requires all 58 named new reports, replays
 the kernel checker when present, and runs both Python modes. It contains
 no admissions, native_decide, or custom axioms.
 

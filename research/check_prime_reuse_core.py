@@ -61,6 +61,31 @@ def weight(row):
     p,_ = row
     return Fraction(p.bit_length()-1,p)
 
+def long_period_core(n,rows,tau,R,K):
+    """Delete every short-edge row first, then peel complete neighborhoods."""
+    core = {r:qs for r,qs in rows.items()
+            if all((n % r[0]+r[1]*r[0]-tau[q])//q > R for q in qs)}
+    while core:
+        labels = set().union(*core.values())
+        bad = {q for q in labels if sum(q in qs for qs in core.values()) <= K}
+        if not bad:
+            break
+        core = {r:qs for r,qs in core.items() if not qs.intersection(bad)}
+    return core
+
+def least_fixed_corridor_failure(limit):
+    """Least n for exactly (J,Z,R,K)=(4,5,1,1); no wider minimum claimed."""
+    for n in range(2,limit+1):
+        _,tau = actual(n)
+        core = long_period_core(n,graph(n,tau,5,1,4),tau,1,1)
+        for (p,j),qs in sorted(core.items()):
+            a = n % p+j*p
+            for q in sorted(qs):
+                d = (n-a)//q
+                if tau[q]+3*q > a and all(tau[t] < a for t in factors(d+1)):
+                    return n,(p,j,q,a,d),core
+    return None
+
 def peel(n,rows,tau,R,K):
     remaining = set(rows)
     labels = set().union(*rows.values()) if rows else set()
@@ -149,6 +174,20 @@ def main():
             "first adjacent cofactor has no future prime")
     require(tau[7]+3*7 > hit107,
             "two target primes do not supply a three-period deadline")
+    # The stronger control survives BOTH reductions. The exhaustive finite
+    # minimum refers only to the stated complete graph and cutoffs.
+    first_failure = least_fixed_corridor_failure(106)
+    require(first_failure == (106,(13,1,7,15,13),{(11,2):{7},(13,1):{7}}),
+            ("least fixed-parameter long-period core falsifier",first_failure))
+    selected106,tau106 = actual(106)
+    require(selected106 == [0,1,3,5,9,17,23,27,33,35,39,45,47,59,63,65,
+                            69,75,77,83,87,89,93,95,105], "full n106 history")
+    require(tau106[2] == 0 and tau106[7] == 1 and
+            tau106[13] == 93 and tau106[11] == 95, "n106 exact owners")
+    require(graph(106,tau106,5,1,4) == {(11,2):{7},(13,1):{7}},
+            "n106 complete original graph")
+    require((15-tau106[7])//7 == 2 and (29-tau106[7])//7 == 4,
+            "n106 both periods exceed cutoff one")
     # A repeated entry is a repeated ticket, not a new label or owner.
     require(Fraction(61*2,5) > 8*((13).bit_length()-1), "duplicate-ticket falsifier")
     require(cascades > 0, "genuine histories exhibit deletion cascades")
@@ -156,6 +195,7 @@ def main():
           f"{labels} processed labels; {removed} removed rows; "
           f"{retained} retained rows; {cascades} cascades; {cuts} cuts")
     print("Chronology, complete neighborhoods, co-owners, zero degree and empty graphs passed.")
+    print("Least fixed-(J,Z,R,K)=(4,5,1,1) long-period corridor failure: n106; full scan passed.")
     print("Finite Legal graphs only; no #170 supply or full Erdős #460 conclusion.")
 
 if __name__ == "__main__":
