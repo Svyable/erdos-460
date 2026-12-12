@@ -46,6 +46,9 @@ def inventory(n,J,R,own):
                     g=gcd(k,l)
                     u,v=k//g,l//g
                     require((u*q-v*s)%p==0,("normalized",n,b,p,q,s))
+                    require(abs(d-e)==p*abs(i-j),("slot gap",n,b,p,q,s))
+                    require(abs(i-j)%g==0,("period gcd slot",n,b,p,q,s))
+                    if i!=j:require(g<J,("strict gcd cap",n,b,p,q,s))
                     if d==e:
                         require(q*s<=d-b,("zero gap",n,b,p,q,s))
                     out[b,q,s].append((p,i,j,d,e,k,l,u,v))
@@ -68,6 +71,8 @@ def run():
                         H=max(d,e)
                         if (u,v)==(uu,vv) and d!=e:
                             require(p*r<=H,("slope collision",n,b,q,s,p,r))
+                        if i!=j:
+                            require((u,v)!=(uu,vv),("global nonzero separation",n,b,q,s,p,r))
                         if H<min(q*s,p*r):
                             require((u,v)!=(uu,vv),("separation",n,b,q,s,p,r))
                         totals["comparisons"]+=1
