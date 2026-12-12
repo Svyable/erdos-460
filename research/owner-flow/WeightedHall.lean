@@ -103,13 +103,21 @@ def overflowCap (c : β → Nat) (e : Nat) : Option β → Nat
 def WithOverflow (E : α → β → Prop) (w : α → Nat) (c : β → Nat) (e : Nat) :=
   Split (overflowEdge E) w (overflowCap c e)
 
-private theorem augmented_forced (E : α → β → Prop) (U : Finset β) :
+private theorem augmented_forced [DecidableEq β] (E : α → β → Prop) (U : Finset β) :
     forced (overflowEdge E) (insert none (U.image some)) = forced E U := by
   classical
   ext a
-  simp [forced, overflowEdge, Option.forall]
+  simp only [mem_forced]
+  constructor
+  · intro h b hb
+    have hh := h (some b) hb
+    simpa using hh
+  · intro h b hb
+    cases b with
+    | none => simp
+    | some b => simpa using h b hb
 
-private theorem augmented_capacity (c : β → Nat) (e : Nat) (U : Finset β) :
+private theorem augmented_capacity [DecidableEq β] (c : β → Nat) (e : Nat) (U : Finset β) :
     (∑ b ∈ insert none (U.image some), overflowCap c e b) = (∑ b ∈ U, c b) + e := by
   classical
   rw [sum_insert (by simp)]
