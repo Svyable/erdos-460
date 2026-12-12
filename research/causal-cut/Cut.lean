@@ -458,3 +458,45 @@ theorem trace_middle_equiv (P : Nat → Nat) :
     exact hN Y hY
 #print axioms trace_middle_equiv
 end CausalCut
+namespace CausalCut
+/-- If every possible earlier common divisor would have to contain
+p, and p has not appeared, the candidate is forced. -/
+theorem forced_by_local_factor (n b p : Nat) (used : List Nat)
+    (hb : b < n)
+    (hnew : ∀ c ∈ used, ¬ p ∣ n-c)
+    (hlocal : ∀ g : Nat, 2 ≤ g → g ∣ n-b → g ≤ b → p ∣ g)
+    (hearly : ∀ c ∈ used, c < b) : Fresh n b used := by
+  apply (fresh_iff n b used hb).mpr
+  intro c hc g hg hd he
+  have hh := Nat.dvd_sub he hd
+  rw [show n-c-(n-b) = b-c by have := hearly c hc; omega] at hh
+  have hle := Nat.le_of_dvd (by have := hearly c hc; omega : 0 < b-c) hh
+  exact hnew c hc (Nat.dvd_trans (hlocal g hg hd (by omega)) he)
+#print axioms forced_by_local_factor
+end CausalCut
+namespace CausalCut
+theorem forced_rough (n b : Nat) (used : List Nat)
+    (hb : b < n)
+    (hrough : ∀ g : Nat, 2 ≤ g → g ∣ n-b → b < g)
+    (hearly : ∀ c ∈ used, c < b) : Fresh n b used := by
+  apply (fresh_iff n b used hb).mpr
+  intro c hc g hg hd he
+  have hh := Nat.dvd_sub he hd
+  rw [show n-c-(n-b) = b-c by have := hearly c hc; omega] at hh
+  have hle := Nat.le_of_dvd (by have := hearly c hc; omega : 0 < b-c) hh
+  have := hrough g hg hd
+  omega
+theorem forced_rough_step (n b : Nat) (used tail : List Nat)
+    (hb : b < n)
+    (hrough : ∀ g : Nat, 2 ≤ g → g ∣ n-b → b < g)
+    (hearly : ∀ c ∈ used, c < b) :
+    b ∈ scan n used (b::tail) := by
+  have hf := forced_rough n b used hb hrough hearly
+  have ht : used.all (fun c => decide (Nat.Coprime (n-b) (n-c))) = true := by
+    simp only [List.all_eq_true, decide_eq_true_eq]
+    exact hf
+  simp only [scan, ht, ite_true]
+  exact scan_preserves n (b::used) tail b (by simp)
+#print axioms forced_rough
+#print axioms forced_rough_step
+end CausalCut

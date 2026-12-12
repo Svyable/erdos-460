@@ -73,3 +73,16 @@ The remaining quantitative obligation is a uniform lower bound on
 the weight of actual chronological traces. Primorial-only divergence
 does not imply all-input divergence. The offset-to-original-statement
 translation and analytic middle-band estimates remain uncertified here.
+
+## Arithmetic attack: forced rough translates
+Every earlier collision divisor divides the offset gap, hence is at
+most the current offset. forced_rough_step certifies unconditional
+acceptance of a translate with no nontrivial divisor <= its offset.
+forced_by_local_factor generalizes this to a single fresh factor
+containing every possible small collision divisor.
+The direct rough-number lane cannot simply invoke random sieve density:
+for b>sqrt(n), nonunit rough translates are necessarily prime, and
+for subpolynomial b the required pointwise short interval estimates
+are not supplied by standard global prime counts. No uniform harmonic
+lower bound is proved. This isolates a sufficient arithmetic source
+of forced owners, independent of the rejection assignment.
