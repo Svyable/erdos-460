@@ -1,0 +1,4 @@
+PREFIX PASS: 44551 rigidity equivalences, 298 first-missing primes, 42757 exact rational height bounds, 1246 square-cutoff escapes; D>=n boundary checked
+OWNER PASS: 146 actual owner partitions, 9987 aggregate spacing×height budgets, 9642 owner-prime columns, n=19# two-resource arithmetic
+CRT FALSIFIER PASS: n=13 local height+CRT uniqueness yet fake owner 3; 180 infinite-family samples n=10k+13
+ALL PASS: 54538 prefix/owner tests plus exact CRT boundary cases

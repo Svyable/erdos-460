@@ -1,0 +1,50 @@
+name: Erdos 460 chronological cover, CRT and capacity
+on:
+  push:
+    paths:
+      - 'research/chronological-cover/**'
+      - '.github/workflows/chronological-cover.yml'
+  pull_request:
+    paths:
+      - 'research/chronological-cover/**'
+      - '.github/workflows/chronological-cover.yml'
+  workflow_dispatch:
+permissions:
+  contents: read
+jobs:
+  exact-head:
+    runs-on: ubuntu-latest
+    timeout-minutes: 20
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1
+        with:
+          persist-credentials: false
+      - uses: leanprover/lean-action@v1
+        with:
+          build: false
+          test: false
+      - name: First-principles Lean proofs and axioms
+        run: |
+          set -euo pipefail
+          bash research/chronological-cover/check.sh | tee /tmp/chronological-cover-lean.log
+          python3 - <<'PY'
+          import re
+          s = open('/tmp/chronological-cover-lean.log').read()
+          found = re.findall(r'depends on axioms: \[([^\]]*)\]', s)
+          permitted = {'propext', 'Classical.choice', 'Quot.sound'}
+          assert len(found) >= 30, len(found)
+          for row in found:
+              actual = {x.strip() for x in row.split(',')}
+              assert actual <= permitted, actual - permitted
+          assert 'sorryAx' not in s
+          print('PASS: Lean #print axioms limited to standard axioms', len(found))
+          PY
+      - name: Exact rational, owner and adversarial CRT replay
+        run: python3 research/chronological-cover/replay.py
+      - name: Fail closed when Python assertions are disabled
+        run: |
+          if python3 -O research/chronological-cover/replay.py; then
+            echo 'FAIL: assertion-stripped checker passed'
+            exit 1
+          fi
+          echo 'PASS: assertion-disabled replay rejected'
