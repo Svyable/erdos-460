@@ -94,9 +94,9 @@ rounding, no floating point in the certificate path; 0.3s):
 
 enumerated bottom            hi 0.055716172375369
 enumerated prime             hi 0.066385445697962
-tail s>200000, L<=101        hi 0.003642403321603
+tail s>200000, L<=101        hi 0.003742580977724
 tail L>101 grouped           hi 0.018519050966950
-E_C bound (D>100)            hi 0.144263072361884   (<= 0.148 asserted)
+E_C bound (D>100)            hi 0.144363250018006   (<= 0.148 asserted)
 parity_C(99)                 hi -0.247902702345223  (<= -0.247 asserted)
 small-D crude core (6..100)  hi -0.124521247922556  (<= -0.12 asserted)
 assembly parity_C(99) + E_C <= -1/12  (exact integer assertion)
@@ -104,7 +104,7 @@ assembly parity_C(99) + E_C <= -1/12  (exact integer assertion)
 Two strengthenings over the float script remove its transcendental
 inputs: the `L > 101` prime tail uses `a_{L-1} ≤ a_101`
 (interval-computed `a_101 = 0.119126030173203`) instead of
-`1/ln L` — this is why the certified `E_C` bound `0.144263` beats
+`1/ln L` — this is why the certified `E_C` bound `0.144363` beats
 the float `0.147078` — and the `s > 200000` tail's square roots use
 exact integer ceil/floor sqrt bounds at scale `10^6`.  The
 prime-deficit sup for `s ≤ 101` is tracked rigorously
@@ -112,6 +112,17 @@ prime-deficit sup for `s ≤ 101` is tracked rigorously
 from the asserted `a_2000000 ≤ 0.039`).  `D = 4, 5` give exactly
 `-1/12` (`core_small_exact` in Lean), so the interval small-`D`
 check covers `6 ≤ D ≤ 100`.
+
+Overflow audit: interval endpoints reach `~126·S` (the `prod_sqrt`
+tail factor), so a naive `__int128` endpoint product overflows
+`2^127` and would silently underestimate the `s > 200000` tail
+(UBSan catch; the pre-fix tail hi `0.003642` was below the float
+`0.003741`).  `iv_mul` therefore forms the exact 256-bit product
+(64-bit limbs) before rescaling by `S`, aborting if the rescaled
+result leaves `__int128`; CI compiles both certificates with
+`-fsanitize=undefined -fno-sanitize-recover=all`.  Corrected tail
+hi `0.003742580977724`, `E_C ≤ 0.144363250018006`, still
+`≤ 0.148` with the assembly margin intact.
 
 Lean (`MixedSignIntervalCert.lean`, core section): nonnegative
 interval product soundness (`mem_mul_nonneg`, the C `iv_mul` on the

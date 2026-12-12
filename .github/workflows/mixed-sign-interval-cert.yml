@@ -47,7 +47,7 @@ jobs:
       - name: Replay interval certificate
         run: |
           set -euo pipefail
-          gcc -O3 -Wall -o /tmp/mixed-sign-interval-cert research/mixed-sign-interval-cert.c -lm
+          gcc -O2 -Wall -Wextra -fsanitize=undefined -fno-sanitize-recover=all -o /tmp/mixed-sign-interval-cert research/mixed-sign-interval-cert.c -lm
           /tmp/mixed-sign-interval-cert
-          gcc -O3 -Wall -o /tmp/mixed-sign-core-interval-cert research/mixed-sign-core-interval-cert.c -lm
+          gcc -O2 -Wall -Wextra -fsanitize=undefined -fno-sanitize-recover=all -o /tmp/mixed-sign-core-interval-cert research/mixed-sign-core-interval-cert.c -lm
           /tmp/mixed-sign-core-interval-cert

@@ -50,11 +50,48 @@ static i128 ceildiv(i128 a, long b) {
     if (r != 0 && ((r < 0) == (b < 0))) q++;
     return q;
 }
-static i128 floorS(i128 a) { return a >> 60; }
-static i128 ceilS(i128 a) {
-    i128 q = a >> 60;
-    if ((a & (S - 1)) != 0) q++;
-    return q;
+/* Exact floor/ceil of a*b/S with a 256-bit intermediate.
+ * Endpoint magnitudes reach ~126*S (the prod_sqrt tail factor), so
+ * the naive __int128 product a*b overflows (126*S * 1.12*S > 2^127);
+ * signed overflow there would silently corrupt the min/max and
+ * underestimate the tail.  Split magnitudes into 64-bit limbs,
+ * form the full 256-bit product, shift right by 60, and abort
+ * loudly if the rescaled result ever leaves __int128 range. */
+typedef unsigned __int128 u128;
+static u128 abs128(i128 a) {
+    return a < 0 ? (u128)(-(a + 1)) + 1 : (u128)a;
+}
+static i128 mulS_round(i128 a, i128 b, int ceil_mode) {
+    int neg = (a < 0) != (b < 0);
+    u128 ma = abs128(a), mb = abs128(b);
+    unsigned long long a0 = (unsigned long long)ma, a1 = (unsigned long long)(ma >> 64);
+    unsigned long long b0 = (unsigned long long)mb, b1 = (unsigned long long)(mb >> 64);
+    u128 p00 = (u128)a0 * b0, p01 = (u128)a0 * b1;
+    u128 p10 = (u128)a1 * b0, p11 = (u128)a1 * b1;
+    unsigned long long w[4];
+    u128 col = (unsigned long long)p00;
+    w[0] = (unsigned long long)col; col >>= 64;
+    col += (unsigned long long)(p00 >> 64) + (unsigned long long)p01
+         + (unsigned long long)p10;
+    w[1] = (unsigned long long)col; col >>= 64;
+    col += (unsigned long long)(p01 >> 64) + (unsigned long long)(p10 >> 64)
+         + (unsigned long long)p11;
+    w[2] = (unsigned long long)col; col >>= 64;
+    col += (unsigned long long)(p11 >> 64);
+    w[3] = (unsigned long long)col;
+    /* quotient magnitude = product >> 60, remainder = low 60 bits */
+    unsigned long long q0 = (w[0] >> 60) | (w[1] << 4);
+    unsigned long long q1 = (w[1] >> 60) | (w[2] << 4);
+    unsigned long long q2 = (w[2] >> 60) | (w[3] << 4);
+    unsigned long long q3 = w[3] >> 60;
+    int rem = (w[0] & (((unsigned long long)1 << 60) - 1)) != 0;
+    if (q2 != 0 || q3 != 0 || q1 >> 63) {
+        fprintf(stderr, "mulS_round: rescaled product out of range\n");
+        exit(1);
+    }
+    i128 q = (i128)(((u128)q1 << 64) | q0);
+    if (!neg) return ceil_mode && rem ? q + 1 : q;
+    return ceil_mode ? -q : (rem ? -q - 1 : -q);
 }
 static Iv iv_const(long n) { Iv r = { (i128)n * S, (i128)n * S }; return r; }
 static Iv iv_add(Iv x, Iv y) { Iv r = { x.lo + y.lo, x.hi + y.hi }; return r; }
@@ -71,13 +108,16 @@ static Iv iv_mulrat(Iv x, long num, long den) {
     return r;
 }
 static Iv iv_mul(Iv x, Iv y) {
-    i128 p[4] = { x.lo * y.lo, x.lo * y.hi, x.hi * y.lo, x.hi * y.hi };
-    i128 mn = p[0], mx = p[0];
-    for (int i = 1; i < 4; i++) {
-        if (p[i] < mn) mn = p[i];
-        if (p[i] > mx) mx = p[i];
-    }
-    Iv r = { floorS(mn), ceilS(mx) };
+    /* floor(min p / S) = min floor(p / S), ceil(max p / S) likewise */
+    i128 xs[2] = { x.lo, x.hi }, ys[2] = { y.lo, y.hi };
+    Iv r = { mulS_round(xs[0], ys[0], 0), mulS_round(xs[0], ys[0], 1) };
+    for (int i = 0; i < 2; i++)
+        for (int j = 0; j < 2; j++) {
+            i128 lo = mulS_round(xs[i], ys[j], 0);
+            i128 hi = mulS_round(xs[i], ys[j], 1);
+            if (lo < r.lo) r.lo = lo;
+            if (hi > r.hi) r.hi = hi;
+        }
     return r;
 }
 /* clamp to an upper-bound interval [0, max(0,hi)] */

@@ -182,7 +182,7 @@ E_C(D) ≤ 0.122102 + 0.003741 + 0.021235 = 0.147078 ≤ 0.148,  D > 100.
 ## Residual exact missing lemmas
 
 - **Numeric inputs interval-certified** (update): `parity_C(99) ≤
-  -0.247`, `E_C ≤ 0.144263 ≤ 0.148`, small-`D` crude core `≤ -0.12`
+  -0.247`, `E_C ≤ 0.144363 ≤ 0.148`, small-`D` crude core `≤ -0.12`
   for `6 ≤ D ≤ 100` (`D = 4,5` exactly `-1/12`), and the assembly
   `parity_C(99) + E_C ≤ -1/12` are now replayed in fixed-point
   interval arithmetic by `mixed-sign-core-interval-cert.c`, with a

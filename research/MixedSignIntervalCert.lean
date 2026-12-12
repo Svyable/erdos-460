@@ -117,7 +117,7 @@ interval arithmetic: enumerated expansion sum over the 4564 values
 `s > 200000` grouped tail (exact integer sqrt bounds), the
 `L > 101` grouped tail (using `a_{L-1} ≤ a_101`, no logarithm),
 `parity_C(99)`, and the small-`D` crude check.  Certified upper
-ends: `E_C ≤ 0.14427` (asserted `≤ 0.148`), `parity_C(99) ≤ -0.247`,
+ends: `E_C ≤ 0.14437` (asserted `≤ 0.148`), `parity_C(99) ≤ -0.247`,
 small-`D` crude core `≤ -0.12` for `6 ≤ D ≤ 100`, and the assembly
 `parity_C(99) + E_C ≤ -1/12`.  The checker below is the reflected
 Lean form of that assembly: a `Bool` check on the scaled integer
