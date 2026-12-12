@@ -2,7 +2,6 @@ import Mathlib.Combinatorics.Hall.Finite
 import Mathlib.Data.Fintype.Sigma
 import Mathlib.Data.Fintype.Option
 import Mathlib.Algebra.BigOperators.Group.Finset.Sigma
-import Mathlib.Tactic
 
 /-! Exact capacitated Hall in integer units. Rows may split between
 owners. This is not indivisible row rounding. Cuts retain ALL neighbors. -/

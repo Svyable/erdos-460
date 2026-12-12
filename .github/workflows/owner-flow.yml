@@ -28,6 +28,6 @@ jobs:
         working-directory: research/owner-flow
         run: |
           lake update
-          lake exe cache get Mathlib/Combinatorics/Hall/Finite.lean Mathlib/Data/Fintype/Sigma.lean Mathlib/Data/Fintype/Option.lean Mathlib/Algebra/BigOperators/Group/Finset/Sigma.lean Mathlib/Tactic.lean
+          lake exe cache get Mathlib/Combinatorics/Hall/Finite.lean Mathlib/Data/Fintype/Sigma.lean Mathlib/Data/Fintype/Option.lean Mathlib/Algebra/BigOperators/Group/Finset/Sigma.lean
       - name: Exact-head build and named axioms
         run: bash research/owner-flow/check.sh
