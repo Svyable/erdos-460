@@ -280,7 +280,7 @@ theorem integer_event_discrepancy (Q : Finset ℕ)
     exact h
   have hcr : (E.card:ℝ) ≤ M := by exact_mod_cast hc
   have hfrac0 : 0 ≤ (E.card:ℝ)/(M:ℝ) := div_nonneg (by positivity) hMr.le
-  have hfrac1 : (E.card:ℝ)/(M:ℝ) ≤ 1 := (div_le_one hMr).mpr hcr
+  have hfrac1 : (E.card:ℝ)/(M:ℝ) ≤ 1 := (div_le_iff₀ hMr).2 (by simpa using hcr)
   have hsmall0 : 0 ≤ (r:ℝ)*(E.card:ℝ)/(M:ℝ) := by
     rw [mul_div_assoc]
     exact mul_nonneg (by positivity) hfrac0
