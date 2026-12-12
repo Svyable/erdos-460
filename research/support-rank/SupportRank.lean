@@ -72,7 +72,7 @@ theorem skip_prime_used {n p : Nat} {S : Nat → Prop} (h : SkipGreedy n S)
       omega
     · subst q
       exact hn ⟨b,hb,hqb⟩
-  exact hn ⟨n-p,hs,by rw [hmark]⟩
+  exact hn ⟨n-p,hs,by rw [hmark]; exact Nat.dvd_refl p⟩
 
 theorem skip_complete {n : Nat} {S : Nat → Prop} (h : SkipGreedy n S)
     (hcomp : ¬ Prime (n-1)) :
@@ -88,11 +88,11 @@ pairwise compatibility. This is the genuine greedy constraint. -/
 theorem no_late_cover {n d : Nat} {S : Nat → Prop} {L : List Nat}
     (hd : d < n) (hm : 1 < n-d)
     (pair : ∀ a b, S a → S b → a ≠ b → Nat.Coprime (n-a) (n-b))
-    (admit : (∀ b, b < d → S b → Nat.Coprime (n-d) (n-b)) → S d) :
+    (admission : (∀ b, b < d → S b → Nat.Coprime (n-d) (n-b)) → S d) :
     ¬ LateCover n S d L := by
   intro hc
   have hs : S d := by
-    apply admit
+    apply admission
     intro b hbd hsb
     apply (coprime_iff_no_common_prime (by omega : 0 < n-d)).mpr
     intro p hp hpd hpb
