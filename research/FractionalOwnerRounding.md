@@ -145,8 +145,11 @@ log 2 from u_0=4X^(7/8) to X/3, yields
 \]
 
 Here J is comparable to (log X)^2, R to X^(1/4), and F to X^5.
-Consequently R(n)=o(X) on every sequence with the same full costs
-W(n)<=C. No endpoint-density statement is used.
+Consequently R(n)=o(X) at EVERY actual endpoint: the elementary bound
+W(n)<=H_(n-1)<=1+log n=1+X makes the first term
+O_A(X^(-9/4)/log X). Bounded full cost is not needed for this rounding
+comparison; it is still the hypothesis in #170's contradiction route.
+No endpoint-density statement is used.
 
 After rounding block by block, add each owner's loads over all blocks.
 For nonnegative e, (L+e-c)_+ <= (L-c)_+ + e. Summing gives the exact

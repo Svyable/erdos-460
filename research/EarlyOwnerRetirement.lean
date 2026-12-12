@@ -155,6 +155,7 @@ noncomputable def earlySupport (n : Nat) (tau : Nat → Nat) (B : Nat) : List Na
 
 theorem earlySupport_inside {n B b : Nat} {tau : Nat → Nat}
     (hb : b ∈ earlySupport n tau B) : 0 < b ∧ b ≤ B := by
+  classical
   have hf := List.mem_filter.mp hb
   have hs := List.mem_filter.mp hf.1
   have hp := of_decide_eq_true hs.2
