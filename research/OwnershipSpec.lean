@@ -226,6 +226,92 @@ theorem greedy_cost_exact {n : Nat} {G : Nat → Prop} (hn : 0 < n) (hg : Greedy
   intro a ha
   have h := canonical (greedy_schedule hn hg) a
   simpa [Nat.ne_of_gt ha] using h
+/-- Acquired divisors at a strict prefix boundary. -/
+def Acquired (n : Nat) (S : Nat → Prop) (t p : Nat) : Prop :=
+  1 < p ∧ ∃ a, a < t ∧ Owns n S p a
+
+theorem acquired_mono {n t u p : Nat} {S : Nat → Prop} (htu : t ≤ u)
+    (h : Acquired n S t p) : Acquired n S u p := by
+  obtain ⟨hp,a,hat,ha⟩ := h
+  exact ⟨hp,a,by omega,ha⟩
+
+/-- Exact state update: no acquired divisor is lost, and only a selected
+    translate can add divisors. -/
+theorem acquired_step {n t p : Nat} {S : Nat → Prop} :
+    Acquired n S (t+1) p ↔ Acquired n S t p ∨ (1 < p ∧ Owns n S p t) := by
+  constructor
+  · rintro ⟨hp,a,ha,ho⟩
+    by_cases he : a = t
+    · subst a; exact Or.inr ⟨hp,ho⟩
+    · exact Or.inl ⟨hp,a,by omega,ho⟩
+  · rintro (h | ⟨hp,ho⟩)
+    · exact acquired_mono (by omega) h
+    · exact ⟨hp,t,by omega,ho⟩
+
+/-- No overlap between old and newly acquired divisors. -/
+theorem acquisition_disjoint {n t p : Nat} {S : Nat → Prop}
+    (hs : Schedule n S) (h : Acquired n S t p) : ¬ Owns n S p t := by
+  intro ht
+  obtain ⟨hp,a,ha,ho⟩ := h
+  have he := owner_unique hs hp ho ht
+  omega
+
+/-- Rejection is exactly a hit on the prefix acquisition state. -/
+theorem rejected_iff_hit {n t : Nat} {S : Nat → Prop} (hs : Schedule n S)
+    (ht : 0 < t) (hn : t < n) :
+    ¬ S t ↔ ∃ p, Acquired n S t p ∧ p ∣ n-t := by
+  constructor
+  · intro h
+    obtain ⟨a,p,ha,hat,hp,hpa,hpt⟩ := hs.2.2.2 t ht hn h
+    exact ⟨p,⟨hp,a,hat,ha,hpa⟩,hpt⟩
+  · rintro ⟨p,hp,hpt⟩ h
+    exact acquisition_disjoint hs hp ⟨h,hpt⟩
+
+/-- Every prime whose own translate has been scanned is already acquired. -/
+theorem deadline_prefix {n t p : Nat} {S : Nat → Prop} (hs : Schedule n S)
+    (hp : Prime p) (hpn : p ≤ n) (ht : n-p < t) : Acquired n S t p := by
+  obtain ⟨a,ha,had⟩ := prime_acquired hs hp hpn
+  exact ⟨hp.1,a,by omega,ha⟩
+/-- Causal collisions are precisely positive multiples of an owned divisor. -/
+theorem collision_gap {n a d p : Nat} (had : a ≤ d) (hdn : d ≤ n)
+    (ha : p ∣ n-a) : p ∣ n-d ↔ p ∣ d-a := by
+  constructor
+  · intro hd
+    have h := Nat.dvd_sub ha hd
+    have he : (n-a)-(n-d) = d-a := by omega
+    rwa [he] at h
+  · intro hg
+    have h := Nat.dvd_sub ha hg
+    have he : (n-a)-(d-a) = n-d := by omega
+    rwa [he] at h
+
+/-- A rejection cannot be caused by a divisor larger than the elapsed time. -/
+theorem rejection_gap_bound {n d : Nat} {S : Nat → Prop} (hs : Schedule n S)
+    (hd : 0 < d) (hdn : d < n) (hr : ¬ S d) :
+    ∃ a p, Owns n S p a ∧ a < d ∧ 1 < p ∧ p ∣ d-a ∧ p ≤ d-a := by
+  obtain ⟨a,p,ha,had,hp,hpa,hpd⟩ := hs.2.2.2 d hd hdn hr
+  have hg := (collision_gap (Nat.le_of_lt had) (Nat.le_of_lt hdn) hpa).mp hpd
+  exact ⟨a,p,⟨ha,hpa⟩,had,hp,hg,Nat.le_of_dvd (by omega) hg⟩
+
+/-- Exact causal covering in offset coordinates. -/
+theorem rejection_iff_progression {n d : Nat} {S : Nat → Prop} (hs : Schedule n S)
+    (hd : 0 < d) (hdn : d < n) : ¬ S d ↔
+    ∃ a p, Owns n S p a ∧ a < d ∧ 1 < p ∧ p ∣ d-a := by
+  constructor
+  · intro h
+    obtain ⟨a,p,ha,had,hp,hg,_⟩ := rejection_gap_bound hs hd hdn h
+    exact ⟨a,p,ha,had,hp,hg⟩
+  · rintro ⟨a,p,ha,had,hp,hg⟩ h
+    have hpd := (collision_gap (Nat.le_of_lt had) (Nat.le_of_lt hdn) ha.2).mpr hg
+    have he := owner_unique hs hp ha ⟨h,hpd⟩
+    omega
+#print axioms rejection_iff_progression
+#print axioms rejection_gap_bound
+#print axioms collision_gap
+#print axioms acquired_step
+#print axioms acquisition_disjoint
+#print axioms rejected_iff_hit
+#print axioms deadline_prefix
 #print axioms greedy_cost_exact
 #print axioms greedy_schedule
 #print axioms schedule_greedy
