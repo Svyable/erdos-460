@@ -110,6 +110,126 @@ theorem prime_acquired {n p : Nat} {S : Nat → Prop}
 theorem canonical {n : Nat} {S : Nat → Prop} (hs : Schedule n S) :
     ∀ d, S d ↔ Run n d :=
   unique_schedule hs (run_schedule n (hs.2.1 0 hs.1))
+/-- Original anchored greedy rule in positive offset coordinates. -/
+def GreedyOffsets (n : Nat) (G : Nat → Prop) : Prop :=
+  (∀ a, G a → 0 < a ∧ a < n ∧ Nat.Coprime (n-a) n) ∧
+  (∀ a b, G a → G b → a ≠ b → Nat.Coprime (n-a) (n-b)) ∧
+  (∀ d, 0 < d → d < n → Nat.Coprime (n-d) n →
+    (∀ a, G a → a < d → Nat.Coprime (n-d) (n-a)) → G d)
+
+theorem coprime_iff_no_divisor (x y : Nat) (hx : 0 < x) (_hy : 0 < y) :
+    Nat.Coprime x y ↔ ¬ ∃ p, 1 < p ∧ p ∣ x ∧ p ∣ y := by
+  constructor
+  · intro h ⟨p,hp,hpx,hpy⟩
+    have hg := Nat.dvd_gcd hpx hpy
+    change x.gcd y = 1 at h
+    rw [h] at hg
+    have := Nat.le_of_dvd (by decide : 0 < 1) hg
+    omega
+  · intro h
+    change x.gcd y = 1
+    have hg : 0 < x.gcd y := by
+      have hd := Nat.gcd_dvd_left x y
+      by_cases hz : x.gcd y = 0
+      · rw [hz] at hd
+        simp at hd
+        omega
+      · omega
+    by_cases he : x.gcd y = 1
+    · exact he
+    · exact False.elim (h ⟨x.gcd y, by omega, Nat.gcd_dvd_left x y, Nat.gcd_dvd_right x y⟩)
+
+theorem schedule_greedy {n : Nat} {S : Nat → Prop} (hs : Schedule n S) :
+    GreedyOffsets n (fun a => 0 < a ∧ S a) := by
+  refine ⟨?_, ?_, ?_⟩
+  · intro a ⟨ha, hS⟩
+    have han := hs.2.1 a hS
+    have hn := hs.2.1 0 hs.1
+    refine ⟨ha,han,(coprime_iff_no_divisor (n-a) n (by omega) (by omega)).mpr ?_⟩
+    intro ⟨p,hp,hpa,hpn⟩
+    have he := hs.2.2.1 a 0 p hS hs.1 hp hpa (by simpa using hpn)
+    omega
+  · intro a b ha hb hab
+    have han := hs.2.1 a ha.2
+    have hbn := hs.2.1 b hb.2
+    apply (coprime_iff_no_divisor (n-a) (n-b) (by omega) (by omega)).mpr
+    intro ⟨p,hp,hpa,hpb⟩
+    exact hab (hs.2.2.1 a b p ha.2 hb.2 hp hpa hpb)
+  · intro d hd hdn hc hprev
+    refine ⟨hd,(transition hs hd hdn).mpr ?_⟩
+    intro ⟨a,p,ha,had,hp,hpd⟩
+    by_cases hz : a = 0
+    · subst a
+      exact (coprime_iff_no_divisor (n-d) n (by omega) (by omega)).mp hc ⟨p,hp,hpd,by simpa using ha.2⟩
+    · have han := hs.2.1 a ha.1
+      exact (coprime_iff_no_divisor (n-d) (n-a) (by omega) (by omega)).mp
+        (hprev a ⟨by omega,ha.1⟩ had) ⟨p,hp,hpd,ha.2⟩
+
+theorem greedy_schedule {n : Nat} {G : Nat → Prop} (hn : 0 < n)
+    (hg : GreedyOffsets n G) : Schedule n (fun a => a = 0 ∨ G a) := by
+  refine ⟨Or.inl rfl, ?_, ?_, ?_⟩
+  · intro a ha
+    rcases ha with rfl | ha
+    · exact hn
+    · exact (hg.1 a ha).2.1
+  · intro a b p ha hb hp hpa hpb
+    by_cases he : a = b
+    · exact he
+    · exfalso
+      rcases ha with rfl | ha <;> rcases hb with rfl | hb
+      · exact he rfl
+      · have h := hg.1 b hb
+        exact (coprime_iff_no_divisor (n-b) n (by omega) hn).mp h.2.2
+          ⟨p,hp,hpb,by simpa using hpa⟩
+      · have h := hg.1 a ha
+        exact (coprime_iff_no_divisor (n-a) n (by omega) hn).mp h.2.2
+          ⟨p,hp,hpa,by simpa using hpb⟩
+      · have h1 := hg.1 a ha
+        have h2 := hg.1 b hb
+        exact (coprime_iff_no_divisor (n-a) (n-b) (by omega) (by omega)).mp
+          (hg.2.1 a b ha hb he) ⟨p,hp,hpa,hpb⟩
+  · intro d hd hdn hnot
+    apply Classical.byContradiction
+    intro hnone
+    apply hnot
+    right
+    apply hg.2.2 d hd hdn
+    · apply (coprime_iff_no_divisor (n-d) n (by omega) hn).mpr
+      intro ⟨p,hp,hpd,hpn⟩
+      exact hnone ⟨0,p,Or.inl rfl,hd,hp,by simpa using hpn,hpd⟩
+    · intro a ha had
+      have h := hg.1 a ha
+      apply (coprime_iff_no_divisor (n-d) (n-a) (by omega) (by omega)).mpr
+      intro ⟨p,hp,hpd,hpa⟩
+      exact hnone ⟨a,p,Or.inr ha,had,hp,hpa,hpd⟩
+/-- Exact reciprocal cost over positive offsets, with rational arithmetic. -/
+noncomputable def Cost (n : Nat) (G : Nat → Prop) : Rat :=
+  ((List.range n).map fun a => @ite Rat (0 < a ∧ G a) (Classical.propDecidable _) ((1 : Rat) / (a : Rat)) 0).sum
+
+theorem cost_congr {n : Nat} {G T : Nat → Prop} (h : ∀ a, 0 < a → (G a ↔ T a)) :
+    Cost n G = Cost n T := by
+  unfold Cost
+  congr 1
+  apply List.map_congr_left
+  intro a _
+  by_cases ha : 0 < a
+  · by_cases hg : G a
+    · have ht := (h a ha).mp hg
+      simp [ha,hg,ht]
+    · have ht : ¬ T a := fun ht => hg ((h a ha).mpr ht)
+      simp [ha,hg,ht]
+  · simp [ha]
+
+theorem greedy_cost_exact {n : Nat} {G : Nat → Prop} (hn : 0 < n) (hg : GreedyOffsets n G) :
+    Cost n G = Cost n (Run n) := by
+  apply cost_congr
+  intro a ha
+  have h := canonical (greedy_schedule hn hg) a
+  simpa [Nat.ne_of_gt ha] using h
+#print axioms greedy_cost_exact
+#print axioms greedy_schedule
+#print axioms schedule_greedy
+#print axioms coprime_iff_no_divisor
 #print axioms canonical
 #print axioms prime_acquired
 #print axioms run_schedule
