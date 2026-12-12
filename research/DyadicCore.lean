@@ -19,7 +19,7 @@ private theorem filter_eq_on (f g : Row → Bool) (rows : List Row)
 private theorem mass_append (w : Row → Nat) (pick : Row → Bool)
     (xs ys : List Row) : mass w pick (xs ++ ys) = mass w pick xs + mass w pick ys := by
   induction xs with
-  | nil => rfl
+  | nil => simp [mass]
   | cons r rs ih => simp only [List.cons_append, mass, ih]; omega
 
 private theorem mass_partition (w : Row → Nat) (pick edge : Row → Bool)
