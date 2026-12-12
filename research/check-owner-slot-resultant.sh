@@ -12,11 +12,11 @@ else
   slot_checker="$(dirname "$(elan which lean)")/leanchecker"
 fi
 "${slot_lean[@]}" --version | tee "$slot_tmp/version.log"
-rg -q 'version 4.36.0,' "$slot_tmp/version.log"
+grep -q 'version 4.36.0,' "$slot_tmp/version.log"
 git rev-parse HEAD
 for slot_module in AcquisitionFixedPoint SeedRetirement OwnerProfile OwnerSlotResultant; do
   slot_source="research/$slot_module.lean"
-  if rg -n '(^|[^[:alnum:]_])(sorry|admit|native_decide)([^[:alnum:]_]|$)|^[[:space:]]*(axiom|constant)[[:space:]]' "$slot_source"; then
+  if grep -En '(^|[^[:alnum:]_])(sorry|admit|native_decide)([^[:alnum:]_]|$)|^[[:space:]]*(axiom|constant)[[:space:]]' "$slot_source"; then
     exit 1
   fi
   LEAN_PATH="$slot_tmp" "${slot_lean[@]}" -DwarningAsError=true \
