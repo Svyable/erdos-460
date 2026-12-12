@@ -96,8 +96,8 @@ R_k(n) = Σ_{a∈B(n), 2^k ≤ a < 2^(k+1)} 1/a,
 ```
 
 prove a uniform window bound with cross-window charging: there are `c>0`,
-`k0`, and a potential `Φ_k` built from used primes, of total variation
-`O(log log n)`, such that for all large `n` and `k0≤k≤(1/2)log_2 n`,
+`k0`, and a potential `Φ_k` built from used primes, with total drop at most
+`(c/2) log log n` over the summed range, such that for all large `n` and `k0≤k≤(1/2)log_2 n`,
 
 ```text
 R_k(n) + ΔΦ_k ≥ c/k.
