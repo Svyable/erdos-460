@@ -71,4 +71,6 @@ jobs:
         run: |
           python3 research/owner-wheel/replay.py
           python3 -O research/owner-wheel/replay.py
+          python3 research/owner-wheel/three_wheel_replay.py
+          python3 -O research/owner-wheel/three_wheel_replay.py
 
