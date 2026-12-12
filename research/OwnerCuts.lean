@@ -138,3 +138,101 @@ theorem indivisible_gap (b : Nat) (hb : b=1 ∨ b=2) :
 #print axioms actual_owner_cut_lower
 #print axioms indivisible_gap
 end Erdos460.OwnerCuts
+
+
+namespace Erdos460.OwnerCuts
+open Erdos460.Acquisition Erdos460.SeedRetirement
+
+/-- A late acquired label carries an exact earlier-slot debt. If its
+    owner is b and n-b=p*c, every positive prior p-hit b-k*p was
+    rejected by a distinct-from-p earlier label dividing c+k.
+    That earlier label cannot divide the central cofactor c, by
+    ledger synchrony. This is a strict descent on ACTUAL owner times. -/
+theorem delayed_label_debt {n p c k : Nat} {tau : Nat → Nat}
+    (h : Ledger n tau) (hp : Prime p) (hb : tau p < n)
+    (hcenter : n-tau p=p*c) (hk : 0 < k) (hbefore : k*p < tau p) :
+    ∃ q, Prime q ∧ q ≠ p ∧ q ∣ (c+k) ∧ ¬ q ∣ c ∧
+      tau q < tau p-k*p ∧ q ≤ (tau p-k*p)-tau q := by
+  have hpp : 0 < p := by have := hp.1; omega
+  have hkp : 0 < k*p := Nat.mul_pos hk hpp
+  have hfactor : n-(tau p-k*p)=p*(c+k) := by
+    rw [Nat.mul_add,Nat.mul_comm p k]
+    omega
+  have hpd : p ∣ n-(tau p-k*p) := by
+    rw [hfactor]
+    exact Nat.dvd_mul_right _ _
+  obtain ⟨q,hq,hne,hqd,hqt,hgap⟩ :=
+    delayed_gap h (by omega : tau p-k*p < n) hp hpd
+      (by omega : tau p-k*p < tau p)
+  have hqc : q ∣ c+k := by
+    rw [hfactor] at hqd
+    exact (prime_coprime_distinct hq hp hne).dvd_of_dvd_mul_left hqd
+  have hnot : ¬ q ∣ c := by
+    intro hc
+    have hqcenter : q ∣ n-tau p := by
+      rw [hcenter]
+      obtain ⟨t,ht⟩ := hc
+      rw [ht]
+      exact ⟨p*t, by rw [Nat.mul_left_comm]⟩
+    have hs := h.synchrony p q hp hq hb hqcenter
+    omega
+  exact ⟨q,hq,hne,hqc,hnot,hqt,hgap⟩
+
+/-- A reused predecessor label in two prior slots divides their
+    positive index separation, not the much larger offset gap. -/
+theorem debt_repeat_gap {c i j q : Nat} (hij : i < j)
+    (hi : q ∣ c+i) (hj : q ∣ c+j) : q ≤ j-i := by
+  have hd := Nat.dvd_sub hj hi
+  rw [show c+j-(c+i)=j-i by omega] at hd
+  exact Nat.le_of_dvd (by omega : 0 < j-i) hd
+
+/-- A genuine rough, seed-free prior interval therefore owes distinct
+    POSITIVE earlier labels. No rough-slot supply is asserted here.
+    The resulting labels need not be legal blockers of the original
+    target row; this is a debt graph, not a replacement assignment. -/
+theorem distinct_positive_debt {n p c K : Nat} {tau : Nat → Nat}
+    (h : Ledger n tau) (hp : Prime p) (hb : tau p < n)
+    (hcenter : n-tau p=p*c) (ks : List Nat) (hnd : ks.Nodup)
+    (hslots : ∀ k ∈ ks, 0 < k ∧ k ≤ K ∧ k*p < tau p)
+    (hrough : ∀ k ∈ ks, ∀ q, Prime q → q ∣ c+k → K < q)
+    (hseed : ∀ k ∈ ks, ∀ q, Prime q → q ∣ c+k → ¬ q ∣ n) :
+    ∃ f : Nat → Nat,
+      (∀ k ∈ ks, Prime (f k) ∧ f k ≠ p ∧ f k ∣ c+k ∧
+        ¬ f k ∣ c ∧ K < f k ∧ 0 < tau (f k) ∧
+        tau (f k) < tau p-k*p) ∧ (ks.map f).Nodup := by
+  classical
+  have hex : ∀ k ∈ ks, ∃ q, Prime q ∧ q ≠ p ∧ q ∣ c+k ∧
+      ¬ q ∣ c ∧ K < q ∧ 0 < tau q ∧ tau q < tau p-k*p := by
+    intro k hk
+    obtain ⟨hpos,_,hprev⟩ := hslots k hk
+    obtain ⟨q,hq,hne,hdiv,hnot,hqt,_⟩ :=
+      delayed_label_debt h hp hb hcenter hpos hprev
+    have ha := anchor_owner (ledger_to_schedule h) (by omega : 0 < n) hq
+    have hn : tau q ≠ 0 := fun hz => hseed k hk q hq hdiv (ha.mp hz)
+    exact ⟨q,hq,hne,hdiv,hnot,hrough k hk q hq hdiv,
+      Nat.pos_of_ne_zero hn,hqt⟩
+  let f (k : Nat) := if hk : k ∈ ks then Classical.choose (hex k hk) else 0
+  have hf : ∀ k ∈ ks, Prime (f k) ∧ f k ≠ p ∧ f k ∣ c+k ∧
+      ¬ f k ∣ c ∧ K < f k ∧ 0 < tau (f k) ∧
+      tau (f k) < tau p-k*p := by
+    intro k hk
+    simpa only [f,dite_eq_left hk] using Classical.choose_spec (hex k hk)
+  refine ⟨f,hf,?_⟩
+  rw [List.nodup_iff_pairwise_ne,List.pairwise_map]
+  apply List.Pairwise.imp_of_mem _ (List.nodup_iff_pairwise_ne.mp hnd)
+  intro i j hi hj hne he
+  obtain ⟨_,_,hdi,_,hKi,_,_⟩ := hf i hi
+  obtain ⟨_,_,hdj,_,hKj,_,_⟩ := hf j hj
+  have hiK := (hslots i hi).2.1
+  have hjK := (hslots j hj).2.1
+  by_cases hij : i < j
+  · have hgap := debt_repeat_gap hij hdi (he ▸ hdj)
+    omega
+  · have hji : j < i := by omega
+    have hgap := debt_repeat_gap hji hdj (he ▸ hdi)
+    omega
+
+#print axioms delayed_label_debt
+#print axioms debt_repeat_gap
+#print axioms distinct_positive_debt
+end Erdos460.OwnerCuts
