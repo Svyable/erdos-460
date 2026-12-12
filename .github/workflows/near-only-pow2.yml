@@ -1,0 +1,30 @@
+name: Pure power near-only tariff audit
+on:
+  pull_request:
+    paths:
+      - 'research/near-only-pow2/**'
+      - 'research/quarter-rough-weight-wall/**'
+      - 'research/AcquisitionFixedPoint.lean'
+      - 'lean-toolchain'
+      - 'lake-manifest.json'
+      - '.github/workflows/near-only-pow2.yml'
+  push:
+    paths:
+      - 'research/near-only-pow2/**'
+      - '.github/workflows/near-only-pow2.yml'
+  workflow_dispatch:
+permissions:
+  contents: read
+jobs:
+  verify:
+    runs-on: ubuntu-latest
+    timeout-minutes: 60
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          ref: ${{ github.event.pull_request.head.sha || github.sha }}
+      - uses: leanprover/lean-action@v1
+        with:
+          build: false
+          test: false
+      - run: bash research/near-only-pow2/check.sh
