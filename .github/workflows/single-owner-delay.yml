@@ -24,3 +24,5 @@ jobs:
           git rev-parse HEAD
           python3 research/single-owner-delay/check.py
           python3 -O research/single-owner-delay/check.py
+          python3 research/single-owner-delay/check_half_rough.py
+          python3 -O research/single-owner-delay/check_half_rough.py
