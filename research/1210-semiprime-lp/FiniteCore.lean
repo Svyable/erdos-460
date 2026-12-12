@@ -1,0 +1,68 @@
+import Mathlib
+
+namespace Erdos1210.SemiprimeRounding
+
+/-- A repeated factor of distinct translates in the same width-D window
+    is strictly smaller than D. No primality assumption is needed. -/
+theorem repeated_factor_lt_width {n D u v p : ℕ}
+    (hu : n - D ≤ u) (hu' : u < n)
+    (hv : n - D ≤ v) (hv' : v < n)
+    (hne : u ≠ v) (hpu : p ∣ u) (hpv : p ∣ v) : p < D := by
+  rcases lt_or_gt_of_ne hne with h | h
+  · have hpos : 0 < v - u := by omega
+    have hdiv : p ∣ v - u := Nat.dvd_sub hpv hpu
+    have hle := Nat.le_of_dvd hpos hdiv
+    omega
+  · have hpos : 0 < u - v := by omega
+    have hdiv : p ∣ u - v := Nat.dvd_sub hpu hpv
+    have hle := Nat.le_of_dvd hpos hdiv
+    omega
+
+/-- A product of two positive factors cannot have both factors repeated
+    in a window of width at most sqrt(n). -/
+theorem square_window_product_no_two_small_factors {n D p q : ℕ}
+    (hp : 0 < p) (hpD : p < D) (hqD : q < D)
+    (hlo : n - D ≤ p * q) (hs : D * D ≤ n) : False := by
+  have hp' : p ≤ D - 1 := by omega
+  have hq' : q ≤ D - 1 := by omega
+  have hmul : p * q ≤ (D - 1) * (D - 1) := Nat.mul_le_mul hp' hq'
+  have hd : 0 < D - 1 := by omega
+  have heq : D - 1 + 1 = D := by omega
+  have hgap : (D - 1) * (D - 1) + D < D * D := by
+    calc
+      (D - 1) * (D - 1) + D =
+          (D - 1) * (D - 1) + (D - 1 + 1) := by rw [heq]
+      _ < (D - 1 + 1) * (D - 1 + 1) := by nlinarith
+      _ = D * D := by rw [heq]
+  omega
+
+/-- Finite arithmetic core of the squarefree-semiprime star-forest lemma.
+    The two witnesses need not themselves be semiprimes. -/
+theorem no_double_repeated_factors {n D p q u v : ℕ}
+    (hp : 0 < p) (hs : D * D ≤ n)
+    (hm : n - D ≤ p * q) (hm' : p * q < n)
+    (hu : n - D ≤ u) (hu' : u < n)
+    (hv : n - D ≤ v) (hv' : v < n)
+    (hmu : p * q ≠ u) (hmv : p * q ≠ v)
+    (hpu : p ∣ u) (hqv : q ∣ v) : False := by
+  have hpM : p ∣ p * q := ⟨q, rfl⟩
+  have hqM : q ∣ p * q := ⟨p, Nat.mul_comm p q⟩
+  have hpD := repeated_factor_lt_width hm hm' hu hu' hmu hpM hpu
+  have hqD := repeated_factor_lt_width hm hm' hv hv' hmv hqM hqv
+  exact square_window_product_no_two_small_factors hp hpD hqD hm hs
+
+-- Beyond the square-root window the triangle 6,10,15 is legal.
+example : 16 - 10 ≤ 6 ∧ 6 < 16 ∧ 16 - 10 ≤ 10 ∧ 10 < 16 ∧
+    16 - 10 ≤ 15 ∧ 15 < 16 ∧ 2 ∣ 6 ∧ 2 ∣ 10 ∧ 3 ∣ 6 ∧ 3 ∣ 15 := by decide
+
+-- Allowing higher powers destroys the short-window star property:
+-- 36 = 2^2 * 3^2 shares 2 with 34 and 3 with 33, all in [31,37).
+example : 6 * 6 ≤ 37 ∧ 37 - 6 ≤ 33 ∧ 33 < 37 ∧
+    37 - 6 ≤ 34 ∧ 34 < 37 ∧ 37 - 6 ≤ 36 ∧ 36 < 37 ∧
+    2 ∣ 34 ∧ 2 ∣ 36 ∧ 3 ∣ 33 ∧ 3 ∣ 36 := by decide
+
+#print axioms repeated_factor_lt_width
+#print axioms square_window_product_no_two_small_factors
+#print axioms no_double_repeated_factors
+
+end Erdos1210.SemiprimeRounding
