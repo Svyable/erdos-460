@@ -9,11 +9,10 @@ divisor is at most half that offset. This is independent of greediness. -/
 def HasMiddlePrime (n a : ℕ) : Prop :=
   ∃ p, p.Prime ∧ p ∣ n-a ∧ 2*p ≤ a
 
-/-- In an even endpoint, a fixed middle-band prime p can occur in at most
-one quarter-rough offset a≥8. The oddness forced by the 2-wheel excludes
-the apparent second candidate at distance p. -/
+/-- At ANY endpoint, a fixed middle-band prime p can occur in at most
+one quarter-rough offset a≥8. Quarter-roughness forces each n-a odd,
+which excludes the apparent second candidate at distance p. -/
 theorem quarter_middle_prime_unique {n a c p : ℕ}
-    (he : n % 2 = 0)
     (ha : 8 ≤ a) (hc : 8 ≤ c) (han : a < n) (hcn : c < n)
     (hqa : Quarter n a) (hqc : Quarter n c)
     (hp : p.Prime) (hpa : p ∣ n-a) (hpc : p ∣ n-c)
@@ -28,13 +27,11 @@ theorem quarter_middle_prime_unique {n a c p : ℕ}
     intro hd
     have := hqc 2 Nat.prime_two hd
     omega
-  have haodd : a % 2 = 1 := by
-    have hz : (n-a) % 2 ≠ 0 := by
+  have hsameParity : a % 2 = c % 2 := by
+    have hzA : (n-a) % 2 ≠ 0 := by
       intro h
       exact hnotA (Nat.dvd_iff_mod_eq_zero.mpr h)
-    omega
-  have hcodd : c % 2 = 1 := by
-    have hz : (n-c) % 2 ≠ 0 := by
+    have hzC : (n-c) % 2 ≠ 0 := by
       intro h
       exact hnotC (Nat.dvd_iff_mod_eq_zero.mpr h)
     omega
@@ -71,7 +68,7 @@ theorem quarter_middle_prime_unique {n a c p : ℕ}
 /-- The prime-band capacity is automatic for the whole set of proper
 quarter-rough candidates, before applying the greedy algorithm. -/
 theorem proper_quarter_prime_band_capacity {n L U : ℕ}
-    (he : n % 2 = 0) (A : Finset ℕ)
+    (A : Finset ℕ)
     (hA : ∀ a ∈ A, L ≤ a ∧ a ≤ U ∧ 8 ≤ a ∧ a < n ∧
       Quarter n a ∧ HasMiddlePrime n a) :
     A.card ≤ ((Finset.range (U+1)).filter
@@ -98,14 +95,14 @@ theorem proper_quarter_prime_band_capacity {n L U : ℕ}
     obtain ⟨hpa,hpda,hma⟩ := hw a ha
     obtain ⟨_,hpdc,hmc⟩ := hw c hc
     change chosen a = chosen c at heq
-    exact quarter_middle_prime_unique he h8a h8c hna hnc
+    exact quarter_middle_prime_unique h8a h8c hna hnc
       hqa hqc hpa hpda (heq ▸ hpdc) hma (heq ▸ hmc)
 
 /-- Any strict excess of quarter-rough candidates over the proposed
 prime-band count already contains an offset with NO middle prime.
 This is the decisive vacuity theorem for the supply-by-excess route. -/
 theorem quarter_excess_forces_half_rough {n L U : ℕ}
-    (he : n % 2 = 0) (A : Finset ℕ)
+    (A : Finset ℕ)
     (hA : ∀ a ∈ A, L ≤ a ∧ a ≤ U ∧ 8 ≤ a ∧ a < n ∧ Quarter n a)
     (hexcess : ((Finset.range (U+1)).filter
       (fun p => p.Prime ∧ L < 4*p ∧ 2*p ≤ U)).card < A.card) :
@@ -124,7 +121,7 @@ theorem quarter_excess_forces_half_rough {n L U : ℕ}
       exact hnMid
     exact ⟨(hA a ha).1, (hA a ha).2.1, (hA a ha).2.2.1,
       (hA a ha).2.2.2.1, (hA a ha).2.2.2.2, hmid⟩
-  have hbound := proper_quarter_prime_band_capacity he A hall
+  have hbound := proper_quarter_prime_band_capacity A hall
   omega
 
 /-- Under the exact anchored cap hypotheses, strict prime-band excess can
@@ -143,7 +140,7 @@ theorem quarter_excess_only_via_forced_half_rough {n Y L U : ℕ}
     intro a ha
     obtain ⟨hL,hU,h8,han,hq,_⟩ := hA a ha
     exact ⟨hL,hU,h8,han,hq⟩
-  obtain ⟨a,ha,hcan⟩ := quarter_excess_forces_half_rough he A hbase hexcess
+  obtain ⟨a,ha,hcan⟩ := quarter_excess_forces_half_rough A hbase hexcess
   obtain ⟨_,_,h8,han,_,hY⟩ := hA a ha
   refine ⟨a,ha,hcan,?_⟩
   exact primorial_half_rough_forced hG he (by omega) han hcan hcap (by omega)
