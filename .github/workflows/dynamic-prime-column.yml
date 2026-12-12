@@ -1,0 +1,47 @@
+name: Erdős 460 dynamic prime-column charges
+on:
+  push:
+    paths:
+      - 'research/dynamic-prime-column/**'
+      - '.github/workflows/dynamic-prime-column.yml'
+  pull_request:
+    paths:
+      - 'research/dynamic-prime-column/**'
+      - '.github/workflows/dynamic-prime-column.yml'
+  workflow_dispatch:
+permissions:
+  contents: read
+jobs:
+  lean-and-replay:
+    runs-on: ubuntu-latest
+    timeout-minutes: 25
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1
+        with:
+          persist-credentials: false
+      - uses: leanprover/lean-action@v1
+        with:
+          build: false
+          test: false
+      - name: Full clean Lean compile and axiom audit
+        run: |
+          set -euo pipefail
+          bash research/dynamic-prime-column/check.sh | tee /tmp/check.log
+          python3 - <<'PY'
+          import re
+          s=open('/tmp/check.log').read()
+          rows=re.findall(r'depends on axioms: \[([^\]]*)\]',s)
+          assert len(rows)>=155, len(rows)
+          for a in rows:
+              assert {x.strip() for x in a.split(',')} <= {
+                  'propext','Classical.choice','Quot.sound'},a
+          assert 'sorryAx' not in s
+          for f in ['Residue.lean','DynamicCharge.lean','Mass.lean']:
+              src=open('research/dynamic-prime-column/'+f).read()
+              assert not re.search(r'^\s*(sorry|admit|axiom)(\s|$)',src,re.M)
+          PY
+      - name: Independent actual greedy endpoint regression
+        run: python3 research/dynamic-prime-column/replay.py
+      - name: Disallow assertion-stripped replay
+        run: |
+          if python3 -O research/dynamic-prime-column/replay.py; then exit 1; fi
