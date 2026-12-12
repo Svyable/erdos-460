@@ -276,7 +276,7 @@ theorem deadline_fibre_charge {n : ℕ} {A Q : Finset ℕ}
   calc
     (∑ p ∈ Q, charge p) + 1 / ((n-1 : ℕ) : ℝ) ≤
         (∑ z ∈ A.erase 1, 1 / ((n-z : ℕ) : ℝ)) + 1 / ((n-1 : ℕ) : ℝ) :=
-      add_le_add_right hbase _
+      _root_.add_le_add hbase le_rfl
     _ = weight n A := by
       unfold weight
       exact Finset.sum_erase_add A (fun z => 1 / ((n-z : ℕ) : ℝ))
@@ -391,7 +391,7 @@ theorem candidate_fibre_charge {n : ℕ} {A Q : Finset ℕ}
   calc
     (∑ x ∈ Q, charge x) + 1 / ((n-1 : ℕ) : ℝ) ≤
         (∑ z ∈ A.erase 1, 1 / ((n-z : ℕ) : ℝ)) + 1 / ((n-1 : ℕ) : ℝ) :=
-      add_le_add_right hbase _
+      _root_.add_le_add hbase le_rfl
     _ = weight n A := by
       unfold weight
       exact Finset.sum_erase_add A (fun z => 1 / ((n-z : ℕ) : ℝ))
@@ -400,7 +400,9 @@ theorem candidate_fibre_charge {n : ℕ} {A Q : Finset ℕ}
 /-- A pairwise-coprime anchor-compatible fake family missing greedy row35. -/
 def fake44 : Finset ℕ := {43,41,39,37,31,29,25,23,19,17,7,1}
 
-example : Admissible 44 fake44 := by decide
+example : Admissible 44 fake44 := by
+  unfold Admissible
+  decide
 example : ∀ z ∈ fake44, Nat.Coprime z 44 := by decide
 example : 35 ∉ fake44 := by decide
 example : Nat.Coprime 35 44 := by decide
@@ -465,7 +467,7 @@ theorem finite_conflict_cover_charge {P B : Finset ℕ} {E : Finset (ℕ × ℕ)
     _ = (∑ z ∈ B, cost z) + (∑ z ∈ B, ∑ e ∈ E,
         ((if z = e.1 then penalty e else 0) +
           (if z = e.2 then penalty e else 0))) := Finset.sum_add_distrib
-    _ ≤ (∑ z ∈ B, cost z) + ∑ e ∈ E, penalty e := add_le_add_left hpays _
+    _ ≤ (∑ z ∈ B, cost z) + ∑ e ∈ E, penalty e := _root_.add_le_add le_rfl hpays
 
 /-- The all-candidate dual strengthened by pairwise-coprimality conflicts.
 Its lower-bound objective is total charge minus total penalty. -/
@@ -512,7 +514,7 @@ theorem candidate_conflict_charge {n : ℕ} {A Q : Finset ℕ}
   calc
     (∑ x ∈ Q, charge x) + 1 / ((n-1 : ℕ) : ℝ) ≤
         ((∑ z ∈ A.erase 1, 1 / ((n-z : ℕ) : ℝ)) + ∑ e ∈ E, penalty e) +
-          1 / ((n-1 : ℕ) : ℝ) := add_le_add_right hbase _
+          1 / ((n-1 : ℕ) : ℝ) := _root_.add_le_add hbase le_rfl
     _ = ((∑ z ∈ A.erase 1, 1 / ((n-z : ℕ) : ℝ)) +
         1 / ((n-1 : ℕ) : ℝ)) + ∑ e ∈ E, penalty e := by ring
     _ = weight n A + ∑ e ∈ E, penalty e := by rw [hsplit]

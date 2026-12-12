@@ -122,7 +122,7 @@ all-candidate load in the preceding subsection. Then
 
     sum lambda - sum mu + 1/(n-1) <= S(n).
 
-The proof is finite and kernel checked. First assign each candidate charge
+The proof is finite and implemented in Lean. First assign each candidate charge
 to one actual owner. When summing owner capacities, an actual selected family
 can contain at most one endpoint of any conflict edge. Thus each edge penalty
 is paid at most once. The generic version is
@@ -278,6 +278,49 @@ every row as well as this cost comparison.
 This falsifies exactness of the cover-only optimization. It does not falsify
 weak duality or show that its value stays bounded as n grows.
 The conflict-penalty theorem includes precisely the relation that Y violates.
+
+## Strongest static-filter falsifier: n=3771
+
+One can first remove any potential owner c for which c>D_n(p) for some
+prime p dividing n-c: an actual selected owner must meet every such deadline.
+Even this all-prime slot filter does not make candidate coverage exact.
+
+At n=3771, let B be the actual positive nonterminal history, and put
+
+    Y = (B minus {110,184}) union {82,3248,3560}.
+
+Every slot in Y is anchor-compatible and passes c<=D_n(p) for **every**
+prime p dividing n-c. Every one of the 2507 eligible nonterminal rows is
+covered. Nevertheless, the exact saving is
+
+    1/110 + 1/184 - 1/82 - 1/3248 - 1/3560
+      = 5222831/2998543856 > 0.
+
+The only incompatible pair is offsets20 and82, with translated gcd31.
+The relevant owners and earliest deadlines are:
+
+| Prime | True owner offset | Earliest deadline |
+| --- | --- | --- |
+| 7 | 110 | 110 |
+| 17 | 184 | 184 |
+| 31 | 20 | 2810 |
+| 211 | 184 | 3560 |
+| 523 | 110 | 3248 |
+
+The deleted translates are3661=7*523 and3587=17*211. Added slot82 has
+translate3689=7*17*31. Its three deadline restrictions all pass, including
+82<=2810 for prime31, although31 was actually consumed at20.
+
+Full coverage survives by a short arithmetic argument. Lost523-multiples
+have cofactor at most7; lost211-multiples have cofactor at most17.
+Primes2,5,13 are already covered at1, prime11 at20, and7,17 at the added82.
+Rows with factor3 are anchor-incompatible. The prime cases themselves are
+repaired at3248 and3560. The replay verifies all rows, all slot restrictions,
+the sole conflict, and the full exact cost comparison.
+
+This is a computational and written falsifier, with no minimality claim for
+n=3771. It rules out equality after the proposed deadline filtering; it does
+not rule out uniform growth of the filtered lower bound.
 
 ## Backward exact certificates (written finite proof; replay checked)
 
