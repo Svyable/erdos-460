@@ -23,10 +23,11 @@ jobs:
         run: |
           set -euo pipefail
           test "$(git rev-parse HEAD)" = "$EXPECTED"
-          test "$(git hash-object research/owner-cut-synergy/CutSynergy.lean)" = bb59cd829fe8556b7956f19d49d65ec901ff68cd
+          test "$(git hash-object research/owner-cut-synergy/CutSynergy.lean)" = cb6aa4e1e77d5d159f23d300b46e3b54b1b51abb
+          test "$(git hash-object research/SupportDeadlines.lean)" = 58e8c307761edec69ebc156f99fcc8ae5746a0da
           dir=$(mktemp -d)
           export LEAN_PATH="$dir"
-          for m in AcquisitionFixedPoint SeedRetirement OwnerCuts; do
+          for m in AcquisitionFixedPoint SeedRetirement OwnerCuts SupportDeadlines; do
             lean -DwarningAsError=true -o "$dir/$m.olean" "research/$m.lean"
           done
           lean -DwarningAsError=true -o "$dir/CutSynergy.olean" research/owner-cut-synergy/CutSynergy.lean
