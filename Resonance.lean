@@ -151,6 +151,88 @@ theorem owner_phase_transfer {n a p V R v s : ℕ}
     rw [he']
     exact Nat.dvd_add hd hminus
 
+/-- Every actual collision with an earlier owner lies on its positive
+prime progression. The index is bounded by the offset cutoff D. -/
+theorem collision_progression {n a b p D : ℕ}
+    (hb : b < a) (ha : a ≤ n) (hD : a ≤ D) (hp : 0 < p)
+    (hpa : p ∣ n-a) (hpb : p ∣ n-b) :
+    ∃ k ∈ Finset.range D, a = b+(k+1)*p := by
+  have he : n-b-(n-a) = a-b := by omega
+  have hd : p ∣ a-b := by
+    simpa only [he] using Nat.dvd_sub hpb hpa
+  obtain ⟨t,ht⟩ := hd
+  have htpos : 0 < t := by
+    by_contra h
+    have hz : t = 0 := by omega
+    simp [hz] at ht
+    omega
+  have hmul : t ≤ p*t := by
+    simpa using Nat.mul_le_mul_right t (show 1 ≤ p by omega)
+  have hte : t-1+1 = t := by omega
+  refine ⟨t-1, Finset.mem_range.mpr (by omega), ?_⟩
+  rw [hte, Nat.mul_comm t p]
+  omega
+
+noncomputable def harmonic (D : ℕ) : ℝ :=
+  ∑ k ∈ Finset.range D, (1:ℝ)/((k+1:ℕ):ℝ)
+
+noncomputable def collisionLoad (b p K : ℕ) : ℝ :=
+  ∑ k ∈ Finset.range K, (1:ℝ)/((b+(k+1)*p:ℕ):ℝ)
+
+/-- A single owner-prime progression has reciprocal load at most H_D/p.
+The cutoff K may depend on the prime; overcounting only helps the upper bound. -/
+theorem collisionLoad_le {b p K D : ℕ} (hp : 0 < p) (hK : K ≤ D) :
+    collisionLoad b p K ≤ harmonic D / (p:ℝ) := by
+  unfold collisionLoad harmonic
+  have hpr : (0:ℝ) < (p:ℝ) := by exact_mod_cast hp
+  calc
+    _ ≤ ∑ k ∈ Finset.range K, ((1:ℝ)/((k+1:ℕ):ℝ))/(p:ℝ) := by
+      apply Finset.sum_le_sum
+      intro k _
+      rw [div_div]
+      apply one_div_le_one_div_of_le
+      · positivity
+      · push_cast
+        exact le_add_of_nonneg_left (Nat.cast_nonneg b)
+    _ ≤ ∑ k ∈ Finset.range D, ((1:ℝ)/((k+1:ℕ):ℝ))/(p:ℝ) := by
+      apply Finset.sum_le_sum_of_subset_of_nonneg (Finset.range_mono.mpr hK)
+      intro k _ _
+      positivity
+    _ = _ := by rw [Finset.sum_div]
+
+/-- The total incidence mass of resonant blockers satisfies the same
+height inequality multiplied by H_D. Distinct rejected offsets have no
+greater mass than the incidence sum when each is assigned a blocker.
+No assertion is made that removing these blockers preserves greedy choices. -/
+theorem resonance_collision_load (n V R P D : ℕ) (S : Finset ℕ)
+    (b K : ℕ → ℕ) (hr : R < n) (hP : 1 < P)
+    (hp : ∀ p ∈ S, p.Prime) (hlo : ∀ p ∈ S, P ≤ p)
+    (hres : ∀ p ∈ S, Resonant n V R p) (hK : ∀ p ∈ S, K p ≤ D) :
+    ((∑ p ∈ S, collisionLoad (b p) p (K p)) * (P:ℝ)) * Real.log (P:ℝ) ≤
+      harmonic D * (((V*(R+1) : ℕ) : ℝ) * (2 * Real.log ((V*n+R : ℕ) : ℝ))) := by
+  have hload : (∑ p ∈ S, collisionLoad (b p) p (K p)) ≤
+      harmonic D * (∑ p ∈ S, (1:ℝ)/p) := by
+    calc
+      _ ≤ ∑ p ∈ S, harmonic D / (p:ℝ) :=
+        Finset.sum_le_sum (fun p hps => collisionLoad_le (hp p hps).pos (hK p hps))
+      _ = _ := by
+        rw [Finset.mul_sum]
+        apply Finset.sum_congr rfl
+        intro p _
+        ring
+  have hh : 0 ≤ harmonic D := by
+    unfold harmonic
+    exact Finset.sum_nonneg (fun _ _ => by positivity)
+  have hlog : 0 ≤ Real.log (P:ℝ) :=
+    (Real.log_pos (by exact_mod_cast hP : (1:ℝ) < (P:ℝ))).le
+  calc
+    _ ≤ ((harmonic D * (∑ p ∈ S, (1:ℝ)/p)) * (P:ℝ)) * Real.log (P:ℝ) :=
+      mul_le_mul_of_nonneg_right
+        (mul_le_mul_of_nonneg_right hload (Nat.cast_nonneg P)) hlog
+    _ = harmonic D * (((∑ p ∈ S, (1:ℝ)/p) * (P:ℝ)) * Real.log (P:ℝ)) := by ring
+    _ ≤ _ := mul_le_mul_of_nonneg_left
+      (resonance_reciprocal n V R P S hr hP hp hlo hres) hh
+
 end Erdos460.Resonance
 
 #print axioms Erdos460.Resonance.witness_height
@@ -159,3 +241,7 @@ end Erdos460.Resonance
 #print axioms Erdos460.Resonance.resonance_log
 #print axioms Erdos460.Resonance.resonance_reciprocal
 #print axioms Erdos460.Resonance.owner_phase_transfer
+
+#print axioms Erdos460.Resonance.collision_progression
+#print axioms Erdos460.Resonance.collisionLoad_le
+#print axioms Erdos460.Resonance.resonance_collision_load
