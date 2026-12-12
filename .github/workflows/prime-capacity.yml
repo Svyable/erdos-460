@@ -28,7 +28,7 @@ jobs:
           import re
           from pathlib import Path
           expected = set(re.findall(r"^#print axioms (\S+)$", Path("PrimeCapacity.lean").read_text(), re.M))
-          assert len(expected) == 13
+          assert len(expected) == 17
           rows = re.findall(r"'([^']+)' (?:depends on axioms: \[([^\]]*)\]|does not depend on any axioms)", Path("capacity-audit.log").read_text())
           assert len(rows) == len(expected)
           assert {n for n, _ in rows} == expected
