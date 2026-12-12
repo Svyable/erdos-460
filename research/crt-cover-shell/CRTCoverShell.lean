@@ -137,6 +137,7 @@ theorem prefixCost_congr {B S : Nat → Prop} (w : Nat → Nat) :
     ∀ D, (∀ d, d ≤ D → (B d ↔ S d)) → prefixCost B w D = prefixCost S w D
   | 0, _ => rfl
   | D+1, h => by
+    classical
     have he := prefixCost_congr w D (fun d hd => h d (by omega))
     have hp := propext (h (D+1) (by omega))
     change prefixCost B w D + (if B (D+1) then w (D+1) else 0) =
