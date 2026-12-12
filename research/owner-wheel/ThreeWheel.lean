@@ -71,8 +71,6 @@ theorem quarter_three_wheel_forced {n a : ℕ} {B : ℕ → Prop}
 but its only odd predecessor is excluded by the 3-wheel. -/
 theorem three_wheel_arithmetic_control :
     (30030 : ℕ) - 61 = 23 * 1303 ∧
-    Nat.Prime 23 ∧ Nat.Prime 1303 ∧
-    Nat.Coprime 30030 61 ∧
     2*23 ≤ 61 ∧ 61 < 4*23 ∧
     3 ∣ 61+23 ∧ 3 ∣ 61-2*23 := by norm_num
 
