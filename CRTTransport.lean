@@ -80,6 +80,7 @@ theorem image_residues (Q : Finset ℕ) (hp : ∀ q ∈ Q, q.Prime) :
 theorem residue_representative (Q : Finset ℕ) (hp : ∀ q ∈ Q, q.Prime)
     (x : Q → ℕ) (hx : x ∈ assignments Q) :
     ∃! n : ℕ, n < modulus Q ∧ residues Q n = x := by
+  classical
   rw [← image_residues Q hp] at hx
   obtain ⟨n,hn,he⟩ := Finset.mem_image.mp hx
   refine ⟨n,⟨Finset.mem_range.mp hn,he⟩,?_⟩
@@ -120,7 +121,7 @@ theorem residueEvent_card (Q : Finset ℕ) (hp : ∀ q ∈ Q, q.Prime)
     · intro hx
       obtain ⟨n,hn,_⟩ := residue_representative Q hp x (hE hx)
       exact Finset.mem_image.mpr ⟨n,Finset.mem_filter.mpr
-        ⟨Finset.mem_range.mpr hn.1,hn.2 ▸ hx⟩,hn.2⟩
+        ⟨Finset.mem_range.mpr hn.1,hn.2.symm ▸ hx⟩,hn.2⟩
   have hi : Set.InjOn (residues Q) (↑(residueEvent Q E) : Set ℕ) := by
     intro a ha b hb he
     apply residues_injOn Q hp
@@ -169,6 +170,76 @@ theorem integer_joint_correlation_bound (Q : Finset ℕ)
       ← card_assignments_eq_modulus Q]
   exact normalized_joint_le Q (fun q hq => (hp q hq).two_le) hde A B
 
+/-- The existing weighted off-diagonal theorem, transported to
+actual integer representatives. No independence assumption is added. -/
+theorem integer_offDiagonal_bound (Q : Finset ℕ) (Y k h : ℕ)
+    (hY : 0 < Y) (hQ : ∀ q ∈ Q, Y < q ∧ q ≤ Y+k)
+    (hp : ∀ q ∈ Q, q.Prime)
+    (b : ℕ → ℝ) (A : ℕ → ℕ → Bool)
+    (hb : ∀ i, 0 ≤ b i)
+    (hw : Antitone (Erdos460.ConsolidatedSieve.meanWeight Q b A)) :
+    (∑ i ∈ Finset.range h, ∑ t ∈ Finset.range (h-1-i),
+      (b i * b (i+t+1)) *
+        (((residueEvent Q (jointAssignments Q i (i+t+1)
+          (A i) (A (i+t+1)))).card : ℝ) / (modulus Q : ℝ))) ≤
+      Real.exp (1/(Y:ℝ)) *
+        allPairs (Erdos460.ConsolidatedSieve.meanWeight Q b A) h := by
+  rw [← card_assignments_eq_modulus Q]
+  calc
+    _ = ∑ i ∈ Finset.range h, ∑ t ∈ Finset.range (h-1-i),
+      (b i * b (i+t+1)) *
+        (((jointAssignments Q i (i+t+1) (A i) (A (i+t+1))).card : ℝ) /
+          ((assignments Q).card : ℝ)) := by
+      apply Finset.sum_congr rfl
+      intro i _
+      apply Finset.sum_congr rfl
+      intro t _
+      rw [residueEvent_card Q hp _ (joint_subset_assignments Q i (i+t+1)
+        (A i) (A (i+t+1)))]
+    _ ≤ _ := Erdos460.ConsolidatedSieve.normalized_offDiagonal_bound
+      Q Y k h hY hQ hp b A hb hw
+
+/-- A periodic sum over k complete blocks has no discrepancy.
+This is independent of the CRT construction. -/
+theorem periodic_sum_blocks (M : ℕ) (f : ℕ → ℝ)
+    (hf : ∀ n, f (n+M) = f n) (k : ℕ) :
+    (∑ n ∈ Finset.range (k*M), f n) =
+      (k:ℝ) * ∑ n ∈ Finset.range M, f n := by
+  have hshift (j t : ℕ) : f (j*M+t) = f t := by
+    induction j with
+    | zero => simp
+    | succ j ih =>
+      rw [Nat.succ_mul, show j*M+M+t = (j*M+t)+M by omega, hf, ih]
+  induction k with
+  | zero => simp
+  | succ k ih =>
+    rw [Nat.succ_mul, Finset.sum_range_add, ih]
+    have he : (∑ n ∈ Finset.range M, f (k*M+n)) =
+        ∑ n ∈ Finset.range M, f n :=
+      Finset.sum_congr rfl (fun n _ => hshift k n)
+    rw [he, Nat.cast_succ]
+    ring
+
+/-- Exact finite frequency: every product-space event occurs E.card
+times in each full integer period, hence k*E.card times in k periods. -/
+theorem integer_event_sum_blocks (Q : Finset ℕ)
+    (hp : ∀ q ∈ Q, q.Prime) (E : Finset (Q → ℕ))
+    (hE : E ⊆ assignments Q) (k : ℕ) :
+    (∑ n ∈ Finset.range (k*modulus Q),
+      if residues Q n ∈ E then (1:ℝ) else 0) = (k:ℝ)*(E.card:ℝ) := by
+  classical
+  let f : ℕ → ℝ := fun n => if residues Q n ∈ E then 1 else 0
+  have hf (n : ℕ) : f (n+modulus Q) = f n := by
+    simp only [f, residues_add_modulus Q hp n]
+  change (∑ n ∈ Finset.range (k*modulus Q), f n) = _
+  rw [periodic_sum_blocks (modulus Q) f hf k]
+  have he : (∑ n ∈ Finset.range (modulus Q), f n) = (E.card:ℝ) := by
+    unfold f
+    rw [← Finset.sum_filter]
+    change (∑ _n ∈ residueEvent Q E, (1:ℝ)) = _
+    simp [residueEvent_card Q hp E hE]
+  rw [he]
+
 end Erdos460.CRTTransport
 
 #print axioms Erdos460.CRTTransport.modulus_pos
@@ -182,3 +253,7 @@ end Erdos460.CRTTransport
 #print axioms Erdos460.CRTTransport.allowed_subset_range
 #print axioms Erdos460.CRTTransport.joint_subset_assignments
 #print axioms Erdos460.CRTTransport.integer_joint_correlation_bound
+
+#print axioms Erdos460.CRTTransport.integer_offDiagonal_bound
+#print axioms Erdos460.CRTTransport.periodic_sum_blocks
+#print axioms Erdos460.CRTTransport.integer_event_sum_blocks
