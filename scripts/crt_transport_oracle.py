@@ -30,6 +30,9 @@ def run():
                             bonus = prod(Fraction(p, p-1) for p in q if (e-d) % p == 0)
                             assert Fraction(exact, m) <= marginal_a * marginal_b * bonus
                             assert sum(r(n) in allowed for n in range(2*m)) == 2*exact
+                            for n in (0, m-1, m+1, 2*m+3):
+                                count = sum(r(i) in allowed for i in range(n))
+                                assert abs(count - Fraction(n*exact, m)) <= m
                             tests += 1
     print(f'PASS: {spaces} prime spaces, {vectors} representatives, {tests} activated pair events')
 
