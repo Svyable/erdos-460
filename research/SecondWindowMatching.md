@@ -81,8 +81,8 @@ chosen offset d<=D is anchor-eligible. The first-window argument
 (or just the first omitted prime lemma) forces q accepted. Every
 chosen d shares p with n-q, and is rejected. The sum exceeds K/q.
 One can take Y tending to infinity and choose D for each Y,K.
-The modulus is P(D); if desired choose n in (D^2,D^2+P(D)] so
-log n=Theta(D) as D grows. This does not extend suppression past
+The modulus is P(D); for large D choose the CRT representative
+in [P(D),2P(D)) to guarantee n>D^2 and log n=Theta(D). This does not extend suppression past
 the logarithmic scale in n by itself.
 
 This disproves a universal constant multiple of the owner's own
