@@ -39,12 +39,14 @@ jobs:
           cp "$GITHUB_WORKSPACE/research/quarter-rough/QuarterRough.lean" "$RUNNER_TEMP/proof/"
           cp "$GITHUB_WORKSPACE/research/owner-wheel/OwnerWheel.lean" "$RUNNER_TEMP/proof/"
           cp "$GITHUB_WORKSPACE/research/owner-wheel/GlobalCharge.lean" "$RUNNER_TEMP/proof/"
+          cp "$GITHUB_WORKSPACE/research/owner-wheel/PrimeBandVacuity.lean" "$RUNNER_TEMP/proof/"
           cd "$RUNNER_TEMP/proof"
           export LEAN_PATH="$PWD:$(printf '%s:' "$RUNNER_TEMP"/mathlib/.lake/build/lib/lean "$RUNNER_TEMP"/mathlib/.lake/packages/*/.lake/build/lib/lean)"
           lean -DwarningAsError=true -o HalfRough.olean HalfRough.lean
           lean -DwarningAsError=true -o QuarterRough.olean QuarterRough.lean
           lean -DwarningAsError=true -o OwnerWheel.olean OwnerWheel.lean | tee "$RUNNER_TEMP/quarter-rough.log"
           lean -DwarningAsError=true GlobalCharge.lean | tee "$RUNNER_TEMP/global-charge.log"
+          lean -DwarningAsError=true PrimeBandVacuity.lean | tee "$RUNNER_TEMP/prime-band-vacuity.log"
           python3 - <<'PY'
           import os, re
           text = open(os.environ['RUNNER_TEMP'] + '/quarter-rough.log').read()
@@ -59,6 +61,16 @@ jobs:
                              'global_owner_reciprocal_charge_le', 'primorial_quarter_supply_if_excess'}
           assert len(global_rows) == len(global_expected) and {k for k, _ in global_rows} == global_expected
           assert all(set(a.split(', ')) <= {'propext','Classical.choice','Quot.sound'} for _, a in global_rows)
+          vacuity_text = open(os.environ['RUNNER_TEMP'] + '/prime-band-vacuity.log').read()
+          vacuity_rows = re.findall(r"'Erdos460\.HalfRough\.(\w+)' depends on axioms: \[([^\]]*)\]", vacuity_text)
+          vacuity_expected = {'quarter_middle_prime_unique', 'proper_quarter_prime_band_capacity',
+                              'quarter_excess_forces_half_rough',
+                              'quarter_excess_only_via_forced_half_rough',
+                              'half_rough_ten_converse_fails'}
+          assert len(vacuity_rows) == len(vacuity_expected) and {k for k, _ in vacuity_rows} == vacuity_expected
+          assert all(set(a.split(', ')) <= {'propext','Classical.choice','Quot.sound'} for _, a in vacuity_rows)
+          new_source = open('PrimeBandVacuity.lean').read()
+          assert not re.search(r'\b(sorry|admit|axiom)\b', new_source)
           PY
       - name: Independent strict-prefix checks
         run: |
