@@ -360,6 +360,208 @@ theorem full_target_transfer (h : FullTarget) (G : Nat → Nat → Prop)
 
   rw [greedy_cost_exact (by omega : 0 < n) (hg n (by omega))]
   exact hN n (by omega)
+/-- Every integer greater than one has a prime divisor, using only the
+    divisor characterization of primality and strong induction. -/
+theorem prime_factor : ∀ t : Nat, 1 < t → ∃ p, Prime p ∧ p ∣ t := by
+  intro t ht
+  induction t using Nat.strongRecOn with
+  | ind t ih =>
+    by_cases hprime : Prime t
+    · exact ⟨t,hprime,Nat.dvd_refl t⟩
+    · have hfac : ∃ q, 1 < q ∧ q ∣ t ∧ q < t := by
+        apply Classical.byContradiction
+        intro hnone
+        apply hprime
+        refine ⟨ht,?_⟩
+        intro q hq hqt
+        by_cases he : q = t
+        · exact he
+        · have hle := Nat.le_of_dvd (by omega : 0 < t) hqt
+          exact False.elim (hnone ⟨q,hq,hqt,by omega⟩)
+      obtain ⟨q,hq,hqt,hqlt⟩ := hfac
+      obtain ⟨p,hp,hpq⟩ := ih q hqlt hq
+      exact ⟨p,hp,Nat.dvd_trans hpq hqt⟩
+
+/-- If n contains every prime up to Y, a nontrivial integer coprime to n
+    has size strictly greater than Y. -/
+theorem rough_of_coprime {n Y t : Nat}
+    (hn : ∀ p, Prime p → p ≤ Y → p ∣ n) (hc : Nat.Coprime t n)
+    (ht : 1 < t) : Y < t := by
+  obtain ⟨p,hp,hpt⟩ := prime_factor t ht
+  have hle : p ≤ t := Nat.le_of_dvd (by omega) hpt
+  by_cases hpy : p ≤ Y
+  · have hpn := hn p hp hpy
+    have hg := Nat.dvd_gcd hpt hpn
+    change t.gcd n = 1 at hc
+    rw [hc] at hg
+    have : p ≤ 1 := Nat.le_of_dvd (by decide : 0 < 1) hg
+    have hpgt := hp.1
+    omega
+  · omega
+
+/-- Every selected positive translate is coprime to the anchor. -/
+theorem selected_coprime {n a : Nat} {S : Nat → Prop}
+    (hs : Schedule n S) (ha : 0 < a) (hsa : S a) :
+    Nat.Coprime (n-a) n :=
+  (schedule_greedy hs).1 a ⟨ha,hsa⟩ |>.2.2
+
+/-- Arithmetic dichotomy for near co-ownership by two coprime factors.
+    The complementary quotient is either one or exceeds the full
+    small-prime cutoff of the anchor. This is an actual-owner lemma:
+    the prime-divisibility assumptions hold for the SAME integer n. -/
+theorem near_pair_rough_dichotomy {n a p q K Y : Nat} {S : Nat → Prop}
+    (hs : Schedule n S) (hsa : S a) (ha0 : 0 < a)
+    (hn : ∀ r, Prime r → r ≤ Y → r ∣ n) (hc : p.Coprime q)
+    (hp : p ∣ n-a) (hq : q ∣ n-a)
+    (hnearP : a ≤ K*p) (hnearQ : a ≤ K*q) :
+    ∃ t, 0 < t ∧ n = a + p*q*t ∧
+      (t = 1 ∨ Y < t) ∧ a*a*t ≤ K*K*(n-a) := by
+  have han := hs.2.1 a hsa
+  obtain ⟨t,he⟩ := hc.mul_dvd_of_dvd_of_dvd hp hq
+  have ht : 0 < t := by
+    by_cases hz : t = 0
+    · simp [hz] at he; omega
+    · omega
+  have hdiv : t ∣ n-a := by
+    refine ⟨p*q,?_⟩
+    rw [he]
+    ac_rfl
+  have htcope : Nat.Coprime t n :=
+    (selected_coprime hs ha0 hsa).coprime_dvd_left hdiv
+  have hdisj : t = 1 ∨ Y < t := by
+    by_cases heq : t = 1
+    · exact Or.inl heq
+    · exact Or.inr (rough_of_coprime hn htcope (by omega))
+  refine ⟨t,ht,by omega,hdisj,?_⟩
+  have hh := Nat.mul_le_mul_right t (Nat.mul_le_mul hnearP hnearQ)
+  rw [he]
+  calc
+    a*a*t ≤ (K*p)*(K*q)*t := hh
+    _ = K*K*(p*q*t) := by ac_rfl
+
+/-- Above the sqrt(n / Y) threshold, the only possible near pair
+    has complementary quotient exactly one. -/
+theorem near_pair_exact_product {n a p q K Y : Nat} {S : Nat → Prop}
+    (hs : Schedule n S) (hsa : S a) (ha0 : 0 < a)
+    (hn : ∀ r, Prime r → r ≤ Y → r ∣ n) (hc : p.Coprime q)
+    (hp : p ∣ n-a) (hq : q ∣ n-a)
+    (hnearP : a ≤ K*p) (hnearQ : a ≤ K*q)
+    (hthreshold : K*K*n < a*a*(Y+1)) : n = a+p*q := by
+  obtain ⟨t,ht,hnt,hcase,hbound⟩ :=
+    near_pair_rough_dichotomy hs hsa ha0 hn hc hp hq hnearP hnearQ
+  rcases hcase with rfl | htbig
+  · simpa using hnt
+  · have hlow := Nat.mul_le_mul_left (a*a) (show Y+1 ≤ t by omega)
+    have hupp := Nat.mul_le_mul_left (K*K) (Nat.sub_le n a)
+    omega
+/-- A selected positive offset is also coprime to n; this is the
+    essential two-sided congruence, since n-a ≡ -a modulo divisors of n. -/
+theorem selected_offset_coprime {n a : Nat} {S : Nat → Prop}
+    (hs : Schedule n S) (ha : 0 < a) (hsa : S a) :
+    Nat.Coprime a n := by
+  have han := hs.2.1 a hsa
+  have hn := hs.2.1 0 hs.1
+  apply (coprime_iff_no_divisor a n ha (by omega)).mpr
+  intro ⟨p,hp,hpa,hpn⟩
+  have hdiv : p ∣ n-a := Nat.dvd_sub hpn hpa
+  exact (coprime_iff_no_divisor (n-a) n (by omega) (by omega)).mp
+    (selected_coprime hs ha hsa) ⟨p,hp,hdiv,hpn⟩
+
+/-- A primorial-style anchor forbids all selected offsets between
+    2 and the small-prime cutoff Y. -/
+theorem no_small_selected {n a Y : Nat} {S : Nat → Prop}
+    (hs : Schedule n S) (hn : ∀ r, Prime r → r ≤ Y → r ∣ n)
+    (ha : 1 < a) (hay : a ≤ Y) : ¬ S a := by
+  intro hsa
+  have hc := selected_offset_coprime hs (by omega) hsa
+  have hrough := rough_of_coprime hn hc ha
+  omega
+
+/-- Both the selected offset and its translate are Y-rough,
+    except that either may equal one. -/
+theorem selected_two_sided_rough {n a Y : Nat} {S : Nat → Prop}
+    (hs : Schedule n S) (hsa : S a) (ha : 0 < a)
+    (hn : ∀ r, Prime r → r ≤ Y → r ∣ n) :
+    (a = 1 ∨ Y < a) ∧ (n-a = 1 ∨ Y < n-a) := by
+  have han := hs.2.1 a hsa
+  constructor
+  · by_cases he : a = 1
+    · exact Or.inl he
+    · exact Or.inr (rough_of_coprime hn
+        (selected_offset_coprime hs ha hsa) (by omega))
+  · by_cases he : n-a = 1
+    · exact Or.inl he
+    · exact Or.inr (rough_of_coprime hn
+        (selected_coprime hs ha hsa) (by omega))
+
+/-- An exact-product owner cannot own a third coprime nonunit factor. -/
+theorem exact_product_excludes_third {n a p q r : Nat}
+    (he : n = a + p*q) (hc : (p*q).Coprime r)
+    (hr : 1 < r) (hrdiv : r ∣ n-a) : False := by
+  have hn : n-a = p*q := by omega
+  rw [hn] at hrdiv
+  have hg := Nat.dvd_gcd hrdiv (Nat.dvd_refl r)
+  change (p*q).gcd r = 1 at hc
+  rw [hc] at hg
+  have := Nat.le_of_dvd (by decide : 0 < 1) hg
+  omega
+
+/-- Semiprime obstruction, with actual primality hypotheses explicit. -/
+theorem near_pair_semiprime {n a p q K Y : Nat} {S : Nat → Prop}
+    (hs : Schedule n S) (hsa : S a) (ha0 : 0 < a)
+    (hn : ∀ r, Prime r → r ≤ Y → r ∣ n)
+    (_hpp : Prime p) (_hqq : Prime q) (hc : p.Coprime q)
+    (hp : p ∣ n-a) (hq : q ∣ n-a)
+    (hnearP : a ≤ K*p) (hnearQ : a ≤ K*q)
+    (hthreshold : K*K*n < a*a*(Y+1)) : n = a+p*q :=
+  near_pair_exact_product hs hsa ha0 hn hc hp hq hnearP hnearQ hthreshold
+
+/-- The first positive offset is unconditionally selected whenever it exists. -/
+theorem one_selected {n : Nat} {S : Nat → Prop}
+    (hs : Schedule n S) (hn : 1 < n) : S 1 := by
+  apply (transition hs (by omega) hn).mpr
+  intro ⟨a,p,ho,had,hp,hpd⟩
+  have he : a = 0 := by omega
+  subst a
+  have hdiv := Nat.dvd_sub ho.2 hpd
+  have ht : n-(n-1) = 1 := by omega
+  simp only [Nat.sub_zero] at hdiv
+  rw [ht] at hdiv
+  have hple := Nat.le_of_dvd (by decide : 0 < 1) hdiv
+  omega
+
+/-- Exact prefix, not just a sieve upper bound: the only selected offsets
+    at or below the primorial cutoff are the anchor and offset one. -/
+theorem exact_small_prefix {n Y : Nat} {S : Nat → Prop}
+    (hs : Schedule n S) (hn : 1 < n)
+    (hp : ∀ r, Prime r → r ≤ Y → r ∣ n) :
+    ∀ a, a ≤ Y → (S a ↔ a = 0 ∨ a = 1) := by
+  intro a ha
+  constructor
+  · intro hsa
+    by_cases hz : a = 0
+    · exact Or.inl hz
+    · by_cases ho : a = 1
+      · exact Or.inr ho
+      · have hpos : 1 < a := by omega
+        exact False.elim ((no_small_selected hs hp hpos ha) hsa)
+  · intro he
+    rcases he with rfl | rfl
+    · exact hs.1
+    · exact one_selected hs hn
+
+#print axioms exact_small_prefix
+#print axioms one_selected
+
+#print axioms near_pair_semiprime
+#print axioms selected_two_sided_rough
+#print axioms no_small_selected
+#print axioms exact_product_excludes_third
+#print axioms near_pair_exact_product
+#print axioms near_pair_rough_dichotomy
+#print axioms rough_of_coprime
+#print axioms prime_factor
+
 #print axioms full_target_transfer
 #print axioms shift_unanchored
 #print axioms rejection_iff_progression
