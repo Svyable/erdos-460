@@ -1,0 +1,50 @@
+name: Unbounded owner arity replay
+on:
+  push:
+    paths:
+      - 'research/owner-arity/**'
+      - '.github/workflows/owner-arity.yml'
+  pull_request:
+    paths:
+      - 'research/owner-arity/**'
+      - '.github/workflows/owner-arity.yml'
+      - 'Finite.lean'
+      - 'lean-toolchain'
+      - 'lake-manifest.json'
+  workflow_dispatch:
+permissions:
+  contents: read
+jobs:
+  replay:
+    runs-on: ubuntu-latest
+    timeout-minutes: 30
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1
+        with:
+          ref: ${{ github.event.pull_request.head.sha || github.sha }}
+          persist-credentials: false
+      - name: Independent exact replay
+        run: |
+          git rev-parse HEAD
+          test "$(cat lean-toolchain)" = leanprover/lean4:v4.36.0
+          python3 research/owner-arity/replay.py
+      - uses: leanprover/lean-action@38fbc41a8c28c4cbaec22d7f7de508ec2e7c0dd9
+        with:
+          build: false
+          test: false
+      - name: Build and check finite bridge
+        run: |
+          set -euo pipefail
+          lean --version
+          lake exe cache get Mathlib
+          lake build Finite
+          lake env lean -DwarningAsError=true research/owner-arity/OwnerArity.lean | tee /tmp/owner-arity-axioms.txt
+          python3 - <<'PY'
+          import re
+          from pathlib import Path
+          s = Path('/tmp/owner-arity-axioms.txt').read_text()
+          rows = re.findall(r'depends on axioms: \[([^\]]*)\]', s)
+          assert len(rows)+s.count('does not depend on any axioms')==14, s
+          for row in rows:
+              assert {x.strip() for x in row.split(',') if x.strip()} <= {'propext','Classical.choice','Quot.sound'}, row
+          PY
