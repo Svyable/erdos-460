@@ -9,7 +9,8 @@ expected = {prefix+x for x in [
     "short_larger_factor_unique","different_short_owners_coprime",
     "owner_class_rounding","owner_tail_budget","owner_tail_uniform",
     "reciprocalWeight_nonneg","prime_feasible_implies_owner_capacity",
-    "semiprime_fractional_rounding_owner_capacity","semiprime_fractional_rounding"]}
+    "semiprime_fractional_rounding_owner_capacity","semiprime_fractional_rounding",
+    "semiprime_owner_image_subset_small_primes","semiprime_fractional_rounding_sqrt"]}
 log = Path("audit.log").read_text()
 found = {}
 for name,deps in re.findall(r"'([^']+)' depends on axioms: \[([^\]]*)\]",log):

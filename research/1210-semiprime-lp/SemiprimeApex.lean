@@ -168,15 +168,73 @@ theorem semiprime_fractional_rounding
           ((S.image p).card : ℝ) / ((D + 1 : ℕ) : ℝ) := by
   have hdiv : ∀ m ∈ S, p m ∣ m := by
     intro m hm
-    rw [hprod m hm]
-    exact ⟨q m, rfl⟩
+    exact ⟨q m, hprod m hm⟩
   have hc := prime_feasible_implies_owner_capacity S p x hp hdiv hx hcap
   exact semiprime_fractional_rounding_owner_capacity
     n D S p q x hD hp hq hpq hprod hn hx hc
+
+
+/-- Every designated smaller prime belongs to the finite set of primes
+at most the integer square root. This supplies the arithmetic count
+independently of any prime-counting function convention. -/
+theorem semiprime_owner_image_subset_small_primes
+    (n : ℕ) (S : Finset ℕ) (p q : ℕ → ℕ)
+    (hp : ∀ m ∈ S, (p m).Prime)
+    (hpq : ∀ m ∈ S, p m < q m)
+    (hprod : ∀ m ∈ S, m = p m * q m)
+    (hn : ∀ m ∈ S, m < n) :
+    S.image p ⊆ (Finset.range (Nat.sqrt n + 1)).filter Nat.Prime := by
+  classical
+  intro a ha
+  rcases Finset.mem_image.mp ha with ⟨m, hm, rfl⟩
+  refine Finset.mem_filter.mpr ⟨Finset.mem_range.mpr ?_, hp m hm⟩
+  have hsq : p m * p m ≤ n := by
+    calc
+      p m * p m ≤ p m * q m :=
+        Nat.mul_le_mul_left (p m) (le_of_lt (hpq m hm))
+      _ = m := (hprod m hm).symm
+      _ ≤ n := Nat.le_of_lt (hn m hm)
+  exact Nat.lt_succ_of_le (Nat.le_sqrt.mpr hsq)
+
+/-- Floor-square-root specialization of semiprime rounding. The loss is
+the number of primes at most sqrt(n), divided by sqrt(n)+1, with sqrt
+taken in the natural numbers. All hypotheses concern the original
+family, prime divisibility, and nonnegative fractional weights. -/
+theorem semiprime_fractional_rounding_sqrt
+    (n : ℕ) (S : Finset ℕ) (p q : ℕ → ℕ) (x : ℕ → ℝ)
+    (hp : ∀ m ∈ S, (p m).Prime)
+    (hq : ∀ m ∈ S, (q m).Prime)
+    (hpq : ∀ m ∈ S, p m < q m)
+    (hprod : ∀ m ∈ S, m = p m * q m)
+    (hn : ∀ m ∈ S, m < n)
+    (hx : ∀ m ∈ S, 0 ≤ x m)
+    (hcap : ∀ a : ℕ, a.Prime →
+      (∑ m ∈ S.filter (fun m => a ∣ m), x m) ≤ 1) :
+    ∃ T : Finset ℕ, T ⊆ S ∧ (T : Set ℕ).Pairwise Nat.Coprime ∧
+      (∑ m ∈ S, reciprocalWeight n m * x m) ≤
+        (∑ m ∈ T, reciprocalWeight n m) +
+          (((Finset.range (Nat.sqrt n + 1)).filter Nat.Prime).card : ℝ) /
+            ((Nat.sqrt n + 1 : ℕ) : ℝ) := by
+  classical
+  obtain ⟨T, hTS, hcop, hbound⟩ :=
+    semiprime_fractional_rounding n (Nat.sqrt n) S p q x
+      (Nat.sqrt_le n) hp hq hpq hprod hn hx hcap
+  have hcardNat : (S.image p).card ≤
+      ((Finset.range (Nat.sqrt n + 1)).filter Nat.Prime).card :=
+    Finset.card_le_card
+      (semiprime_owner_image_subset_small_primes n S p q hp hpq hprod hn)
+  have hcard : ((S.image p).card : ℝ) ≤
+      (((Finset.range (Nat.sqrt n + 1)).filter Nat.Prime).card : ℝ) := by
+    exact_mod_cast hcardNat
+  refine ⟨T, hTS, hcop, hbound.trans ?_⟩
+  exact add_le_add_left
+    (div_le_div_of_nonneg_right hcard (by positivity)) _
 
 #print axioms reciprocalWeight_nonneg
 #print axioms prime_feasible_implies_owner_capacity
 #print axioms semiprime_fractional_rounding_owner_capacity
 #print axioms semiprime_fractional_rounding
+#print axioms semiprime_owner_image_subset_small_primes
+#print axioms semiprime_fractional_rounding_sqrt
 
 end Erdos1210.SemiprimeRounding

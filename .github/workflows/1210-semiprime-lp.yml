@@ -33,4 +33,6 @@ jobs:
           done
           python3 audit.py
       - name: Exact finite regression
-        run: python3 research/1210-semiprime-lp/check.py
+        run: |
+          python3 research/1210-semiprime-lp/check.py
+          python3 research/1210-semiprime-lp/check_rounding.py
