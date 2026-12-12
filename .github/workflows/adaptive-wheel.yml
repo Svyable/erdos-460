@@ -1,0 +1,65 @@
+name: Adaptive actual shifted-wheel core
+on:
+  push:
+    paths:
+      - 'research/AdaptiveWheel.lean'
+      - 'research/AdaptiveWheel.md'
+      - 'research/check-adaptive-wheel.sh'
+      - 'research/check_adaptive_wheel.py'
+      - 'research/check_far_period_energy.py'
+      - 'research/check_higher_period_energy.py'
+      - 'research/AcquisitionFixedPoint.lean'
+      - 'research/SeedRetirement.lean'
+      - 'research/OwnerCuts.lean'
+      - 'research/PrimeTicket.lean'
+      - 'research/PrimeReuseCore.lean'
+      - 'research/NearPeriodBudget.lean'
+      - 'research/SupportDeadlines.lean'
+      - 'research/SupportReuseBridge.lean'
+      - 'research/CoreCorridorFalsifier.lean'
+      - 'research/FarPeriodEnergy.lean'
+      - 'research/HigherPeriodEnergy.lean'
+      - 'lean-toolchain'
+      - '.github/workflows/adaptive-wheel.yml'
+  pull_request:
+    paths:
+      - 'research/AdaptiveWheel.lean'
+      - 'research/AdaptiveWheel.md'
+      - 'research/check-adaptive-wheel.sh'
+      - 'research/check_adaptive_wheel.py'
+      - 'research/check_far_period_energy.py'
+      - 'research/check_higher_period_energy.py'
+      - 'research/AcquisitionFixedPoint.lean'
+      - 'research/SeedRetirement.lean'
+      - 'research/OwnerCuts.lean'
+      - 'research/PrimeTicket.lean'
+      - 'research/PrimeReuseCore.lean'
+      - 'research/NearPeriodBudget.lean'
+      - 'research/SupportDeadlines.lean'
+      - 'research/SupportReuseBridge.lean'
+      - 'research/CoreCorridorFalsifier.lean'
+      - 'research/FarPeriodEnergy.lean'
+      - 'research/HigherPeriodEnergy.lean'
+      - 'lean-toolchain'
+      - '.github/workflows/adaptive-wheel.yml'
+  workflow_dispatch:
+permissions:
+  contents: read
+jobs:
+  certify:
+    runs-on: ubuntu-latest
+    timeout-minutes: 15
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1
+        with:
+          ref: ${{ github.event.pull_request.head.sha || github.sha }}
+          persist-credentials: false
+      - uses: leanprover/lean-action@38fbc41a8c28c4cbaec22d7f7de508ec2e7c0dd9
+        with:
+          auto-config: false
+          build: false
+          test: false
+          lint: false
+          use-mathlib-cache: false
+          use-github-cache: false
+      - run: bash research/check-adaptive-wheel.sh
