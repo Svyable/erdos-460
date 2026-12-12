@@ -266,7 +266,7 @@ This is the real counterpart of (8). Summing edges safely overcounts the
 union of rows with a short edge; no disjoint-owner or disjoint-label
 assumption is needed.
 
-**Step 2: a fixed residue wheel counts possible periods.** Fix a squarefree
+**Step 2: a fixed residue wheel counts possible periods.** Fix a positive squarefree
 integer M, independently of n, with all prime factors at most Z. Since q
 is acquired, m_q=(n-tau(q))/q is an integer. At a legal period k,
 
@@ -398,14 +398,46 @@ capacity per owner across all blocks and labels.
 
 The two deletion bounds would transfer that estimate to the original graph.
 Together with #170's WRITTEN all-endpoint supply, it would exclude every
-bounded-full-cost subsequence and prove pointwise divergence. Neither
-estimate is asserted proved here.
+bounded-full-cost subsequence and prove pointwise divergence. The core cut
+estimate remains OPEN. The supply remains a separately written analytic
+input and is not kernel-certified by this draft.
+
+### A scalar next step is enough
+
+The contradiction needs only the WHOLE-CORE charge, without constructing
+a matching. Put
+
+    D_core = sum_{r in core(n)} w_r,
+    C_core = X/sqrt(log X) * sum_{b in N(core(n))} 1/b.
+
+For each fixed C, uniformly on the SAME endpoints satisfying W(n)<=C,
+the sufficient missing implication is
+
+    D_core <= C_core + o_C(X).                               (OPEN-SCALAR)
+
+Indeed N(core(n)) consists of actual positive selected offsets, each
+counted once, so C_core <= C*X/sqrt(log X) = o(X). The written supply minus
+the two deletion bounds gives D_core >> X, a contradiction.
+
+Under bounded W this scalar condition and the maximum-cut formulation
+are asymptotically equivalent. If E=(D_core-C_core)_+ and Delta_core is the
+maximum complete-neighborhood deficit, then
+
+    E <= Delta_core <= D_core <= E+C_core.
+
+Since C_core=o(X), either E=o(X) or Delta_core=o(X) suffices. No ownership
+assignment, injective blocker choice or fractional matching is necessary
+for this scalar contradiction. An aggregate proof must nevertheless
+count every actual owner only once across all its labels and target blocks.
 
 The legal-edge support-corridor adapter supplies an exact way to move
 acquisitions earlier on the surviving graph. There is currently NO proof
 that this high-incidence graph supplies sufficiently long future-factor
 corridors in enough weighted rows, nor a proof that the resulting deadlines
-bound its shared-owner cut deficit. Large residual degree gives scattered
+bound its shared-owner charge. After short-period deletion, every surviving
+edge already satisfies tau(q)+R*q<a. Thus a corridor argument must supply
+a run length H>R, and enough quantitative weight, to improve that baseline.
+Large residual degree gives scattered
 cofactor incidences; it does not by itself provide a cover of consecutive
 cofactors. That additive and chronological implication is still missing.
 The adapter removes the requirement
