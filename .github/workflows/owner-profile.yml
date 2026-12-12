@@ -1,0 +1,28 @@
+name: Same-owner profile determinant
+on:
+  pull_request:
+    paths:
+      - 'research/OwnerProfile.lean'
+      - 'research/OwnerProfile.md'
+      - 'research/AcquisitionFixedPoint.lean'
+      - 'research/SeedRetirement.lean'
+      - 'research/check_owner_profile.py'
+      - 'research/check-owner-profile.sh'
+      - '.github/workflows/owner-profile.yml'
+  workflow_dispatch:
+permissions:
+  contents: read
+jobs:
+  exact-head:
+    runs-on: ubuntu-latest
+    timeout-minutes: 20
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          ref: ${{ github.event.pull_request.head.sha || github.sha }}
+      - uses: leanprover/lean-action@v1
+        with:
+          build: false
+          test: false
+      - name: Compile, audit, replay exact head
+        run: bash research/check-owner-profile.sh
