@@ -103,3 +103,73 @@ observed fact, not implied by committing the workflow.
 Local replay of the initial module was interrupted when the workspace
 went offline. No successful local replay of the new module is claimed.
 The parent core alone had compiled before the disconnect.
+
+## Written refinement: fractional #170 allocation and weighted cuts
+
+This subsection concerns different variables from the Lean primal
+rigidity theorem. It is a classical finite flow reduction applied to
+#170's actual legal relation; no asymptotic bound is supplied or certified.
+
+At one fixed endpoint n set X=log n, and retain exactly #170's parameters,
+blocks and good rows G(n,P). A row r=(P,p,j) keeps its identity even if
+another row has the same integer offset d=n mod p+jp. Its weight is
+
+    w_r = (u log Z/J)/p,  u=log P.
+
+Let O be the actual positive selected owners at this SAME n. The edge
+r~b exists only if b<d and some legal prime q of that row satisfies
+tau(q)=b, q divides floor(n/p)-j and Z<q<p/R. It is the positive,
+chronologically earlier, legal cofactor blocker relation of #170.
+A row has at least one edge only after that premise has been established;
+no arbitrary arithmetic owner or later blocker is substituted.
+
+A legal fractional allocation consists of nonnegative real x_{r,b},
+zero off these edges, satisfying sum_b x_{r,b}=w_r for EVERY row.
+Put L_b=sum_r x_{r,b}, lambda=X/sqrt(log X) (X>1), and c_b=lambda/b.
+Then exact finite conservation gives
+
+    D(n) = sum_r w_r = sum_b L_b
+         <= lambda*S_anch(n) + sum_b (L_b-c_b)_+.
+
+Consequently, on every unbounded sequence with the FULL strict
+S_anch(n)<=C, fractional excess o(X) is sufficient to contradict the
+written #170 demand D(n)>>X. Integral one-blocker choices are unnecessary.
+All lower/deep/fringe obligations and every analytic input of #170 remain
+unchanged. This is a refinement of the sufficient missing implication,
+not its proof and not a transfer from density-one endpoints.
+
+There is an exact finite cut formulation. For A a subset of the rows,
+let N(A) be its actual legal owner neighborhood and define
+
+    delta = max_{A subset rows} [sum_{r in A} w_r - sum_{b in N(A)} c_b].
+
+The empty set makes delta>=0. Classical max-flow/min-cut gives
+
+    min_{legal fractional allocations} sum_b (L_b-c_b)_+ = delta.  (*)
+
+For completeness, the lower bound is direct: all mass from A reaches
+N(A), and total overload on N(A) is at least its incoming mass minus its
+capacity. For the upper bound, use source-to-row capacities w_r,
+row-to-legal-owner arcs of capacity D(n), and owner-to-sink capacities c_b.
+Cuts give maximum throughput D(n)-delta. Allocate the residual row mass
+to any legal owner; this adds at most delta total overload. Together with
+the lower bound, equality follows. Finite real capacities are sufficient;
+no rational rounding or single-owner assignment is needed.
+
+This invokes the classical finite theorem of
+[Ford and Fulkerson, Maximal Flow Through a Network (1956)](https://doi.org/10.4153/CJM-1956-045-5).
+The reduction above and (*) are WRITTEN, not Lean-certified by this module.
+The open arithmetic obligation is delta=o(X) on the same hypothesized
+bounded-cost sequence. No all-subset estimate is proved here.
+
+An abstract indivisibility control shows why retaining fractional
+allocations matters: one row of weight 1 with two legal owners, each of
+capacity 1/2, has delta=0. Splitting it equally has no excess, while every
+single-owner allocation has excess 1/2. This is a two-edge finite network,
+not a claimed realization at an Erdos endpoint.
+
+Finally, primal rigidity above constrains a weight per OFFSET using ALL
+chronological demand rows and prime packing. Here x_{r,b} is flow on a
+RESTRICTED high-band row-owner relation, with owner tariff capacities.
+The two formulations must not be identified and their certification
+must not be transferred.
