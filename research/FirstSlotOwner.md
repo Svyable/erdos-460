@@ -15,7 +15,7 @@ Use complete dyadic blocks (P,2P] with u=log P>=4X^(7/8) and
 
 Define G0(n,P) to be primes p in the block with p not dividing n,
 tau(p)>2P, c_p Z-rough and coprime to n, and every positive earlier
-blocker q of d_p satisfying q<p/R. These are the actual strict anchored
+prime blocker label q of d_p satisfying q<p/R. These are the actual strict anchored
 ledger's rows and owners.
 
 This is a fresh J=1 specialization with re-normalized weight.
@@ -46,7 +46,9 @@ Every discarded part is small on this first-moment scale:
 (a) Target primes dividing n have reciprocal mass <=X/(Pu).
 After multiplication by u log Z this is <=X log Z/P=o(1).
 
-(b) For seed labels q|n, use the parent's small-modulus bound with
+(b) From now on restrict to the remaining target primes p not dividing n;
+thus a seed divisor of c_p divides the positive remainder d_p. For seed
+labels q|n, use the parent's small-modulus bound with
 B(P)=exp(kappa*u^3/X^2), and the elementary positive progression count
 for q>B(P). With K0=ceil(X/u), contaminated rough-row mass is
 
@@ -64,7 +66,7 @@ J=1 and H=2P. Write K=ceil(X/log(P/R))=O(X/u), and
 
     S_loc=O(X^2 (log X)^2/u^4).
 
-The union of early targets and targets with a positive comparable blocker
+The union of remaining nonseed early targets and targets with a positive comparable blocker
 q>=p/R has mass
 
     B_bad <= (1+2K) 2 R K (1/F+S_loc)
@@ -106,7 +108,8 @@ Indeed n-b=p*floor(n/p)+(d_p-b), and q is coprime to p.
 Thus the legal-label graph is the actual divisor graph of the SHORT
 positive residual d_p-b, intersected with primes owned at b.
 
-If Q is the product of distinct owned labels on this ONE row, then
+If 0<b<d_p and Q is the product of distinct legal owned labels on this ONE
+row, then
 
     Q | d_p-b,           Q<=d_p-b<p-b.
 
@@ -141,7 +144,8 @@ neighborhood N(p) from section3. The sufficient arithmetic wall is
 
     max_B [sum_{p: N(p) subset B} w_p - sum_{b in B} a_b]_+ = o(X)
 
-on every hypothetical unbounded sequence with bounded full strict cost.
+for each fixed C, along every sequence n_k tending to infinity with
+W(n_k)<=C, where W is the FULL strict anchored cost.
 All blocks and the one capacity per actual owner are at the SAME n.
 Equivalently, a legal fractional assignment of these rows with total
 positive excess o(X) would suffice, by the classical weighted Hall /

@@ -1,0 +1,131 @@
+{
+  "recorded_at_utc": "2026-12-12T14:55:33Z",
+  "repository": "Svyable/erdos-460",
+  "tested_source_commit": "bfb8588f6ec5718d75961e0897a9a60bc93f1606",
+  "source_blobs": {
+    "research/FirstSlotOwner.lean": "0405d9ab2f174949fe82b0a263d5adebece99871",
+    "research/check_first_slot_owner.py": "722c87c74c49742b2722c7b565bc5f46dfd77afe",
+    "research/OwnerProfile.lean": "38f63461ac707eb973dab39fa567548afcaed694"
+  },
+  "finite_checkers": {
+    "python_normal": {
+      "exit_code": 0,
+      "controls": [
+        "actual n61",
+        "strict cap",
+        "duplicate labels",
+        "zero remainder",
+        "late cancellation"
+      ],
+      "counts": {
+        "endpoints": 599,
+        "late_seed_free_rows": 8554,
+        "multiple_fibers": 273,
+        "nonempty_fibers": 10209,
+        "owner_edges": 489368,
+        "positive_blockers": 9281,
+        "quotient_divisors": 1373672,
+        "tight_products": 1061
+      },
+      "first_tight_fiber": {
+        "b": 1,
+        "gap": 2,
+        "labels": [
+          2
+        ],
+        "n": 13,
+        "p": 5,
+        "product": 2
+      },
+      "status": "PASS"
+    },
+    "python_optimized": {
+      "exit_code": 0,
+      "controls": [
+        "actual n61",
+        "strict cap",
+        "duplicate labels",
+        "zero remainder",
+        "late cancellation"
+      ],
+      "counts": {
+        "endpoints": 599,
+        "late_seed_free_rows": 8554,
+        "multiple_fibers": 273,
+        "nonempty_fibers": 10209,
+        "owner_edges": 489368,
+        "positive_blockers": 9281,
+        "quotient_divisors": 1373672,
+        "tight_products": 1061
+      },
+      "first_tight_fiber": {
+        "b": 1,
+        "gap": 2,
+        "labels": [
+          2
+        ],
+        "n": 13,
+        "p": 5,
+        "product": 2
+      },
+      "status": "PASS"
+    },
+    "independent_javascript": {
+      "status": "PASS",
+      "runtime": "V8 functions.exec independent port",
+      "counts": {
+        "endpoints": 599,
+        "owner_edges": 489368,
+        "nonempty_fibers": 10209,
+        "multiple_fibers": 273,
+        "quotient_divisors": 1373672,
+        "late_seed_free_rows": 8554,
+        "positive_blockers": 9281,
+        "tight_products": 1061
+      },
+      "first_tight_fiber": {
+        "n": 13,
+        "b": 1,
+        "p": 5,
+        "labels": [
+          2
+        ],
+        "product": 2,
+        "gap": 2
+      },
+      "controls": [
+        "actual n61",
+        "strict cap",
+        "duplicate labels",
+        "zero remainder",
+        "late cancellation"
+      ]
+    }
+  },
+  "lean": {
+    "status": "candidate_not_certified",
+    "required_version": "4.36.0",
+    "local_blocker": "Even a ten-second lean --version probe exited124 without output; no theorem verdict was produced.",
+    "dedicated_run_url": "https://github.com/Svyable/erdos-460/actions/runs/48987445789",
+    "dedicated_run_last_observed_status": "queued",
+    "required_named_extension_audits": 16,
+    "allowed_axioms": [
+      "propext",
+      "Classical.choice",
+      "Quot.sound"
+    ]
+  },
+  "analytic_reduction": {
+    "status": "written_conditional_on_parent_analytic_estimates",
+    "review": "Independent scaling review found no exponent or same-endpoint quantifier error; precision edits explicitly exclude target seeds before progression counts."
+  },
+  "exact_wall": "For each fixed C, on every sequence n_k tending to infinity with full strict cost W(n_k)<=C, prove the actual first-slot weighted owner-cut deficit is o(log n). Supply, the finite gap cap, and computational checks do not prove that cut estimate.",
+  "controls": [
+    "actual n61 tight positive fiber",
+    "strict inequality is false",
+    "repeated labels overcount",
+    "zero remainder is inadmissible",
+    "late-target cancellation is essential at boundary b=n%p"
+  ],
+  "status_policy": "No full resolution, no inherited analytic certification, no historical-priority claim."
+}
