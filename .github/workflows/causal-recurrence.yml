@@ -1,0 +1,50 @@
+name: Causal recurrence certification
+on:
+  push:
+  pull_request:
+  workflow_dispatch:
+permissions:
+  contents: read
+jobs:
+  verify:
+    runs-on: ubuntu-latest
+    timeout-minutes: 15
+    steps:
+      - uses: actions/checkout@v4
+      - uses: leanprover/lean-action@v1
+        with:
+          build: false
+          test: false
+          use-mathlib-cache: false
+      - name: Kernel and exact named axiom audit
+        run: |
+          set -o pipefail
+          lean -DwarningAsError=true research/CausalRecurrence.lean | tee audit.log
+          python3 - <<'PY'
+          import re
+          from pathlib import Path
+          names = {'Erdos460Causal.' + x for x in (
+            'gap_coprime','coprime_prod','gap_product_iff','scan_bounds',
+            'scan_old','scan_prefix','scan_new','scan_greedy','greedy_unique',
+            'scan_nodup','not_diverges_iff','coprime_shift','scan_replay',
+            'coprime_shift_pow')}
+          source = Path('research/CausalRecurrence.lean').read_text()
+          if re.search(r'\b(sorry|admit|axiom|unsafe|native_decide)\b',source):
+              raise SystemExit('Forbidden proof escape')
+          rows = re.findall(r"^'([^']+)' (?:depends on axioms: \[([^\]]*)\]|does not depend on any axioms)\s*$",Path('audit.log').read_text(),re.M)
+          if len(rows) != len(names) or {n for n,_ in rows} != names:
+              raise SystemExit('Audit inventory mismatch')
+          for name, body in rows:
+              if {x.strip() for x in body.split(',') if x.strip()} - {'propext','Classical.choice','Quot.sound'}:
+                  raise SystemExit(f'{name}: unexpected axiom')
+          PY
+      - name: Independent exact recurrence and CRT controls
+        run: |
+          python3 research/causal-replay.py
+          python3 -O research/causal-replay.py
+      - uses: actions/upload-artifact@v4
+        if: always()
+        with:
+          name: causal-recurrence-audit
+          path: audit.log
+          if-no-files-found: ignore
