@@ -188,7 +188,6 @@ theorem card_low_lt_le {N : ℕ} {f : ℕ → ℝ} {t : ℝ} (ht : 0 < t) :
 private theorem sum_Icc_one_eq_Ioc_zero (f : ℕ → ℝ) (M : ℕ) :
     ∑ n ∈ Finset.Icc 1 M, f n = ∑ n ∈ Finset.Ioc 0 M, f n := by
   congr 1
-  ext n
 
 /-- Dyadic mean lower bound from the unconditional average:
 the mean of `f` on `(N, 2N]` is at least `e^{-γ} log log N - C`
@@ -270,7 +269,7 @@ density-one set of `n`, conditional on those two inputs.
 
 This is not a pointwise theorem and does not settle Erdős #460. -/
 theorem chojecki_almostAll_of_variance_inputs {Y₀ : ℕ}
-    {Ctr Cprime : ℝ} (hCtr : 0 ≤ Ctr) (hCprime : 0 ≤ Cprime) :
+    {Ctr Cprime : ℝ} (_hCtr : 0 ≤ Ctr) (_hCprime : 0 ≤ Cprime) :
     ∃ K : ℝ, ∃ N₁ : ℕ, ∀ N : ℕ, N₁ ≤ N →
       TransitionVarianceInput N Y₀ Ctr →
       ShiftedPrimeVarianceInput N Cprime →
