@@ -1,4 +1,4 @@
-import ConsolidatedSieve
+import ActivatedMoments
 
 open Erdos460.SieveCounts Erdos460.UnequalCutoff
 
@@ -30,7 +30,7 @@ def localOracle (q d e : ℕ) (a b : Bool) : Nat :=
   ((List.range q).filter fun x =>
     (!a || x != d % q) && (!b || x != e % q)).length
 
-set_option maxRecDepth 4096 in
+set_option maxRecDepth 100000 in
 set_option maxHeartbeats 0 in
 example :
     ((List.range 9).drop 2).all (fun q =>
@@ -40,3 +40,14 @@ example :
             [false, true].all (fun b =>
               decide ((allowed q d e a b).card = localOracle q d e a b)))))) = true := by
   decide
+
+open Erdos460.ActivatedMoments
+
+-- Exercise the actual bridge at the empty product and diagonal.
+example (Q : Finset ℕ) (A : ℕ → Bool) :
+    jointAssignments Q 0 0 A A = event Q 0 A :=
+  diagonal_count Q 0 A
+
+example (w : ℕ → ℝ) (A : ℕ → ℕ → Bool) :
+    survivorWeight (∅ : Finset ℕ) ∅ w A (fun _ => 0) = 0 := by
+  simp [survivorWeight]
