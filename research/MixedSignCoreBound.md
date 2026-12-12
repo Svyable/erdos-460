@@ -181,13 +181,17 @@ E_C(D) ≤ 0.122102 + 0.003741 + 0.021235 = 0.147078 ≤ 0.148,  D > 100.
 
 ## Residual exact missing lemmas
 
-- **Lean certification of the numeric inputs**: `parity_C(99) ≤ -0.247`
-  and small-`D` exact check are rational computations (formalizable
-  by `norm_num`/`decide`-style reflection, not done); `E_C ≤ 0.148`
-  rests on floating-point prime/bottom sums to `2·10^6` with margin
-  `0.017` — an interval-arithmetic or reflected-integer checker would
-  be needed for a full Lean core theorem. Until then CORE/RS are
-  written-plus-computation results, labeled REDUCTION in Lean.
+- **Numeric inputs interval-certified** (update): `parity_C(99) ≤
+  -0.247`, `E_C ≤ 0.144263 ≤ 0.148`, small-`D` crude core `≤ -0.12`
+  for `6 ≤ D ≤ 100` (`D = 4,5` exactly `-1/12`), and the assembly
+  `parity_C(99) + E_C ≤ -1/12` are now replayed in fixed-point
+  interval arithmetic by `mixed-sign-core-interval-cert.c`, with a
+  reflected Lean checker (`coreCheck` / `core_le_of_check` in
+  `MixedSignIntervalCert.lean`).  See `MixedSignIntervalCert.md`.
+  Remaining certification gap: the enumeration execution is in C,
+  not replayed inside Lean, and the expansion/block/deficit
+  argument above is written (elementary pieces in Lean).  CORE/RS
+  remain labeled REDUCTION.
 - **`E_C ≤ 0`** (observed max `-0.0129`): still open, no longer the
   flip for CORE. Flip would need joint-`p` residue optimization or a
   new identity; search evidence to `200000` + structured classes.

@@ -5,6 +5,7 @@ on:
     paths:
       - 'research/MixedSignIntervalCert.lean'
       - 'research/mixed-sign-interval-cert.c'
+      - 'research/mixed-sign-core-interval-cert.c'
       - '.github/workflows/mixed-sign-interval-cert.yml'
       - 'lean-toolchain'
       - 'lake-manifest.json'
@@ -12,6 +13,7 @@ on:
     paths:
       - 'research/MixedSignIntervalCert.lean'
       - 'research/mixed-sign-interval-cert.c'
+      - 'research/mixed-sign-core-interval-cert.c'
       - '.github/workflows/mixed-sign-interval-cert.yml'
   workflow_dispatch:
 permissions:
@@ -38,7 +40,7 @@ jobs:
           from pathlib import Path
           text = Path("/tmp/mixed-sign-interval-axioms.txt").read_text()
           rows = re.findall(r"depends on axioms: \[([^\]]*)\]", text)
-          assert len(rows) + text.count("does not depend on any axioms") == 6, text
+          assert len(rows) + text.count("does not depend on any axioms") == 11, text
           for row in rows:
               assert {x.strip() for x in row.split(",")} <= {"propext", "Classical.choice", "Quot.sound"}, row
           PY
@@ -47,3 +49,5 @@ jobs:
           set -euo pipefail
           gcc -O3 -Wall -o /tmp/mixed-sign-interval-cert research/mixed-sign-interval-cert.c -lm
           /tmp/mixed-sign-interval-cert
+          gcc -O3 -Wall -o /tmp/mixed-sign-core-interval-cert research/mixed-sign-core-interval-cert.c -lm
+          /tmp/mixed-sign-core-interval-cert

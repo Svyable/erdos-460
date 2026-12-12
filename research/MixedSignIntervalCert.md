@@ -79,8 +79,55 @@ Clone inherits the proof plan only; status does not transfer to
   rounding at every step, **not** replayed inside Lean (a reflected
   Lean checker over 10^6 steps is the remaining certification gap;
   the rounding rules it would use are now Lean-proved).
-- The #38 core bound `r_p ≤ -1/12` (`E_C ≤ 0.148` input) is still
-  written-plus-computation; interval-certifying its numeric inputs
-  the same way is the next flip.
+- The #38 core bound numeric inputs are now interval-certified the
+  same way (next section); what remains written is the expansion
+  identity / block / deficit argument in `MixedSignCoreBound.md`,
+  whose elementary pieces are in `MixedSignCoreBound.lean`.
 - `E_C ≤ 0`, exact `M_∞`, rate `M_D → M_∞`: open.
 - ML-460 `T(n) → ∞`: unchanged; `M_D` is the model question.
+
+## Core-bound certificate (the #38 flip)
+
+`mixed-sign-core-interval-cert.c` replays `mixed-sign-ec-bound.py`
+in the same fixed-point interval arithmetic (scale `2^60`, outward
+rounding, no floating point in the certificate path; 0.3s):
+
+enumerated bottom            hi 0.055716172375369
+enumerated prime             hi 0.066385445697962
+tail s>200000, L<=101        hi 0.003642403321603
+tail L>101 grouped           hi 0.018519050966950
+E_C bound (D>100)            hi 0.144263072361884   (<= 0.148 asserted)
+parity_C(99)                 hi -0.247902702345223  (<= -0.247 asserted)
+small-D crude core (6..100)  hi -0.124521247922556  (<= -0.12 asserted)
+assembly parity_C(99) + E_C <= -1/12  (exact integer assertion)
+
+Two strengthenings over the float script remove its transcendental
+inputs: the `L > 101` prime tail uses `a_{L-1} ≤ a_101`
+(interval-computed `a_101 = 0.119126030173203`) instead of
+`1/ln L` — this is why the certified `E_C` bound `0.144263` beats
+the float `0.147078` — and the `s > 200000` tail's square roots use
+exact integer ceil/floor sqrt bounds at scale `10^6`.  The
+prime-deficit sup for `s ≤ 101` is tracked rigorously
+(`total.hi/s - min_coprime class.lo`, plus the `0.0585` prime tail
+from the asserted `a_2000000 ≤ 0.039`).  `D = 4, 5` give exactly
+`-1/12` (`core_small_exact` in Lean), so the interval small-`D`
+check covers `6 ≤ D ≤ 100`.
+
+Lean (`MixedSignIntervalCert.lean`, core section): nonnegative
+interval product soundness (`mem_mul_nonneg`, the C `iv_mul` on the
+core quantities), clamp soundness (`max_zero_le_of_mem`, the C
+`iv_up`), and the **reflected checker** `coreCheck` — a `Bool`
+check on the scaled integer upper endpoints at `S = 2^60` — with
+soundness `core_le_of_check`: interval membership plus
+`coreCheck = true` gives `parity + ec ≤ -1/12`, `small ≤ -0.12`,
+`parity ≤ -0.247`, `ec ≤ 0.148`.  Zero sorry, standard axioms;
+CI replays both C certificates and asserts the axiom list.
+
+Exact residual after this flip: the enumeration/recurrence
+execution is certified in C, not replayed inside Lean (kernel
+replay of 148k prime sums is the remaining gap; rounding rules and
+assembly are Lean-proved).  The expansion identity and
+block/deficit lemmas remain the written proof of
+`MixedSignCoreBound.md`.  `E_C ≤ 0`, exact `M_∞`, rate, and
+ML-460 are unchanged/open.  Label: **REDUCTION** — not a solution
+of Erdős 460, not Palomar-ready (no upstream statement).
