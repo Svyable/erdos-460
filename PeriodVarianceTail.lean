@@ -23,6 +23,7 @@ noncomputable def roughTail (L D r : ℕ) : ℝ :=
 /-- In a complete tail, each retained row still contains *all* its later partners. -/
 theorem row_tail_nonpos {L D a : ℕ} (ha : a ∈ Ioc L D) :
     ∑ b ∈ Ioc L D with a < b, Cv D a b ≤ 0 := by
+  have haL : L < a := (mem_Ioc.mp ha).1
   have heq : (Ioc L D).filter (a < ·) = (Icc 1 D).filter (a < ·) := by
     ext b
     simp only [mem_filter, mem_Ioc, mem_Icc]
