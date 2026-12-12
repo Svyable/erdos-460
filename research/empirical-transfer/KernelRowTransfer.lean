@@ -36,7 +36,8 @@ theorem sumOn_forwardTail_eq_positiveSum (a H : Nat) (f : Nat → Rat) :
   induction H with
   | zero => rfl
   | succ H ih =>
-    simp only [forwardTail, sumOn_append, sumOn, ih, Rat.add_zero, positiveSum_succ]
+    simp only [forwardTail, sumOn_append, sumOn, ih, Rat.add_zero, positiveSum_succ,
+      Nat.add_assoc]
 
 theorem forwardTail_cons (a H : Nat) :
     forwardTail a (H + 1) = (a + 1) :: forwardTail (a + 1) H := by
