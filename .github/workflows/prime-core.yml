@@ -1,0 +1,36 @@
+name: Erdős 460 complete-neighborhood prime core
+on:
+  push:
+    branches: ['research/460-full-neighborhood-core']
+    paths:
+      - 'research/PrimeCore*'
+      - 'research/check-prime-core.sh'
+      - 'research/check_prime_core.py'
+      - '.github/workflows/prime-core.yml'
+  pull_request:
+    paths:
+      - 'research/PrimeCore*'
+      - 'research/check-prime-core.sh'
+      - 'research/check_prime_core.py'
+      - 'research/PrimeMultiplicity.lean'
+      - 'research/PrimeTicket.lean'
+      - 'research/OwnerCuts.lean'
+      - 'research/SeedRetirement.lean'
+      - 'research/AcquisitionFixedPoint.lean'
+      - '.github/workflows/prime-core.yml'
+permissions:
+  contents: read
+jobs:
+  replay:
+    runs-on: ubuntu-latest
+    timeout-minutes: 15
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          ref: ${{ github.event.pull_request.head.sha || github.sha }}
+      - uses: leanprover/lean-action@v1
+        with:
+          build: false
+          test: false
+      - name: Check pinned source, axioms, genuine histories and cuts
+        run: bash research/check-prime-core.sh
