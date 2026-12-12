@@ -61,7 +61,8 @@ theorem anchored_cofactor_injection {T : ℕ}
       have hd : k p ∣ Nat.gcd (k p * p) (k r * r) :=
         Nat.dvd_gcd hd1 hd2
       have hdivone : k p ∣ 1 := by
-        simpa only [hc] using hd
+        have hgcd : Nat.gcd (k p * p) (k r * r) = 1 := hc
+        simpa only [hgcd] using hd
       have hle : k p ≤ 1 := Nat.le_of_dvd (by decide) hdivone
       omega
   simp only [Finset.card_Ico] at hh
