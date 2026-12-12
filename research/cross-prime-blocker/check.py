@@ -83,6 +83,44 @@ def controls():
             'countermodel to repeated target prime labels')
 
 
+def actual_greedy_owner_demand(n, P, L, U):
+    """All eligible delayed target-prime hits choose actual earlier q owners."""
+    selected = set(greedy(n, U))
+    allprimes = primes_to(n)
+    owners = {}
+    for b in sorted(selected):
+        for q in allprimes:
+            if (n-b) % q == 0:
+                require(q not in owners, 'unique prime owner')
+                owners[q] = b
+    targets = [p for p in primes_to(2*P) if P <= p <= 2*P]
+    by_owner = {}
+    demand = 0
+    for a in range(L, U+1):
+        if gcd(n, a) != 1:
+            continue
+        for p in targets:
+            if (n-a) % p or owners.get(p, n) <= a:
+                continue
+            require(a not in selected, 'unacquired prime candidate cannot be accepted')
+            blockers = [q for q, b in owners.items()
+                        if b < a and q != p and (n-a) % q == 0]
+            require(bool(blockers), 'delayed candidate has real earlier cofactor blocker')
+            q = min(blockers)
+            by_owner[q] = by_owner.get(q, 0) + 1
+            demand += 1
+    capacity = 0
+    for q, b in owners.items():
+        Hq = sum(1 for t in range(1, (U-b)//q + 1)
+                 if L <= b+t*q <= U) if U > b else 0
+        rq = factor_budget(n, P, q)
+        require(by_owner.get(q, 0) <= Hq * rq,
+                'actual owner capacity per chosen blocker')
+        capacity += Hq*rq
+    require(demand <= capacity, 'global all-prime delayed demand')
+    return demand
+
+
 def main():
     controls()
     rng = Random(460)
@@ -98,6 +136,10 @@ def main():
                     U = min(n - 1, L + rng.randrange(0, min(30, n-L+1)))
                     incidence(n, P, q, L, U)
                     cases += 1
+    demand = sum(actual_greedy_owner_demand(n, P, 1, min(n-1, 120))
+                 for n in (43, 89, 97, 113, 166, 197, 239, 397)
+                 for P in (2, 3, 5, 7, 11, 17, 29))
+    print('PASS actual greedy demand cross-check:', demand, 'assigned delayed pairs')
     print('PASS:', cases, 'exact bounded capacity cases; actual greedy owner,')
     print('two-prime collision, H=q boundary, missing-distinctness falsifiers')
 
