@@ -19,9 +19,19 @@ jobs:
         with:
           ref: ${{ github.event.pull_request.head.sha || github.sha }}
       - name: Confirm pinned toolchain and exact head
+        env:
+          EXPECTED_HEAD: ${{ github.event.pull_request.head.sha || github.sha }}
         run: |
           test "$(cat lean-toolchain)" = 'leanprover/lean4:v4.36.0'
+          test "$(git rev-parse HEAD)" = "$EXPECTED_HEAD"
           git rev-parse HEAD
+          python3 - <<'PY'
+          import json
+          packages = json.load(open('lake-manifest.json'))['packages']
+          revisions = {p['name']: p.get('rev') for p in packages}
+          if revisions.get('mathlib') != 'fc4f59e577feb1a4956671bc04ac18aaaf8cd842':
+              raise SystemExit(revisions)
+          PY
       - uses: leanprover/lean-action@v1
         with:
           build: false
@@ -41,12 +51,25 @@ jobs:
           for key in re.findall(prefix + r" does not depend on any axioms", s):
               rows[key] = ''
           expected = {'suffix_max','blocked','quotient_shadow','prime_shadow_deadline',
-                      'demand_owner','rho_le_offset','shared_owner_rho','deadline_charge'}
-          assert set(rows) == expected, s
+                      'demand_owner','rho_le_offset','shared_owner_rho','deadline_charge',
+                      'finite_cover_charge','terminal_selected','deadline_fibre_charge',
+                      'prime_product_dvd','group_owner_rho','group_deadline_rho',
+                      'candidate_owner','greedy_iff_candidate_cover',
+                      'candidate_fibre_charge','fake44_not_greedy'}
+          if set(rows) != expected:
+              raise SystemExit(s)
           for name, value in rows.items():
-              assert {v.strip() for v in value.split(',') if v.strip()} <= {'propext','Classical.choice','Quot.sound'}, (name,value)
+              if not {v.strip() for v in value.split(',') if v.strip()} <= {'propext','Classical.choice','Quot.sound'}:
+                  raise SystemExit((name,value))
+          print('All 18 declarations: standard axioms only')
           PY
       - name: Replay full strict anchored histories
         run: |
           python3 research/modular-deadline/replay.py
           python3 -O research/modular-deadline/replay.py
+      - name: Replay group capacities and genuine-history falsifiers
+        run: |
+          python3 research/modular-deadline/group_replay.py
+          python3 -O research/modular-deadline/group_replay.py
+          python3 research/modular-deadline/history_replay.py
+          python3 -O research/modular-deadline/history_replay.py
