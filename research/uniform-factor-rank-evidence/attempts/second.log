@@ -1,0 +1,43 @@
+research/UniformFactorRank.lean:83:4: error: omega could not prove the goal:
+a possible counterexample may satisfy the constraints
+  k ≥ 0
+  j ≥ 0
+  i ≥ 0
+  i - j ≤ 0
+  g ≥ 0
+  f ≥ 0
+  f - g ≥ 0
+  e ≥ 0
+  e - i + j ≥ 0
+  d ≥ 0
+  d - e + i - j ≤ 0
+  c ≥ 0
+  c - e ≤ 0
+  c - e + i ≥ 0
+  c + j - k ≤ -1
+  b ≥ 0
+  b - c + e - i ≥ 0
+where
+ b := ↑r * ↑((a + 1) ^ r)
+ c := ↑(a + 1) * ↑(a ^ (r + 1))
+ d := ↑(a + 1) * ↑((a + 1) ^ r.succ)
+ e := ↑((a + 1) * a ^ r) * ↑(a + 1)
+ f := ↑((a + 1) ^ r)
+ g := ↑(a ^ r)
+ i := ↑((a + 1) ^ (r + 1))
+ j := ↑(r + 1) * ↑((a + 1) ^ (r + 1))
+ k := ↑(a + 1) * ↑((a + 1) ^ (r + 1))
+'Erdos460.Acquisition.FactorRank.Uniform.rank_iff' depends on axioms: [propext, Classical.choice, Quot.sound]
+'Erdos460.Acquisition.FactorRank.Uniform.rank_le_mark' depends on axioms: [propext, Classical.choice, Quot.sound]
+'Erdos460.Acquisition.FactorRank.Uniform.bernoulli_nat' depends on axioms: [propext, sorryAx, Quot.sound]
+'Erdos460.Acquisition.FactorRank.Uniform.half_power' depends on axioms: [propext, sorryAx, Quot.sound]
+'Erdos460.Acquisition.FactorRank.Uniform.half_discount' depends on axioms: [propext, sorryAx, Quot.sound]
+'Erdos460.Acquisition.FactorRank.Uniform.rank_hit_le_tilted' depends on axioms: [propext,
+ sorryAx,
+ Classical.choice,
+ Quot.sound]
+'Erdos460.Acquisition.FactorRank.Uniform.rank_prefix_le_tilted' depends on axioms: [propext,
+ sorryAx,
+ Classical.choice,
+ Quot.sound]
+'Erdos460.Acquisition.FactorRank.Uniform.tilted_transpose' depends on axioms: [propext, Classical.choice, Quot.sound]

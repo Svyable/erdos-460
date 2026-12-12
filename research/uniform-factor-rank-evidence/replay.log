@@ -1,0 +1,19 @@
+Lean (version 4.36.0, arm64-apple-darwin24.6.0, commit 611c117bfaf7b7ae1cfcf246ce6fba31e8f509e9, Release)
+'Erdos460.Acquisition.FactorRank.Uniform.rank_iff' depends on axioms: [propext, Classical.choice, Quot.sound]
+'Erdos460.Acquisition.FactorRank.Uniform.rank_le_mark' depends on axioms: [propext, Classical.choice, Quot.sound]
+'Erdos460.Acquisition.FactorRank.Uniform.bernoulli_nat' depends on axioms: [propext, Quot.sound]
+'Erdos460.Acquisition.FactorRank.Uniform.half_power' depends on axioms: [propext, Quot.sound]
+'Erdos460.Acquisition.FactorRank.Uniform.half_discount' depends on axioms: [propext, Quot.sound]
+'Erdos460.Acquisition.FactorRank.Uniform.rank_hit_le_tilted' depends on axioms: [propext, Classical.choice, Quot.sound]
+'Erdos460.Acquisition.FactorRank.Uniform.rank_prefix_le_tilted' depends on axioms: [propext,
+ Classical.choice,
+ Quot.sound]
+'Erdos460.Acquisition.FactorRank.Uniform.tilted_transpose' depends on axioms: [propext, Classical.choice, Quot.sound]
+'Erdos460.Acquisition.FactorRank.Uniform.tilted_mark_exact' depends on axioms: [propext, Classical.choice, Quot.sound]
+'Erdos460.Acquisition.FactorRank.Uniform.tilted_unit_exact' depends on axioms: [propext, Classical.choice, Quot.sound]
+'Erdos460.Acquisition.FactorRank.Uniform.tilted_mean_budget' depends on axioms: [propext, Classical.choice, Quot.sound]
+'Erdos460.Acquisition.FactorRank.Uniform.uniform_rank_transfer' depends on axioms: [propext,
+ Classical.choice,
+ Quot.sound]
+12 standard-axiom audits passed
+Bernoulli checks 4160 scaled prefix/transpose checks 1143 exact additive convolution checks 90
