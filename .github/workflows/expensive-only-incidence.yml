@@ -1,0 +1,46 @@
+name: Erdős 460 expensive-only incidence audit
+on:
+  pull_request:
+    paths:
+      - 'research/OwnerReuse.lean'
+      - 'research/ExpensiveOnlyIncidence.md'
+      - '.github/workflows/expensive-only-incidence.yml'
+  workflow_dispatch:
+permissions:
+  contents: read
+jobs:
+  audit:
+    runs-on: ubuntu-latest
+    timeout-minutes: 25
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          ref: ${{ github.event.pull_request.head.sha || github.sha }}
+      - name: Pinned Lean and Mathlib
+        run: |
+          set -euo pipefail
+          curl -fsSL https://elan.lean-lang.org/elan-init.sh | sh -s -- -y --no-modify-path --default-toolchain leanprover/lean4:v4.33.1
+          export PATH="$HOME/.elan/bin:$PATH"
+          echo "$HOME/.elan/bin" >> "$GITHUB_PATH"
+          git init "$RUNNER_TEMP/mathlib"
+          cd "$RUNNER_TEMP/mathlib"
+          git remote add origin https://github.com/leanprover-community/mathlib4.git
+          git fetch --depth=1 origin 0df444a360eaa60ab8c11dca51a86af692955474
+          git checkout --detach FETCH_HEAD
+          lake exe cache get Mathlib/Tactic.lean Mathlib/Algebra/Order/BigOperators/Group/Finset.lean
+      - name: Exact head and axiom audit
+        run: |
+          set -euo pipefail
+          cd "$RUNNER_TEMP/mathlib"
+          export LEAN_PATH="$(printf '%s:' "$PWD"/.lake/build/lib/lean "$PWD"/.lake/packages/*/.lake/build/lib/lean)"
+          git -C "$GITHUB_WORKSPACE" rev-parse HEAD
+          lean -DwarningAsError=true "$GITHUB_WORKSPACE/research/OwnerReuse.lean" | tee "$RUNNER_TEMP/owner-axioms.txt"
+          python3 - <<'PY'
+          import os,re
+          s=open(os.environ['RUNNER_TEMP']+'/owner-axioms.txt').read()
+          for n in ['retired_mass_le_incidence','mass_split','expensive_only_mass','forced_cut_le_capacity_add_miss']:
+              m=re.findall(r"'(?:Erdos460\.OwnerReuse\.)?"+n+r"' (?:depends on axioms: \[([^\]]*)\]|does not depend on any axioms)",s)
+              if len(m)!=1 or not set(filter(None,map(str.strip,m[0].split(',')))) <= {'propext','Classical.choice','Quot.sound'}:
+                  raise SystemExit('Audit failed: '+n)
+          print('Four named axiom reports passed')
+          PY
