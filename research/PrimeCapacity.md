@@ -19,3 +19,7 @@ For n>=9, take Q={p prime: 2p+2<=n<3p}. The existing interval lemma puts each ow
 The separation hypothesis is essential: p=2 and q=3 can share owner m=6 below n=7, so a capacity-one allocation would double count.
 
 Verification: exact-rational independent Python run passed 800 input/convention cases, 33,914 prime-power acquisition deadlines, and 784 interval bounds. Lean build, six boundary/falsifier cases, and exact transitive axiom audit are automated. Source proofs are candidates until exact-head CI succeeds. No external research or new priority claim.
+
+## Deadline-sensitive improvement
+
+Let t_p be the largest pure p-power below n. A shared owner of p and q must be a multiple of pq at most L=pq floor((n-1)/(pq)), and be at least max(t_p,t_q). Hence max(t_p,t_q)>L excludes shared ownership even if pq<n. For any clique of this separation relation the same injective harmonic budget applies. At n=11, p=2,q=3, deadlines 8,9 exceed L=6; this pays 1/3+1/2=5/6 without counting one owner twice, whereas product separation alone cannot use the pair. At n=13, 12 is an actual shared owner, so the deadline condition is essential. The new inequality is a finite improvement, not a lower bound diverging uniformly with n. Next flip: prove that a suitable deadline-separated clique has divergent harmonic mass on every sequence of bounded full weight, or find an obstruction to this certificate. Exact-head audit now covers 17 declarations. Lean certification pending.
