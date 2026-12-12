@@ -591,6 +591,104 @@ theorem second_round_strict :
   have hb := ((bool_bounds_spec 73 1).1 8).mpr h
   exact (by decide : ¬(boolBounds 73 1).1 8=true) hb
 
+theorem upper_eq_step (n k d : Nat) :
+    upper n k d ↔ Step n (lower n k) d := by
+  cases k with
+  | zero =>
+    exact ⟨fun h => ⟨h,fun _ _ _ hF => False.elim hF⟩,fun h => h.1⟩
+  | succ k => rfl
+
+/-- Exact all-child recurrence: every earlier candidate collision has
+a strictly earlier already certified rejection witness. This does
+not mention actual greedy membership anywhere. -/
+theorem lower_all_children (n k d : Nat) :
+    lower n (k+1) d ↔ Candidate n d ∧
+      ∀ r, r<d → Candidate n r → ¬Nat.Coprime (n-d) (n-r) →
+      ∃ a, 0<a ∧ a<r ∧ lower n k a ∧ ¬Nat.Coprime (n-r) (n-a) := by
+  constructor
+  · intro h
+    refine ⟨h.1,?_⟩
+    intro r hrd hrc hc
+    by_cases hex : ∃ a, 0<a ∧ a<r ∧ lower n k a ∧ ¬Nat.Coprime (n-r) (n-a)
+    · exact hex
+    · exfalso
+      have hU : upper n k r := (upper_eq_step n k r).mpr ⟨hrc,fun a ha har hl => by
+        by_cases hcop : Nat.Coprime (n-r) (n-a)
+        · exact hcop
+        · exact False.elim (hex ⟨a,ha,har,hl,hcop⟩)⟩
+      exact hc (h.2 r hrc.1 hrd hU)
+  · rintro ⟨hd,h⟩
+    refine ⟨hd,?_⟩
+    intro r _ hrd hu
+    by_cases hc : Nat.Coprime (n-d) (n-r)
+    · exact hc
+    · have hs := (upper_eq_step n k r).mp hu
+      obtain ⟨a,ha,har,hl,hca⟩ := h r hrd hs.1 hc
+      exact False.elim (hca (hs.2 a ha har hl))
+
+theorem lower_mono_le (n : Nat) {j k : Nat} (h : j≤k) :
+    Included (lower n j) (lower n k) := by
+  induction k with
+  | zero =>
+    have he : j=0 := by omega
+    subst j
+    exact fun _ h => h
+  | succ k ih =>
+    by_cases he : j=k+1
+    · subst j
+      exact fun _ h => h
+    · intro d hd
+      exact (monotone_round n k).1 d (ih (by omega) d hd)
+
+/-- A finite-rank certificate that may be constructed without solving
+the greedy recurrence. ALL candidate collision children must be
+covered by a lower-ranked certified witness. -/
+structure RankCertificate (n : Nat) (F : Nat → Prop) (rank : Nat → Nat) : Prop where
+  eligible : ∀ d, F d → Candidate n d
+  positive : ∀ d, F d → 0<rank d
+  children : ∀ d, F d → ∀ r, r<d → Candidate n r → ¬Nat.Coprime (n-d) (n-r) →
+    ∃ a, 0<a ∧ a<r ∧ F a ∧ rank a<rank d ∧ ¬Nat.Coprime (n-r) (n-a)
+
+theorem rank_certificate_sound {n : Nat} {F : Nat → Prop} {rank : Nat → Nat}
+    (h : RankCertificate n F rank) (d : Nat) (hd : F d) :
+    lower n (rank d) d := by
+  have haux : ∀ t, ∀ d, rank d=t → F d → lower n t d := by
+    intro t
+    induction t using Nat.strongRecOn with
+    | ind t ih =>
+      intro d hr hd
+      have ht := h.positive d hd
+      cases t with
+      | zero => omega
+      | succ k =>
+        apply (lower_all_children n k d).mpr
+        refine ⟨h.eligible d hd,?_⟩
+        intro r hrd hrc hc
+        obtain ⟨a,ha,har,hFa,hlt,hca⟩ := h.children d hd r hrd hrc hc
+        have hl := ih (rank a) (by omega) a rfl hFa
+        exact ⟨a,ha,har,lower_mono_le n (by omega) a hl,hca⟩
+  exact haux (rank d) d rfl hd
+
+/-- A fixed-rank certificate transfers its exact reciprocal weight
+to the chosen finite-depth minorant, with no extra multiplicity. -/
+theorem rank_certificate_cost {n k D : Nat} {F : Nat → Prop} {rank : Nat → Nat}
+    (h : RankCertificate n F rank) (hk : ∀ d, F d → rank d≤k) :
+    (open Classical in harmonic ((List.range n).filter fun d => decide (d≤D ∧ F d)))
+      ≤ minorantCost n k D := by
+  classical
+  unfold minorantCost
+  apply harmonic_filter_le
+  intro d hd
+  have he := of_decide_eq_true hd
+  exact decide_eq_true ⟨he.1,
+    lower_mono_le n (hk d he.2) d (rank_certificate_sound h d he.2)⟩
+
+def FirstHitDivergence : Prop :=
+  MinorantDivergence (fun _ => 1) (fun n => Nat.sqrt (n-1))
+
+theorem first_hit_reduction (h : FirstHitDivergence) : TranslatedDivergence :=
+  divergence_of_minorant h
+
 #print axioms step_fixed
 #print axioms bracket
 #print axioms monotone_round
@@ -616,5 +714,9 @@ theorem second_round_strict :
 #print axioms bool_bounds_spec
 #print axioms first_round_strict
 #print axioms second_round_strict
+#print axioms lower_all_children
+#print axioms rank_certificate_sound
+#print axioms rank_certificate_cost
+#print axioms first_hit_reduction
 
 end Erdos460.CausalPeeling
