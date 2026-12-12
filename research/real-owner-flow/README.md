@@ -32,8 +32,9 @@ For capacities K/b, their sum is exactly K times the full cost W(n), hence
 All variables here are real. In particular the theorem can accept the logarithmic
 weights and capacities from #170 directly. No common integer denominator and no
 integral assignment or rounding premise is required. The direct real cost is
-defined over the identical certified support; a separate equality with the
-Lean cast of the core's Rat-valued `ledgerCost` is not claimed in this module.
+proved equal to the cast of the existing Rat-valued `ledgerCost`; the filtered
+range is duplicate-free. The original rational bounded-subsequence witness
+therefore gives `fullCost n tau < C` at exactly the same n and tau.
 
 The same-endpoint obstruction retains n and tau unchanged in every hypothesis.
 With K=X/sqrt(log X), D>=cX, E=o(X) it would give
@@ -46,7 +47,7 @@ arithmetic task. The universal accounting does not make that hypothesis true.
 Lean 4.33.1, Mathlib 0df444a360eaa60ab8c11dca51a86af692955474.
 Compile the unchanged `research/AcquisitionFixedPoint.lean` and then
 `research/real-owner-flow/RealOwnerFlow.lean`. The dedicated workflow checks
-the exact branch head, warnings as errors, two fresh proof processes, all ten
+the exact branch head, warnings as errors, two fresh proof processes, all twelve
 named transitive axiom reports, and only propext/Classical.choice/Quot.sound.
 At creation this source is a candidate pending that dedicated result.
 
@@ -58,3 +59,9 @@ the analytic hypotheses. Both normal and optimized Python are required.
 This is a formalization of elementary finite fractional accounting, not a
 novel max-flow theorem or a claim that #460 has been solved. The max-flow/min-cut
 existence direction is not asserted. No outside proof code was copied.
+
+An independent exact-rational JavaScript replay passed 149 complete endpoints,
+4,226 rows, 1,336 genuinely split rows and 5,510 complete cuts. At n=397 the
+row d=12 has actual owners 1 and 2; discarding owner 2 can falsely create a
+half-unit deficit while true total excess is zero. This checks the need for
+the complete-neighborhood hypothesis, not the logarithmic supply/excess input.

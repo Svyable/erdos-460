@@ -1,5 +1,7 @@
 import AcquisitionFixedPoint
 import Mathlib.Data.Real.Basic
+import Mathlib.Data.Rat.BigOperators
+import Mathlib.Tactic.NormNum
 import Mathlib.Data.Finset.Basic
 import Mathlib.Algebra.BigOperators.Group.Finset.Basic
 import Mathlib.Algebra.BigOperators.Ring.Finset
@@ -37,6 +39,27 @@ theorem fullCost_eq_greedy {n : ℕ} {tau : ℕ → ℕ} (h : Ledger n tau) :
       ∑ b ∈ (greedySupport n (Fresh n tau)).toFinset, (1 : ℝ) / (b : ℝ) := by
   unfold fullCost owners
   rw [cost_support_eq h]
+
+/-- Exact cast of the existing rational full cost; no ledger premise is needed. -/
+theorem fullCost_eq_ledgerCost (n : ℕ) (tau : ℕ → ℕ) :
+    fullCost n tau = (ledgerCost n tau : ℝ) := by
+  classical
+  have hnd : (costSupport n tau).Nodup := by
+    unfold costSupport
+    exact List.Pairwise.filter _ List.nodup_range
+  unfold fullCost owners ledgerCost harmonic
+  rw [List.sum_toFinset _ hnd, Rat.cast_list_sum, List.map_map]
+  simp only [Function.comp_def, Rat.cast_div, Rat.cast_one,
+    Rat.ofInt_eq_cast, Rat.cast_intCast, Int.cast_natCast]
+
+/-- The original rational bounded-subsequence witness keeps its exact endpoint. -/
+theorem bounded_witness_real {n C : ℕ} {tau : ℕ → ℕ}
+    (hbad : ¬ Rat.ofInt (Int.ofNat C) ≤ ledgerCost n tau) :
+    fullCost n tau < (C : ℝ) := by
+  have hq : ledgerCost n tau < (C : ℚ) := by
+    simpa only [Rat.ofInt_eq_cast, Int.cast_natCast] using lt_of_not_ge hbad
+  rw [fullCost_eq_ledgerCost]
+  exact_mod_cast hq
 
 /-- Legal owners are actual earlier positive selected offsets, not prime labels. -/
 def Legal (n : ℕ) (tau : ℕ → ℕ) (d b : ℕ) : Prop :=
@@ -181,6 +204,8 @@ end FiniteAccounting
 
 #print axioms mem_owners
 #print axioms fullCost_eq_greedy
+#print axioms fullCost_eq_ledgerCost
+#print axioms bounded_witness_real
 #print axioms legal_mem_owners
 #print axioms delayed_row_has_legal_owner
 #print axioms fractional_cut

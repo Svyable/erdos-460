@@ -39,7 +39,7 @@ jobs:
           git remote add origin https://github.com/leanprover-community/mathlib4.git
           git fetch --depth=1 origin 0df444a360eaa60ab8c11dca51a86af692955474
           git checkout --detach FETCH_HEAD
-          lake exe cache get Mathlib/Data/Real/Basic.lean Mathlib/Data/Finset/Basic.lean Mathlib/Algebra/BigOperators/Group/Finset/Basic.lean Mathlib/Algebra/BigOperators/Ring/Finset.lean Mathlib/Algebra/Order/BigOperators/Group/Finset.lean Mathlib/Tactic/Linarith.lean
+          lake exe cache get Mathlib/Data/Real/Basic.lean Mathlib/Data/Rat/BigOperators.lean Mathlib/Tactic/NormNum.lean Mathlib/Data/Finset/Basic.lean Mathlib/Algebra/BigOperators/Group/Finset/Basic.lean Mathlib/Algebra/BigOperators/Ring/Finset.lean Mathlib/Algebra/Order/BigOperators/Group/Finset.lean Mathlib/Tactic/Linarith.lean
       - name: Compile exact core and real adapter twice
         run: |
           set -euo pipefail
@@ -58,7 +58,7 @@ jobs:
           allowed={"propext","Classical.choice","Quot.sound"}
           pattern=re.compile(r"'([^']+)' (?:depends on axioms:\s*\[([^\]]*)\]|does not depend on any axioms)")
           expected={"Erdos460.RealOwnerFlow."+s for s in
-            "mem_owners fullCost_eq_greedy legal_mem_owners delayed_row_has_legal_owner fractional_cut actual_fractional_cut total_capacity full_budget cost_lower_bound same_endpoint_obstruction".split()}
+            "mem_owners fullCost_eq_greedy fullCost_eq_ledgerCost bounded_witness_real legal_mem_owners delayed_row_has_legal_owner fractional_cut actual_fractional_cut total_capacity full_budget cost_lower_bound same_endpoint_obstruction".split()}
           for name in ("real-core.log","real-flow.log"):
             reports=pattern.findall((prefix/name).read_text())
             if not reports:
@@ -68,5 +68,5 @@ jobs:
                 raise SystemExit("nonstandard axiom: "+declaration)
             if name=="real-flow.log" and (len(reports)!=len(expected) or {a for a,_ in reports}!=expected):
               raise SystemExit("wrong named real-flow audits")
-          print("PASS ten exact named real-flow audits; core reports standard-only")
+          print("PASS twelve exact named real-flow audits; core reports standard-only")
           PY
