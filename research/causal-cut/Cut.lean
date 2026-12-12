@@ -500,3 +500,55 @@ theorem forced_rough_step (n b : Nat) (used tail : List Nat)
 #print axioms forced_rough
 #print axioms forced_rough_step
 end CausalCut
+namespace CausalCut
+def Rough (n b : Nat) : Prop :=
+  ∀ g : Nat, 2 ≤ g → g ∣ n-b → b < g
+theorem rough_global (n : Nat) (used todo : List Nat)
+    (hord : todo.Pairwise (· < ·))
+    (hbefore : ∀ c ∈ used, ∀ b ∈ todo, c < b)
+    (hbound : ∀ b ∈ todo, b < n) :
+    ∀ b ∈ todo, Rough n b → b ∈ scan n used todo := by
+  induction todo generalizing used with
+  | nil => simp
+  | cons a tail ih =>
+    intro b hb hr
+    have hp := List.pairwise_cons.mp hord
+    have ha := hbound a (by simp)
+    simp only [List.mem_cons] at hb
+    rcases hb with rfl | hb
+    · exact forced_rough_step n b used tail ha hr
+        (fun c hc => hbefore c hc b (by simp))
+    · simp only [scan]
+      split
+      · apply ih (a::used) hp.2
+        · intro c hc d hd
+          simp only [List.mem_cons] at hc
+          rcases hc with rfl | hc
+          · exact hp.1 d hd
+          · exact hbefore c hc d (by simp [hd])
+        · exact fun d hd => hbound d (by simp [hd])
+        · exact hb
+        · exact hr
+      · exact ih used hp.2 (fun c hc d hd => hbefore c hc d (by simp [hd]))
+          (fun d hd => hbound d (by simp [hd])) b hb hr
+#print axioms rough_global
+end CausalCut
+namespace CausalCut
+theorem rough_anchored (n b : Nat) (hb : b ∈ (List.range n |>.drop 1))
+    (hr : Rough n b) : b ∈ Anchored n := by
+  apply rough_global n [0] _ _ _ _ b hb hr
+  · exact (List.pairwise_lt_range).drop
+  · intro c hc d hd
+    have hc0 : c = 0 := by simpa using hc
+    subst c
+    have hh := List.mem_of_mem_drop hd
+    have hn := List.mem_range.mp hh
+    cases n with
+    | zero => omega
+    | succ n =>
+      rw [List.range_succ_eq_map] at hd
+      simp at hd
+      omega
+  · exact fun d hd => List.mem_range.mp (List.mem_of_mem_drop hd)
+#print axioms rough_anchored
+end CausalCut

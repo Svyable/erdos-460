@@ -86,3 +86,8 @@ for subpolynomial b the required pointwise short interval estimates
 are not supplied by standard global prime counts. No uniform harmonic
 lower bound is proved. This isolates a sufficient arithmetic source
 of forced owners, independent of the rejection assignment.
+
+rough_global and rough_anchored certify global membership of every
+rough offset, not yet the weighted inequality. For n divisible by
+every integer <= K, offsets 2..K cannot be rough. This does not
+bound the remaining tail and is not a counterexample.
