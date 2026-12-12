@@ -1,0 +1,29 @@
+name: Signed slot-difference profiles
+on:
+  pull_request:
+    paths:
+      - 'research/SlotDifferenceProfile.lean'
+      - 'research/SlotDifferenceProfile.md'
+      - 'research/check_slot_difference.py'
+      - 'research/check-slot-difference.sh'
+      - '.github/workflows/slot-difference-profile.yml'
+  workflow_dispatch:
+permissions:
+  contents: read
+concurrency:
+  group: slot-difference-${{ github.event.pull_request.number || github.ref }}
+  cancel-in-progress: true
+jobs:
+  exact-head:
+    runs-on: ubuntu-latest
+    timeout-minutes: 20
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          ref: ${{ github.event.pull_request.head.sha || github.sha }}
+      - uses: leanprover/lean-action@v1
+        with:
+          build: false
+          test: false
+      - name: Compile and replay exact signed-profile head
+        run: bash research/check-slot-difference.sh
