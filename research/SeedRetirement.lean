@@ -176,6 +176,65 @@ theorem residual_deficit {demand seed near small large : Nat}
     (hcover : demand ≤ seed+near+small+large) :
     demand-(seed+near+small) ≤ large := by omega
 
+/-- Transport an actual late, rough, seed-free slot window into distinct
+positive chronological blocker labels. The upper label threshold is
+an explicit hypothesis, not proved from finite bookkeeping. -/
+theorem distinct_positive_family {n p J Z R : Nat} {tau : Nat → Nat}
+    (h : Ledger n tau) (hp : Prime p) (hZ : J ≤ Z)
+    (js : List Nat) (hnd : js.Nodup)
+    (hslot : ∀ j ∈ js, j < J ∧ j < n/p ∧ 0 < hit n p j ∧
+      hit n p j < n ∧ hit n p j < tau p)
+    (hrough : ∀ j ∈ js, ∀ q, Prime q → q ∣ cofactor n p j → Z < q)
+    (hseed : ∀ j ∈ js, ∀ q, Prime q → q ∣ cofactor n p j → ¬ q ∣ n)
+    (hsmall : ∀ j ∈ js, ∀ q, Prime q → q ∣ cofactor n p j →
+      0 < tau q → tau q < hit n p j → R*q < p) :
+    ∃ f : Nat → Nat, (∀ j ∈ js, Prime (f j) ∧ f j ≠ p ∧
+      f j ∣ cofactor n p j ∧ Z < f j ∧
+      0 < tau (f j) ∧ tau (f j) < hit n p j ∧ R*f j < p) ∧
+      (js.map f).Nodup := by
+  classical
+  have hex : ∀ j ∈ js, ∃ q, Prime q ∧ q ≠ p ∧ q ∣ cofactor n p j ∧
+      Z < q ∧ 0 < tau q ∧ tau q < hit n p j ∧ R*q < p := by
+    intro j hj
+    obtain ⟨_,hji,hpos,hdn,hlt⟩ := hslot j hj
+    obtain ⟨q,hq,hne,hqc,hqZ,hqt,hs⟩ :=
+      cofactor_seed_or_positive h hp hji hpos hdn hlt (hrough j hj)
+    rcases hs with ⟨_,hqn,_⟩ | ⟨hposq,_⟩
+    · exact False.elim (hseed j hj q hq hqc hqn)
+    · exact ⟨q,hq,hne,hqc,hqZ,hposq,hqt,hsmall j hj q hq hqc hposq hqt⟩
+  let f (j : Nat) := if hj : j ∈ js then Classical.choose (hex j hj) else 0
+  have hf : ∀ j ∈ js, Prime (f j) ∧ f j ≠ p ∧ f j ∣ cofactor n p j ∧
+      Z < f j ∧ 0 < tau (f j) ∧ tau (f j) < hit n p j ∧ R*f j < p := by
+    intro j hj
+    simpa only [f,dite_eq_left hj] using Classical.choose_spec (hex j hj)
+  refine ⟨f,hf,?_⟩
+  rw [List.nodup_iff_pairwise_ne,List.pairwise_map]
+  apply List.Pairwise.imp_of_mem _ (List.nodup_iff_pairwise_ne.mp hnd)
+  intro i j hi hj hne he
+  obtain ⟨_,_,hdi,hZi,_,_,_⟩ := hf i hi
+  obtain ⟨_,_,hdj,hZj,_,_,_⟩ := hf j hj
+  have hj' := hslot j hj
+  have hi' := hslot i hi
+  by_cases hij : i < j
+  · exact same_prime_two_slots_impossible hij hj'.2.1
+      (by omega : j-i ≤ J) (by omega : J < f i) hdi (he ▸ hdj)
+  · have hji : j < i := by omega
+    exact same_prime_two_slots_impossible hji hi'.2.1
+      (by omega : i-j ≤ J) (by omega : J < f j) hdj (he ▸ hdi)
+
+/-- If every allowed blocker belongs to a proposed pool, its cardinality
+must pay all distinct rough slots, without assuming different owners. -/
+theorem positive_pool_pays_slots {js pool : List Nat} {f : Nat → Nat}
+    (hnd : (js.map f).Nodup) (hp : ∀ j ∈ js, f j ∈ pool) :
+    js.length ≤ pool.length := by
+  have hs : js.map f ⊆ pool := by
+    intro q hq
+    obtain ⟨j,hj,rfl⟩ := List.mem_map.mp hq
+    exact hp j hj
+  simpa only [List.length_map] using hnd.length_le_of_subset hs
+
+#print axioms distinct_positive_family
+#print axioms positive_pool_pays_slots
 #print axioms hit_factor
 #print axioms prime_coprime_distinct
 #print axioms cofactor_seed_or_positive
