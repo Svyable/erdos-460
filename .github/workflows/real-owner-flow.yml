@@ -39,7 +39,7 @@ jobs:
           git remote add origin https://github.com/leanprover-community/mathlib4.git
           git fetch --depth=1 origin 0df444a360eaa60ab8c11dca51a86af692955474
           git checkout --detach FETCH_HEAD
-          lake exe cache get Mathlib/Data/Real/Basic.lean Mathlib/Data/Finset/Basic.lean Mathlib/Algebra/BigOperators/Group/Finset/Basic.lean Mathlib/Tactic/Linarith.lean
+          lake exe cache get Mathlib/Data/Real/Basic.lean Mathlib/Data/Finset/Basic.lean Mathlib/Algebra/BigOperators/Group/Finset/Basic.lean Mathlib/Algebra/BigOperators/Ring/Finset.lean Mathlib/Algebra/Order/BigOperators/Group/Finset.lean Mathlib/Tactic/Linarith.lean
       - name: Compile exact core and real adapter twice
         run: |
           set -euo pipefail
