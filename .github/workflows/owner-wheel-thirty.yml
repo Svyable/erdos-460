@@ -34,12 +34,14 @@ jobs:
           cp "$GITHUB_WORKSPACE/research/half-rough-reserve/HalfRough.lean" "$RUNNER_TEMP/proof/"
           cp "$GITHUB_WORKSPACE/research/quarter-rough/QuarterRough.lean" "$RUNNER_TEMP/proof/"
           cp "$GITHUB_WORKSPACE/research/owner-wheel/OwnerWheel.lean" "$RUNNER_TEMP/proof/"
+          cp "$GITHUB_WORKSPACE/research/owner-wheel/OwnerWheelThirtyBridge.lean" "$RUNNER_TEMP/proof/"
           cp "$GITHUB_WORKSPACE/research/owner-wheel/OwnerWheelThirty.lean" "$RUNNER_TEMP/proof/"
           cd "$RUNNER_TEMP/proof"
           export LEAN_PATH="$PWD:$(printf '%s:' "$RUNNER_TEMP"/mathlib/.lake/build/lib/lean "$RUNNER_TEMP"/mathlib/.lake/packages/*/.lake/build/lib/lean)"
           lean -DwarningAsError=true -o HalfRough.olean HalfRough.lean
           lean -DwarningAsError=true -o QuarterRough.olean QuarterRough.lean
           lean -DwarningAsError=true -o OwnerWheel.olean OwnerWheel.lean
+          lean -DwarningAsError=true -o OwnerWheelThirtyBridge.olean OwnerWheelThirtyBridge.lean
           lean -DwarningAsError=true OwnerWheelThirty.lean | tee "$RUNNER_TEMP/thirty-wheel.log"
           python3 - <<'PY'
           import os, re
