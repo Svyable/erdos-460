@@ -48,7 +48,7 @@ theorem common_shifted_modulus_lt {n b p r Q u v : Nat}
     Q < (1+max u v)*(p*r)+b*(r-p) := by
   have hpp : 0 < p := by have := hp.1; omega
   have hrp : 0 < r := by have := hr.1; omega
-  have hbal := shifted_balance (u:=u) (v:=v) hpp (by omega) hb
+  have hbal := shifted_balance (p:=p) (r:=r) (u:=u) (v:=v) hpp (by omega) hb
   have hne := shifted_determinant_ne (u:=u) (v:=v) hp hr hpr hb hfree
   have hA0 := Nat.mul_lt_mul_of_pos_left (Nat.mod_lt n hrp) hpp
   have hB0 := Nat.mul_lt_mul_of_pos_left (Nat.mod_lt n hpp) hrp
@@ -79,7 +79,7 @@ theorem common_shifted_modulus_lt {n b p r Q u v : Nat}
         (Nat.dvd_mul_left_of_dvd hplus (p*r))
       have hm := congrArg (fun z : Nat => z%Q) heq
       have hc : r*(n%p)+p*r*u = p*(n%r)+b*(r-p)+p*r*v := by
-        simpa only [Nat.add_mod,hK,hD,Nat.zero_add,Nat.mod_mod,
+        simpa only [Nat.add_mod,hK,hD,Nat.zero_add,Nat.zero_mod,Nat.mod_mod,
           Nat.mod_eq_of_lt haQ,Nat.mod_eq_of_lt hbQ] using hm
       exact False.elim (hne hc.symm)
     · have he : p*r*(n/r+u) =
@@ -92,7 +92,7 @@ theorem common_shifted_modulus_lt {n b p r Q u v : Nat}
         (Nat.dvd_mul_left_of_dvd hminus (p*r))
       have hm := congrArg (fun z : Nat => z%Q) heq
       have hc : p*(n%r)+b*(r-p)+p*r*v = r*(n%p)+p*r*u := by
-        simpa only [Nat.add_mod,hK,hD,Nat.zero_add,Nat.mod_mod,
+        simpa only [Nat.add_mod,hK,hD,Nat.zero_add,Nat.zero_mod,Nat.mod_mod,
           Nat.mod_eq_of_lt haQ,Nat.mod_eq_of_lt hbQ] using hm
       exact False.elim (hne hc)
 
@@ -147,6 +147,152 @@ theorem same_owner_difference_power_lt {n b p r u v B : Nat}
     B^qs.length < (1+max u v)*(p*r)+b*(r-p) :=
   Nat.lt_of_le_of_lt (power_le_product B qs hlarge)
     (same_owner_difference_product_lt h hb hp hr hpr hlate qs hn hprime howner jp jr hslot)
+
+
+/-- A common modulus cannot identify two unequal residues lying below E.
+Only divisibility of both signed quotient gaps is used. -/
+theorem bounded_balance_modulus_lt {Q C T S D A B E : Nat}
+    (hbal : C*T+B = D+C*S+A) (hD : Q ∣ D)
+    (hplus : Q ∣ T-S) (hminus : Q ∣ S-T)
+    (hne : A ≠ B) (hA : A < E) (hB : B < E) : Q < E := by
+  by_cases hlt : Q < E
+  · exact hlt
+  · have haQ : A < Q := by omega
+    have hbQ : B < Q := by omega
+    have hd := Nat.mod_eq_zero_of_dvd hD
+    by_cases horder : S ≤ T
+    · have he : C*T = C*S+C*(T-S) := by
+        rw [← Nat.mul_add, show S+(T-S)=T by omega]
+      rw [he] at hbal
+      have heq : C*(T-S)+B = D+A := by omega
+      have hk := Nat.mod_eq_zero_of_dvd (Nat.dvd_mul_left_of_dvd hplus C)
+      have hm := congrArg (fun z : Nat => z%Q) heq
+      have hc : B = A := by
+        simpa only [Nat.add_mod,hk,hd,Nat.zero_add,Nat.zero_mod,Nat.mod_mod,
+          Nat.mod_eq_of_lt haQ,Nat.mod_eq_of_lt hbQ] using hm
+      exact False.elim (hne hc.symm)
+    · have he : C*S = C*T+C*(S-T) := by
+        rw [← Nat.mul_add, show T+(S-T)=S by omega]
+      rw [he] at hbal
+      have heq : C*(S-T)+D+A = B := by omega
+      have hk := Nat.mod_eq_zero_of_dvd (Nat.dvd_mul_left_of_dvd hminus C)
+      have hm := congrArg (fun z : Nat => z%Q) heq
+      have hc : A = B := by
+        simpa only [Nat.add_mod,hk,hd,Nat.zero_add,Nat.zero_mod,Nat.mod_mod,
+          Nat.mod_eq_of_lt haQ,Nat.mod_eq_of_lt hbQ] using hm
+      exact False.elim (hne hc)
+
+theorem hit_lt_window {n p j J : Nat} (hp : 0 < p) (hj : j < J) :
+    hit n p j < J*p := by
+  have hm := Nat.mod_lt n hp
+  have hmul := Nat.mul_le_mul_right p (show j+1 ≤ J by omega)
+  rw [Nat.add_mul, Nat.one_mul] at hmul
+  unfold hit
+  omega
+
+/-- Retain the actual remaining row range. The representative slots
+must lie after b on BOTH targets; this makes the positive gap bound real. -/
+theorem chronological_modulus_lt {n b p r Q j k J : Nat}
+    (hp : Prime p) (hr : Prime r) (hpr : p < r) (hb : b ≤ n)
+    (hfree : ¬ p ∣ n-b) (hM : Q ∣ n-b)
+    (hplus : Q ∣ (n/p+k)-(n/r+j))
+    (hminus : Q ∣ (n/r+j)-(n/p+k))
+    (hj : j < J) (hk : k < J)
+    (hbp : b < hit n p j) (hbr : b < hit n r k) :
+    Q < p*(J*r-b) := by
+  have hpp : 0 < p := by have := hp.1; omega
+  have hrp : 0 < r := by have := hr.1; omega
+  have hbal := shifted_balance (p:=p) (r:=r) (u:=j) (v:=k) hpp (by omega) hb
+  have ha1 : p*hit n r k = p*(hit n r k-b)+p*b := by
+    rw [← Nat.mul_add, Nat.sub_add_cancel (by omega : b ≤ hit n r k)]
+  have ha2 : p*hit n r k = p*(n%r)+p*r*k := by
+    simp only [hit,Nat.mul_add,Nat.mul_left_comm,Nat.mul_comm]
+  have hbrmul := congrArg (fun z : Nat => b*z) (show (r-p)+p=r by omega)
+  simp only [Nat.mul_add] at hbrmul
+  rw [Nat.mul_comm b p,Nat.mul_comm b r] at hbrmul
+  have ha : p*(n%r)+b*(r-p)+p*r*k = p*(hit n r k-b)+r*b := by omega
+  have hb1 : r*hit n p j = r*(hit n p j-b)+r*b := by
+    rw [← Nat.mul_add, Nat.sub_add_cancel (by omega : b ≤ hit n p j)]
+  have hb2 : r*hit n p j = r*(n%p)+p*r*j := by
+    simp only [hit,Nat.mul_add,Nat.mul_left_comm,Nat.mul_comm]
+  have hb' : r*(n%p)+p*r*j = r*(hit n p j-b)+r*b := by omega
+  rw [ha,hb'] at hbal
+  have hnew : p*r*(n/p+k)+r*(hit n p j-b) =
+      (r-p)*(n-b)+p*r*(n/r+j)+p*(hit n r k-b) := by omega
+  have hne0 := shifted_determinant_ne (u:=j) (v:=k) hp hr hpr hb hfree
+  have hne : p*(hit n r k-b) ≠ r*(hit n p j-b) := by
+    intro he
+    apply hne0
+    omega
+  have hdp := hit_lt_window (n:=n) hpp hj
+  have hdr := hit_lt_window (n:=n) hrp hk
+  have hA : p*(hit n r k-b) < p*(J*r-b) :=
+    Nat.mul_lt_mul_of_pos_left (by omega) hpp
+  have hB0 : r*(hit n p j-b) < r*(J*p-b) :=
+    Nat.mul_lt_mul_of_pos_left (by omega) hrp
+  have hpb := Nat.mul_le_mul_right b (show p ≤ r by omega)
+  have hcross : r*(J*p) = p*(J*r) := by
+    simp only [Nat.mul_left_comm,Nat.mul_comm]
+  have hs : r*(J*p-b) ≤ p*(J*r-b) := by
+    rw [Nat.mul_sub,Nat.mul_sub,hcross]
+    omega
+  exact bounded_balance_modulus_lt hnew
+    (Nat.dvd_mul_left_of_dvd hM (r-p)) hplus hminus hne hA
+    (Nat.lt_of_lt_of_le hB0 hs)
+
+theorem same_owner_chronological_product_lt {n b p r j k J : Nat}
+    {tau : Nat → Nat} (h : Ledger n tau) (hb : Fresh n tau b)
+    (hp : Prime p) (hr : Prime r) (hpr : p < r) (hlate : b < tau p)
+    (hj : j < J) (hk : k < J)
+    (hrep : j < n/p ∧ k < n/r ∧ b < hit n p j ∧ b < hit n r k)
+    (qs : List Nat) (hn : qs.Nodup)
+    (hprime : ∀ q ∈ qs, Prime q) (howner : ∀ q ∈ qs, tau q = b)
+    (jp jr : Nat → Nat)
+    (hslot : ∀ q ∈ qs, jp q < n/p ∧ jr q < n/r ∧
+      jp q+k = jr q+j ∧ q ∣ cofactor n p (jp q) ∧ q ∣ cofactor n r (jr q)) :
+    qs.prod < p*(J*r-b) := by
+  have hM : qs.prod ∣ n-b := prime_product_dvd qs hn hprime (by
+    intro q hq
+    have ho := howner q hq
+    have hi := h.incidence q (hprime q hq) (by have := hb.1; omega : tau q < n)
+    rwa [ho] at hi)
+  have hgap : ∀ q ∈ qs, q ∣ (n/p+k)-(n/r+j) ∧
+      q ∣ (n/r+j)-(n/p+k) := by
+    intro q hq
+    obtain ⟨hjp,hkr,hs,hdp,hdr⟩ := hslot q hq
+    exact slot_difference_dvd hjp hkr hs hdp hdr
+  exact chronological_modulus_lt hp hr hpr (by have := hb.1; omega)
+    (late_not_owner_dvd h hb hp hlate) hM
+    (prime_product_dvd qs hn hprime (fun q hq => (hgap q hq).1))
+    (prime_product_dvd qs hn hprime (fun q hq => (hgap q hq).2))
+    hj hk hrep.2.2.1 hrep.2.2.2
+
+theorem same_owner_chronological_power_lt {n b p r j k J B : Nat}
+    {tau : Nat → Nat} (h : Ledger n tau) (hb : Fresh n tau b)
+    (hp : Prime p) (hr : Prime r) (hpr : p < r) (hlate : b < tau p)
+    (hj : j < J) (hk : k < J)
+    (hrep : j < n/p ∧ k < n/r ∧ b < hit n p j ∧ b < hit n r k)
+    (qs : List Nat) (hn : qs.Nodup)
+    (hprime : ∀ q ∈ qs, Prime q) (howner : ∀ q ∈ qs, tau q = b)
+    (hlarge : ∀ q ∈ qs, B ≤ q) (jp jr : Nat → Nat)
+    (hslot : ∀ q ∈ qs, jp q < n/p ∧ jr q < n/r ∧
+      jp q+k = jr q+j ∧ q ∣ cofactor n p (jp q) ∧ q ∣ cofactor n r (jr q)) :
+    B^qs.length < p*(J*r-b) :=
+  Nat.lt_of_le_of_lt (power_le_product B qs hlarge)
+    (same_owner_chronological_product_lt h hb hp hr hpr hlate hj hk hrep
+      qs hn hprime howner jp jr hslot)
+
+/-- Cofactor divisibility and late targets do not imply earlier ownership. -/
+theorem chronology_boundary :
+    3 ∣ 110-17 ∧ 3 ∣ cofactor 110 7 0 ∧ 3 ∣ cofactor 110 17 0 ∧
+    hit 110 7 0 = 5 ∧ hit 110 17 0 = 8 ∧ 7*(1*17-17) = 0 := by decide
+
+#print axioms chronology_boundary
+#print axioms bounded_balance_modulus_lt
+#print axioms hit_lt_window
+#print axioms chronological_modulus_lt
+#print axioms same_owner_chronological_product_lt
+#print axioms same_owner_chronological_power_lt
 
 /-- The old n=463 unequal-profile control splits into four valid shift classes. -/
 theorem unequal_slot_control :
