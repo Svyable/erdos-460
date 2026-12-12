@@ -29,10 +29,11 @@ theorem wheelMask_mod (b p : ℕ) :
 theorem wheelMask_residue_count (b : ℕ)
     (hb3 : b % 3 ≠ 0) (hb5 : b % 5 ≠ 0) :
     ((Finset.range 30).filter (fun r => WheelMask (b % 15) r)).card = 3 := by
+  classical
   have htable (k : ℕ) (hk : k < 15)
       (hk3 : k % 3 ≠ 0) (hk5 : k % 5 ≠ 0) :
       ((Finset.range 30).filter (fun r => WheelMask k r)).card = 3 := by
-    interval_cases k <;> norm_num at hk3 hk5 ⊢ <;> decide
+    interval_cases k <;> norm_num at hk3 hk5 ⊢ <;> try decide
   exact htable (b % 15) (by omega) (by omega) (by omega)
 
 /-- All actual owner-witness primes live in the 30-wheel palette. -/
@@ -62,6 +63,7 @@ theorem owner_interval_capacity_thirty {n b L U : ℕ} (A : Finset ℕ)
     (hA : ∀ a ∈ A, L ≤ a ∧ a ≤ U ∧ 20 ≤ a ∧
       ∃ p, OwnerTarget n b p ∧ a = b + 2*p) :
     A.card ≤ 3 * ((U-L)/60 + 1) := by
+  classical
   let W := (Finset.range 30).filter (fun r => WheelMask (b % 15) r)
   have hW : W.card = 3 := wheelMask_residue_count b hb3 hb5
   calc
@@ -99,30 +101,30 @@ private theorem quarter_51360_23 : Quarter 51360 23 := by
   intro p hp hpd
   by_contra hbad
   have hmax : p ≤ 5 := by omega
-  interval_cases p <;> norm_num at hp hpd
+  interval_cases p <;> norm_num at hp hpd ⊢
 
 private theorem quarter_51360_47 : Quarter 51360 47 := by
   intro p hp hpd
   by_contra hbad
   have hmax : p ≤ 11 := by omega
-  interval_cases p <;> norm_num at hp hpd
+  interval_cases p <;> norm_num at hp hpd ⊢
 
 private theorem quarter_51360_59 : Quarter 51360 59 := by
   intro p hp hpd
   by_contra hbad
   have hmax : p ≤ 14 := by omega
-  interval_cases p <;> norm_num at hp hpd
+  interval_cases p <;> norm_num at hp hpd ⊢
 
 theorem owner_three_hits_sharp :
     OwnerTarget 51360 1 11 ∧
     OwnerTarget 51360 1 23 ∧
     OwnerTarget 51360 1 29 := by
   refine ⟨?_, ?_, ?_⟩
-  · exact ⟨by norm_num, by norm_num, by norm_num,
+  · exact ⟨by decide, by norm_num, by norm_num,
       by norm_num, quarter_51360_23⟩
-  · exact ⟨by norm_num, by norm_num, by norm_num,
+  · exact ⟨by decide, by norm_num, by norm_num,
       by norm_num, quarter_51360_47⟩
-  · exact ⟨by norm_num, by norm_num, by norm_num,
+  · exact ⟨by decide, by norm_num, by norm_num,
       by norm_num, quarter_51360_59⟩
 
 /-- These are actual anchored greedy rejections, not merely abstract
@@ -151,6 +153,38 @@ theorem greedy_three_hits_sharp {B : ℕ → Prop}
     have hn : ¬ Nat.Coprime (51360-59) (51360-1) := by decide
     exact hn hcop
 
+/-- A genuinely selected anchored owner cannot be divisible by any
+prime divisor of n: offset zero already owns that prime. -/
+theorem selected_owner_avoids_prime {n b : ℕ} {B : ℕ → Prop}
+    (hG : Greedy true n B) (hb : B b)
+    {q : ℕ} (hq : q.Prime) (hqn : q ∣ n) : ¬ q ∣ b := by
+  have hstate := (hG b).mp hb
+  have hcop : Nat.Coprime (n-b) n := by
+    simpa [Active] using hstate.2.2 0 (by omega) (Or.inr ⟨rfl, rfl⟩)
+  intro hqb
+  have hqnb : q ∣ n-b := Nat.dvd_sub hqn hqb
+  exact (Nat.Prime.not_coprime_iff_dvd.mpr ⟨q, hq, hqnb, hqn⟩) hcop
+
+/-- Same 3-in-60 bound for an actually selected anchored owner, without
+any separate coprimality hypotheses on b. -/
+theorem greedy_owner_interval_capacity_thirty {n b L U : ℕ} {B : ℕ → Prop}
+    (hG : Greedy true n B) (hb : B b) (A : Finset ℕ)
+    (hn2 : 2 ∣ n) (hn3 : 3 ∣ n) (hn5 : 5 ∣ n)
+    (hA : ∀ a ∈ A, L ≤ a ∧ a ≤ U ∧ 20 ≤ a ∧
+      ∃ p, OwnerTarget n b p ∧ a = b + 2*p) :
+    A.card ≤ 3 * ((U-L)/60+1) := by
+  have hb2 : ¬ 2 ∣ b :=
+    selected_owner_avoids_prime hG hb Nat.prime_two hn2
+  have hb3 : b % 3 ≠ 0 := by
+    simpa only [Nat.dvd_iff_mod_eq_zero] using
+      (selected_owner_avoids_prime hG hb (by decide : Nat.Prime 3) hn3)
+  have hb5 : b % 5 ≠ 0 := by
+    simpa only [Nat.dvd_iff_mod_eq_zero] using
+      (selected_owner_avoids_prime hG hb (by decide : Nat.Prime 5) hn5)
+  exact owner_interval_capacity_thirty A hn2 hn3 hn5 hb2 hb3 hb5 hA
+
+#print axioms selected_owner_avoids_prime
+#print axioms greedy_owner_interval_capacity_thirty
 #print axioms wheelMask_mod
 #print axioms wheelMask_residue_count
 #print axioms owner_wheel_thirty

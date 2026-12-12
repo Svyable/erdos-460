@@ -48,7 +48,9 @@ jobs:
           rows = dict(re.findall(pat, s))
           expected = {'wheelMask_mod', 'wheelMask_residue_count',
                       'owner_wheel_thirty', 'owner_interval_capacity_thirty',
-                      'owner_three_hits_sharp', 'greedy_three_hits_sharp'}
+                      'owner_three_hits_sharp', 'greedy_three_hits_sharp',
+                      'selected_owner_avoids_prime',
+                      'greedy_owner_interval_capacity_thirty'}
           assert set(rows) == expected, (set(rows), expected)
           assert all(set(s.split(', ')) <=
               {'propext', 'Classical.choice', 'Quot.sound'} for s in rows.values())
