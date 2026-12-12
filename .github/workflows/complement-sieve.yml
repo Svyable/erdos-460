@@ -1,0 +1,35 @@
+name: Complement sieve exact cut audit
+on:
+  push:
+    branches: ['research/460-complement-sieve-cuts-20261212']
+  pull_request:
+    paths:
+      - 'research/complement-sieve/**'
+      - 'research/weighted-hall/WeightedHall.lean'
+      - 'research/AcquisitionFixedPoint.lean'
+      - '.github/workflows/complement-sieve.yml'
+  workflow_dispatch:
+permissions:
+  contents: read
+jobs:
+  verify:
+    runs-on: ubuntu-latest
+    timeout-minutes: 20
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          ref: ${{ github.event.pull_request.head.sha || github.sha }}
+      - uses: leanprover/lean-action@v1
+        with:
+          build: false
+          test: false
+      - name: Exact source and independent replay
+        env:
+          ERDOS460_AUDIT_DIR: ${{ runner.temp }}/complement-sieve-evidence
+        run: bash research/complement-sieve/check.sh
+      - uses: actions/upload-artifact@v4
+        if: always()
+        with:
+          name: complement-sieve-evidence
+          path: ${{ runner.temp }}/complement-sieve-evidence
+
