@@ -1,6 +1,7 @@
 # Same-endpoint weighted owner cuts
 
-Source: PR #170, deb2c3e28072df1039362bb48830a32bca002c7f.
+Source: PR #170, deb2c3e28072df1039362bb48830a32bca002c7f; integrated current parent
+9930a75d3e0b6f856a387d26f1c5f8b0aab414f1 (unchanged imported core).
 Status on creation: Lean candidate, compilation pending after workspace
 failure. Consult the exact-head Actions result; no inherited green status.
 
@@ -79,3 +80,15 @@ Reproduce: bash research/check-weighted-owner-cut.sh.
 Nine named new declarations are audited transitively, alongside the
 existing parent and seed outputs; allowed axioms are propext,
 Classical.choice, Quot.sound. No Palomar, upstream, merge, or outreach.
+
+## Parent update and certification boundary
+
+The parent subsequently added EarlyOwnerRetirement.lean and
+FractionalOwnerRounding.md at 9930a75d3e0b6f856a387d26f1c5f8b0aab414f1.
+Their contents are preserved. The written rounding note gives
+E_whole <= E_fractional + o(log n), conditional on the named localized
+sieve, by a classical sorted-slot rounding argument. This extension
+does not certify that donor or inherit its status. It proves the
+necessary cut inequality directly for whole-row assignments and
+certifies the actual-ledger neighborhood transport. The substantive
+remaining arithmetic cut estimate is unchanged.

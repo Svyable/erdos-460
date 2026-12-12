@@ -30,6 +30,8 @@ for path in sys.argv[1:]:
         if not {a.strip() for a in axs.split(",") if a.strip()} <= allowed:
             raise SystemExit((name,axs))
         if name.startswith("Erdos460.WeightedOwnerCut."): found.add(name.split(".")[-1])
+    for name in re.findall(r"'([^']+)' does not depend on any axioms",Path(path).read_text()):
+        if name.startswith("Erdos460.WeightedOwnerCut."): found.add(name.split(".")[-1])
 if found != expected: raise SystemExit(("named audit mismatch",expected-found,found-expected))
 print("9 exact weighted-cut axiom audits PASS; standard axioms only")
 PY
