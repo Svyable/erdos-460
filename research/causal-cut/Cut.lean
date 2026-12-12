@@ -303,3 +303,90 @@ theorem full_floor_reduction (h : FullFloorDiverges) : Diverges := by
   · exact hN n hn
 #print axioms full_floor_reduction
 end CausalCut
+namespace CausalCut
+/-- A proposed decision trace must accept exactly the fresh candidates. -/
+def ValidTrace (n : Nat) : List Nat → List (Nat × Bool) → Prop
+  | _, [] => True
+  | used, (b,t)::tail =>
+    (t = true ↔ Fresh n b used) ∧
+    ValidTrace n (if t then b::used else used) tail
+def executeTrace (used : List Nat) : List (Nat × Bool) → List Nat
+  | [] => used
+  | (b,t)::tail => executeTrace (if t then b::used else used) tail
+theorem trace_exact (n : Nat) (used : List Nat) (tr : List (Nat × Bool))
+    (h : ValidTrace n used tr) :
+    executeTrace used tr = scan n used (tr.map Prod.fst) := by
+  induction tr generalizing used with
+  | nil => rfl
+  | cons entry tail ih =>
+    obtain ⟨b,t⟩ := entry
+    change (t = true ↔ Fresh n b used) ∧
+      ValidTrace n (if t then b::used else used) tail at h
+    have he : (used.all (fun c => decide (Nat.Coprime (n-b) (n-c))) = true)
+        ↔ Fresh n b used := by
+      simp only [List.all_eq_true, decide_eq_true_eq, Fresh]
+    cases t
+    · have hf : ¬ Fresh n b used := by
+        intro hf
+        have := h.1.mpr hf
+        contradiction
+      have hn : ¬ (used.all (fun c => decide (Nat.Coprime (n-b) (n-c))) = true) :=
+        fun hh => hf (he.mp hh)
+      simp only [executeTrace, Bool.false_eq_true, ite_false, List.map_cons, scan, hn]
+      exact ih used h.2
+    · have ht := he.mpr (h.1.mp rfl)
+      simp only [executeTrace, ite_true, List.map_cons, scan, ht]
+      exact ih (b::used) h.2
+#print axioms trace_exact
+end CausalCut
+namespace CausalCut
+def WitnessTrace (n : Nat) : List Nat → List (Nat × Bool) → Prop
+  | _, [] => True
+  | used, (b,t)::tail =>
+    (if t then Fresh n b used else
+      ∃ c ∈ used, ∃ g : Nat, 2 ≤ g ∧ g ∣ n-b ∧ g ∣ n-c) ∧
+    WitnessTrace n (if t then b::used else used) tail
+theorem witness_trace_valid (n : Nat) (used : List Nat) (tr : List (Nat × Bool))
+    (h : WitnessTrace n used tr) : ValidTrace n used tr := by
+  induction tr generalizing used with
+  | nil => trivial
+  | cons e tail ih =>
+    obtain ⟨b,t⟩ := e
+    cases t
+    · change (∃ c ∈ used, ∃ g : Nat, 2 ≤ g ∧ g ∣ n-b ∧ g ∣ n-c) ∧
+        WitnessTrace n used tail at h
+      change (false = true ↔ Fresh n b used) ∧ ValidTrace n used tail
+      refine ⟨?_, ih used h.2⟩
+      constructor
+      · intro hh; contradiction
+      · intro hf
+        obtain ⟨c,hc,g,hg,hd,he⟩ := h.1
+        have hh := Nat.dvd_gcd hd he
+        rw [hf c hc] at hh
+        have := Nat.le_of_dvd (by decide : 0 < 1) hh
+        omega
+    · change Fresh n b used ∧ WitnessTrace n (b::used) tail at h
+      change (true = true ↔ Fresh n b used) ∧ ValidTrace n (b::used) tail
+      exact ⟨⟨fun _ => h.1, fun _ => rfl⟩, ih _ h.2⟩
+theorem witness_trace_exact (n : Nat) (used : List Nat) (tr : List (Nat × Bool))
+    (h : WitnessTrace n used tr) :
+    executeTrace used tr = scan n used (tr.map Prod.fst) :=
+  trace_exact n used tr (witness_trace_valid n used tr h)
+#print axioms witness_trace_valid
+#print axioms witness_trace_exact
+end CausalCut
+namespace CausalCut
+theorem trace_exists (n : Nat) (used todo : List Nat) :
+    ∃ tr : List (Nat × Bool), tr.map Prod.fst = todo ∧ ValidTrace n used tr := by
+  induction todo generalizing used with
+  | nil => exact ⟨[],rfl,True.intro⟩
+  | cons b bs ih =>
+    classical
+    by_cases h : Fresh n b used
+    · obtain ⟨tr,hm,hv⟩ := ih (b::used)
+      exact ⟨(b,true)::tr, by simp [hm], ⟨⟨fun _ => h,fun _ => rfl⟩,hv⟩⟩
+    · obtain ⟨tr,hm,hv⟩ := ih used
+      refine ⟨(b,false)::tr, by simp [hm], ⟨?_,hv⟩⟩
+      exact ⟨fun hh => by contradiction, fun hf => False.elim (h hf)⟩
+#print axioms trace_exists
+end CausalCut

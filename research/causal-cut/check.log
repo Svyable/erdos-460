@@ -21,3 +21,7 @@
 'CausalCut.greedy_admissible' depends on axioms: [propext, Classical.choice, Quot.sound]
 'CausalCut.cost_transfer' depends on axioms: [propext, Classical.choice, Quot.sound]
 'CausalCut.full_floor_reduction' depends on axioms: [propext, Classical.choice, Quot.sound]
+'CausalCut.trace_exact' depends on axioms: [propext, Quot.sound]
+'CausalCut.witness_trace_valid' depends on axioms: [propext, Classical.choice, Quot.sound]
+'CausalCut.witness_trace_exact' depends on axioms: [propext, Classical.choice, Quot.sound]
+'CausalCut.trace_exists' depends on axioms: [propext, Classical.choice, Quot.sound]

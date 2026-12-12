@@ -50,3 +50,15 @@ It is not known here whether the relaxed lower bound holds. In particular
 a full-range cover can use offsets n-p for every prime p<n not dividing n,
 plus the anchor, so the relaxation must be stress-tested against prime
 translates before pursuing an asymptotic lower bound.
+
+## Chronological characterization
+ValidTrace describes local decisions; WitnessTrace replaces negative
+decisions by explicit earlier divisor witnesses. trace_exact and
+witness_trace_exact prove soundness against the executable scan.
+trace_exists proves existence of a valid trace for every candidate list.
+This restores causality lost by the saturation relaxation. It is a
+certificate format, not an asymptotic estimate. The full-range relaxed
+cover is suspect: averaging the cost of the prime-translate cover over
+n in [N,2N] gives O(1), by the prime counting upper bound and the
+harmonic sum bound. Thus the relaxed full-floor divergence is false
+in ordinary mathematics; this analytic obstruction is not Lean checked.
