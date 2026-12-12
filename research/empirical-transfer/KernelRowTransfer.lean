@@ -138,6 +138,50 @@ theorem tailRowsNonpos_of_divisorKernels
     (hq a ha0 haH) (hD a ha0 haH) (hmean a ha0 haH)
     (hfactor a ha0 haH) (hw a ha0 haH) (ha a ha0 haH)
 
+
+/-- Finite end-to-end interface: divisor-kernel rows supply the reference
+diagonal budget, which transfers to the actual sample second moment.
+The closed-cutoff CRT factorization and empirical moment estimates remain
+explicit hypotheses. Marginal signs are stated in each input interface's
+finite index form; no real/rational cast or asymptotic inference occurs. -/
+theorem empirical_centered_second_moment_le_of_divisorKernels {Ω : Type}
+    (samples : List Ω) (A H : Nat) (w q : Nat → Rat)
+    (I : Nat → Ω → Rat) (Q : Nat → Nat → Rat)
+    (atoms : Nat → List (Nat × Rat)) (ε r : Rat)
+    (hw : ∀ i ∈ forwardTail A H, 0 ≤ w i)
+    (hq : ∀ i ∈ forwardTail A H, 0 ≤ q i ∧ q i ≤ 1)
+    (hε : 0 ≤ ε) (hr : 0 ≤ r)
+    (hsym : ∀ i ∈ forwardTail A H, ∀ j ∈ forwardTail A H, Q i j = Q j i)
+    (hdiag : ∀ i ∈ forwardTail A H, Q i i = q i)
+    (hrowMarginal : ∀ a, A < a → a ≤ A + H → 0 ≤ q a)
+    (hAtoms : ∀ a, A < a → a ≤ A + H → Admissible (atoms a))
+    (hDensity : ∀ a, A < a → a ≤ A + H → divisorDensity (atoms a) ≤ 1)
+    (hFactor : ∀ a, A < a → a ≤ A + H → ∀ h, 0 < h → h ≤ A + H - a →
+      Q a (a + h) = q a * q (a + h) * divisorKernel (atoms a) h)
+    (hRowWeight : ∀ a, A < a → a ≤ A + H → ∀ i, 0 < i → i ≤ A + H - a →
+      0 ≤ w (a + i) * q (a + i))
+    (hRowMonotone : ∀ a, A < a → a ≤ A + H → ∀ i j,
+      0 < i → i ≤ j → j ≤ A + H - a →
+      w (a + j) * q (a + j) ≤ w (a + i) * q (a + i))
+    (hmarginal : ∀ i ∈ forwardTail A H,
+      (samples.length : Rat) * ((1 - ε) * q i - r) ≤ sumOn samples (I i))
+    (hpair : ∀ i ∈ forwardTail A H, ∀ j ∈ forwardTail A H,
+      sumOn samples (fun x => I i x * I j x) ≤
+        (samples.length : Rat) * ((1 + ε) * Q i j + r)) :
+    sumOn samples (fun x =>
+      (observation (forwardTail A H) w I x - referenceMean (forwardTail A H) w q) *
+        (observation (forwardTail A H) w I x - referenceMean (forwardTail A H) w q)) ≤
+      (samples.length : Rat) * ((1 + ε) * diagonalBudget (forwardTail A H) w q +
+        3 * ε * (referenceMean (forwardTail A H) w q *
+          referenceMean (forwardTail A H) w q) +
+        3 * r * (weightMass (forwardTail A H) w * weightMass (forwardTail A H) w)) := by
+  exact empirical_centered_second_moment_le_of_tail_rows
+    samples (forwardTail A H) w q I Q ε r hw hq hε hr hsym hdiag
+    (tailRowsNonpos_of_divisorKernels A H w q Q atoms hrowMarginal hAtoms hDensity
+      hFactor hRowWeight hRowMonotone)
+    hmarginal hpair
+
+#print axioms empirical_centered_second_moment_le_of_divisorKernels
 #print axioms sumOn_forwardTail_eq_positiveSum
 #print axioms forwardTail_cons
 #print axioms tailRow_eq_kernel_weightedSum
