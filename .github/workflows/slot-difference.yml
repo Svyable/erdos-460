@@ -1,0 +1,40 @@
+name: Slot differences and forced owner masks
+on:
+  push:
+    branches: ['research/460-slot-difference-forced-owner-dec12']
+    paths:
+      - 'research/SlotDifference.lean'
+      - 'research/ForcedOwnerMask.lean'
+      - 'research/check-slot-difference.sh'
+      - 'research/audit_slot_difference.py'
+      - 'research/check_slot_difference.py'
+      - 'research/check_forced_owner_mask.py'
+      - '.github/workflows/slot-difference.yml'
+  pull_request:
+    paths:
+      - 'research/SlotDifference.lean'
+      - 'research/ForcedOwnerMask.lean'
+      - 'research/check-slot-difference.sh'
+      - 'research/audit_slot_difference.py'
+      - 'research/check_slot_difference.py'
+      - 'research/check_forced_owner_mask.py'
+      - '.github/workflows/slot-difference.yml'
+  workflow_dispatch:
+permissions:
+  contents: read
+jobs:
+  check:
+    runs-on: ubuntu-24.04
+    timeout-minutes: 20
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1
+        with:
+          persist-credentials: false
+          ref: ${{ github.event.pull_request.head.sha || github.sha }}
+      - name: Install Lean 4.36.0
+        run: |
+          curl -fsSL https://raw.githubusercontent.com/leanprover/elan/master/elan-init.sh | sh -s -- -y --default-toolchain none
+          echo "$HOME/.elan/bin" >> "$GITHUB_PATH"
+          "$HOME/.elan/bin/elan" toolchain install leanprover/lean4:v4.36.0
+      - name: Compile, audit axioms, replay kernel, run independent tests
+        run: bash research/check-slot-difference.sh
