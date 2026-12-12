@@ -50,14 +50,15 @@ theorem fullCost_eq_ledgerCost (n : ℕ) (tau : ℕ → ℕ) :
   unfold fullCost owners ledgerCost harmonic
   rw [List.sum_toFinset _ hnd, Rat.cast_list_sum, List.map_map]
   simp only [Function.comp_def, Rat.cast_div, Rat.cast_one,
-    Rat.ofInt_eq_cast, Rat.cast_intCast, Int.cast_natCast]
+    Rat.ofInt_eq_cast, Int.ofNat_eq_natCast, Int.cast_natCast, Rat.cast_natCast]
 
 /-- The original rational bounded-subsequence witness keeps its exact endpoint. -/
 theorem bounded_witness_real {n C : ℕ} {tau : ℕ → ℕ}
     (hbad : ¬ Rat.ofInt (Int.ofNat C) ≤ ledgerCost n tau) :
     fullCost n tau < (C : ℝ) := by
   have hq : ledgerCost n tau < (C : ℚ) := by
-    simpa only [Rat.ofInt_eq_cast, Int.cast_natCast] using lt_of_not_ge hbad
+    simpa only [Rat.ofInt_eq_cast, Int.ofNat_eq_natCast, Int.cast_natCast]
+      using lt_of_not_ge hbad
   rw [fullCost_eq_ledgerCost]
   exact_mod_cast hq
 
@@ -91,7 +92,7 @@ theorem delayed_row_has_legal_owner {n d p : ℕ} {tau : ℕ → ℕ}
   exact ⟨tau q, legal_mem_owners h hd hlegal, hlegal⟩
 
 section FiniteAccounting
-variable {ι : Type*} [DecidableEq ι]
+variable {ι : Type*}
 
 def load (R : Finset ι) (f : ι → ℕ → ℝ) (b : ℕ) : ℝ :=
   ∑ i ∈ R, f i b

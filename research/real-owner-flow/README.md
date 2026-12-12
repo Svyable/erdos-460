@@ -49,7 +49,10 @@ Compile the unchanged `research/AcquisitionFixedPoint.lean` and then
 `research/real-owner-flow/RealOwnerFlow.lean`. The dedicated workflow checks
 the exact branch head, warnings as errors, two fresh proof processes, all twelve
 named transitive axiom reports, and only propext/Classical.choice/Quot.sound.
-At creation this source is a candidate pending that dedicated result.
+Local verification passed on the exact source blob recorded in `VERIFICATION.md`:
+two fresh Lean runs, all twelve named reports standard-only, and normal/optimized
+Python controls. The separate hosted exact-head workflow is still required;
+a local source receipt is not a green remote CI claim.
 
 Independent exact-rational controls use direct gcd greedy histories, conserved
 fractional allocations, complete cuts, full costs, an empty boundary, and the
