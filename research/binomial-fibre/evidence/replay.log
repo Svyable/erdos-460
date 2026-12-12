@@ -1,0 +1,21 @@
+Lean (version 4.35.0-rc2, arm64-apple-darwin24.6.0, commit 11acb17ec6b07a8f9e9173e6845197929540936b, Release)
+482690990d2ded5c8585ca4cd6f2e5ea7704cdf7
+'Erdos460.BinomialFibre.legal_period' depends on axioms: [propext, Classical.choice, Quot.sound]
+'Erdos460.BinomialFibre.prime_dvd_block_choose' depends on axioms: [propext, Classical.choice, Quot.sound]
+'Erdos460.BinomialFibre.prime_product_dvd' depends on axioms: [propext, Classical.choice, Quot.sound]
+'Erdos460.BinomialFibre.fibre_product_dvd_choose' depends on axioms: [propext, Classical.choice, Quot.sound]
+'Erdos460.BinomialFibre.fibre_factorial_capacity' depends on axioms: [propext, Classical.choice, Quot.sound]
+'Erdos460.BinomialFibre.small_target_cancellation' depends on axioms: [propext]
+'Erdos460.BinomialFibre.dyadic_period_range' depends on axioms: [propext, Classical.choice, Quot.sound]
+'Erdos460.BinomialFibre.assigned_dyadic_factorial_capacity' depends on axioms: [propext, Classical.choice, Quot.sound]
+'Erdos460.BinomialFibre.cap_of_factorial_threshold' depends on axioms: [propext, Quot.sound]
+'Erdos460.BinomialFibre.assigned_dyadic_choose_capacity' depends on axioms: [propext, Classical.choice, Quot.sound]
+'Erdos460.BinomialFibre.choose_capacity_not_heavy' depends on axioms: [propext, Quot.sound]
+'Erdos460.BinomialFibre.dyadic_retirement_of_choose' depends on axioms: [propext, Classical.choice, Quot.sound]
+PASS twelve named standard-only audits
+endpoints 699 legal row incidences 33907 dyadic blocks 16571 multi-target blocks 8196 shifted blocks 16571 strict capacity improvements 16112
+first strict improvement (n,J,R,q,P,b,H,M,B,oldcap,newcap,rows): (19, 1, 1, 3, 4, 1, 2, 6, 10, 2, 1, [(5, 0, 1)])
+small target denominator cancellation checked
+endpoints 699 legal row incidences 33907 dyadic blocks 16571 multi-target blocks 8196 shifted blocks 16571 strict capacity improvements 16112
+first strict improvement (n,J,R,q,P,b,H,M,B,oldcap,newcap,rows): (19, 1, 1, 3, 4, 1, 2, 6, 10, 2, 1, [(5, 0, 1)])
+small target denominator cancellation checked

@@ -1,0 +1,96 @@
+research/binomial-fibre/BinomialFibre.lean:15:35: error: Ambiguous term
+  Prime
+Possible interpretations:
+  _root_.Prime r.1 : Prop
+
+  Acquisition.Prime r.1 : Prop
+research/binomial-fibre/BinomialFibre.lean:21:51: error(lean.unknownIdentifier): Unknown identifier `hl`
+research/binomial-fibre/BinomialFibre.lean:26:4: error: omega could not prove the goal:
+a possible counterexample may satisfy the constraints
+  j ≥ 0
+  i ≥ 0
+  g ≥ 0
+  g - i ≥ 1
+  f ≥ 1
+  f - j ≤ -1
+  e ≥ 0
+  d ≥ 1
+  d - e ≥ 1
+  d - g ≤ -1
+  c ≥ 0
+  c - j ≥ 1
+  b ≥ 0
+  a - b ≥ 1
+where
+ a := ↑n / ↑r.1
+ b := ↑r.2
+ c := ↑n
+ d := ↑q
+ e := ↑Z
+ f := ↑(tau q)
+ g := ↑r.1
+ i := ↑R * ↑q
+ j := ↑(tau ?m.130)
+research/binomial-fibre/BinomialFibre.lean:27:45: error: omega could not prove the goal:
+a possible counterexample may satisfy the constraints
+  m ≥ 0
+  l ≥ 0
+  k ≥ 1
+  j ≥ 0
+  j ≥ 0
+  j + m ≥ 0
+  i ≥ 0
+  g ≥ 0
+  g - i ≥ 1
+  f ≥ 1
+  f - j - m ≤ -1
+  f - j + l - m ≥ 1
+  e ≥ 0
+  d ≥ 1
+  d - e ≥ 1
+  d - g ≤ -1
+  c ≥ 0
+  c - j - m ≥ 1
+  b ≥ 0
+  a - b ≥ 1
+where
+ a := ↑n / ↑r.1
+ b := ↑r.2
+ c := ↑n
+ d := ↑q
+ e := ↑Z
+ f := ↑(tau q)
+ g := ↑r.1
+ i := ↑R * ↑q
+ j := ↑?m.130 * ↑t
+ k := ↑t
+ l := ↑q * ↑t
+ m := ↑(tau ?m.130)
+research/binomial-fibre/BinomialFibre.lean:46:37: error: Ambiguous term
+  Prime
+Possible interpretations:
+  _root_.Prime p : Prop
+
+  Acquisition.Prime p : Prop
+research/binomial-fibre/BinomialFibre.lean:47:21: error: unsolved goals
+p : ℕ
+h : sorry
+⊢ 2 ≤ p
+research/binomial-fibre/BinomialFibre.lean:107:23: error: Ambiguous term
+  Prime
+Possible interpretations:
+  _root_.Prime r.1 : Prop
+
+  Acquisition.Prime r.1 : Prop
+research/binomial-fibre/BinomialFibre.lean:144:23: error: Ambiguous term
+  Prime
+Possible interpretations:
+  _root_.Prime r.1 : Prop
+
+  Acquisition.Prime r.1 : Prop
+'Erdos460.BinomialFibre.legal_period' depends on axioms: [sorryAx]
+'Erdos460.BinomialFibre.prime_dvd_block_choose' depends on axioms: [propext, Classical.choice, Quot.sound]
+'Erdos460.BinomialFibre.prime_product_dvd' depends on axioms: [propext, Classical.choice, Quot.sound]
+'Erdos460.BinomialFibre.fibre_product_dvd_choose' depends on axioms: [propext, sorryAx, Classical.choice, Quot.sound]
+'Erdos460.BinomialFibre.fibre_factorial_capacity' depends on axioms: [propext, sorryAx, Classical.choice, Quot.sound]
+'Erdos460.BinomialFibre.small_target_cancellation' depends on axioms: [propext]

@@ -1,0 +1,26 @@
+name: Erdős 460 binomial fibre audit
+on:
+  push:
+    branches: ['research/460-binomial-fibre-compression-dec12']
+    paths: ['research/binomial-fibre/**', '.github/workflows/erdos-460-binomial-fibre.yml']
+  pull_request:
+    paths: ['research/binomial-fibre/**', '.github/workflows/erdos-460-binomial-fibre.yml', 'research/LabelMultiplicity.lean', 'research/OwnerCuts.lean', 'research/SeedRetirement.lean', 'research/PrimeTicket.lean', 'research/AcquisitionFixedPoint.lean']
+  workflow_dispatch:
+permissions:
+  contents: read
+jobs:
+  verify:
+    runs-on: ubuntu-latest
+    timeout-minutes: 20
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          ref: ${{ github.event.pull_request.head.sha || github.sha }}
+          persist-credentials: false
+      - uses: leanprover/lean-action@v1
+        with:
+          lake-package-directory: research/binomial-fibre
+          build: false
+          test: false
+      - name: Exact-head proof audit and independent replay
+        run: bash research/binomial-fibre/check.sh
