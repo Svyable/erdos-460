@@ -1,4 +1,4 @@
-import research.UpperBudget
+import research.StrictCore
 
 /-! The arithmetic row bill pays for ALL near-rough fringe marks,
 including rejected ones. No owner injectivity or admissibility of the
@@ -58,6 +58,48 @@ theorem cellCode_injOn (n L D F B J : ℕ) :
     hitMark n k.minFac ((n-k)/k.minFac) at he'
   exact hr.symm.trans (he'.trans hr')
 
+/-- Each actual arithmetic cell reconstructs a unique genuine mark and
+its exact quotient index; no duplicate weights survive the encoding. -/
+theorem billCells_image_eq (n L D F B J : ℕ) :
+    (windowFringe n L D F B J).image (cellCode n) =
+      billCells n L D F B J := by
+  apply Subset.antisymm
+  · intro z hz
+    obtain ⟨m,hm,rfl⟩ := mem_image.mp hz
+    exact cellCode_mem hm
+  · rintro ⟨p,j⟩ hz
+    have hc := mem_sigma.mp hz
+    have hpB := mem_filter.mp hc.1
+    have hp := (mem_filter.mp hpB.1).2
+    have hj := mem_filter.mp hc.2
+    have hJ := mem_range.mp hj.1
+    have hfr := hj.2.1
+    have hmin := hj.2.2
+    let m := hitMark n p j
+    have hI := mem_Ico.mp (fringe_prime hfr).2.2
+    have hdiv : p ∣ m := dvd_mul_right _ _
+    have hq := quotient_index hI.2.le hp.pos hdiv
+    have hmp : m/p = n/p-j := by
+      dsimp [m,hitMark]
+      rw [Nat.mul_comm, Nat.mul_div_cancel _ hp.pos]
+    have hjle : j ≤ n/p := by
+      by_contra h
+      have hz' : n/p-j=0 := by omega
+      have hm0 : m=0 := by simp [m,hitMark,hz']
+      omega
+    have hidx : (n-m)/p=j := by omega
+    have hlt : n-m < J*p := (Nat.div_lt_iff_lt_mul hp.pos).mp (by rw [hidx]; exact hJ)
+    have hm : m ∈ windowFringe n L D F B J := by
+      apply mem_filter.mpr
+      refine ⟨hfr,?_⟩
+      change m.minFac = p at hmin
+      rw [hmin]
+      exact ⟨hpB.2,hlt⟩
+    apply mem_image.mpr
+    refine ⟨m,hm,?_⟩
+    unfold cellCode
+    rw [hmin,hidx]
+
 theorem billCells_sum (n L D F B J : ℕ) :
     (∑ z ∈ billCells n L D F B J,
       1 / ((n-hitMark n z.1 z.2 : ℕ) : ℝ)) =
@@ -72,13 +114,9 @@ theorem billCells_sum (n L D F B J : ℕ) :
 
 /-- Unlike arithmetic_budget, this pays for an arithmetic set that
 can have many marks sharing a prime. Distinct (p,j) cells suffice. -/
-theorem entire_window_fringe_budget (n L D F B J : ℕ) :
-    weight n (windowFringe n L D F B J) ≤ sieveBill n L D F B J := by
+theorem entire_window_fringe_identity (n L D F B J : ℕ) :
+    weight n (windowFringe n L D F B J) = sieveBill n L D F B J := by
   let U := windowFringe n L D F B J
-  have hs : U.image (cellCode n) ⊆ billCells n L D F B J := by
-    intro z hz
-    obtain ⟨m,hm,rfl⟩ := mem_image.mp hz
-    exact cellCode_mem hm
   have he : weight n U =
       ∑ z ∈ U.image (cellCode n), 1 / ((n-hitMark n z.1 z.2 : ℕ) : ℝ) := by
     rw [sum_image (f := fun z : Σ _ : ℕ, ℕ =>
@@ -89,12 +127,14 @@ theorem entire_window_fringe_budget (n L D F B J : ℕ) :
     obtain ⟨hp,_,hi⟩ := fringe_prime (mem_filter.mp hm).1
     have hr := hit_reconstruct (mem_Ico.mp hi).2.le (Nat.minFac_prime_iff.mp hp)
     simp only [cellCode,hr]
-  calc
-    _ = _ := he
-    _ ≤ ∑ z ∈ billCells n L D F B J,
-        1 / ((n-hitMark n z.1 z.2 : ℕ) : ℝ) :=
-      sum_le_sum_of_subset_of_nonneg hs (fun _ _ _ => by positivity)
-    _ = _ := billCells_sum n L D F B J
+  rw [he,show U.image (cellCode n) = billCells n L D F B J from
+    billCells_image_eq n L D F B J]
+  exact billCells_sum n L D F B J
+
+
+theorem entire_window_fringe_budget (n L D F B J : ℕ) :
+    weight n (windowFringe n L D F B J) ≤ sieveBill n L D F B J :=
+  (entire_window_fringe_identity n L D F B J).le
 
 theorem deep_subset_relaxed {n L D F J : ℕ} (hF : 1 ≤ F) (hJ : 1 ≤ J) :
     deepBand n L D F ⊆ relaxedBand n L D J := by
@@ -152,7 +192,7 @@ theorem relaxed_band_bounds {n L D F B J : ℕ}
   constructor
   · unfold weight
     exact sum_le_sum_of_subset_of_nonneg hs (fun _ _ _ => by positivity)
-  · rw [hsplit,add_comm]
+  · rw [hsplit,add_comm (weight n (windowFringe n L D F B J)) (weight n (deepBand n L D F))]
     exact add_le_add_left (entire_window_fringe_budget n L D F B J) _
 
 /-- The same analytic error budget from UpperBudget controls the relaxed
@@ -180,8 +220,57 @@ theorem relaxed_controls :
     3 ∉ relaxedBand 9 6 6 2 ∧
     3 ∈ relaxedBand 9 6 6 3 ∧
     1 ∈ relaxedBand 5 4 4 1 := by
-  norm_num [relaxedBand,relaxedTest,windowFringe,deepBand,deepTest,fringe,
-    offsetSlice,mem_filter,mem_Ico]
+  decide
+
+noncomputable def relaxedMiddleCore (Y n L J : ℕ) (A : Finset ℕ) : ℝ :=
+  weight n (lowMarks Y n L A) +
+    weight n (relaxedBand n L (Nat.sqrt (n-1)) J)
+
+theorem relaxed_middle_error {Y n L F B J : ℕ} {A : Finset ℕ} {b : Bool}
+    (g : Greedy b n A) (hl : Y<L) (hf : 1≤F) (hj : 1≤J)
+    (hLB : J*B≤L) :
+    |weight n (band Y n A) - relaxedMiddleCore Y n L J A| ≤
+      middleError n L F B J := by
+  rw [strict_split g.1 hl]
+  unfold relaxedMiddleCore middleError
+  have he : weight n (lowMarks Y n L A) +
+      weight n (offsetSlice n L (Nat.sqrt (n-1)) A) -
+      (weight n (lowMarks Y n L A) +
+        weight n (relaxedBand n L (Nat.sqrt (n-1)) J)) =
+      weight n (offsetSlice n L (Nat.sqrt (n-1)) A) -
+        weight n (relaxedBand n L (Nat.sqrt (n-1)) J) := by ring
+  rw [he]
+  exact relaxed_slice_error g (by omega) hf hj hLB
+
+def RelaxedCoreSubsequence (L J : ℕ → ℕ) : Prop :=
+  ∃ C : ℝ, ∀ K : ℕ, ∃ Y ≥ K, ∃ A : Finset ℕ,
+    Greedy true (prim Y) A ∧ relaxedMiddleCore Y (prim Y) (L Y) (J Y) A ≤ C
+
+/-- Exact same-sequence reduction, conditional only on the arithmetic bill
+already isolated in PR #95. The near-rough candidate need not be selected. -/
+theorem bounded_iff_relaxed_core (L F B J : ℕ → ℕ) (N : ℕ) (E : ℝ)
+    (hc : ∀ Y ≥ N, Y<L Y ∧ 1≤F Y ∧ 1≤J Y ∧ J Y*B Y≤L Y)
+    (herr : ∀ Y ≥ N, middleError (prim Y) (L Y) (F Y) (B Y) (J Y) ≤ E) :
+    BoundedSubsequence ↔ RelaxedCoreSubsequence L J := by
+  constructor
+  · rintro ⟨C,h⟩
+    refine ⟨C+E,?_⟩
+    intro K
+    obtain ⟨Y,hy,A,g,hC⟩ := h (max K N)
+    have hN := (le_max_right K N).trans hy
+    obtain ⟨hl,hf,hj,hLB⟩ := hc Y hN
+    have he := (abs_le.mp ((relaxed_middle_error g hl hf hj hLB).trans
+      (herr Y hN))).1
+    exact ⟨Y,(le_max_left K N).trans hy,A,g,by linarith only [he,hC]⟩
+  · rintro ⟨C,h⟩
+    refine ⟨C+E,?_⟩
+    intro K
+    obtain ⟨Y,hy,A,g,hC⟩ := h (max K N)
+    have hN := (le_max_right K N).trans hy
+    obtain ⟨hl,hf,hj,hLB⟩ := hc Y hN
+    have he := (abs_le.mp ((relaxed_middle_error g hl hf hj hLB).trans
+      (herr Y hN))).2
+    exact ⟨Y,(le_max_left K N).trans hy,A,g,by linarith only [he,hC]⟩
 
 end Erdos460.Middle
 
@@ -194,3 +283,8 @@ end Erdos460.Middle
 #print axioms Erdos460.Middle.relaxed_band_bounds
 #print axioms Erdos460.Middle.relaxed_slice_error
 #print axioms Erdos460.Middle.relaxed_controls
+
+#print axioms Erdos460.Middle.billCells_image_eq
+#print axioms Erdos460.Middle.entire_window_fringe_identity
+#print axioms Erdos460.Middle.relaxed_middle_error
+#print axioms Erdos460.Middle.bounded_iff_relaxed_core
