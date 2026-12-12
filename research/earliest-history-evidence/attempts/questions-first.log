@@ -1,0 +1,52 @@
+research/ExactQuestions.lean:72:4: error: `if_false` has been deprecated: Use `ite_false` instead
+
+Hint: Replace the deprecated name:
+  i̵f̵_̵f̵a̵l̵s̵e̵i̲t̲e̲_̲f̲a̲l̲s̲e̲
+research/ExactQuestions.lean:86:16: error: This simp argument is unused:
+  Function.comp_def
+
+Hint: Omit it from the simp argument list.
+  [apply] simp [shift]
+
+Note: This linter can be disabled with `set_option linter.unusedSimpArgs false`
+research/ExactQuestions.lean:120:22: error: Tactic `rewrite` failed: Did not find an occurrence of the pattern
+  ↑d * (↑d + 1)
+in the target expression
+  0 ≤ (↑d + 1) * ↑d + (↑d + 1) * ↑d - (↑d + 1) * (↑d + 1)
+
+case right.ha
+d : Nat
+hd : 0 < d
+hd0 : ↑d ≠ 0
+hs0 : ↑(d + 1) ≠ 0
+hc : 1 ≤ ↑d
+hmul : 0 ≤ (↑d - 1) * (↑d + 1)
+⊢ 0 ≤ (↑d + 1) * ↑d + (↑d + 1) * ↑d - (↑d + 1) * (↑d + 1)
+research/ExactQuestions.lean:157:74: error: unsolved goals
+n : Nat
+hn : 0 < n
+he : unselected (n + 1) = shift (selected n)
+⊢ 1 +
+      List.foldr (fun x1 x2 => x1 + x2) 0
+        (List.map (fun d => 1 / Rat.ofInt (Int.ofNat d)) (List.map Nat.succ (greedySupport n (selected n)))) =
+    1 + harmonic (List.map Nat.succ (greedySupport n (selected n)))
+research/ExactQuestions.lean:218:14: error(lean.unknownIdentifier): Unknown constant `Rat.lt_trans`
+research/ExactQuestions.lean:219:23: error: Application type mismatch: The argument
+  (Rat.lt_iff_le_and_not_ge.mp hsum).right
+has type
+  ¬asRat C + asRat C ≤ U n + U n
+but is expected to have type
+  False
+in the application
+  False.elim ⋯
+'Erdos460.ExactQuestions.shift_rule' depends on axioms: [propext, Quot.sound]
+'Erdos460.ExactQuestions.canonical_shift' depends on axioms: [propext, Quot.sound]
+'Erdos460.ExactQuestions.shifted_support' depends on axioms: [propext, Classical.choice, Quot.sound]
+'Erdos460.ExactQuestions.shift_weight_exact' depends on axioms: [propext, sorryAx, Classical.choice, Quot.sound]
+'Erdos460.ExactQuestions.shift_weight_bounds' depends on axioms: [propext, sorryAx, Classical.choice, Quot.sound]
+'Erdos460.ExactQuestions.shift_divergence' depends on axioms: [propext, sorryAx, Classical.choice, Quot.sound]
+'Erdos460.ExactQuestions.canonical_divergence' depends on axioms: [propext, Classical.choice, Quot.sound]
+'Erdos460.ExactQuestions.bounded_iff_not' depends on axioms: [propext, Classical.choice, Quot.sound]
+'Erdos460.ExactQuestions.shift_bounded' depends on axioms: [propext, sorryAx, Classical.choice, Quot.sound]
+'Erdos460.ExactQuestions.T_le_S' depends on axioms: [propext, Classical.choice, Quot.sound]
+'Erdos460.ExactQuestions.forced_sufficient' depends on axioms: [propext, Classical.choice, Quot.sound]
