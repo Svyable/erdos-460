@@ -30,8 +30,10 @@ jobs:
               raise SystemExit('prohibited proof escape')
           log=Path('rank-window.log').read_text()
           for t in ['pow_base_mono','low_tilt_cross','high_tilt_cross','rank_trichotomy','middle_rank_payment','prime_square_control']:
-              m=re.search(r"'RoughRankWindow460\."+t+r"' depends on axioms:\s*\[([^\]]*)\]",log)
-              if not m or not {a.strip() for a in m[1].split(',') if a.strip()} <= {'propext','Classical.choice','Quot.sound'}:
+              lines=[line for line in log.splitlines() if line.startswith(f"'RoughRankWindow460.{t}' ")]
+              pattern=r"'RoughRankWindow460\."+re.escape(t)+r"' (?:depends on axioms:[ \t]*\[([^\]]*)\]|does not depend on any axioms)"
+              m=re.fullmatch(pattern,lines[0].strip()) if len(lines)==1 else None
+              if not m or not {a.strip() for a in (m[1] or '').split(',') if a.strip()} <= {'propext','Classical.choice','Quot.sound'}:
                   raise SystemExit('axiom check failed: '+t+' '+log)
           PY
       - name: Exact rank-window replay
