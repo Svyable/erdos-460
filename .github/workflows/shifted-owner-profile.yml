@@ -1,0 +1,31 @@
+name: Translated owner profile determinant
+on:
+  pull_request:
+    paths:
+      - 'research/ShiftedOwnerProfile.lean'
+      - 'research/ShiftedOwnerProfile.md'
+      - 'research/OwnerProfile.lean'
+      - 'research/AcquisitionFixedPoint.lean'
+      - 'research/SeedRetirement.lean'
+      - 'research/check_shifted_owner_profile.py'
+      - 'research/check-shifted-owner-profile.sh'
+      - '.github/workflows/shifted-owner-profile.yml'
+  workflow_dispatch:
+permissions:
+  contents: read
+jobs:
+  exact-head:
+    runs-on: ubuntu-latest
+    timeout-minutes: 15
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          ref: ${{ github.event.pull_request.head.sha || github.sha }}
+      - uses: leanprover/lean-action@v1
+        with:
+          build: false
+          test: false
+          use-mathlib-cache: false
+          use-github-cache: false
+      - name: Compile, audit and replay exact head
+        run: bash research/check-shifted-owner-profile.sh
