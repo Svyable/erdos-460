@@ -39,7 +39,7 @@ jobs:
           from pathlib import Path
           import re
           s=Path('audit.log').read_text()
-          names={'forced_meet','forced_mass_identity','capacity_identity','signed_cut_identity','signed_cut_supermodular','actual_forced_iff','actual_complete_cut_lower','separate_cuts_falsifier','empty_rows_control','greedy35','tau35_two','tau35_three','actual35_complete','actual35_split'}
+          names={'forced_meet','forced_mass_identity','capacity_identity','signed_cut_identity','signed_cut_supermodular','actual_forced_iff','actual_complete_cut_lower','capMass_eq_sumBy_filter','sumBy_filter_le','actual_signed_cut_le_global_excess','actual_coupled_cut_lower','separate_cuts_falsifier','empty_rows_control','greedy35','tau35_two','tau35_three','actual35_complete','actual35_split'}
           rows=re.findall(r"'Erdos460\.CutSynergy\.(\w+)' (?:depends on axioms: \[([^\]]*)\]|does not depend on any axioms)",s)
           if len(rows)!=len(names) or {k for k,_ in rows}!=names:
               raise SystemExit('missing or duplicate named audits')

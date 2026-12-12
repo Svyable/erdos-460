@@ -151,6 +151,70 @@ theorem actual_complete_cut_lower {n Z R : Nat} {tau : Nat → Nat}
   intro r hr hf q hq
   exact of_decide_eq_true ((actual_forced_iff (hcomplete r hr) _).mp hf q hq)
 
+/-- The signed capacity uses the very same filtered list as the
+existing actual cut theorem. -/
+theorem capMass_eq_sumBy_filter (c : Nat → Nat) (U : Nat → Bool)
+    (owners : List Nat) :
+    capMass c U owners = sumBy c (owners.filter U) := by
+  induction owners with
+  | nil => rfl
+  | cons b bs ih =>
+    cases hu : U b <;> simp [capMass,List.filter_cons,hu,sumBy,ih]
+
+theorem sumBy_filter_le (f : Nat → Nat) (U : Nat → Bool) (owners : List Nat) :
+    sumBy f (owners.filter U) ≤ sumBy f owners := by
+  induction owners with
+  | nil => simp [sumBy]
+  | cons b bs ih =>
+    cases hu : U b <;> simp [List.filter_cons,hu,sumBy] <;> omega
+
+/-- Use the complete label graph and a nodup owner inventory. The
+SIGNED cut is bounded by the GLOBAL assignment excess, not a
+fresh excess account for each cut. -/
+theorem actual_signed_cut_le_global_excess {n Z R : Nat} {tau : Nat → Nat}
+    (rows : List Row) (owners : List Nat) (labels : Row → List Nat)
+    (w : Row → Nat) (cap : Nat → Nat)
+    (hcomplete : ∀ r ∈ rows, ∀ q, q ∈ labels r ↔ Legal n Z R tau r q)
+    (howners : ∀ r ∈ rows, ∀ q, Legal n Z R tau r q → tau q ∈ owners)
+    (hn : owners.Nodup) (sigma : Row → Nat)
+    (hlegal : ∀ r ∈ rows, Legal n Z R tau r (sigma r))
+    (U : Nat → Bool) :
+    signedDeficit tau labels w cap U rows owners ≤
+      (sumBy (fun b => load w (fun r => tau (sigma r)) rows b-cap b) owners : Int) := by
+  have hnd : (owners.filter U).Nodup := List.Pairwise.filter U hn
+  have hf : ∀ r ∈ rows, forced tau labels U r = true →
+      ∀ q, Legal n Z R tau r q → tau q ∈ owners.filter U := by
+    intro r hr hh q hq
+    exact List.mem_filter.mpr ⟨howners r hr q hq,
+      (actual_forced_iff (hcomplete r hr) U).mp hh q hq⟩
+  have hcut := actual_owner_cut_lower (n := n) (Z := Z) (R := R) (tau := tau)
+    rows w cap (owners.filter U) hnd (forced tau labels U) hf sigma hlegal
+  have hm := sumBy_filter_le
+    (fun b => load w (fun r => tau (sigma r)) rows b-cap b) U owners
+  have hc := capMass_eq_sumBy_filter cap U owners
+  unfold signedDeficit
+  omega
+
+/-- The exact split-row interaction appears directly in a lower bound
+on global excess for EVERY actual legal whole-row assignment. -/
+theorem actual_coupled_cut_lower {n Z R : Nat} {tau : Nat → Nat}
+    (rows : List Row) (owners : List Nat) (labels : Row → List Nat)
+    (w : Row → Nat) (cap : Nat → Nat)
+    (hcomplete : ∀ r ∈ rows, ∀ q, q ∈ labels r ↔ Legal n Z R tau r q)
+    (howners : ∀ r ∈ rows, ∀ q, Legal n Z R tau r q → tau q ∈ owners)
+    (hn : owners.Nodup) (sigma : Row → Nat)
+    (hlegal : ∀ r ∈ rows, Legal n Z R tau r (sigma r))
+    (U V : Nat → Bool) :
+    signedDeficit tau labels w cap U rows owners +
+      signedDeficit tau labels w cap V rows owners +
+      (mass w (splitRows tau labels U V) rows : Int) -
+      signedDeficit tau labels w cap (meet U V) rows owners ≤
+      (sumBy (fun b => load w (fun r => tau (sigma r)) rows b-cap b) owners : Int) := by
+  have h := signed_cut_identity tau labels w cap U V rows owners
+  have hc := actual_signed_cut_le_global_excess rows owners labels w cap
+    hcomplete howners hn sigma hlegal (join U V)
+  omega
+
 /-- An abstract split row of mass 3, two owners of capacity 1. Both
 singletons have negative deficit, while their union has deficit 1. -/
 theorem separate_cuts_falsifier :
@@ -227,6 +291,10 @@ theorem actual35_split :
 #print axioms signed_cut_supermodular
 #print axioms actual_forced_iff
 #print axioms actual_complete_cut_lower
+#print axioms capMass_eq_sumBy_filter
+#print axioms sumBy_filter_le
+#print axioms actual_signed_cut_le_global_excess
+#print axioms actual_coupled_cut_lower
 #print axioms separate_cuts_falsifier
 #print axioms empty_rows_control
 #print axioms greedy35
