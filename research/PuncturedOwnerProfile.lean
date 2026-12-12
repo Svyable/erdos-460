@@ -430,4 +430,15 @@ theorem shifted_budget_boundary :
 #print axioms normalized_profiles_differ
 #print axioms shifted_budget_boundary
 
+/-
+BLOCKED: the unconditional #460 step remains the same-endpoint weighted
+Hall estimate from #170/#186. For every unbounded sequence n_j with FULL
+strict anchored reciprocal cost W(n_j) <= C, prove delta(n_j)=o(log n_j),
+where delta is the maximum over subsets A of the actual legal rough rows
+of sum_{r in A} w_r - sum_{b in N(A)} log(n)/(sqrt(log log(n))*b).
+N(A) must be the complete actual chronological owner neighborhood at n.
+The finite profile separation above supplies no such uniform estimate;
+varying bundles and heavy reuse of one label remain unbounded here.
+-/
+
 end Erdos460.PuncturedOwnerProfile

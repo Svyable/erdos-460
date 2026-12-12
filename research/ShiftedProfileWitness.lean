@@ -37,7 +37,7 @@ theorem scan_spec (n t : Nat) :
       intro d
       by_cases ht : t<n ∧ ∀ a∈scan n t, Nat.Coprime (n-t) (n-a)
       · have hs := hselect.mp ht
-        simp only [scan,if_pos ht,List.mem_cons]
+        simp only [scan,ite_eq_left ht,List.mem_cons]
         constructor
         · rintro (he|hm)
           · subst d
@@ -49,7 +49,7 @@ theorem scan_spec (n t : Nat) :
           · exact Or.inl he
           · exact Or.inr ((ih d).mpr ⟨by omega,hsd⟩)
       · have hns : ¬ selected n t := fun hs => ht (hselect.mpr hs)
-        simp only [scan,if_neg ht]
+        simp only [scan,ite_eq_right ht]
         rw [ih d]
         constructor
         · rintro ⟨hd,hsd⟩
@@ -93,7 +93,9 @@ theorem prefix_table_spec {n D : Nat} (xs : List Nat) (h : PrefixTable n D xs) :
 
 set_option maxRecDepth 100000 in
 set_option maxHeartbeats 2000000 in
-theorem checked_prefix_table : PrefixTable 2311 85 checkedPrefix := by decide
+theorem checked_prefix_table : PrefixTable 2311 85 checkedPrefix := by
+  unfold PrefixTable
+  decide
 
 theorem checked_prefix_bound : ∀ d∈checkedPrefix, d<85 := by decide
 
@@ -163,7 +165,9 @@ def RowNumerics (v : Nat × Nat × Nat) : Prop :=
     hit 2311 13 v.2.1<2311 ∧ hit 2311 17 v.2.2<2311 ∧
     v.1∣cofactor 2311 13 v.2.1 ∧ v.1∣cofactor 2311 17 v.2.2
 
-theorem row_support : ∀ v∈profiles, v.1∈labels ∧ RowNumerics v := by decide
+theorem row_support : ∀ v∈profiles, v.1∈labels ∧ RowNumerics v := by
+  unfold RowNumerics
+  decide
 
 theorem row_chronology : ∀ v∈profiles,
     1<hit 2311 13 v.2.1 ∧ hit 2311 13 v.2.1<62 ∧
@@ -264,6 +268,7 @@ def BigRowNumerics (v : Nat × Nat × Nat) : Prop :=
     v.1∣cofactor bigN 31 v.2.1 ∧ v.1∣cofactor bigN 37 v.2.2
 
 theorem big_row_table : ∀ v∈bigProfiles, v.1∈bigLabels ∧ BigRowNumerics v := by
+  unfold BigRowNumerics
   decide
 
 def BigWitnessConclusion (tau : Nat → Nat) : Prop :=
@@ -297,8 +302,12 @@ def ParallelAfterDeletion (q : Nat) : Prop :=
 
 /-- Every single-label deletion leaves the two profiles different even
 after allowing a common additive shift of all retained slots. -/
+set_option maxRecDepth 100000 in
+set_option maxHeartbeats 2000000 in
 theorem every_single_deletion_separates :
-    ∀ q∈bigLabels, ¬ ParallelAfterDeletion q := by decide
+    ∀ q∈bigLabels, ¬ ParallelAfterDeletion q := by
+  unfold ParallelAfterDeletion
+  decide
 
 #print axioms scan_spec
 #print axioms prefix_table_spec
