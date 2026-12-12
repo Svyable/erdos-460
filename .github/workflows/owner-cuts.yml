@@ -1,0 +1,51 @@
+name: Erdős 460 actual-owner cuts and debt
+on:
+  pull_request:
+    paths:
+      - 'research/OwnerCuts.lean'
+      - 'research/SeedRetirement.lean'
+      - 'research/AcquisitionFixedPoint.lean'
+      - 'research/check_owner_cuts.py'
+      - '.github/workflows/owner-cuts.yml'
+  workflow_dispatch:
+permissions:
+  contents: read
+jobs:
+  replay:
+    runs-on: ubuntu-latest
+    timeout-minutes: 12
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          ref: ${{ github.event.pull_request.head.sha || github.sha }}
+      - uses: leanprover/lean-action@v1
+        with:
+          build: false
+          test: false
+      - name: Exact-head standalone proof and controls
+        run: |
+          set -euo pipefail
+          git rev-parse HEAD
+          bash research/check-seed-retirement.sh
+          tmp=$(mktemp -d)
+          trap 'rm -rf "$tmp"' EXIT
+          tc=leanprover/lean4:v4.36.0
+          lean +"$tc" -DwarningAsError=true -o "$tmp/AcquisitionFixedPoint.olean" research/AcquisitionFixedPoint.lean > "$tmp/parent.log"
+          LEAN_PATH="$tmp" lean +"$tc" -DwarningAsError=true -o "$tmp/SeedRetirement.olean" research/SeedRetirement.lean > "$tmp/seed.log"
+          LEAN_PATH="$tmp" lean +"$tc" -DwarningAsError=true research/OwnerCuts.lean | tee "$tmp/owner.log"
+          python3 - "$tmp/owner.log" <<'PY'
+          import re, sys
+          from pathlib import Path
+          names = set("legal_owner_progression mass_mono mass_disjoint_or cut_partition sum_capacity_excess actual_owner_cut_lower indivisible_gap delayed_label_debt debt_repeat_gap distinct_positive_debt".split())
+          if re.search(r"\b(sorry|admit|native_decide)\b|^\s*(axiom|constant)\s", Path("research/OwnerCuts.lean").read_text(), re.M):
+              raise SystemExit("proof escape")
+          rows = re.findall(r"^'Erdos460\.OwnerCuts\.(\w+)' (?:depends on axioms: \[([^\]]*)\]|does not depend on any axioms)$", Path(sys.argv[1]).read_text(), re.M)
+          if len(rows) != len(names) or {name for name, _ in rows} != names:
+              raise SystemExit("missing/extra audit")
+          for name, axioms in rows:
+              if not {a.strip() for a in axioms.split(",") if a.strip()} <= {"propext","Classical.choice","Quot.sound"}:
+                  raise SystemExit((name, axioms))
+          print("Ten new exact axiom audits PASS")
+          PY
+          python3 research/check_owner_cuts.py
+          python3 -O research/check_owner_cuts.py
