@@ -85,8 +85,12 @@ theorem exact_window {n q d : ℕ} {A : Finset ℕ}
       have h2d : 2 ∣ d := ⟨p, by rw [hk,he,Nat.mul_comm]⟩
       exact avoid 2 Nat.prime_two h2d (hsmall 2 Nat.prime_two (by omega))
     have hdp : d = p := by simpa [hk1] using hk
-    subst d
-    exact Or.inr ⟨hp,hpq,avoid p hp dvd_rfl⟩
+    refine Or.inr ⟨?_, ?_, ?_⟩
+    · rw [hdp]
+      exact hp
+    · omega
+    · rw [hdp]
+      exact avoid p hp (by rw [hdp])
   · rintro (rfl | ⟨hp,_,hn⟩)
     · by_contra hc
       obtain ⟨p,hp,hpm,hpn⟩ := Nat.Prime.not_coprime_iff_dvd.mp hc
