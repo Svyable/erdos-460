@@ -5,6 +5,9 @@
 at parent SHA `5b675c136e17baf956dd2b83e941c60b3bca85b7`.
 No main-conjecture resolution, analytic distribution claim, or novelty/priority claim.
 
+**Verification state (December 12, 2026):** The arithmetic replay passes in normal and optimized Python. Individual Lean bridge declarations have printed only standard axioms in a compilation where other declarations failed. A clean exit-0 build of the full 30-wheel module has NOT yet been obtained; the stacked PR remains a draft. The bridge was split into `OwnerWheelThirtyBridge.lean` and has a separate CI gate. The capacity statement below is a written, unconditional finite proof, not yet a clean-build Lean theorem. There is no resolution of the full Erdős #460.
+
+
 ## 1. New unconditional finite bridge
 
 Fix n divisible by 30 and a positive greedy-selected anchored owner b.
