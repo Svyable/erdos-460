@@ -27,7 +27,10 @@ jobs:
             'gap_coprime','coprime_prod','gap_product_iff','scan_bounds',
             'scan_old','scan_prefix','scan_new','scan_greedy','greedy_unique',
             'scan_nodup','not_diverges_iff','coprime_shift','scan_replay',
-            'coprime_shift_pow')}
+            'coprime_shift_pow','accepted_gap_support','coprime_modulus_forces',
+            'gap_factor_dvd','mod_eq_implies_dvd_gap','accepted_residue_distinct',
+            'nodup_map_injective','certificate_count_le','certificate_survivor_count',
+            'certificate_length_bound','planned_bounds','realize_plan')}
           source = Path('research/CausalRecurrence.lean').read_text()
           if re.search(r'\b(sorry|admit|axiom|unsafe|native_decide)\b',source):
               raise SystemExit('Forbidden proof escape')

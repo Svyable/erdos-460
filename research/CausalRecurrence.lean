@@ -281,6 +281,201 @@ theorem scan_replay {n D M : Nat} (hD : D < n)
         omega
       rw [ite_eq_right h, ite_eq_right hneg]
 
+/-- The hypotheses of scan_replay, named for the inverse problem. -/
+def ReplayCertificate (n D M : Nat) : Prop :=
+  ∀ d, 0 < d → d ≤ D →
+    let g := gapProduct d (scan n (d-1))
+    if Nat.Coprime (n-d) g then ∃ k, g ∣ M^k
+    else ∃ r, 1 < r ∧ r ∣ (n-d) ∧ r ∣ g ∧ r ∣ M
+
+theorem accepted_gap_support {n D M d : Nat} (_hD : D < n)
+    (hc : ReplayCertificate n D M) (hd : d ∈ scan n D) :
+    ∃ k, gapProduct d (scan n (d-1)) ∣ M^k := by
+  obtain ⟨hd0,hdD,hdn⟩ := scan_bounds n D d hd
+  have hyes := (scan_new hd0 hdn).mp ((scan_prefix hdD (Nat.le_refl d)).mp hd)
+  have h := hc d hd0 hdD
+  simp only [ite_eq_left hyes] at h; exact h
+
+/-- Every mark coprime to the replay modulus must be selected. -/
+theorem coprime_modulus_forces {n D M d : Nat} (hD : D < n)
+    (hc : ReplayCertificate n D M) (hd : 0 < d) (hle : d ≤ D)
+    (hm : Nat.Coprime (n-d) M) : d ∈ scan n D := by
+  have hdn : d < n := by omega
+  apply (scan_prefix hle (Nat.le_refl d)).mpr
+  apply (scan_new hd hdn).mpr
+  apply Classical.byContradiction
+  intro hno
+  have h := hc d hd hle
+  simp only [ite_eq_right hno] at h
+  obtain ⟨r,hr,hrm,_,hrM⟩ := h
+  have hg := Nat.dvd_gcd hrm hrM
+  rw [hm.gcd_eq_one] at hg
+  have := Nat.le_of_dvd (by decide : 0 < 1) hg
+  omega
+
+theorem gap_factor_dvd {d a : Nat} {l : List Nat} (ha : a ∈ l) :
+    d-a ∣ gapProduct d l := by
+  have hprod : ∀ x ∈ l.map (fun a => d-a), x ∣ (l.map (fun a => d-a)).prod := by
+    generalize l.map (fun a => d-a) = xs
+    induction xs with
+    | nil => simp
+    | cons x xs ih =>
+      intro y hy
+      rcases List.mem_cons.mp hy with he | hm
+      · subst y
+        exact Nat.dvd_mul_right _ _
+      · exact Nat.dvd_trans (ih y hm) (Nat.dvd_mul_left _ _)
+  exact Nat.dvd_trans (hprod _ (List.mem_map.mpr ⟨a,ha,rfl⟩)) (Nat.dvd_mul_left _ _)
+
+theorem mod_eq_implies_dvd_gap {a d q : Nat} (had : a ≤ d)
+    (h : a % q = d % q) : q ∣ d-a := by
+  have hh := Nat.mod_eq_sub_mod (a := d) (b := a) had
+  -- subtract the smaller multiple, rather than use a ring tactic
+  have ha := Nat.mod_add_div a q
+  have hd := Nat.mod_add_div d q
+  have hdiv : a / q ≤ d / q := Nat.div_le_div_right had
+  have he := Nat.mul_sub_left_distrib q (d/q) (a/q)
+  refine ⟨d/q-a/q, ?_⟩
+  omega
+
+/-- Missing modulus factors force distinct residues among accepted
+offsets and the anchor. This is the finite compression obstruction. -/
+theorem accepted_residue_distinct {n D M q a d : Nat} (hD : D < n)
+    (hc : ReplayCertificate n D M) (hq : 1 < q)
+    (hqm : Nat.Coprime q M) (hd : d ∈ scan n D)
+    (ha : a = 0 ∨ a ∈ scan n D) (had : a < d) :
+    a % q ≠ d % q := by
+  intro he
+  obtain ⟨k,hk⟩ := accepted_gap_support hD hc hd
+  have hgap : q ∣ d-a := mod_eq_implies_dvd_gap (by omega) he
+  have hgd : q ∣ gapProduct d (scan n (d-1)) := by
+    rcases ha with hz | ha
+    · subst a
+      simp only [Nat.sub_zero] at hgap
+      exact Nat.dvd_trans hgap (Nat.dvd_mul_right _ _)
+    · have hdd := (scan_bounds n D d hd).2.1
+      have hmem := (scan_prefix (by omega : d-1 ≤ D) (by omega : a ≤ d-1)).mp ha
+      exact Nat.dvd_trans hgap (gap_factor_dvd hmem)
+  have hone := (hqm.pow_right k).eq_one_of_dvd (Nat.dvd_trans hgd hk)
+  omega
+
+theorem nodup_map_injective {l : List Nat} {f : Nat → Nat}
+    (hn : l.Nodup)
+    (hi : ∀ a ∈ l, ∀ b ∈ l, f a = f b → a = b) :
+    (l.map f).Nodup := by
+  induction l with
+  | nil => simp
+  | cons a l ih =>
+    rw [List.nodup_cons] at hn
+    rw [List.map_cons,List.nodup_cons]
+    constructor
+    · intro h
+      obtain ⟨b,hb,he⟩ := List.mem_map.mp h
+      have hab := hi a (by simp) b (by simp [hb]) he.symm
+      exact hn.1 (hab ▸ hb)
+    · exact ih hn.2 (fun a ha b hb => hi a (by simp [ha]) b (by simp [hb]))
+
+theorem certificate_count_le {n D M q : Nat} (hD : D < n)
+    (hc : ReplayCertificate n D M) (hq : 1 < q)
+    (hqm : Nat.Coprime q M) :
+    (scan n D).length + 1 ≤ q := by
+  let l := 0 :: scan n D
+  have hn : l.Nodup := by
+    apply List.nodup_cons.mpr
+    refine ⟨?_,scan_nodup n D⟩
+    intro h
+    have := scan_bounds n D 0 h
+    omega
+  have hi : ∀ a ∈ l, ∀ b ∈ l, a%q = b%q → a=b := by
+    intro a ha b hb he
+    have ha' := List.mem_cons.mp ha
+    have hb' := List.mem_cons.mp hb
+    rcases Nat.lt_trichotomy a b with hab | hab | hab
+    · have hbm : b ∈ scan n D := hb'.resolve_left (by omega)
+      exact False.elim (accepted_residue_distinct hD hc hq hqm hbm ha' hab he)
+    · exact hab
+    · have ham : a ∈ scan n D := ha'.resolve_left (by omega)
+      exact False.elim (accepted_residue_distinct hD hc hq hqm ham hb' hab he.symm)
+  have hm := nodup_map_injective hn hi
+  have hs : l.map (fun a => a%q) ⊆ List.range q := by
+    intro x hx
+    obtain ⟨a,_,rfl⟩ := List.mem_map.mp hx
+    exact List.mem_range.mpr (Nat.mod_lt _ (by omega))
+  have hlen := hm.length_le_of_subset hs
+  simpa [l] using hlen
+
+/-- Exact finite sandwich: any distinct list of modulus-coprime marks
+has at most q-1 elements for any nontrivial q coprime to the modulus. -/
+theorem certificate_survivor_count {n D M q : Nat} {L : List Nat}
+    (hD : D < n) (hc : ReplayCertificate n D M)
+    (hq : 1 < q) (hqm : Nat.Coprime q M) (hn : L.Nodup)
+    (hL : ∀ d ∈ L, 0 < d ∧ d ≤ D ∧ Nat.Coprime (n-d) M) :
+    L.length + 1 ≤ q := by
+  have hs : L ⊆ scan n D := by
+    intro d hd
+    obtain ⟨h0,hle,hm⟩ := hL d hd
+    exact coprime_modulus_forces hD hc h0 hle hm
+  have hlen := hn.length_le_of_subset hs
+  have hbound := certificate_count_le hD hc hq hqm
+  omega
+
+/-- Numerical assembly of the elementary counting obstruction.
+The two arithmetic inputs (coprime interval count and small omitted
+factor) are kept explicit, rather than asserted as Lean theorems. -/
+theorem certificate_length_bound {n D M q k : Nat} {L : List Nat}
+    (hD : D < n) (hc : ReplayCertificate n D M)
+    (hq : 1 < q) (hqm : Nat.Coprime q M) (hn : L.Nodup)
+    (hL : ∀ d ∈ L, 0 < d ∧ d ≤ D ∧ Nat.Coprime (n-d) M)
+    (hsieve : D ≤ (k+1)*(L.length+2^k))
+    (hsmall : q ≤ (k+1)*(2^k+1)+1) :
+    D ≤ (k+1)*((k+1)*(2^k+1)+2^k) := by
+  have hcount := certificate_survivor_count hD hc hq hqm hn hL
+  have hlen : L.length+2^k ≤ (k+1)*(2^k+1)+2^k := by omega
+  exact Nat.le_trans hsieve (Nat.mul_le_mul_left _ hlen)
+
+/-- Planned prefix with no arithmetic assumptions. This is the single
+endpoint inverse problem, rather than replaying an entire progression. -/
+def planned (bits : Nat → Bool) : Nat → List Nat
+  | 0 => []
+  | d+1 => if bits (d+1) then (d+1) :: planned bits d else planned bits d
+
+theorem planned_bounds (bits : Nat → Bool) (D : Nat) :
+    ∀ a ∈ planned bits D, a ≤ D := by
+  induction D with
+  | zero => simp [planned]
+  | succ D ih =>
+    intro a ha
+    simp only [planned] at ha
+    split at ha
+    · rcases List.mem_cons.mp ha with h | h
+      · omega
+      · have := ih a h
+        omega
+    · have := ih a ha
+      omega
+
+/-- Realization at one endpoint: every chosen bit must match exactly
+one local coprimality test. No all-shift period constraint is imposed. -/
+theorem realize_plan {n D : Nat} {bits : Nat → Bool} (hD : D < n)
+    (h : ∀ d, 0 < d → d ≤ D →
+       (bits d = true ↔ Nat.Coprime (n-d) (gapProduct d (planned bits (d-1))))) :
+    scan n D = planned bits D := by
+  induction D with
+  | zero => rfl
+  | succ D ih =>
+    have hp := ih (by omega) (fun d hd hle => h d hd (by omega))
+    have hd := h (D+1) (by omega) (by omega)
+    simp only [Nat.add_sub_cancel] at hd
+    simp only [scan,planned,hp,hD,true_and]
+    cases hb : bits (D+1)
+    · have hno : ¬ Nat.Coprime (n-(D+1)) (gapProduct (D+1) (planned bits D)) := by
+        intro hh
+        have he := hd.mpr hh
+        simp [hb] at he
+      simp [hno]
+    · have hy := hd.mp hb
+      simp [hy]
+
 -- Kernel-evaluated controls, newest accepted offset first.
 example : scan 14 11 = [9,5,3,1] := by decide
 example : scan 2 100 = [1] := by decide
@@ -305,3 +500,17 @@ end Erdos460Causal
 #print axioms Erdos460Causal.scan_replay
 
 #print axioms Erdos460Causal.coprime_shift_pow
+
+#print axioms Erdos460Causal.accepted_gap_support
+#print axioms Erdos460Causal.coprime_modulus_forces
+#print axioms Erdos460Causal.gap_factor_dvd
+#print axioms Erdos460Causal.mod_eq_implies_dvd_gap
+#print axioms Erdos460Causal.accepted_residue_distinct
+#print axioms Erdos460Causal.nodup_map_injective
+#print axioms Erdos460Causal.certificate_count_le
+#print axioms Erdos460Causal.certificate_survivor_count
+
+#print axioms Erdos460Causal.certificate_length_bound
+
+#print axioms Erdos460Causal.planned_bounds
+#print axioms Erdos460Causal.realize_plan

@@ -1,6 +1,7 @@
 """Exact replay of the arithmetic recurrence and asymmetric certificate."""
 from fractions import Fraction
 from math import gcd, isqrt, prod
+from itertools import count
 
 def require(ok, detail):
     if not ok:
@@ -59,6 +60,16 @@ def check(n,D):
     for t in (1,2,7):
         require(direct(n+t*M,D)==B,("replay",n,D,M,t))
     require(len(B)==len(set(B)),("duplicates",n,D))
+    # Count the uncovered marks exactly. All must be accepted.
+    survivors=[d for d in range(1,min(n,D+1)) if gcd(n-d,M)==1]
+    require(set(survivors)<=set(B),("forced survivors",n,D,M))
+    q=next(q for q in count(2) if gcd(q,M)==1)
+    require(len({a%q for a in [0]+B})==len(B)+1<=q,
+            ("residue injection",n,D,M,q))
+    k=sum(M%p==0 for p in range(2,D+1) if factors(p)=={p})
+    require(D <= (k+1)*(len(survivors)+2**k),("sieve",n,D,M))
+    require(q <= (k+1)*(2**k+1)+1,("small omitted",n,D,M,q))
+    require(D <= (k+1)*((k+1)*(2**k+1)+2**k),("length",n,D,M))
     return B,M
 
 def run():
@@ -96,6 +107,23 @@ def run():
             periodic=all(direct(n+t*M,D)==B for t in range(P//gcd(P,M)))
             require(cert==periodic,("necessity",n,D,M,cert,periodic))
             cases+=1
+    # Independent checks of both elementary sieve inequalities, including
+    # intervals not arising from greedy trajectories.
+    from itertools import combinations
+    ps=[2,3,5,7,11,13,17]
+    sieve_cases=0
+    for k in range(len(ps)+1):
+        for subset in combinations(ps,k):
+            m=prod(subset)
+            q=next(q for q in count(2) if gcd(q,m)==1)
+            require(q <= (k+1)*(2**k+1)+1,("q bound",subset,q))
+            for start in (1,2,11,29,101):
+                for D in (0,1,2,7,32,101):
+                    count_coprime=sum(gcd(x,m)==1 for x in range(start,start+D))
+                    require(D <= (k+1)*(count_coprime+2**k),
+                            ("interval bound",subset,start,D))
+                    sieve_cases+=1
+    print("PASS elementary sieve controls:",sieve_cases)
     print("PASS exact all-shift necessity controls:",cases)
     print(f"PASS {tests+5} prefixes, 3 shifts each; {reduced} strict support reductions")
     print("largest finite ratio P(D)/M, n, D, M, B:",strongest)
