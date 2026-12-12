@@ -96,3 +96,19 @@ Residual: excess lemma / APR correlation / P3-N2 / arbitrary-`n`
 transfer all OPEN. This note certifies the finite interface stack
 and kills any third hiding place for middle-band mass; it does
 not prove divergence or boundedness.
+
+## Owner histogram (COMPUTATIONAL, assignment-dependent)
+
+Exact primorial computation, smallest-qualifying-blocker witness
+assignment (definitions and full tables in `OwnerHistogram.md`,
+checker `check_excess_histogram.py`): `M(Y)` matches PR #43
+enclosures at `Y=13..31`; `sum H_a` grows `0.216 → 0.980`;
+excess at `T=√(log Y)` (float) grows `0.061 → 0.604`, i.e.
+`excess(T)/log Y ≈ 0.024 → 0.176` — this assignment does **not**
+exhibit `o(log Y)` excess, it exhibits the opposite trend at
+finite range. Heavy-delay share at `K=2` is `63% → 79%` of
+`sum H_a`; multiplicity stays low (max `m=4` at `Y=31`, most
+owners `m=0`). Reading: at accessible range the excess currency
+is overwhelmingly **delay**, not multiplicity — exactly the E2
+face. Assignment-dependent finite data, not asymptotics; a
+smarter witness choice is precisely what the open lemma needs.
