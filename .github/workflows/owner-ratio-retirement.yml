@@ -1,0 +1,47 @@
+name: Same-endpoint owner ratio retirement
+on:
+  pull_request:
+    paths: ['research/OwnerRatioRetirement.lean', 'research/OwnerRatioRetirement.md', 'research/check_owner_ratio.py', 'research/SeedRetirement.lean', 'research/AcquisitionFixedPoint.lean', '.github/workflows/owner-ratio-retirement.yml']
+  workflow_dispatch:
+permissions:
+  contents: read
+jobs:
+  replay:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          ref: ${{ github.event.pull_request.head.sha || github.sha }}
+      - uses: leanprover/lean-action@v1
+        with:
+          build: false
+          test: false
+      - name: Exact-head ledger, ratio tariff and finite controls
+        run: |
+          set -euo pipefail
+          git rev-parse HEAD
+          lean --version
+          mkdir "$RUNNER_TEMP/proof"
+          cp research/{AcquisitionFixedPoint,SeedRetirement,OwnerRatioRetirement}.lean "$RUNNER_TEMP/proof/"
+          cd "$RUNNER_TEMP/proof"
+          export LEAN_PATH="$PWD"
+          lean -DwarningAsError=true -o AcquisitionFixedPoint.olean AcquisitionFixedPoint.lean
+          lean -DwarningAsError=true -o SeedRetirement.olean SeedRetirement.lean
+          lean -DwarningAsError=true OwnerRatioRetirement.lean | tee audit.log
+          python3 - <<'PY'
+          import re
+          from pathlib import Path
+          src = Path('OwnerRatioRetirement.lean').read_text()
+          if re.search(r'\b(sorry|admit|native_decide)\b', src):
+              raise SystemExit('proof escape')
+          names = {'positive_owner_progression_card','owner_ratio_budget','scaled_reciprocal_tariff','total_tariff','ratio_boundary'}
+          rows = re.findall(r"^'Erdos460\.OwnerRatioRetirement\.(\w+)' (?:depends on axioms: \[([^\]]*)\]|does not depend on any axioms)$",Path('audit.log').read_text(),re.M)
+          if len(rows) != len(names) or {name for name,_ in rows} != names:
+              raise SystemExit('missing axiom audit')
+          for name,axs in rows:
+              if not {a.strip() for a in axs.split(',') if a.strip()} <= {'propext','Classical.choice','Quot.sound'}:
+                  raise SystemExit('nonstandard axiom '+name)
+          PY
+          cd "$GITHUB_WORKSPACE"
+          python3 research/check_owner_ratio.py
+          python3 -O research/check_owner_ratio.py
