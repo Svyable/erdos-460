@@ -1,0 +1,54 @@
+name: Erdos 460 atomic causal CRT and escape band
+on:
+  push:
+    paths:
+      - 'research/prime-causal-crt/**'
+      - '.github/workflows/prime-causal-crt.yml'
+  pull_request:
+    paths:
+      - 'research/prime-causal-crt/**'
+      - '.github/workflows/prime-causal-crt.yml'
+  workflow_dispatch:
+permissions:
+  contents: read
+jobs:
+  exact-head-lean-and-replay:
+    runs-on: ubuntu-latest
+    timeout-minutes: 20
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1
+        with:
+          persist-credentials: false
+      - uses: leanprover/lean-action@v1
+        with:
+          build: false
+          test: false
+      - name: Clean Lean builds, zero sorry, exact axiom audit
+        run: |
+          set -euo pipefail
+          bash research/prime-causal-crt/check.sh | tee /tmp/prime-causal-crt-check.log
+          python3 - <<'PY'
+          import re
+          log=open('/tmp/prime-causal-crt-check.log').read()
+          axioms=re.findall(r'depends on axioms: \[([^\]]*)\]', log)
+          assert len(axioms)>=120, len(axioms)
+          allowed={'propext','Classical.choice','Quot.sound'}
+          for row in axioms:
+              assert set(a.strip() for a in row.split(','))<=allowed, row
+          assert 'sorryAx' not in log
+          for f in ('PrimeCover','Periodic','ActualPrefix','PrefixCost',
+                    'EscapeBand','BandMass','CRTClone'):
+              source=open(f'research/prime-causal-crt/{f}.lean').read()
+              assert not re.search(r'^\s*(sorry|admit|axiom)(\s|$)', source,
+                                   flags=re.MULTILINE), f
+          print('PASS Lean standard axioms, no sorry/admit/custom axioms')
+          PY
+      - name: Independent exact arithmetic and adversarial replay
+        run: python3 research/prime-causal-crt/replay.py
+      - name: Reject assertion-disabled checker
+        run: |
+          if python3 -O research/prime-causal-crt/replay.py; then
+            echo "FAIL: checker ran with assertions disabled"
+            exit 1
+          fi
+          echo "PASS: optimized checker rejected"

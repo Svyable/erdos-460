@@ -1,0 +1,4 @@
+ATOMIC COVER PASS: 69398 unique-owned prime-gap witnesses, 46805 positive-owner witnesses; smallest model n=13,b=3
+CRT PREFIX PASS: 8758 actual acceptance indicators, 1468 exact rational prefix sums; n=4/6 deep-tail falsifier; non-CRT shift rejected
+ESCAPE BAND PASS: 247 endpoints; 467 forced primes; exact-rational and integer-scaled aggregate tests
+ALL PASS: 78623 direct witness/indicator/band checks
