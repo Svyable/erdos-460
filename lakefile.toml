@@ -67,3 +67,7 @@ roots = ["ConsolidatedSieve"]
 [[lean_lib]]
 name = "OffsetTransport"
 roots = ["OffsetTransport"]
+
+[[lean_lib]]
+name = "ElementaryCharge"
+roots = ["ElementaryCharge"]
