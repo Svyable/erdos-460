@@ -150,6 +150,111 @@ theorem forced_owner_unique_targets {m b K p : Nat} {S : Nat → Prop}
     omega
   · omega
 
+
+/-- A common nonzero small-prime residue is enough: no fixed residue 1
+or prime-distribution theorem is needed in the finite mask. -/
+theorem residue_small_excluded {m p q : Nat}
+    (hq : Prime q) (hp : Prime p) (hqp : q < p)
+    (hm : 2*p < m) (hres : q ∣ m-p) :
+    (¬ q ∣ m) ∧ (¬ q ∣ m-2*p) := by
+  have hnp : ¬ q ∣ p := by
+    intro hd
+    rcases hp.2 q hd with h1 | he
+    · have := hq.1
+      omega
+    · omega
+  constructor
+  · intro hd
+    have hh := Nat.dvd_sub hd hres
+    rw [show m-(m-p)=p by omega] at hh
+    exact hnp hh
+  · intro hd
+    have hh := Nat.dvd_sub hres hd
+    rw [show (m-p)-(m-2*p)=p by omega] at hh
+    exact hnp hh
+
+/-- General residue version of the unique-small-prime mask. -/
+theorem residue_mask_target_prime {m b K p : Nat}
+    (hK : 2 ≤ K) (hp : Prime p) (hpK : K < p)
+    (hm : 2*p < m)
+    (hsmall : ∀ q, Prime q → q ≤ K → q ∣ m-p)
+    (hlarge : ∀ q, Prime q → K < q → q ≤ b+2*p → q ∣ m) :
+    ∀ q, Prime q → q ≤ b+2*p → q ∣ m-2*p → q = p := by
+  intro q hq hqa hqt
+  by_cases hqK : q ≤ K
+  · exact False.elim ((residue_small_excluded hq hp (by omega) hm
+      (hsmall q hq hqK)).2 hqt)
+  · have hqm := hlarge q hq (by omega) hqa
+    have hd := Nat.dvd_sub hqm hqt
+    rw [show m-(m-2*p)=2*p by omega] at hd
+    have hq2 : Nat.Coprime q 2 := by
+      apply (coprime_iff_no_common_prime (by have := hq.1; omega)).mpr
+      intro r hr hrq hr2
+      rcases hq.2 r hrq with h1 | he
+      · have := hr.1
+        omega
+      · subst r
+        have hle := Nat.le_of_dvd (by decide : 0 < 2) hr2
+        omega
+    have hqp : q ∣ p := hq2.dvd_of_dvd_mul_left hd
+    rcases hp.2 q hqp with h1 | he
+    · have := hq.1
+      omega
+    · exact he
+
+/-- The general common-residue mask forces the owner and gives every
+target exactly that earlier selected blocker. -/
+theorem residue_forced_owner_unique_targets {m b K p : Nat} {S : Nat → Prop}
+    (h : Greedy (m+b) S) (hK : 2 ≤ K) (hbK : b ≤ K)
+    (hp : Prime p) (hpK : K < p) (hm : 2*p < m)
+    (hsmall : ∀ q, Prime q → q ≤ K → q ∣ m-p)
+    (hlarge : ∀ q, Prime q → K < q → q ≤ b+2*p → q ∣ m) :
+    S b ∧ ¬ S (b+2*p) ∧
+      (∀ q, Prime q → q ∣ (m+b)-(b+2*p) → b+2*p < 4*q) ∧
+      ∀ c, c < b+2*p → S c →
+        (¬ Nat.Coprime ((m+b)-(b+2*p)) ((m+b)-c) ↔ c = b) := by
+  have hmb : (m+b)-b=m := by omega
+  have hma : (m+b)-(b+2*p)=m-2*p := by omega
+  have hrough : ∀ q, Prime q → q ∣ m → b < q := by
+    intro q hq hqm
+    by_cases hqb : q ≤ b
+    · exact False.elim ((residue_small_excluded hq hp (by omega) hm
+        (hsmall q hq (by omega))).1 hqm)
+    · omega
+  have hbs : S b := rough_forced h (by omega) (by simpa only [hmb] using hrough)
+  have hpa : p ∣ m-2*p := Nat.dvd_sub
+    (hlarge p hp hpK (by omega)) (Nat.dvd_mul_left p 2)
+  have hone := residue_mask_target_prime hK hp hpK hm hsmall hlarge
+  have hu := unique_earlier_blocker h (a:=b+2*p) (by omega) hbs
+    (by have := hp.1; omega) hp
+    (by simpa only [hmb] using hlarge p hp hpK (by omega))
+    (by simpa only [hma] using hpa)
+    (by simpa only [hma] using hone)
+  refine ⟨hbs,hu.1,?_,hu.2⟩
+  intro q hq hqa
+  by_cases hle : q ≤ b+2*p
+  · have he := hone q hq hle (by simpa only [hma] using hqa)
+    subst q
+    omega
+  · omega
+
+/-- Once b owns every prime in (K,L], every later selected offset through
+L differs from b by a K-smooth integer. -/
+theorem mask_smooth_tail_support {n b c K L : Nat} {S : Nat → Prop}
+    (h : Greedy n S) (hb : S b) (hc : S c) (hbc : b < c) (hcL : c ≤ L)
+    (hmask : ∀ q, Prime q → K < q → q ≤ L → q ∣ n-b) :
+    ∀ q, Prime q → q ∣ c-b → q ≤ K := by
+  intro q hq hqd
+  by_cases hqK : q ≤ K
+  · exact hqK
+  · have hle := Nat.le_of_dvd (by omega : 0 < c-b) hqd
+    have hqb := hmask q hq (by omega) (by omega)
+    have hcn := ((h c).mp hc).1
+    have hd := Nat.dvd_sub hqb hqd
+    rw [show (n-b)-(c-b)=n-c by omega] at hd
+    have he := unique_owner h hq hb hc hqb hd
+    omega
+
 #print axioms prime_not_dvd_consecutive
 #print axioms rough_forced
 #print axioms mask_owner_rough
@@ -157,4 +262,8 @@ theorem forced_owner_unique_targets {m b K p : Nat} {S : Nat → Prop}
 #print axioms mask_target_prime
 #print axioms unique_earlier_blocker
 #print axioms forced_owner_unique_targets
+#print axioms residue_small_excluded
+#print axioms residue_mask_target_prime
+#print axioms residue_forced_owner_unique_targets
+#print axioms mask_smooth_tail_support
 end Erdos460.ForcedOwnerMask

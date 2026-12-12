@@ -238,14 +238,14 @@ theorem common_modulus_remainder_lt {M p r Q x y e f : Nat}
       have hbal : p*r*(x-y)+r*e = (r-p)*M+p*f := by omega
       have hE := Nat.mod_eq_zero_of_dvd (Nat.dvd_mul_left_of_dvd hg (p*r))
       have hm := congrArg (fun z : Nat => z%Q) hbal
-      simpa only [Nat.add_mod,hE,hD,Nat.zero_add,Nat.mod_mod] using hm
+      simpa only [Nat.add_mod,hE,hD,Nat.zero_mod,Nat.zero_add,Nat.mod_mod] using hm
     · have hg : Q ∣ y-x := by simpa only [hxy,ite_false] using hgap
       have hEq : p*r*(y-x)+p*r*x = p*r*y := by
         rw [← Nat.mul_add, show y-x+x=y by omega]
       have hbal : r*e = p*r*(y-x)+(r-p)*M+p*f := by omega
       have hE := Nat.mod_eq_zero_of_dvd (Nat.dvd_mul_left_of_dvd hg (p*r))
       have hm := congrArg (fun z : Nat => z%Q) hbal
-      simpa only [Nat.add_mod,hE,hD,Nat.zero_add,Nat.mod_mod] using hm
+      simpa only [Nat.add_mod,hE,hD,Nat.zero_mod,Nat.zero_add,Nat.mod_mod] using hm
   by_cases hlt : Q < max (r*e) (p*f)
   · exact hlt
   · have heQ : r*e < Q ∨ r*e = Q := by omega
