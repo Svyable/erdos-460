@@ -6,7 +6,7 @@ open Erdos460.Acquisition Erdos460.SeedRetirement
 /-- Shift the actual positive owner to zero: no artificial first row
 is charged, and the bound is the remaining window, not its full length. -/
 theorem positive_owner_progression_card {n q H : Nat} {tau : Nat → Nat}
-    (ledger : Ledger n tau) (hq : Prime q) (hpos : 0 < tau q)
+    (ledger : Ledger n tau) (hq : Prime q) (_hpos : 0 < tau q)
     (hb : tau q ≤ H) (hH : H < n) {ds : List Nat} (hn : ds.Nodup)
     (h : ∀ d ∈ ds, tau q < d ∧ d ≤ H ∧ q ∣ n-d) :
     ds.length ≤ (H-tau q)/q := by
@@ -66,9 +66,7 @@ theorem scaled_reciprocal_tariff (b K C L T cost : Nat)
       b*(K*weightedMass m qs) = K*b*weightedMass m qs := by ac_rfl
       _ ≤ L*(C*T) := hcap
       _ = b*(L*C*cost) := by rw [← hcost]; ac_rfl
-  by_contra! hlt
-  have hbad := Nat.mul_lt_mul_of_pos_left hlt hb
-  omega
+  exact Nat.le_of_mul_le_mul_left hmul hb
 
 /-- Sum over the actual owner support, not over independently chosen
 endpoints or over duplicated labels as though they were owners. -/
