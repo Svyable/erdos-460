@@ -1,0 +1,28 @@
+name: Shifted owner profile audit
+on:
+  pull_request:
+    paths:
+      - 'research/ShiftedOwnerProfile.lean'
+      - 'research/ShiftedOwnerProfile.md'
+      - 'research/OwnerProfile.lean'
+      - 'research/check_shifted_owner_profile.py'
+      - 'research/check-shifted-owner-profile.sh'
+      - 'research/SeedRetirement.lean'
+      - 'research/AcquisitionFixedPoint.lean'
+      - '.github/workflows/shifted-owner-profile.yml'
+  workflow_dispatch:
+permissions:
+  contents: read
+jobs:
+  replay:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          ref: ${{ github.event.pull_request.head.sha || github.sha }}
+      - uses: leanprover/lean-action@v1
+        with:
+          build: false
+          test: false
+      - name: Exact-head actual-owner shift theorem and falsifiers
+        run: bash research/check-shifted-owner-profile.sh
