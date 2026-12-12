@@ -1,10 +1,11 @@
 # Same-owner slot-difference profiles
 
-Status: WRITTEN finite theorem, Lean source candidate, exact arithmetic replay.
-No new kernel status is inherited from the parent. The local executor is
-offline; seven named audits are configured at the exact PR head and their
-actual outcome must be checked. No divergence, priority, merge, registry or
-upstream submission claim.
+Status: finite Lean proof with explicit chronological refinement, plus written
+profile-partition consequences. Local Lean4.36.0 elaboration of all thirteen
+named new declarations has passed with warnings fatal and standard axioms
+only. The complete exact-head replay and remote CI are separate gates;
+their current evidence is recorded in draft PR #194. No parent proof status
+is inherited. No divergence, priority, merge, registry or upstream claim.
 
 Parent: PR #184 at 90310ba5d7c5933b4a55b19ce65422b48b4917cb.
 The existing actual ledger and OwnerProfile sources are unchanged. This
@@ -81,7 +82,7 @@ dominant high blocks a new way to combine difference classes is still
 needed. This theorem does not establish the same-endpoint owner-cover
 breakthrough.
 
-## Written refinements: occupied classes and chronological suffix
+## Chronological refinement and written occupied-class consequences
 
 Independent algebraic review gives the sharper centered envelope
 
@@ -99,9 +100,12 @@ Consequently
 
     Q_h < p(Jr-b).
 
-This suffix bound needs the genuine earlier-row hypotheses; the broader
-Lean theorem intentionally does not assume them. Combining the two bounds
-and multiplying only over the m OCCUPIED signed differences gives
+This suffix bound is formalized by chronological_modulus_lt and the actual
+owner product/power transports. They require explicit representative slots
+below J whose two row offsets are later than b. The broader fixed-difference
+theorem does not assume these hypotheses. The centered absolute-value bound
+and the following partition multiplication remain written. Combining the
+bounds and multiplying only over the m OCCUPIED signed differences gives
 
     Q_total < product over occupied h of
         min(pr+|b(r-p)-hpr|, p(Jr-b)).
@@ -119,9 +123,10 @@ uses at most
     2J-1-floor(b/p)-floor(b/r)
 
 different signed shifts. The nonempty hypothesis makes this expression
-positive. These refinements and the list-partition multiplication remain
-WRITTEN; the seven exported Lean declarations certify only the stated
-coarse fixed-difference theorem once their exact-head audit succeeds.
+positive. The centered envelope, this occupied-shift count and the
+list-partition multiplication remain WRITTEN. The thirteen named Lean
+declarations include the chronological modulus, product and power bounds,
+as well as the explicit failure control for reversed ownership.
 
 ## Falsifiers and controls
 
@@ -144,16 +149,26 @@ It checked 3,695 actual common-owner profile classes: 1,116 positive and
 BigInt products checked the written partition corollary. These finite
 counts validate bookkeeping, not an asymptotic theorem.
 
-The committed Python replay includes both ordinary and optimized-mode
-commands. Those Python commands have not yet run in the unavailable
-local executor; their results must be reported from the actual CI log.
+The committed Python replay checks the centered envelope and chronological
+suffix in addition to the earlier cases, including the actual n=110 control.
+The complete script runs it in both ordinary and optimized modes; report
+only the results actually observed for the committed head.
+
+The chronology hypothesis has a separate actual-history falsifier.
+At n=110, owner b=17 owns label3, while target7 is acquired at19 and target17
+at93. Their slot0 cofactors15 and6 both contain3, but the corresponding row
+offsets5 and8 PRECEDE its ownership. With J=1 the incorrectly applied
+chronological envelope is 7*(17-17)=0, below3. Cofactor divisibility and
+target lateness alone therefore do not imply the required chronological
+incidences. The exact arithmetic boundary is kernel checked; the owner
+times are independently checked by the full gcd scan.
 
 ## Reproduction and certification boundary
 
     bash research/check-slot-difference.sh
 
 The script pins Lean4.36.0, compiles the four-source dependency closure
-with warnings fatal, audits exactly seven new transitive axiom reports
+with warnings fatal, audits exactly thirteen new transitive axiom reports
 against propext/Classical.choice/Quot.sound, launches a separate
 leanchecker, and runs both Python modes. The workflow checks out the
 actual pull-request head. Source scanning and a parent green build are
