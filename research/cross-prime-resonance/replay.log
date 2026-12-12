@@ -1,0 +1,4 @@
+FIRST_HIT_PASS 12999 strict_coprime_descents 2905 zero_anchor_cases 2874 boundary_n8_p3_r2
+CROSS_PRIME_PASS 52094 at_most_one_blocker_per_q_window repeat_after_period
+CAUSAL_FLIP_PASS [(0, 3, False), (1, 8, True)]
+TOTAL 65093 first-hit / q-window checks PASS

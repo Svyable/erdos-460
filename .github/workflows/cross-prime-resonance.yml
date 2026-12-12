@@ -1,0 +1,49 @@
+name: Erdős 460 cross-prime resonance
+on:
+  push:
+    paths:
+      - 'research/cross-prime-resonance/**'
+      - '.github/workflows/cross-prime-resonance.yml'
+  pull_request:
+    paths:
+      - 'research/cross-prime-resonance/**'
+      - '.github/workflows/cross-prime-resonance.yml'
+  workflow_dispatch:
+permissions:
+  contents: read
+jobs:
+  lean-and-falsifiers:
+    runs-on: ubuntu-latest
+    timeout-minutes: 25
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1
+        with:
+          persist-credentials: false
+      - uses: leanprover/lean-action@v1
+        with:
+          build: false
+          test: false
+      - name: Clean Lean proof and exact axioms
+        run: |
+          set -euo pipefail
+          bash research/cross-prime-resonance/check.sh | tee /tmp/check.log
+          python3 - <<'PY'
+          import re
+          s=open('/tmp/check.log').read()
+          rows=re.findall(r'depends on axioms: \[([^\]]*)\]',s)
+          assert len(rows)>=140, len(rows)
+          for row in rows:
+              assert set(x.strip() for x in row.split(',')) <= {
+                  'propext','Classical.choice','Quot.sound'}, row
+          assert 'sorryAx' not in s
+          for f in ['Resonance.lean','HitCover.lean','CausalEscape.lean']:
+              src=open('research/cross-prime-resonance/'+f).read()
+              assert not re.search(r'^\s*(sorry|admit|axiom)(\s|$)',src,re.M)
+          PY
+      - name: Independent exact causal and congruence regression
+        run: python3 research/cross-prime-resonance/replay.py
+      - name: Assert failure when Python assertions are stripped
+        run: |
+          if python3 -O research/cross-prime-resonance/replay.py; then
+            exit 1
+          fi
