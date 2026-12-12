@@ -1,7 +1,9 @@
-name: Erdős 460 global prime multiplicity
+name: Erdős 460 mixed prime cuts
 on:
   pull_request:
     paths:
+      - 'research/MixedCuts.lean'
+      - 'research/check_mixed.py'
       - 'research/PrimeMultiplicity.lean'
       - 'research/RoughShadowControl.lean'
       - 'research/PrimeTicket.lean'
@@ -15,6 +17,8 @@ on:
   push:
     branches: ['research/460-global-maximum-tickets']
     paths:
+      - 'research/MixedCuts.lean'
+      - 'research/check_mixed.py'
       - 'research/PrimeMultiplicity.lean'
       - 'research/RoughShadowControl.lean'
       - 'research/check-prime-multiplicity.sh'
