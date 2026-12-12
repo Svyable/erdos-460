@@ -1,5 +1,4 @@
 import QuarterRough
-import Mathlib.Tactic.Omega
 
 set_option warningAsError true
 
