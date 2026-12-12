@@ -1,0 +1,15 @@
+successor all-input checks=2999 direct_roots=3912 changed=5755
+integer-residue forcing checks=293
+Y=7 D=14 roots=0 removed=0 added=0 root_weight=(0, 0) changed_weight=(0, 0) old_weight=(1167832167832, 1167832167834) restricted_weight=(1167832167832, 1167832167834) root_cap_ceil=4761904762
+Y=11 D=48 roots=0 removed=0 added=0 root_weight=(0, 0) changed_weight=(0, 0) old_weight=(1394546949912, 1394546949922) restricted_weight=(1394546949912, 1394546949922) root_cap_ceil=432900433
+Y=13 D=173 roots=0 removed=0 added=0 root_weight=(0, 0) changed_weight=(0, 0) old_weight=(1523293710420, 1523293710449) restricted_weight=(1523293710420, 1523293710449) root_cap_ceil=19209883248
+Y=17 D=714 roots=2 removed=2 added=0 root_weight=(32208374177, 32208374179) changed_weight=(32208374177, 32208374179) old_weight=(1646726345298, 1646726345391) restricted_weight=(1614517971121, 1614517971212) root_cap_ceil=69595410629
+Y=19 D=3114 roots=1 removed=1 added=0 root_weight=(480538202, 480538203) changed_weight=(480538202, 480538203) old_weight=(1746990356089, 1746990356417) restricted_weight=(1746509817887, 1746509818214) root_cap_ceil=2925949026
+Y=23 D=14936 roots=1 removed=1 added=0 root_weight=(315556958, 315556959) changed_weight=(315556958, 315556959) old_weight=(1870798056005, 1870798057294) restricted_weight=(1870482499047, 1870482500335) root_cap_ceil=3165977897
+Y=29 D=80434 roots=3 removed=3 added=1 root_weight=(1746428279, 1746428282) changed_weight=(1782669354, 1782669358) old_weight=(1965678226556, 1965678232247) restricted_weight=(1963968039352, 1963968045041) root_cap_ceil=4813903135
+Y=31 D=447839 roots=0 removed=0 added=0 root_weight=(0, 0) changed_weight=(0, 0) old_weight=(2047796219078, 2047796245640) restricted_weight=(2047796219078, 2047796245640) root_cap_ceil=5
+Y=37 D=2724103 roots=1 removed=1 added=1 root_weight=(691085003, 691085004) changed_weight=(702925347, 702925349) old_weight=(2103641965749, 2103642102778) restricted_weight=(2102962721090, 2102962858119) root_cap_ceil=5573532855
+wheel checks: forced distinct owners=415 smooth offsets=335
+CRT root q=3 r=5 M=10 D=500 removed=1 added=45 distinct_wheel_owners=11
+CRT root q=5 r=9 M=42 D=2500 removed=1 added=140 distinct_wheel_owners=4
+CRT root q=7 r=13 M=4290 D=500 removed=1 added=28 distinct_wheel_owners=0

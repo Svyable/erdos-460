@@ -1,0 +1,11 @@
+Lean (version 4.36.0, arm64-apple-darwin24.6.0, commit 611c117bfaf7b7ae1cfcf246ce6fba31e8f509e9, Release)
+'Erdos460.IntegerResidue.positive_prime_offset' depends on axioms: [propext, Classical.choice, Quot.sound]
+'Erdos460.IntegerResidue.negative_prime_offset' depends on axioms: [propext, Classical.choice, Quot.sound]
+'Erdos460.IntegerResidue.zero_residue_prefix' depends on axioms: [propext, Classical.choice, Quot.sound]
+'Erdos460.IntegerResidue.one_residue_prefix' depends on axioms: [propext, Classical.choice, Quot.sound]
+'Erdos460.IntegerResidue.successor_restriction' depends on axioms: [propext, Quot.sound]
+'Erdos460.IntegerResidue.changed_has_root' depends on axioms: [propext, Classical.choice, Quot.sound]
+'Erdos460.IntegerResidue.direct_root_prime' depends on axioms: [propext, Classical.choice, Quot.sound]
+'Erdos460.IntegerResidue.root_prime_injective' depends on axioms: [propext, Quot.sound]
+'Erdos460.IntegerResidue.shifted_prefix_agrees' depends on axioms: [propext, Classical.choice, Quot.sound]
+9 named audits; only standard axioms
