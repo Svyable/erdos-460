@@ -1,0 +1,47 @@
+name: Deep-factor geometry exact-head audit
+on:
+  pull_request:
+    paths:
+      - 'research/DeepFactorGeometry.lean'
+      - 'research/DeepFactorGeometry.md'
+      - 'research/check_deep_factor_geometry.py'
+      - '.github/workflows/deep-factor-geometry.yml'
+  workflow_dispatch:
+permissions:
+  contents: read
+jobs:
+  geometry:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          ref: ${{ github.event.pull_request.head.sha || github.sha }}
+      - uses: leanprover/lean-action@v1
+        with:
+          build: false
+          test: false
+      - name: Certified core, full-head audit and both falsifier modes
+        env:
+          EXPECTED_HEAD: ${{ github.event.pull_request.head.sha || github.sha }}
+        run: |
+          set -euo pipefail
+          test "$(git rev-parse HEAD)" = "$EXPECTED_HEAD"
+          python3 research/check_deep_factor_geometry.py
+          python3 -O research/check_deep_factor_geometry.py
+          lean -DwarningAsError=true research/DeepFactorGeometry.lean | tee /tmp/deep-axioms.log
+          python3 - <<'PY'
+          import re
+          s=open('/tmp/deep-axioms.log').read()
+          assert 'sorryAx' not in s and 'error:' not in s
+          for name in ('member_divides_product','power_le_product','deep_factor_capacity',
+              'deep_no_two_factors','deep_prime_or_unit','deep_divisor_residue',
+              'deep_pairwise_coprime','deep_admissible_after_any_history',
+              'deep_factor_exclusion','composite_falsifier','factor_nonprime',
+              'deep_unit_prime_semiprime','deep_composite_semiprime'):
+              key='Erdos460DeepGeometry.'+name
+              m=re.search(r"'"+re.escape(key)+r"' depends on axioms: \[([^]]*)\]",s)
+              assert m, 'missing exact theorem '+name
+              assert {x.strip() for x in m[1].split(',')} <= {
+                  'propext','Classical.choice','Quot.sound'},(name,m[1])
+          print('PASS exact-head standard axioms only')
+          PY

@@ -173,6 +173,85 @@ theorem deep_factor_exclusion {n F a : Nat}
   have hc := deep_factor_capacity ha hdeep ps hfac he
   omega
 
+/-- A composite integer greater than one has a genuine two-factor
+    decomposition; the complementary factor is also nonunit. -/
+theorem factor_nonprime {m : Nat} (hm : 1 < m)
+    (hcomp : ¬ PrimeDiv m) :
+    ∃ p q, 1 < p ∧ 1 < q ∧ m = p*q := by
+  have hproper : ∃ p, 1 < p ∧ p ∣ m ∧ p < m := by
+    apply Classical.byContradiction
+    intro hno
+    apply hcomp
+    refine ⟨hm,?_⟩
+    intro p hp hpdiv
+    by_cases he : p = m
+    · exact he
+    · have hle := Nat.le_of_dvd (by omega : 0 < m) hpdiv
+      exact False.elim (hno ⟨p,hp,hpdiv,by omega⟩)
+  obtain ⟨p,hp,hpdiv,hplt⟩ := hproper
+  obtain ⟨q,hqeq⟩ := hpdiv
+  refine ⟨p,q,hp,?_,hqeq⟩
+  apply Classical.byContradiction
+  intro hqbad
+  have hcase : q = 0 ∨ q = 1 := by omega
+  rcases hcase with hz | ho
+  · rw [hz] at hqeq
+    simp at hqeq
+    omega
+  · rw [ho] at hqeq
+    simp at hqeq
+    omega
+
+/-- The entire upper third-root region consists of units, primes or
+    semiprimes. Crucially, semiprimes include squares p*p. -/
+theorem deep_unit_prime_semiprime {n F a : Nat}
+    (ha : StrictOffset n a) (hdeep : Deep n F a)
+    (hroot3 : n ≤ (F*a+1)^3) :
+    n-a = 1 ∨ PrimeDiv (n-a) ∨
+      ∃ p q, PrimeDiv p ∧ PrimeDiv q ∧ n-a = p*q := by
+  by_cases hunit : n-a = 1
+  · exact Or.inl hunit
+  have hm : 1 < n-a := by
+    have hn : 0 < n-a := by
+      obtain ⟨ha0, han⟩ := ha
+      omega
+    omega
+  by_cases hp : PrimeDiv (n-a)
+  · exact Or.inr (Or.inl hp)
+  obtain ⟨p,q,hp1,hq1,hmul⟩ := factor_nonprime hm hp
+  have hpprime : PrimeDiv p := by
+    apply Classical.byContradiction
+    intro hnot
+    obtain ⟨u,v,hu,hv,he⟩ := factor_nonprime hp1 hnot
+    have hfac : ([u,v,q] : List Nat).prod = n-a := by
+      simp only [List.prod_cons, List.prod_nil, Nat.mul_one]
+      rw [hmul, he]
+      ac_rfl
+    exact deep_factor_exclusion ha hdeep [u,v,q]
+      (by simp [hu,hv,hq1]) hfac (by simpa using hroot3)
+  have hqprime : PrimeDiv q := by
+    apply Classical.byContradiction
+    intro hnot
+    obtain ⟨u,v,hu,hv,he⟩ := factor_nonprime hq1 hnot
+    have hfac : ([p,u,v] : List Nat).prod = n-a := by
+      simp only [List.prod_cons, List.prod_nil, Nat.mul_one]
+      rw [hmul, he]
+    exact deep_factor_exclusion ha hdeep [p,u,v]
+      (by simp [hu,hv,hp1]) hfac (by simpa using hroot3)
+  exact Or.inr (Or.inr ⟨p,q,hpprime,hqprime,hmul⟩)
+
+/-- In the semiprime belt at F*a+1 above the cube root of n, a
+    deep composite is forced to be a product of *two actual primes*. -/
+theorem deep_composite_semiprime {n F a : Nat}
+    (ha : StrictOffset n a) (hdeep : Deep n F a)
+    (hroot3 : n ≤ (F*a+1)^3)
+    (hunit : n-a ≠ 1) (hcomp : ¬ PrimeDiv (n-a)) :
+    ∃ p q, PrimeDiv p ∧ PrimeDiv q ∧ n-a = p*q := by
+  rcases deep_unit_prime_semiprime ha hdeep hroot3 with hu | hp | hpq
+  · exact False.elim (hunit hu)
+  · exact False.elim (hcomp hp)
+  · exact hpq
+
 /-- The geometry is sharp as a restriction: n=50, a=1, F=2 gives the
     genuinely deep composite translate 49=7*7 below the square threshold. -/
 theorem composite_falsifier :
@@ -200,4 +279,7 @@ theorem composite_falsifier :
 #print axioms deep_admissible_after_any_history
 #print axioms deep_factor_exclusion
 #print axioms composite_falsifier
+#print axioms factor_nonprime
+#print axioms deep_unit_prime_semiprime
+#print axioms deep_composite_semiprime
 end Erdos460DeepGeometry

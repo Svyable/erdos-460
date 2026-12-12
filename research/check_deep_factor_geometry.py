@@ -73,6 +73,13 @@ def geometry():
                 require(b ** len(ps) < n, ('capacity', n, a, F, ps))
                 if n <= b * b:
                     require(len(ps) <= 1, ('prime-root', n, a, F, ps))
+                if n <= b ** 3:
+                    require(len(ps) <= 2, ('semiprime-root', n, a, F, ps))
+                # If the actual deep mark has two prime factors, its two
+                # residues are tied to the SAME n and the SAME offset.
+                if n <= b ** 3 and len(ps) == 2:
+                    require(all(n % p == a for p in ps),
+                            ('semiprime-residues', n, a, F, ps))
                 for p in ps:
                     require(b <= p and n % p == a, ('residue', n, a, F, p))
                 # Includes b=0: the anchor does not cause a collision.
@@ -124,6 +131,13 @@ def boundary_and_falsifier():
     require(deep(50, 2, 1) and factors(49) == [7, 7],
             ('falsifier', 50, 1, 2))
     require((2*1 + 1)**2 < 50, 'falsifier threshold is genuinely absent')
+    # The cubic-root bound is sharp. Without its hypothesis, m=8
+    # has three repeated prime factors, even though every factor is deep.
+    require(deep(9, 1, 1) and factors(8) == [2, 2, 2]
+            and (1*1+1)**3 < 9, ('triple-falsifier', 9, 1, 1))
+    # Exact equality at the cubic boundary is included.
+    require((1*1+1)**3 == 8 and deep(8, 1, 1)
+            and factors(7) == [7], ('cube-equality', 8, 1, 1))
     # Exact equality at the square boundary is included, not omitted.
     require((1*2 + 1)**2 == 9 and deep(9, 1, 2) and factors(7) == [7],
             ('root-equality', 9, 2, 1))
@@ -151,7 +165,7 @@ def main():
     boundary_and_falsifier()
     print(f'PASS exact deep-factor geometry: {c} cases')
     print(f'PASS anchored/unanchored same-sequence fractions: {b} cases')
-    print('PASS positive, composite falsifier, root equality, factor equality, unit and strict boundaries')
+    print('PASS positive, 2/3-factor falsifiers, cube/square equality, unit and strict boundaries')
 
 
 if __name__ == '__main__':
