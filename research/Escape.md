@@ -147,3 +147,40 @@ was not verified here. No timing or sample is a proof.
   Sharp parity and endpoint failures recorded above.
 * 91–100: lead is the prescribed split. No global sequence bound,
   Lean certification, or novelty claim. See replay and missing band.
+
+## First-hour audit addendum (tests 11-15, 21-24, 31-33)
+
+Independent recheck of the three levers, same labels: written argument,
+finite replay, Lean core below. No resolution, no novelty claim.
+
+* 11-14 shell bound: the Selberg weights are consistent
+  (`lambda_1 = 1`, `|lambda_d| <= d`, inversion identity as stated);
+  the error is `O(z^4) = O(A^(4/5))` at `z = A^(1/5)`, and
+  `G >= c log z` via the square-times-squarefree decomposition, so a
+  shell `(A, 2A]` costs `O(1/log A)` for ANY pairwise coprime selection,
+  greedy or not. Dyadic sum: tail from `Y = n^theta` is `O_theta(1)`,
+  constant growing like `log(1/theta)`. This is the cheapest real lever
+  and it is one-sided: it caps large offsets, it cannot force divergence.
+* 15 duplication: standard Selberg upper-bound sieve; no complete
+  #460/#1210 literature audit was done in this pass, so no priority
+  claim for the corollary.
+* 21-24 CRT negative route: primorial anchor kills offsets `2..D`
+  exactly (converse included above), so `D = O(log n)`; combined with
+  the shell tail, a negative answer is reduced to bounding selected
+  weight on the middle band `Y < a < sqrt(n)` along primorial starts.
+  That band is the named missing lemma; the shell estimate alone
+  gives only `O(log log n)` there.
+* 31-33 rough inclusion: shared prime `p | m, b`, `m < b`, forces
+  `p <= b - m <= n - m`; rough marks are forced in both conventions.
+  Primorial starts kill every dyadic rough shell simultaneously, so
+  no single-shell rough lower bound is uniform (test 33 mechanism).
+
+Lean core: `research/EscapeCore.lean`, core-only (no Mathlib import),
+pinned Lean 4.36.0, exit 0, axioms `[propext]` /
+`[propext, Quot.sound]` — inside the standard three. It certifies
+test 31's prime-divides-difference step and test 11's charging
+injection (charged primes distinct). The sieve estimate, CRT
+prescription, and middle-band bound are NOT Lean-certified.
+
+Replay: `python3 research/escape.py` (PASS, 88 CRT masks) and
+`lean research/EscapeCore.lean` with the 4.36.0 toolchain.
