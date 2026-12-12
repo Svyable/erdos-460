@@ -476,6 +476,292 @@ theorem realize_plan {n D : Nat} {bits : Nat → Bool} (hD : D < n)
     · have hy := hd.mp hb
       simp [hy]
 
+/-- Core-only primality definition, sufficient for the residue theorem. -/
+def Atom (p : Nat) : Prop :=
+  1 < p ∧ ∀ q : Nat, q ∣ p → q = 1 ∨ q = p
+
+theorem atom_factor {m : Nat} (hm : 1 < m) : ∃ p, Atom p ∧ p ∣ m := by
+  induction m using Nat.strongRecOn with
+  | ind m ih =>
+    by_cases hp : Atom m
+    · exact ⟨m,hp,Nat.dvd_refl m⟩
+    · have he : ∃ q : Nat, q ∣ m ∧ q ≠ 1 ∧ q ≠ m := by
+        classical
+        apply Classical.byContradiction
+        intro hn
+        apply hp
+        refine ⟨hm,?_⟩
+        intro q hq
+        by_cases h1 : q = 1
+        · exact Or.inl h1
+        · apply Or.inr
+          apply Classical.byContradiction
+          intro hne
+          exact hn ⟨q,hq,h1,hne⟩
+      obtain ⟨q,hq,h1,hne⟩ := he
+      have hle := Nat.le_of_dvd (by omega : 0 < m) hq
+      have hqpos : q ≠ 0 := by
+        intro hz
+        subst q
+        simp at hq
+        omega
+      obtain ⟨p,hp,hpq⟩ := ih q (by omega) (by omega)
+      exact ⟨p,hp,Nat.dvd_trans hpq hq⟩
+
+theorem dvd_gap_mod_eq {a d p : Nat} (had : a ≤ d) (h : p ∣ d-a) :
+    a % p = d % p := by
+  have hsum : d = a+(d-a) := by omega
+  calc
+    a % p = (a % p + 0) % p := by simp
+    _ = (a % p + (d-a) % p) % p := by rw [Nat.mod_eq_zero_of_dvd h]
+    _ = (a+(d-a)) % p := (Nat.add_mod _ _ _).symm
+    _ = d % p := by rw [← hsum]
+
+/-- A rejection has a prime witness whose unique selected owner is in
+the earlier history (including the anchor). Conversely such a
+coincidence of residues forces rejection. -/
+theorem reject_iff_residue {n d : Nat} {history : List Nat}
+    (hdn : d < n) (hh : ∀ a ∈ history, a < d) (hd : 0 < d) :
+    ¬ Nat.Coprime (n-d) (gapProduct d history) ↔
+    ∃ p a, Atom p ∧ p ≤ d ∧ a ∈ (0::history) ∧
+      n % p = d % p ∧ a % p = d % p := by
+  rw [gap_product_iff (by omega : d ≤ n) (fun a ha => by have := hh a ha; omega)]
+  constructor
+  · intro hno
+    classical
+    have he : ∃ a ∈ (0::history), ¬ Nat.Coprime (n-d) (n-a) := by
+      apply Classical.byContradiction
+      intro hn
+      apply hno
+      constructor
+      · apply Classical.byContradiction
+        intro h
+        exact hn ⟨0,by simp,by simpa using h⟩
+      · intro a ha
+        apply Classical.byContradiction
+        intro h
+        exact hn ⟨a,by simp [ha],h⟩
+    obtain ⟨a,ha,hno⟩ := he
+    have had : a < d := by
+      rcases List.mem_cons.mp ha with he | he
+      · omega
+      · exact hh a he
+    let g := (n-d).gcd (n-a)
+    have hgpos : 0 < g := Nat.gcd_pos_of_pos_left _ (by omega)
+    have hg1 : 1 < g := by
+      change g ≠ 1 at hno
+      omega
+    obtain ⟨p,hp,hpg⟩ := atom_factor hg1
+    have hpd : p ∣ n-d := Nat.dvd_trans hpg (Nat.gcd_dvd_left _ _)
+    have hpa : p ∣ n-a := Nat.dvd_trans hpg (Nat.gcd_dvd_right _ _)
+    have hgap : p ∣ d-a := by
+      have h := Nat.dvd_sub hpa hpd
+      rwa [show n-a-(n-d) = d-a by omega] at h
+    exact ⟨p,a,hp,by have := Nat.le_of_dvd (by omega : 0 < d-a) hgap; omega,
+      ha,(dvd_gap_mod_eq (by omega : d ≤ n) hpd).symm,
+      dvd_gap_mod_eq (by omega : a ≤ d) hgap⟩
+  · intro ⟨p,a,hp,_,ha,hnd,had⟩ hc
+    have hap : a ≤ n := by
+      rcases List.mem_cons.mp ha with he | he
+      · omega
+      · have := hh a he; omega
+    have hpd := mod_eq_implies_dvd_gap (by omega : d ≤ n) hnd.symm
+    have hpa := mod_eq_implies_dvd_gap hap (had.trans hnd.symm)
+    have hca : Nat.Coprime (n-d) (n-a) := by
+      rcases List.mem_cons.mp ha with he | he
+      · simpa [he] using hc.1
+      · exact hc.2 a he
+    have hpg := Nat.dvd_gcd hpd hpa
+    rw [hca.gcd_eq_one] at hpg
+    have := Nat.eq_one_of_dvd_one hpg
+    have := hp.1
+    omega
+
+/-- Extract the exact local conditions from an already realized plan.
+Together with realize_plan, this gives both directions in Lean. -/
+theorem realized_plan_constraints {n D : Nat} {bits : Nat → Bool}
+    (hD : D < n) (h : scan n D = planned bits D) :
+    ∀ d, 0 < d → d ≤ D →
+      (bits d = true ↔ Nat.Coprime (n-d) (gapProduct d (planned bits (d-1)))) := by
+  induction D with
+  | zero => intro d hd hle; omega
+  | succ D ih =>
+    have he : scan n D = planned bits D := by
+      have hscan : ∀ a ∈ scan n D, a ≤ D := by
+        intro a ha; exact (scan_bounds n D a ha).2.1
+      have hplan := planned_bounds bits D
+      simp only [scan,planned,hD,true_and] at h
+      split at h <;> split at h
+      · exact (List.cons.inj h).2
+      · have hm : D+1 ∈ planned bits D := by rw [← h]; simp
+        have := hplan _ hm
+        omega
+      · have hm : D+1 ∈ scan n D := by rw [h]; simp
+        have := hscan _ hm
+        omega
+      · exact h
+    intro d hd hle
+    by_cases hdD : d ≤ D
+    · exact ih (by omega) he d hd hdD
+    · have hlast : d = D+1 := by omega
+      subst d
+      simp only [scan,planned,hD,true_and,he] at h
+      simp only [Nat.add_sub_cancel]
+      split at h <;> split at h
+      · rename_i hyes hb
+        exact iff_of_true hb hyes
+      · rename_i hyes hb
+        have hm : D+1 ∈ planned bits D := by rw [← h]; simp
+        have := planned_bounds bits D _ hm
+        omega
+      · rename_i hno hb
+        have hm : D+1 ∈ planned bits D := by rw [h]; simp
+        have := planned_bounds bits D _ hm
+        omega
+      · rename_i hno hb
+        exact iff_of_false hb hno
+
+theorem atom_two : Atom 2 := by
+  refine ⟨by decide,?_⟩
+  intro q hq
+  have hle := Nat.le_of_dvd (by decide : 0 < 2) hq
+  have hpos : q ≠ 0 := by intro h; subst q; simp at hq
+  omega
+
+theorem atom_three : Atom 3 := by
+  refine ⟨by decide,?_⟩
+  intro q hq
+  have hle := Nat.le_of_dvd (by decide : 0 < 3) hq
+  have hpos : q ≠ 0 := by intro h; subst q; simp at hq
+  have hne : q ≠ 2 := by intro h; subst q; exact (by decide : ¬ 2 ∣ 3) hq
+  omega
+
+theorem atom_five : Atom 5 := by
+  refine ⟨by decide,?_⟩
+  intro q hq
+  have hle := Nat.le_of_dvd (by decide : 0 < 5) hq
+  have hpos : q ≠ 0 := by intro h; subst q; simp at hq
+  have h2 : q ≠ 2 := by intro h; subst q; exact (by decide : ¬ 2 ∣ 5) hq
+  have h3 : q ≠ 3 := by intro h; subst q; exact (by decide : ¬ 3 ∣ 5) hq
+  have h4 : q ≠ 4 := by intro h; subst q; exact (by decide : ¬ 4 ∣ 5) hq
+  omega
+
+theorem coprime_atom_of_not_dvd {m p : Nat} (hp : Atom p) (h : ¬ p ∣ m) :
+    Nat.Coprime m p := by
+  apply Nat.gcd_eq_one_iff.mpr
+  intro r hrm hrp
+  rcases hp.2 r hrp with he | he
+  · exact he
+  · exact False.elim (h (he ▸ hrm))
+
+/-- Explicit locally plausible but globally impossible prefix. -/
+def conflictBits (d : Nat) : Bool :=
+  d == 1 || d == 2 || d == 4 || d == 12
+
+theorem conflict_plan_impossible {n : Nat} (hn : 12 < n) :
+    scan n 12 ≠ planned conflictBits 12 := by
+  intro he
+  have hc := realized_plan_constraints hn he
+  have h2 := (hc 2 (by decide) (by decide)).mp (by decide)
+  have h4 := (hc 4 (by decide) (by decide)).mp (by decide)
+  have h12 := (hc 12 (by decide) (by decide)).mp (by decide)
+  have h6 : ¬ Nat.Coprime (n-6) 240 := by
+    intro h
+    have hb := (hc 6 (by decide) (by decide)).mpr h
+    exact (by decide : conflictBits 6 ≠ true) hb
+  have h10 : ¬ Nat.Coprime (n-10) 4320 := by
+    intro h
+    have hb := (hc 10 (by decide) (by decide)).mpr h
+    exact (by decide : conflictBits 10 ≠ true) hb
+  change Nat.Coprime (n-2) 2 at h2
+  change Nat.Coprime (n-4) 24 at h4
+  change Nat.Coprime (n-12) 10560 at h12
+  have hn2 : n % 2 = 1 := by
+    by_cases hh : n%2=0
+    · have hd : 2 ∣ n-2 := mod_eq_implies_dvd_gap (by omega) (by omega)
+      have := h2.symm.eq_one_of_dvd hd
+      omega
+    · omega
+  have hn3 : n%3=2 := by
+    have hc4 : Nat.Coprime (n-4) 3 :=
+      h4.coprime_dvd_right (by decide : 3 ∣ 24)
+    have hc12 : Nat.Coprime (n-12) 3 :=
+      h12.coprime_dvd_right (by decide : 3 ∣ 10560)
+    have hne1 : n%3 ≠ 1 := by
+      intro hh
+      have hd : 3 ∣ n-4 := mod_eq_implies_dvd_gap (by omega) (by omega)
+      have := hc4.symm.eq_one_of_dvd hd
+      omega
+    have hne0 : n%3 ≠ 0 := by
+      intro hh
+      have hd : 3 ∣ n-12 := mod_eq_implies_dvd_gap (by omega) (by omega)
+      have := hc12.symm.eq_one_of_dvd hd
+      omega
+    omega
+  have h62 : Nat.Coprime (n-6) 2 := coprime_atom_of_not_dvd atom_two (by
+    intro h; have := dvd_gap_mod_eq (by omega : 6 ≤ n) h; omega)
+  have h63 : Nat.Coprime (n-6) 3 := coprime_atom_of_not_dvd atom_three (by
+    intro h; have := dvd_gap_mod_eq (by omega : 6 ≤ n) h; omega)
+  have h102 : Nat.Coprime (n-10) 2 := coprime_atom_of_not_dvd atom_two (by
+    intro h; have := dvd_gap_mod_eq (by omega : 10 ≤ n) h; omega)
+  have h103 : Nat.Coprime (n-10) 3 := coprime_atom_of_not_dvd atom_three (by
+    intro h; have := dvd_gap_mod_eq (by omega : 10 ≤ n) h; omega)
+  have hn51 : n%5=1 := by
+    apply Classical.byContradiction
+    intro hh
+    have hc5 : Nat.Coprime (n-6) 5 := coprime_atom_of_not_dvd atom_five (by
+      intro h; have := dvd_gap_mod_eq (by omega : 6 ≤ n) h; omega)
+    apply h6
+    rw [show (240:Nat)=2^4*3*5 by decide]
+    exact ((h62.pow_right 4).mul_right h63).mul_right hc5
+  have hn50 : n%5=0 := by
+    apply Classical.byContradiction
+    intro hh
+    have hc5 : Nat.Coprime (n-10) 5 := coprime_atom_of_not_dvd atom_five (by
+      intro h; have := dvd_gap_mod_eq (by omega : 10 ≤ n) h; omega)
+    apply h10
+    rw [show (4320:Nat)=2^5*3^3*5 by decide]
+    exact ((h102.pow_right 5).mul_right (h103.pow_right 3)).mul_right hc5
+  omega
+
+/-- An assignment of one residue per prime is a globally coupled plan,
+not independent choices of blockers for individual rejected offsets. -/
+def ResiduePlan (bits : Nat → Bool) (D : Nat) (r : Nat → Nat) : Prop :=
+  ∀ d, 0 < d → d ≤ D →
+    (bits d = true ↔ ¬ ∃ p a, Atom p ∧ p ≤ d ∧
+      a ∈ (0 :: planned bits (d-1)) ∧
+      r p = d % p ∧ a % p = d % p)
+
+theorem plan_residue_iff {n D : Nat} {bits : Nat → Bool} {r : Nat → Nat}
+    (hD : D < n)
+    (hr : ∀ p, Atom p → p ≤ D → n % p = r p) :
+    scan n D = planned bits D ↔ ResiduePlan bits D r := by
+  have hlocal : ∀ d, 0 < d → d ≤ D →
+    (Nat.Coprime (n-d) (gapProduct d (planned bits (d-1))) ↔
+      ¬ ∃ p a, Atom p ∧ p ≤ d ∧ a ∈ (0::planned bits (d-1)) ∧
+        r p = d % p ∧ a % p = d % p) := by
+    intro d hd hle
+    have hhist : ∀ a ∈ planned bits (d-1), a < d := by
+      intro a ha
+      have := planned_bounds bits (d-1) a ha
+      omega
+    have he := reject_iff_residue (by omega : d < n) hhist hd
+    constructor
+    · intro hc ⟨p,a,hp,hpd,ha,hres,hgap⟩
+      exact (he.mpr ⟨p,a,hp,hpd,ha,(hr p hp (by omega)).trans hres,hgap⟩) hc
+    · intro hc
+      apply Classical.byContradiction
+      intro hno
+      obtain ⟨p,a,hp,hpd,ha,hres,hgap⟩ := he.mp hno
+      exact hc ⟨p,a,hp,hpd,ha,(hr p hp (by omega)).symm.trans hres,hgap⟩
+  constructor
+  · intro he d hd hle
+    exact (realized_plan_constraints hD he d hd hle).trans (hlocal d hd hle)
+  · intro he
+    apply realize_plan hD
+    intro d hd hle
+    exact (he d hd hle).trans (hlocal d hd hle).symm
+
 -- Kernel-evaluated controls, newest accepted offset first.
 example : scan 14 11 = [9,5,3,1] := by decide
 example : scan 2 100 = [1] := by decide
@@ -514,3 +800,16 @@ end Erdos460Causal
 
 #print axioms Erdos460Causal.planned_bounds
 #print axioms Erdos460Causal.realize_plan
+
+#print axioms Erdos460Causal.atom_factor
+#print axioms Erdos460Causal.dvd_gap_mod_eq
+#print axioms Erdos460Causal.reject_iff_residue
+#print axioms Erdos460Causal.realized_plan_constraints
+
+#print axioms Erdos460Causal.atom_two
+#print axioms Erdos460Causal.atom_three
+#print axioms Erdos460Causal.atom_five
+#print axioms Erdos460Causal.coprime_atom_of_not_dvd
+#print axioms Erdos460Causal.conflict_plan_impossible
+
+#print axioms Erdos460Causal.plan_residue_iff
