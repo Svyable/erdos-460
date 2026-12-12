@@ -54,7 +54,7 @@ jobs:
           assert len(rows) == len(expected) and {k for k, _ in rows} == expected
           assert all(set(a.split(', ')) <= {'propext','Classical.choice','Quot.sound'} for _, a in rows)
           global_text = open(os.environ['RUNNER_TEMP'] + '/global-charge.log').read()
-          global_rows = re.findall(r"'Erdos460\\.HalfRough\\.(\\w+)' depends on axioms: \\[([^\\]]*)\\]", global_text)
+          global_rows = re.findall(r"'Erdos460\.HalfRough\.(\w+)' depends on axioms: \[([^\]]*)\]", global_text)
           global_expected = {'selected_owner_unique', 'global_owner_prime_capacity',
                              'global_owner_reciprocal_charge_le', 'primorial_quarter_supply_if_excess'}
           assert len(global_rows) == len(global_expected) and {k for k, _ in global_rows} == global_expected
