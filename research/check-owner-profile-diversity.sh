@@ -3,6 +3,7 @@ set -euo pipefail
 cd "$(dirname "$0")/.."
 tmp=$(mktemp -d)
 trap 'rm -rf "$tmp"' EXIT
+profile_path="$tmp${DIVERSITY_PROFILE_EXTRA_PATH:+:$DIVERSITY_PROFILE_EXTRA_PATH}"
 if [[ -n "${DIVERSITY_PROFILE_LEAN:-}" ]]; then
   profile_lean=("$DIVERSITY_PROFILE_LEAN")
   profile_checker="$(dirname "$DIVERSITY_PROFILE_LEAN")/leanchecker"
@@ -17,7 +18,7 @@ for name in AcquisitionFixedPoint SeedRetirement OwnerProfile ShiftedOwnerProfil
   src="research/$name.lean"
   if grep -En '(^|[^[:alnum:]_])(sorry|admit|native_decide)([^[:alnum:]_]|$)|^[[:space:]]*(axiom|constant)[[:space:]]' "$src"; then exit 1; fi
   sha256sum "$src"
-  LEAN_PATH="$tmp" "${profile_lean[@]}" -j1 -DwarningAsError=true -o "$tmp/$name.olean" "$src" | tee "$tmp/$name.log"
+  LEAN_PATH="$profile_path" "${profile_lean[@]}" -j1 -DwarningAsError=true -o "$tmp/$name.olean" "$src" | tee "$tmp/$name.log"
 done
 python3 - "$tmp" <<'PY'
 import re, sys
@@ -48,7 +49,7 @@ for prefix, required in expected.items():
         raise SystemExit(("wrong exact named audits", prefix, seen[prefix], required))
 print("PASS 25 diversity, 18 shifted and 15 original exact named audits; all imports standard only")
 PY
-PATH="$(dirname "$profile_checker"):$PATH" LEAN_PATH="$tmp" "$profile_checker" -v OwnerProfileDiversity
+PATH="$(dirname "$profile_checker"):$PATH" LEAN_PATH="$profile_path" "$profile_checker" -v OwnerProfileDiversity
 python3 research/check_owner_profile.py
 python3 -O research/check_owner_profile.py
 python3 research/check_shifted_owner_profile.py

@@ -2,16 +2,17 @@
 
 ## Status and boundary
 
-This is an additional finite proof candidate on PR #184, based on
+This is an additional finite proof module on PR #184, based on
 `7aece55ce81302f044cae08cb3040dede9a97a19`. Its dependency closure consists only of
 AcquisitionFixedPoint, SeedRetirement, OwnerProfile and ShiftedOwnerProfile.
 
-The original 15-declaration proof at `90310ba5` has successful dedicated CI. That
-certificate is not transferred to this addition. The new module and all of its
-imports must pass the dedicated exact-head Lean 4.36.0 gate before this addition
-is called certified. The source contains 25 named new axiom audits. The independent
-finite replay has passed normal Python and a separately implemented JavaScript
-check; optimized Python and the full Lean gate are recorded separately.
+The original 15-declaration proof at `90310ba5` has successful dedicated CI.
+The new five-module source closure has also passed local Lean 4.36.0 with
+warnings fatal, all 25+18+15 exact named audits restricted to the standard axioms,
+a separate leanchecker process, and all three replay scripts in normal and
+optimized Python. The exact committed-head receipt and remote CI status are
+recorded in PR #184; a certificate is never transferred from a different head.
+The independent JavaScript implementation also matches the new replay counts.
 
 The result bounds distinct labels in a common owner bundle at the same endpoint.
 It does not bound the aggregate weighted owner excess on bounded-full-cost
@@ -143,11 +144,15 @@ perturbation. At n85 the chronological envelope lowers288 to275.
 
 ## Duplicate, license and remaining gate
 
-Checked against the contemporaneous #184/#194/#197/#199 family. Signed
-displacements and occupied determinant products overlap that work. The exact
-owner-gcd capacities, separate integer loss per occupied fibre, and the
-chronological adapter are the scope of this addition. This is not a historical
-priority clearance.
+Checked against the contemporaneous #184/#194/#197/#199/#203/#204 family.
+Signed displacements and occupied determinant products overlap #194/#197/#199;
+the gcd-factor ingredient overlaps #203, and #204 adds sparse/punctured profile
+covers with a chronological bound. The distinct scope here is the computed sum
+of per-occupied-class binary-log capacities, separate integer quantization in
+each class, and the sharper owner-dependent p(Jr-b) actual-row transport.
+No canonical-placement result is added. This is not a historical priority
+clearance. The heavy-label reduction in #201 further isolates repeated labels
+across many distinct targets as an outstanding obstruction.
 
 Only the repository's existing actual-ledger files and Lean core are imported.
 No external proof text or source is copied into the proof. Repository license
@@ -166,3 +171,7 @@ Reproduce with:
     bash research/check-owner-profile-diversity.sh
 
 An existing exact compiler can be selected with DIVERSITY_PROFILE_LEAN.
+
+DIVERSITY_PROFILE_EXTRA_PATH may supply a read-only exact-version standard-library
+path for a separately installed compiler; freshly compiled local module artifacts
+remain first in the import search path.

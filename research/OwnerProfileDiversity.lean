@@ -177,9 +177,9 @@ private theorem fiber_cons_sum (f : Nat → Int) (q : Nat) (qs : List Nat)
   induction ds with
   | nil => simp
   | cons delta ds ih =>
-    by_cases he : f q = delta
-    · simp [List.filter_cons, he, ih, Nat.add_assoc, Nat.add_comm, Nat.add_left_comm]
-    · simp [List.filter_cons, he, ih]
+    simp only [List.map_cons,List.sum_cons]
+    rw [ih]
+    by_cases he : f q = delta <;> simp [he] <;> omega
 
 /-- A finite cover by displacement fibres pays one capacity per occupied value. -/
 theorem length_le_fiber_sum (f : Nat → Int) (ds : List Int) :
@@ -227,7 +227,7 @@ theorem fiber_binary_capacity {n b p r a : Nat} {tau : Nat → Nat}
       q ∣ cofactor n p (slotP q) ∧ q ∣ cofactor n r (slotR q)) :
     (fiber qs slotP slotR delta).length ≤
       (commonFactor n b p r delta).log2/a := by
-  have hpos := commonFactor_pos hp hr hpr (late_not_owner_dvd h hb hp hlate)
+  have hpos := commonFactor_pos (delta:=delta) hp hr hpr (late_not_owner_dvd h hb hp hlate)
   have hpw := power_le_product (2^a) (fiber qs slotP slotR delta)
     (fun q hq => hlarge q (mem_fiber.mp hq).1)
   have hprod := Nat.le_of_dvd hpos
