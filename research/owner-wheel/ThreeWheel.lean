@@ -74,7 +74,7 @@ theorem three_wheel_arithmetic_control :
     Nat.Prime 23 ∧ Nat.Prime 1303 ∧
     Nat.Coprime 30030 61 ∧
     2*23 ≤ 61 ∧ 61 < 4*23 ∧
-    3 ∣ 61+23 ∧ 3 ∣ 61-2*23 := by decide
+    3 ∣ 61+23 ∧ 3 ∣ 61-2*23 := by norm_num
 
 #print axioms quarter_three_wheel_forced
 #print axioms three_wheel_arithmetic_control
