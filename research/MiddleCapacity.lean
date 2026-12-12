@@ -196,6 +196,235 @@ theorem global_reuse_count {n b q m s D R : Nat}
 -- repeating a prime in the same row is not a valid pairwise hypothesis.
 theorem repeated_prime_invalid : ¬ ([79,79] : List Nat).Pairwise Nat.Coprime := by decide
 
+/-- A delay edge has much less height than the original mark:
+all its delayed prime factors divide the HALF GAP, not just n-d. -/
+theorem edge_product_dvd_half_gap {n d a : Nat} (ps : List Nat)
+    (hda : d < a) (han : a ≤ n) (hodd : d % 2 = a % 2)
+    (hc : ps.Pairwise Nat.Coprime)
+    (h2 : ∀ p ∈ ps, Nat.Coprime 2 p)
+    (hd : ∀ p ∈ ps, p ∣ n-d)
+    (ha : ∀ p ∈ ps, p ∣ n-a) :
+    ps.prod ∣ (a-d)/2 := by
+  have he : n-d-(n-a) = a-d := by omega
+  have hdiv : ∀ p ∈ ps, p ∣ a-d := by
+    intro p hp
+    exact he ▸ Nat.dvd_sub (hd p hp) (ha p hp)
+  have heven : 2 ∣ a-d := Nat.dvd_of_mod_eq_zero (by omega)
+  exact cofactor_product_dvd ps heven hc h2 hdiv
+
+/-- Product-height loss is now measured in offset space, independent of n. -/
+theorem edge_power_budget {n d a s : Nat} (ps : List Nat)
+    (hda : d < a) (han : a ≤ n) (hodd : d % 2 = a % 2)
+    (hc : ps.Pairwise Nat.Coprime)
+    (h2 : ∀ p ∈ ps, Nat.Coprime 2 p)
+    (hd : ∀ p ∈ ps, p ∣ n-d)
+    (ha : ∀ p ∈ ps, p ∣ n-a)
+    (hs : ∀ p ∈ ps, s ≤ p) :
+    2 * s ^ ps.length ≤ a-d := by
+  have hgap := edge_product_dvd_half_gap ps hda han hodd hc h2 hd ha
+  have hpos : 0 < (a-d)/2 := by omega
+  have hle := Nat.le_trans (power_le_prod s ps hs) (Nat.le_of_dvd hpos hgap)
+  have ht := Nat.mul_le_mul_left 2 hle
+  omega
+
+/-- A two-hop dependency b -> d -> a spends both the blocker gap
+and the product of all the delayed primes on the SAME edge d -> a. -/
+theorem two_hop_edge_budget {n b d a q s : Nat} (ps : List Nat)
+    (hb : b < d) (hda : d < a) (han : a ≤ n)
+    (hbd : b % 2 = d % 2) (hdaodd : d % 2 = a % 2)
+    (hq2 : Nat.Coprime 2 q) (hqb : q ∣ n-b) (hqd : q ∣ n-d)
+    (hc : ps.Pairwise Nat.Coprime) (h2 : ∀ p ∈ ps, Nat.Coprime 2 p)
+    (hd : ∀ p ∈ ps, p ∣ n-d) (ha : ∀ p ∈ ps, p ∣ n-a)
+    (hs : ∀ p ∈ ps, s ≤ p) :
+    2 * (q + s ^ ps.length) ≤ a-b := by
+  have he : n-b-(n-d) = d-b := by omega
+  have hqgap : q ∣ d-b := he ▸ Nat.dvd_sub hqb hqd
+  have heven : 2 ∣ d-b := Nat.dvd_of_mod_eq_zero (by omega)
+  have hfirst := Nat.le_of_dvd (Nat.sub_pos_of_lt hb)
+    (hq2.mul_dvd_of_dvd_of_dvd heven hqgap)
+  have hlast := edge_power_budget ps hda han hdaodd hc h2 hd ha hs
+  omega
+
+/-- Exact count bound at a given owner pair; no analytic/log assumptions.
+In particular, two delayed primes >= s on the same edge require
+a-b >= 2(q+s^2). -/
+theorem two_hop_count_cap {n b d a q s R : Nat} (ps : List Nat)
+    (hb : b < d) (hda : d < a) (han : a ≤ n)
+    (hbd : b % 2 = d % 2) (hdaodd : d % 2 = a % 2)
+    (hq2 : Nat.Coprime 2 q) (hqb : q ∣ n-b) (hqd : q ∣ n-d)
+    (hc : ps.Pairwise Nat.Coprime) (h2 : ∀ p ∈ ps, Nat.Coprime 2 p)
+    (hd : ∀ p ∈ ps, p ∣ n-d) (ha : ∀ p ∈ ps, p ∣ n-a)
+    (hs : ∀ p ∈ ps, s ≤ p) (hs0 : 0 < s)
+    (hR : a-b < 2*(q+s^(R+1))) :
+    ps.length ≤ R := by
+  have h := two_hop_edge_budget ps hb hda han hbd hdaodd hq2 hqb hqd hc h2 hd ha hs
+  by_cases hh : ps.length ≤ R
+  · exact hh
+  · have hp := Nat.pow_le_pow_right hs0 (show R+1 ≤ ps.length by omega)
+    omega
+
+/-- All nonempty edge rows from b through blocker q to a have support
+before (a-b-2s)/(2q). This is the exact support discount missing
+from the global mark-height product. -/
+theorem nonempty_edge_slot_support {n b a q s k : Nat} (ps : List Nat)
+    (hq : 0 < q) (hk : 0 < k) (hda : b+2*q*k < a) (han : a ≤ n)
+    (hodd : (b+2*q*k) % 2 = a % 2)
+    (hc : ps.Pairwise Nat.Coprime) (h2 : ∀ p ∈ ps, Nat.Coprime 2 p)
+    (hd : ∀ p ∈ ps, p ∣ n-(b+2*q*k)) (ha : ∀ p ∈ ps, p ∣ n-a)
+    (hs : ∀ p ∈ ps, s ≤ p) (hs0 : 0 < s) (hps : 0 < ps.length) :
+    k ≤ (a-b-2*s)/(2*q) := by
+  have hg := edge_power_budget ps hda han hodd hc h2 hd ha hs
+  have hp : s ≤ s^ps.length := by
+    have h := Nat.pow_le_pow_right hs0 (show 1 ≤ ps.length by omega)
+    simpa using h
+  have hm : 0 < 2*q*k := Nat.mul_pos (by omega) hk
+  apply (Nat.le_div_iff_mul_le (by omega : 0 < 2*q)).mpr
+  rw [Nat.mul_comm k]
+  omega
+
+/-- Aggregate over a SINGLE ordered owner pair (b,a), all q-hit slots.
+The product is of half-gaps to a, not of the large marks near n.
+Each P k is a list of delayed primes owned at a. -/
+theorem owner_pair_gap_product {n b a q s : Nat}
+    (hq : 0 < q) (han : a ≤ n) (hodd : b % 2 = a % 2)
+    (P : Nat → List Nat)
+    (hc : ∀ k ∈ List.range' 1 ((a-b-1)/(2*q)), (P k).Pairwise Nat.Coprime)
+    (h2 : ∀ k ∈ List.range' 1 ((a-b-1)/(2*q)), ∀ p ∈ P k, Nat.Coprime 2 p)
+    (hd : ∀ k ∈ List.range' 1 ((a-b-1)/(2*q)), ∀ p ∈ P k, p ∣ n-(b+2*q*k))
+    (ha : ∀ k ∈ List.range' 1 ((a-b-1)/(2*q)), ∀ p ∈ P k, p ∣ n-a)
+    (hs : ∀ k ∈ List.range' 1 ((a-b-1)/(2*q)), ∀ p ∈ P k, s ≤ p) :
+    s ^ (((List.range' 1 ((a-b-1)/(2*q))).map (fun k => (P k).length)).sum)
+      ≤ ((List.range' 1 ((a-b-1)/(2*q))).map (fun k => (a-(b+2*q*k))/2)).prod := by
+  apply aggregate
+  intro k hk
+  obtain ⟨i,hi,hki⟩ := List.mem_range'.mp hk
+  have hkbound : k ≤ (a-b-1)/(2*q) := by simp at hki; omega
+  have hkpos : 0 < k := by simp at hki; omega
+  have hmul := (Nat.le_div_iff_mul_le (by omega : 0 < 2*q)).mp hkbound
+  rw [Nat.mul_comm k] at hmul
+  have hprod : 0 < 2*q*k := Nat.mul_pos (by omega) hkpos
+  have hda : b+2*q*k < a := by omega
+  have hpar : (b+2*q*k) % 2 = a % 2 := by
+    have he : 2*q*k = 2*(q*k) := by rw [Nat.mul_assoc]
+    rw [he]
+    omega
+  have hb := edge_power_budget (P k) hda han hpar (hc k hk)
+    (h2 k hk) (hd k hk) (ha k hk) (hs k hk)
+  omega
+
+/-- Exact arithmetic for an edge of multiplicity two. This is an
+arithmetic control, not a claim that these offsets form a greedy scan. -/
+theorem edge_budget_control :
+    ([3,5] : List Nat).prod ∣ (35-5)/2 ∧ 2*(7+3^2) ≤ 35 := by decide
+
+/-- A fixed delayed prime can only recur in blocker q's slot column
+at a separation divisible by p. This is the exact CRT spacing in
+the cofactor coordinate, after removing the blocker q. -/
+theorem cofactor_column_spacing {m p k l : Nat}
+    (hkl : k < l) (hml : 2*l ≤ m) (hc : Nat.Coprime p 2)
+    (hk : p ∣ m-2*k) (hl : p ∣ m-2*l) :
+    p ∣ l-k := by
+  have he : m-2*k-(m-2*l) = 2*(l-k) := by omega
+  have h := Nat.dvd_sub hk hl
+  rw [he] at h
+  exact hc.dvd_of_dvd_mul_left h
+
+/-- Distinct actual slots in [1,K] for one p occupy distinct quotient
+buckets of length p, giving floor((K-1)/p)+1 rather than K.
+This is valid for ANY sublist of cofactor hits. -/
+theorem cofactor_column_count {m p K : Nat} (slots : List Nat)
+    (hp : 0 < p) (hc : Nat.Coprime p 2) (hnd : slots.Nodup)
+    (hr : ∀ k ∈ slots, 1 ≤ k ∧ k ≤ K ∧ 2*k ≤ m)
+    (hd : ∀ k ∈ slots, p ∣ m-2*k) :
+    slots.length ≤ (K-1)/p+1 := by
+  have inj : ∀ k ∈ slots, ∀ l ∈ slots,
+      (k-1)/p = (l-1)/p → k = l := by
+    have step : ∀ k ∈ slots, ∀ l ∈ slots, k < l →
+        (k-1)/p = (l-1)/p → False := by
+      intro k hk l hl hkl he
+      have hgap := Nat.le_of_dvd (Nat.sub_pos_of_lt hkl)
+        (cofactor_column_spacing hkl (hr l hl).2.2 hc (hd k hk) (hd l hl))
+      have hk1 := (hr k hk).1
+      have hl1 := (hr l hl).1
+      have h1 := Nat.div_add_mod (k-1) p
+      have h2 := Nat.div_add_mod (l-1) p
+      rw [he] at h1
+      have h3 := Nat.mod_lt (k-1) hp
+      have h4 := Nat.mod_lt (l-1) hp
+      omega
+    intro k hk l hl he
+    by_cases h : k = l
+    · exact h
+    · rcases Nat.lt_or_gt_of_ne h with hlt | hgt
+      · exact False.elim (step k hk l hl hlt he)
+      · exact False.elim (step l hl k hk hgt he.symm)
+  have mapnd : ∀ t : List Nat, t.Nodup → (∀ k ∈ t, k ∈ slots) →
+      (t.map (fun k => (k-1)/p)).Nodup := by
+    intro t
+    induction t with
+    | nil => simp
+    | cons k t ih =>
+      intro hn hsub
+      rw [List.nodup_cons] at hn
+      rw [List.map_cons, List.nodup_cons]
+      constructor
+      · intro hm
+        obtain ⟨l,hl,he⟩ := List.mem_map.mp hm
+        have hkl := inj l (hsub l (by simp [hl])) k (hsub k (by simp)) he
+        exact hn.1 (hkl ▸ hl)
+      · exact ih hn.2 (fun l hl => hsub l (by simp [hl]))
+  have hsub : slots.map (fun k => (k-1)/p) ⊆ List.range ((K-1)/p+1) := by
+    intro j hj
+    obtain ⟨k,hk,rfl⟩ := List.mem_map.mp hj
+    have h := Nat.div_le_div_right (show k-1 ≤ K-1 by have := (hr k hk).2.1; omega)
+      (c := p)
+    exact List.mem_range.mpr (by omega)
+  have h := (mapnd slots hnd (fun _ hk => hk)).length_le_of_subset hsub
+  simpa using h
+
+/-- The two-prime collision matrix is column-simple for p≥K.
+This does not falsely assert that the blocker is globally injective. -/
+theorem cofactor_large_column_simple {m p K : Nat} (slots : List Nat)
+    (hp : 0 < p) (hc : Nat.Coprime p 2) (hnd : slots.Nodup)
+    (hK : K ≤ p)
+    (hr : ∀ k ∈ slots, 1 ≤ k ∧ k ≤ K ∧ 2*k ≤ m)
+    (hd : ∀ k ∈ slots, p ∣ m-2*k) :
+    slots.length ≤ 1 := by
+  have h := cofactor_column_count slots hp hc hnd hr hd
+  have hlt : K-1 < p := by omega
+  rw [Nat.div_eq_of_lt hlt, Nat.zero_add] at h
+  exact h
+
+/-- Sharp two-hop inequality using the actual prime product, rather
+than a uniform lower threshold for all prime factors. -/
+theorem two_hop_product_budget {n b d a q : Nat} (ps : List Nat)
+    (hb : b < d) (hda : d < a) (han : a ≤ n)
+    (hbd : b % 2 = d % 2) (hdaodd : d % 2 = a % 2)
+    (hq2 : Nat.Coprime 2 q) (hqb : q ∣ n-b) (hqd : q ∣ n-d)
+    (hc : ps.Pairwise Nat.Coprime) (h2 : ∀ p ∈ ps, Nat.Coprime 2 p)
+    (hd : ∀ p ∈ ps, p ∣ n-d) (ha : ∀ p ∈ ps, p ∣ n-a) :
+    2 * (q + ps.prod) ≤ a-b := by
+  have he : n-b-(n-d) = d-b := by omega
+  have hqgap : q ∣ d-b := he ▸ Nat.dvd_sub hqb hqd
+  have heven : 2 ∣ d-b := Nat.dvd_of_mod_eq_zero (by omega)
+  have hfirst := Nat.le_of_dvd (Nat.sub_pos_of_lt hb)
+    (hq2.mul_dvd_of_dvd_of_dvd heven hqgap)
+  have hgap := edge_product_dvd_half_gap ps hda han hdaodd hc h2 hd ha
+  have hpos : 0 < (a-d)/2 := by omega
+  have hlast := Nat.le_of_dvd hpos hgap
+  omega
+
+/-- Sharpness control in arithmetic (not asserted to be a greedy trace):
+n=122, b=3, d=17, a=47, q=7, p=3,5. Both selected marks are
+coprime to each other and the anchor; both gaps meet their lower bounds. -/
+theorem two_hop_sharp_control :
+    Nat.Coprime (122-3) (122-47) ∧ Nat.Coprime 122 (122-3) ∧
+    Nat.Coprime 122 (122-47) ∧ Nat.Coprime 122 (122-17) ∧
+    7 ∣ 122-3 ∧ 7 ∣ 122-17 ∧
+    ([3,5] : List Nat).prod ∣ 122-17 ∧
+    ([3,5] : List Nat).prod ∣ 122-47 ∧
+    2*(7+([3,5] : List Nat).prod) = 47-3 := by decide
+
 end Erdos460.MiddleCapacity
 
 #print axioms Erdos460.MiddleCapacity.cofactor_product_dvd
@@ -208,3 +437,18 @@ end Erdos460.MiddleCapacity
 #print axioms Erdos460.MiddleCapacity.cofactor_count_cap
 #print axioms Erdos460.MiddleCapacity.global_reuse_count
 #print axioms Erdos460.MiddleCapacity.repeated_prime_invalid
+
+#print axioms Erdos460.MiddleCapacity.edge_product_dvd_half_gap
+#print axioms Erdos460.MiddleCapacity.edge_power_budget
+#print axioms Erdos460.MiddleCapacity.two_hop_edge_budget
+#print axioms Erdos460.MiddleCapacity.two_hop_count_cap
+#print axioms Erdos460.MiddleCapacity.nonempty_edge_slot_support
+#print axioms Erdos460.MiddleCapacity.owner_pair_gap_product
+#print axioms Erdos460.MiddleCapacity.edge_budget_control
+
+#print axioms Erdos460.MiddleCapacity.cofactor_column_spacing
+#print axioms Erdos460.MiddleCapacity.cofactor_column_count
+#print axioms Erdos460.MiddleCapacity.cofactor_large_column_simple
+
+#print axioms Erdos460.MiddleCapacity.two_hop_product_budget
+#print axioms Erdos460.MiddleCapacity.two_hop_sharp_control

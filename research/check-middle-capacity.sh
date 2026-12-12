@@ -12,7 +12,11 @@ prefix="Erdos460.MiddleCapacity."
 expected={prefix+s for s in [
  "cofactor_product_dvd","cofactor_power_budget","blocker_slot","slot_cofactor",
  "global_reuse_capacity","reuse_slots_control","cofactor_count_cap",
- "global_reuse_count","repeated_prime_invalid"]}
+ "global_reuse_count","repeated_prime_invalid",
+ "edge_product_dvd_half_gap","edge_power_budget","two_hop_edge_budget",
+ "two_hop_count_cap","nonempty_edge_slot_support","owner_pair_gap_product",
+ "edge_budget_control","cofactor_column_spacing","cofactor_column_count",
+ "cofactor_large_column_simple","two_hop_product_budget","two_hop_sharp_control"]}
 allowed={"propext","Classical.choice","Quot.sound"}
 seen=set()
 for line in Path(sys.argv[1]).read_text().splitlines():
