@@ -18,12 +18,8 @@ done
 python3 research/audit_slot_difference.py "$slot_tmp"
 PATH="$(dirname "$slot_checker"):$PATH" LEAN_PATH="$slot_tmp" "$slot_checker" -v SlotDifference
 PATH="$(dirname "$slot_checker"):$PATH" LEAN_PATH="$slot_tmp" "$slot_checker" -v ForcedOwnerMask
-if [[ -f research/check_slot_difference.py ]]; then
-  python3 research/check_slot_difference.py
-  python3 -O research/check_slot_difference.py
-fi
-if [[ -f research/check_forced_owner_mask.py ]]; then
-  python3 research/check_forced_owner_mask.py
-  python3 -O research/check_forced_owner_mask.py
-fi
+python3 research/check_slot_difference.py
+python3 -O research/check_slot_difference.py
+python3 research/check_forced_owner_mask.py
+python3 -O research/check_forced_owner_mask.py
 echo "SLOT_DIFFERENCE_AND_FORCED_OWNER_EXIT=0"
