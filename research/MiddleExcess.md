@@ -152,3 +152,24 @@ delayed acquisition is the dominant channel in range;
 multiplicity excess is always delay-assisted — exactly the
 channel the cofactor-window argument proves must carry
 `>> log Y` excess. Multiplicity-first attacks are dead.
+
+## Independent reduction + local countermodels (WRITTEN)
+
+Separate attack, consistent with the obstruction: split assigned
+primes into prompt (`p >= a`), delayed with small first hit
+(`p < a`, first hit `d*_p <= Y`), and delayed with middle first
+hit (`d*_p > Y`). Small-first-hit mass is `O(1)` (such primes
+divide some `n-d`, `d <= Y`; split at `Y^3`, Mertens + product
+budget). Prompt primes create excess only at owners with more
+than `T` of them, forcing `log a < Y/T`. Hence
+`E <= (prompt-multiplicity mass) + (delayed-middle-first-hit
+mass) + O(1)`. Per-owner charge is `H_a <= (1+o(1))/log Y` by
+product budget (`sum log p <= theta(Y) ~ Y`, `1/p <= log p/(Y log
+Y)`), so multiplicity at one owner is never the issue; many
+owners are. Abstract incidence countermodels satisfying
+disjointness, product budget, qualifying range and first-hit
+fiber bounds achieve `E = Theta(log Y)` in both channels
+(prompt multiplicity across scales `s = log Y .. Y/T`, excess
+`~1/s` per scale; delayed singletons likewise), killing every
+purely local proof. The cofactor-window argument is exactly the
+global primorial input those countermodels violate.
