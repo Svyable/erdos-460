@@ -425,6 +425,118 @@ theorem zero_gap_actual_865 {tau : Nat→Nat} (h : Ledger 865 tau) :
     rw [hb2,hb3]
     decide
 
+/-- Raw offset differences equal target-prime times slot differences. -/
+theorem hit_gap (n p i j : Nat) :
+    gap (hit n p i) (hit n p j) = p*gap i j := by
+  unfold hit gap
+  rw [Nat.mul_add]
+  have h1 : n%p+i*p-(n%p+j*p)=i*p-j*p := by omega
+  have h2 : n%p+j*p-(n%p+i*p)=j*p-i*p := by omega
+  rw [h1,h2,Nat.mul_comm i p,Nat.mul_comm j p]
+  rw [Nat.mul_sub_left_distrib,Nat.mul_sub_left_distrib]
+
+theorem gap_translate (b x y : Nat) : gap (b+x) (b+y)=gap x y := by
+  unfold gap
+  omega
+
+/-- The unnormalized gap is gcd(periods) times the primitive gap. -/
+theorem gap_slope {k l q s : Nat} (hk : 0<k) (hl : 0<l) :
+    gap (k*q) (l*s) = k.gcd l * gap ((slope k l).1*q) ((slope k l).2*s) := by
+  obtain ⟨_,_,_,_,he,hf⟩ := slope_coords hk hl
+  have h1 : k*q=k.gcd l*((slope k l).1*q) := by rw [←Nat.mul_assoc,he]
+  have h2 : l*s=k.gcd l*((slope k l).2*s) := by rw [←Nat.mul_assoc,hf]
+  rw [h1,h2,gap_scale]
+
+/-- The gcd of the two periods divides the slot difference, not merely
+the much larger offset difference. A noncoincident pair has gcd < J. -/
+theorem period_gcd_slot_dvd {n Z R J p i j q s : Nat} {tau : Nat→Nat}
+    (h : Ledger n tau) (hp : Prime p) (hJ : J≤Z)
+    (hi : i<J ∧ i<n/p ∧ hit n p i<tau p)
+    (hj : j<J ∧ j<n/p ∧ hit n p j<tau p)
+    (hq : Legal n Z R tau (p,i) q) (hs : Legal n Z R tau (p,j) s)
+    (hb : tau q=tau s) :
+    (period n tau p i q).gcd (period n tau p j s) ∣ gap i j := by
+  let k := period n tau p i q
+  let l := period n tau p j s
+  obtain ⟨hk,hkp,hki,_⟩ := legal_period_spec h hp hi.1 hJ hi.2.1 hi.2.2 hq
+  obtain ⟨hl,_,hlj,_⟩ := legal_period_spec h hp hj.1 hJ hj.2.1 hj.2.2 hs
+  have hki' : tau q+k*q=hit n p i := hki
+  have hlj' : tau q+l*s=hit n p j := by rw [hb]; exact hlj
+  have he := hit_gap n p i j
+  rw [←hki',←hlj',gap_translate,gap_slope hk hl] at he
+  have hd : k.gcd l ∣ p*gap i j := ⟨_,he.symm⟩
+  have hg := Nat.gcd_pos_of_pos_left l hk
+  have hgl := Nat.le_of_dvd hk (Nat.gcd_dvd_left k l)
+  exact (coprime_smaller hp hg (by omega : k.gcd l<p)).symm.dvd_of_dvd_mul_left hd
+
+/-- Global injectivity of primitive periods: no dyadic H or product cutoff
+is needed once the two slots of the first target differ. All target
+primes exceed J by the original legal separation. -/
+theorem global_slope_separation {n Z R J p r i j u v q s : Nat} {tau : Nat→Nat}
+    (h : Ledger n tau) (hR : 0<R) (hp : Prime p) (hr : Prime r)
+    (hpr : p≠r) (hJ : J≤Z) (hb : tau q=tau s)
+    (hi : i<J ∧ i<n/p ∧ hit n p i<tau p)
+    (hj : j<J ∧ j<n/p ∧ hit n p j<tau p)
+    (hu : u<J ∧ u<n/r ∧ hit n r u<tau r)
+    (hv : v<J ∧ v<n/r ∧ hit n r v<tau r)
+    (h1 : Legal n Z R tau (p,i) q) (h2 : Legal n Z R tau (p,j) s)
+    (h3 : Legal n Z R tau (r,u) q) (h4 : Legal n Z R tau (r,v) s)
+    (hne : i≠j) :
+    slope (period n tau p i q) (period n tau p j s) ≠
+      slope (period n tau r u q) (period n tau r v s) := by
+  obtain ⟨hk,hkp,hki,hpd⟩ := legal_period_spec h hp hi.1 hJ hi.2.1 hi.2.2 h1
+  obtain ⟨hl,_,hlj,hpd'⟩ := legal_period_spec h hp hj.1 hJ hj.2.1 hj.2.2 h2
+  obtain ⟨ha,har,hau,hrd⟩ := legal_period_spec h hr hu.1 hJ hu.2.1 hu.2.2 h3
+  obtain ⟨hc,_,hcv,hrd'⟩ := legal_period_spec h hr hv.1 hJ hv.2.1 hv.2.2 h4
+  let k := period n tau p i q
+  let l := period n tau p j s
+  let a := period n tau r u q
+  let c := period n tau r v s
+  have hki' : tau q+k*q=hit n p i := hki
+  have hlj' : tau q+l*s=hit n p j := by rw [hb]; exact hlj
+  have hau' : tau q+a*q=hit n r u := hau
+  have hcv' : tau q+c*s=hit n r v := by rw [hb]; exact hcv
+  have hpn := h.bounded p
+  have hrn := h.bounded r
+  have hpg : p∣gap ((slope k l).1*q) ((slope k l).2*s) := by
+    apply normalized_gap_dvd (n:=n) (b:=tau q) hp hk hl hkp
+    · rw [hki']; omega
+    · rw [hlj']; omega
+    · rwa [hki']
+    · rwa [hlj']
+  have hrg : r∣gap ((slope a c).1*q) ((slope a c).2*s) := by
+    apply normalized_gap_dvd (n:=n) (b:=tau q) hr ha hc har
+    · rw [hau']; omega
+    · rw [hcv']; omega
+    · rwa [hau']
+    · rwa [hcv']
+  intro he
+  change slope k l=slope a c at he
+  rw [←he] at hrg
+  have hprod := (coprime_primes hp hr hpr).mul_dvd_of_dvd_of_dvd hpg hrg
+  have hg : 0<k.gcd l := Nat.gcd_pos_of_pos_left l hk
+  have heq := hit_gap n p i j
+  rw [←hki',←hlj',gap_translate,gap_slope hk hl] at heq
+  have hpos := Nat.mul_pos (by have := hp.1; omega : 0<p) (gap_pos hne)
+  have hgap : 0<gap ((slope k l).1*q) ((slope k l).2*s) := by
+    by_cases hz : gap ((slope k l).1*q) ((slope k l).2*s)=0
+    · rw [hz,Nat.mul_zero] at heq
+      omega
+    · exact Nat.pos_of_ne_zero hz
+  have hle := Nat.le_of_dvd hgap hprod
+  have hg1 := Nat.mul_le_mul_right (gap ((slope k l).1*q) ((slope k l).2*s))
+    (show 1≤k.gcd l by omega)
+  rw [Nat.one_mul,heq] at hg1
+  have hrle : r≤gap i j := Nat.le_of_mul_le_mul_left
+    (Nat.le_trans hle hg1) (by have := hp.1; omega)
+  have hqZ := h3.2.2.2.1
+  have hsep := h3.2.2.2.2.2.2
+  change R*q<r at hsep
+  have hmul := Nat.mul_le_mul_right q (show 1≤R by omega)
+  rw [Nat.one_mul] at hmul
+  have hgJ := gap_le (show i≤J by omega) (show j≤J by omega)
+  omega
+
 #print axioms period_gap_dvd
 #print axioms slope_coords
 #print axioms normalized_gap_dvd
@@ -440,5 +552,9 @@ theorem zero_gap_actual_865 {tau : Nat→Nat} (h : Ledger 865 tau) :
 #print axioms late_from_prefix
 #print axioms actual_274
 #print axioms zero_gap_actual_865
+#print axioms hit_gap
+#print axioms gap_slope
+#print axioms period_gcd_slot_dvd
+#print axioms global_slope_separation
 
 end Erdos460.PeriodSlope
