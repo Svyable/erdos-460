@@ -2,6 +2,7 @@ module
 public import Finite
 public import Mathlib.NumberTheory.Chebyshev
 public import Mathlib.NumberTheory.Harmonic.Bounds
+public import Mathlib.Data.Nat.Factorization.PrimePow
 
 @[expose] public section
 
@@ -251,6 +252,30 @@ theorem no_deadline_only_divergence (F : ℕ → ℝ)
   have hge := hK n hn
   linarith [hF n]
 
+/-- Exact match to PrimeCapacity.PureWitness, with prime labels.
+Even choosing all admissible pure witnesses at every endpoint cannot
+prove divergence via their reciprocal deadlines alone. -/
+theorem no_pure_witness_family_divergence
+    (Q : ℕ → Finset ℕ) (t : ℕ → ℕ → ℕ)
+    (hp : ∀ n p, p ∈ Q n → p.Prime)
+    (ht : ∀ n p, p ∈ Q n →
+      t n p ∈ Finset.Ico 1 n ∧ p ∣ t n p ∧
+        ∀ q : ℕ, q.Prime → q ∣ t n p → q = p) :
+    ¬ Tendsto (fun n => ∑ p ∈ Q n, 1/((n-t n p : ℕ) : ℝ)) atTop atTop := by
+  apply no_deadline_only_divergence
+  intro n
+  apply deadline_sum_le_envelope
+  · intro p hpQ q hqQ he
+    have hpd := (ht n p hpQ).2.1
+    have hqd := (ht n q hqQ).2.1
+    rw [← he] at hqd
+    exact ((ht n p hpQ).2.2 q (hp n q hqQ) hqd).symm
+  · intro p hpQ
+    have h := ht n p hpQ
+    have hi := Finset.mem_Ico.mp h.1
+    refine ⟨hi.1,hi.2,isPrimePow_iff_unique_prime_dvd.mpr ?_⟩
+    exact ⟨p,⟨hp n p hpQ,h.2.1⟩,fun q hq => h.2.2 q hq.1 hq.2⟩
+
 end Erdos460.DeadlineWall
 
 #print axioms Erdos460.DeadlineWall.deadline_sum_le_envelope
@@ -259,3 +284,5 @@ end Erdos460.DeadlineWall
 #print axioms Erdos460.DeadlineWall.envelope_mean
 #print axioms Erdos460.DeadlineWall.envelope_bounded_subsequence
 #print axioms Erdos460.DeadlineWall.no_deadline_only_divergence
+
+#print axioms Erdos460.DeadlineWall.no_pure_witness_family_divergence
