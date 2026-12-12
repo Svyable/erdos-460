@@ -1,0 +1,61 @@
+name: Quarter-rough dyadic height tariff
+on:
+  pull_request:
+    paths:
+      - 'research/far-owner/**'
+      - '.github/workflows/far-owner.yml'
+  workflow_dispatch:
+permissions:
+  contents: read
+jobs:
+  audit:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          ref: ${{ github.event.pull_request.head.sha || github.sha }}
+      - name: Exact head identity
+        env:
+          EXPECTED: ${{ github.event.pull_request.head.sha || github.sha }}
+        run: test "$(git rev-parse HEAD)" = "$EXPECTED"
+      - name: Pinned toolchain and Mathlib (same as parent owner-wheel)
+        run: |
+          set -euo pipefail
+          curl -fsSL https://elan.lean-lang.org/elan-init.sh | sh -s -- -y --no-modify-path --default-toolchain leanprover/lean4:v4.33.1
+          export PATH="$HOME/.elan/bin:$PATH"
+          echo "$HOME/.elan/bin" >> "$GITHUB_PATH"
+          git init "$RUNNER_TEMP/mathlib"
+          cd "$RUNNER_TEMP/mathlib"
+          git remote add origin https://github.com/leanprover-community/mathlib4.git
+          git fetch --depth=1 origin 0df444a360eaa60ab8c11dca51a86af692955474
+          git checkout --detach FETCH_HEAD
+          lake exe cache get Mathlib/Data/Nat/Prime/Basic.lean Mathlib/Data/Nat/PrimeFin.lean Mathlib/Data/Nat/GCD/Basic.lean Mathlib/Data/Rat/Defs.lean Mathlib/Algebra/Order/BigOperators/Group/Finset.lean Mathlib/Algebra/Order/Field/Basic.lean Mathlib/Tactic/NormNum.lean Mathlib/Tactic/Linarith.lean Mathlib/Tactic/GCongr.lean Mathlib/Tactic/Ring.lean Mathlib/Data/Finset/Card.lean Mathlib/Data/Nat/Log.lean Mathlib/Data/Real/Basic.lean Mathlib/Algebra/BigOperators/Group/Finset/Sigma.lean Mathlib/Tactic.lean
+      - name: Build stacked imports and new module
+        run: |
+          set -euo pipefail
+          mkdir -p "$RUNNER_TEMP/proof"
+          cp research/half-rough-reserve/HalfRough.lean research/quarter-rough/QuarterRough.lean research/owner-wheel/OwnerWheel.lean research/far-owner/FarOwner.lean "$RUNNER_TEMP/proof/"
+          cd "$RUNNER_TEMP/proof"
+          export LEAN_PATH="$PWD:$(printf '%s:' "$RUNNER_TEMP"/mathlib/.lake/build/lib/lean "$RUNNER_TEMP"/mathlib/.lake/packages/*/.lake/build/lib/lean)"
+          lean -DwarningAsError=true -o HalfRough.olean HalfRough.lean
+          lean -DwarningAsError=true -o QuarterRough.olean QuarterRough.lean
+          lean -DwarningAsError=true -o OwnerWheel.olean OwnerWheel.lean
+          lean -DwarningAsError=true -o FarOwner.olean FarOwner.lean | tee "$RUNNER_TEMP/far-owner.log"
+          python3 - <<'PY'
+          import os,re
+          from pathlib import Path
+          s=Path(os.environ['RUNNER_TEMP'],'far-owner.log').read_text()
+          names={'distinct_prime_product_dvd','owner_height_budget','far_owner_tariff','far_cover_tariff','greedy_far_tariff','quarter_no_far_is_near'}
+          rows=re.findall(r"'Erdos460\.HalfRough\.(\w+)' (?:depends on axioms: \[([^\]]*)\]|does not depend on any axioms)",s)
+          if len(rows)!=len(names) or {k for k,_ in rows}!=names:
+              raise SystemExit('missing or duplicate named axiom audits')
+          if any(set(filter(None,a.split(', ')))-{'propext','Classical.choice','Quot.sound'} for _,a in rows):
+              raise SystemExit('nonstandard transitive axiom')
+          if re.search(r'\b(?:sorry|admit|axiom)\b',Path('FarOwner.lean').read_text()):
+              raise SystemExit('admission keyword in new source')
+          PY
+      - name: Independent direct-gcd exact rational replay
+        run: |
+          set -euo pipefail
+          python3 research/far-owner/replay.py
+          python3 -O research/far-owner/replay.py
