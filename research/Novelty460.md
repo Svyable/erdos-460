@@ -45,3 +45,25 @@ Independent replay: Lean exit0 axioms standard; both checkers PASS
 -O. Prior-art limits: Chojecki ulam v2 full text not retrieved, no
 MathSciNet/zbMATH, ErGr80 p91 not original. CI exact head pending
 at PR opening; do not merge until green + label recheck.
+
+## NovelCore scope (exact, standalone copy in this directory)
+`NovelCore.lean` (1103 lines, core-only 4.36.0, `-DwarningAsError=true`
+exit 0, zero sorry, standard axioms only) proves, beyond EscapeFormal:
+`window_iff` (exact selection through 2q; q prime / q∤n not needed for
+the iff), `proper_window_iff`, abstract CRT (`crt_two` pigeonhole,
+`crt_list`, `crt_list_unbounded`), `mask_realizable` (fixed odd prime
+q, any mask T with q∉T, n above any bound, selection through 2q fixed
+= {1}∪[q,2q) primes, proper iff T), `mask_all_proper`,
+`mask_all_rough`, `mask_weight_independent` (equal `Wsum _ (2q)`).
+NOT proved: anything about offsets >2q, later windows, middle band,
+Selberg/linear sieve, κ-cancellation, E1/E2/E3, divergence, or
+Erdős 460 itself; no priority claim (argument is Escape.md's, Lean
+certification is the new part); greedy existence/uniqueness not
+reproved (quantifies over `GreedyB` selections); unanchored labels
+not treated. Fixed q only — CRT modulus forces n enormous vs q, so
+nothing uniform in n. Correction: Escape.md's q=3 "n=8 versus 10"
+is not a mask pair (offset 5 unselected and proper at n=10 since
+5∣10); all-rough representative is n=16, all-proper n=8.
+Verify: `ELAN_TOOLCHAIN=leanprover/lean4:v4.36.0 lean
+-DwarningAsError=true NovelCore.lean` and `python3 -O
+check_novel_core.py` (88 masks, odd prime q≤23, independent scan).
