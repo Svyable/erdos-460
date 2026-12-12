@@ -1,0 +1,35 @@
+name: Power fibre exact-head audit
+on:
+  pull_request:
+    paths:
+      - 'research/power-fiber/**'
+      - 'research/offset-euler/**'
+      - 'research/AcquisitionFixedPoint.lean'
+      - 'research/wheel-shadow/WheelShadow.lean'
+      - '.github/workflows/power-fiber.yml'
+      - 'lean-toolchain'
+      - 'lake-manifest.json'
+  workflow_dispatch:
+permissions:
+  contents: read
+jobs:
+  verify:
+    runs-on: ubuntu-latest
+    timeout-minutes: 40
+    env:
+      EXPECTED_HEAD: ${{ github.event.pull_request.head.sha || github.sha }}
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1
+        with:
+          ref: ${{ github.event.pull_request.head.sha || github.sha }}
+          persist-credentials: false
+      - name: Verify exact checkout
+        run: test "$(git rev-parse HEAD)" = "$EXPECTED_HEAD"
+      - uses: leanprover/lean-action@38fbc41a8c28c4cbaec22d7f7de508ec2e7c0dd9
+        with:
+          build: false
+          test: false
+      - name: Fetch pinned imports
+        run: lake exe cache get Mathlib.NumberTheory.EulerProduct.Basic Mathlib.Basic.Real.Basic Mathlib.Data.Nat.Choose.Factorization Mathlib.Analysis.SpecialFunctions.Log.Basic
+      - name: Check exact proof and independent replay
+        run: bash research/power-fiber/check.sh
