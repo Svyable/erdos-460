@@ -1,133 +1,138 @@
-# Finite signed covariance and empirical moment transfer
+# Finite signed covariance: theorem, falsifier, exact wall
 
-This checkpoint formalizes two finite steps used by the logarithmic-shell
-argument already written in [FullVarianceLogShells.md](../FullVarianceLogShells.md).
-It makes no new-priority claim for that written argument. The full pointwise
-Erdős #460 conjecture remains outside these modules.
+This change formalizes finite mechanisms for the logarithmic-shell argument
+already written in [FullVarianceLogShells.md](../FullVarianceLogShells.md).
+It makes no priority claim for that note, its analytic inputs, or the classical
+finite identities. No new asymptotic bound or pointwise Erdős #460 resolution
+is asserted.
 
-## Geometry before terminology
+## Shape first
 
-A positive divisor progression visits at most H/d positions in a prefix of
-length H. A nonnegative mixture of these progressions, normalized to average
-one, therefore cannot create positive prefix excess. Finite summation by
-parts preserves that sign under nonnegative decreasing weights. This is the
-signed cancellation that would be destroyed by taking absolute covariances.
+A progression of positive multiples of d visits exactly floor(H/d) places in
+1,...,H. A nonnegative mixture with mean at most one cannot create positive
+prefix excess. A nonnegative decreasing weight preserves this sign.
 
-Separately, the square (X−mu)^2 has both a pair-count term and a first-moment
-term. Controlling only the pair term cannot center the observations at mu.
+For a symmetric covariance table, the full square is its diagonal plus twice
+its upper triangle. Thus a signed bound for every complete tail row supplies
+the reference variance budget. Expanding (X−mu)^2 then shows why an empirical
+pair upper estimate must be accompanied by a marginal lower estimate.
 
-## Exact finite statements
+## Exact rational apex theorem
 
-### Signed divisor kernel
+The three modules in [empirical-transfer](../empirical-transfer) use one field
+and one toolchain: rational arithmetic and Lean 4.36.0, with core Lean only.
 
-[SignedKernel.lean](../signed-kernel/SignedKernel.lean) uses real coefficients.
-For a finite list of atoms (d,c) with d>0 and c>=0, put
+- SignedKernelRat.lean: exact floor count, signed prefix, weighted finite Abel.
+- EmpiricalMomentTransfer.lean: exact full-square decomposition and finite
+  sample first, second and centered moments.
+- KernelRowTransfer.lean: contiguous-tail adapter and the composed theorem
+  empirical_centered_second_moment_le_of_divisorKernels.
 
-    K(h) = sum_{d divides h} c,       rho = sum c/d.
+For the complete interval of coordinates A+1,...,A+H, assume w_i>=0 and
+0<=q_i<=1. Let Q be symmetric with Q_ii=q_i. For every coordinate a, give a
+finite nonnegative divisor expansion
 
-If rho<=1, then
+    K_a(h)=sum_{d divides h} c_(a,d),   d>0, c_(a,d)>=0,
+    sum_d c_(a,d)/d <= 1,
 
-    sum_{h=1}^H (K(h)−1) <= 0.
+and the exact reference factorization
 
-For every nonnegative nonincreasing w on 1,...,H,
+    Q_(a,a+h)=q_a*q_(a+h)*K_a(h).
 
-    sum_{h=1}^H w(h)(K(h)−1) <= 0.
+The sequence w_(a+h)*q_(a+h) must be nonnegative and nonincreasing over the
+complete remaining tail. Sparse deletion does not inherit this condition.
 
-A constructor supplies normalized expansions for the local correlation
-factor u+v 1_{p divides h}, with u=1−1/(p−1)^2 and v=p/(p−1)^2.
-The identification with multiplication requires coprimality of p with
-the existing atom moduli. This prerequisite is explicit and tested.
+For an actual finite sample list of length M, put
 
-### Actual finite-sample moment transfer
+    X(x)=sum_i w_i I_i(x), mu=sum_i w_i q_i, W=sum_i w_i,
+    B=sum_i w_i^2 q_i(1-q_i).
 
-[EmpiricalMomentTransfer.lean](../empirical-transfer/EmpiricalMomentTransfer.lean)
-uses exact rational data and actual recursive sums. For a finite sample list
-Omega of length M, nonnegative weights w_i, and 0<=q_i<=1, define
+If epsilon,r>=0 and the actual data satisfy
 
-    mu = sum_i w_i q_i, W = sum_i w_i, X(x) = sum_i w_i I_i(x).
-
-Suppose epsilon,r>=0 and
-
-    sum_ij w_i w_j (Q_ij−q_i q_j) <= D,
-    sum_x I_i(x) >= M ((1−epsilon)q_i−r),
+    sum_x I_i(x) >= M ((1-epsilon)q_i-r),
     sum_x I_i(x)I_j(x) <= M ((1+epsilon)Q_ij+r),
 
-where the last estimate includes every diagonal pair i=j. Then
+for every pair INCLUDING i=j, the composed finite theorem gives
 
-    sum_x (X(x)−mu)^2
-      <= M ((1+epsilon)D + 3 epsilon mu^2 + 3 r W^2).
+    sum_x (X(x)-mu)^2 <= M ((1+epsilon)B + 3epsilon mu^2 + 3r W^2).
 
-The sharper exported theorem retains r(W^2+2 mu W).
-The formula is division-free and includes empty samples. For M>0, dividing
-by M gives the empirical mean-square estimate. No desired MSE conclusion
-is assumed as an input.
+The signed covariance budget B is derived by the proof. It is not an assumed
+copy of the desired variance conclusion. The sample theorem permits repeated
+samples and even an empty list because it is division-free.
 
-## Verification and controls
+## Supporting real local-factor constructor
 
-The two Lean packages have explicit independent pins. The kernel package
-uses Lean 4.33.0 and mathlib db584cd6d46c92f209a44c0f1c829460d327499d.
-The transfer package uses Lean 4.36.0 with only the core Lean import.
-Their build statuses apply only to their own named declarations at the
-tested source revision. They are not yet one importable end-to-end theorem.
+The isolated [signed-kernel](../signed-kernel) project uses Lean 4.33.0 and
+mathlib db584cd6d46c92f209a44c0f1c829460d327499d. It also constructs normalized
+positive divisor expansions for
 
-Three scoped Actions workflows check the kernel module, the transfer module,
-and the exact arithmetic controls. The Lean audits reject proof escapes and
-check transitive axioms against propext, Classical.choice, and Quot.sound.
-Consult the runs attached to the exact commit; a previous green revision
-does not certify a new head.
+    u+v 1_(p divides h),
+    u=1-1/(p-1)^2, v=p/(p-1)^2.
 
-The transfer source at f51214d424df6b307211462c3aa5f45c8127c47c passed a
-local warning-as-error compile with nine standard-axiom reports.
-The kernel source at 60f0cb976b5fb0ad8bc1e6ade871e414477bf74c awaits its
-dedicated CI at the time this integration checkpoint is written.
+The product identification requires coprimality of p with existing moduli.
+This real-valued constructor has its own audit. It is not imported by the
+rational apex theorem; transferring its construction to the arithmetic target
+requires an explicit compatible construction or cast proof.
 
-Run the independent arithmetic replay:
+## Falsifiers
+
+- Nonmonotone arithmetic weights give variance 29/36 against diagonal 17/36.
+- A mean-two constant kernel has positive prefix discrepancy.
+- Repeated moduli invalidate the coprime local-factor multiplication rule.
+- An asymmetric lower triangle defeats inference from upper rows.
+- Pair upper bounds without marginal lower bounds can falsely center data.
+- Omitting diagonal pairs permits an unsupported zero MSE bound.
+- Coincident indicators defeat a diagonal-only budget without row cancellation.
+
+These are checked where applicable by Lean declarations or by the exact
+rational suites, whose scope is recorded separately.
+
+## Verification
+
+The core suite audits 9 kernel, 14 moment/row and 7 adapter exports. The real
+suite audits 18 exports. Each audit rejects proof escapes and admits only
+propext, Classical.choice and Quot.sound as transitive axioms.
+Use the successful replay attached to the exact source SHA; an earlier
+success does not certify later source.
+
+The independent verifier in Svyable/formal-conjectures-proofs checks out an
+explicit Svyable/erdos-460 commit, verifies its Git identity, and records the
+source hashes, Lean versions and Mathlib pin. Its results certify the named
+source modules. They are not a global build of this repository.
+
+The deterministic replay in this directory checks 10,571 exact rational
+conditions, including complete-period CRT counts through cutoff 13 and a
+translated incomplete-period sample whose exact additive error is 2/123.
+The empirical suite checks 792 finite tables and 7 named controls.
+Both suites run normally and with Python optimization; checks remain active.
 
     python3 research/signed-variance/replay.py
     python3 -O research/signed-variance/replay.py
 
-Both modes passed 10,571 exact rational checks locally. These enumerate
-actual nested CRT counts, signed prefixes and contiguous weighted blocks
-through cutoff 13; they do not prove an unbounded theorem. The incomplete
-period sample has exact additive moment error 2/123. The transfer package
-also checks 504 exact tables and six named controls.
-
-## Falsifiers
-
-- Nonmonotone arithmetic weights: variance 29/36 exceeds the diagonal
-  budget 17/36. Prefix monotonicity cannot be discarded.
-- Repeating a modulus breaks the coprime local-factor product identity.
-- A reference kernel of excess mean can have positive prefix sum.
-- Coincident Bernoulli indicators defeat a diagonal-only covariance budget.
-- Pair upper estimates without marginal lower estimates allow an incorrect
-  reference centering and a false zero MSE bound.
-- Omitting diagonal pairs permits an unsupported zero MSE bound.
+For Lean commands, see ../empirical-transfer/README.md and the scoped workflows.
 
 ## Exact remaining wall
 
-1. Construct the full arithmetic prime-cutoff correlation data and prove
-   the complete-period joint formula for the actual roughness indicators.
-   The local product constructor supplies an induction step; it does not
-   automatically prove this arithmetic identity.
-2. Connect the real signed-kernel package and the rational finite-sample
-   interface on one common field/toolchain and prove the full weighted
-   covariance budget for the desired offset block.
-3. Instantiate both empirical estimates from the finite beta-sieve API,
-   uniformly including the diagonal. The wrapper requiring beta(N)->0
-   cannot be used unchanged for every fixed-exponent shell.
-4. Formalize shell summation and the proper-tail estimate for the same
-   samples, with the stated quantitative error bounds.
-5. Even a completed variance/density-one theorem does not control every
-   exceptional endpoint required by the pointwise Erdős #460 statement.
+1. Prove the displayed reference factorization for the actual closed-cutoff
+   roughness indicators and construct their normalized rational divisor atoms.
+2. Prove the uniform empirical marginal LOWER bounds and pair UPPER bounds
+   for the same samples, including diagonal and endpoint cases.
+3. Instantiate the finite beta-sieve API on each fixed-exponent shell. The
+   asymptotic wrapper requiring beta(N)->0 cannot be applied unchanged to
+   every fixed shell.
+4. Formalize shell summation and proper-tail bounds with the same endpoints
+   and quantitative errors.
+5. Even a completed variance/density-one result leaves the weighted owner
+   cover obstruction at exceptional bounded-cost endpoints of pointwise #460.
 
-## Provenance
+## Provenance and license
 
-Existing written argument (predates this formal work):
+Earlier written argument:
 https://github.com/Svyable/erdos-460/blob/845af1dce4134112504e8f0458cb1a33a0131ea5/research/FullVarianceLogShells.md
 
 Primary analytic donor:
 https://arxiv.org/abs/2606.17955
 
-Original finite formalizations and replay code in this change are under
-the repository license. No analytic donor code is copied into these new
-modules. This checkpoint creates no Palomar submission.
+The new finite formalizations and replay code are original and use this
+repository's MIT license. No analytic donor code is copied into these modules.
+This work makes no Palomar submission.

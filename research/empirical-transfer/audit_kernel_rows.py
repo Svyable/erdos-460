@@ -19,6 +19,7 @@ def main():
     require(re.findall(r"^import (.+)$", source, re.M) ==
             ["EmpiricalMomentTransfer", "SignedKernelRat"], "unexpected adapter import")
     expected = {
+        "empirical_centered_second_moment_le_of_divisorKernels",
         "sumOn_forwardTail_eq_positiveSum", "forwardTail_cons",
         "tailRow_eq_kernel_weightedSum", "tailRow_nonpos_of_divisorKernel",
         "tailRowsNonpos_forwardTail", "tailRowsNonpos_of_divisorKernels",
