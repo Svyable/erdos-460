@@ -1,7 +1,7 @@
 name: Strict middle finite reductions
 on:
   pull_request:
-    paths: ['research/StrictCore.lean', 'research/UpperCells.lean', 'research/UpperBand*', 'research/UpperBudget*', 'research/check_upper_band.py', 'research/Delayed.lean', 'research/owner*', 'research/Delay*', 'research/Middle.lean', '.github/workflows/middle.yml', 'Finite.lean', 'research/Middle.md']
+    paths: ['research/RelaxedBand.lean', 'research/StrictCore.lean', 'research/UpperCells.lean', 'research/UpperBand*', 'research/UpperBudget*', 'research/check_upper_band.py', 'research/Delayed.lean', 'research/owner*', 'research/Delay*', 'research/Middle.lean', '.github/workflows/middle.yml', 'Finite.lean', 'research/Middle.md']
   workflow_dispatch:
 permissions:
   contents: read
@@ -37,10 +37,12 @@ jobs:
           lake env leanchecker -v research.UpperCells
           lake env lean -DwarningAsError=true -o .lake/build/lib/lean/research/StrictCore.olean research/StrictCore.lean | tee -a audit.log
           lake env leanchecker -v research.StrictCore
+          lake env lean -DwarningAsError=true -o .lake/build/lib/lean/research/RelaxedBand.olean research/RelaxedBand.lean | tee -a audit.log
+          lake env leanchecker -v research.RelaxedBand
           python3 - <<'PY'
           import re
           s=open('audit.log').read()
-          for t in ['rejected','owner_unique','transfer','light_charge','quotient_index','early_of_owner','missed_window','delayed_transfer','window_budget','deep_forced','upper_split','least_pair','fringe_prime','fringe_budget','upper_controls','hit_reconstruct','row_nonneg','row_capture','small_bill','arithmetic_budget','row_controls','slice_bounds','same_endpoint','cell_digits','cofactor_cell','cell_intersection','cell_square','cell_majorant','row_cell_free','row_cell_bound','strict_slice','strict_split','strict_core_bounds','bounded_iff_core']:
+          for t in ['rejected','owner_unique','transfer','light_charge','quotient_index','early_of_owner','missed_window','delayed_transfer','window_budget','deep_forced','upper_split','least_pair','fringe_prime','fringe_budget','upper_controls','hit_reconstruct','row_nonneg','row_capture','small_bill','arithmetic_budget','row_controls','slice_bounds','same_endpoint','cell_digits','cofactor_cell','cell_intersection','cell_square','cell_majorant','row_cell_free','row_cell_bound','strict_slice','strict_split','strict_core_bounds','bounded_iff_core','cellCode_mem','cellCode_injOn','billCells_image_eq','billCells_sum','entire_window_fringe_identity','entire_window_fringe_budget','relaxed_sdiff_eq','deep_subset_relaxed','relaxed_band_bounds','relaxed_slice_error','relaxed_controls','relaxed_middle_error','bounded_iff_relaxed_core']:
               m=re.search(r"'Erdos460\.Middle\."+t+r"' depends on axioms:\s*\[([^\]]*)\]",s)
               if f"'Erdos460.Middle.{t}' does not depend on any axioms" in s:
                   continue
