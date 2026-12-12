@@ -42,6 +42,14 @@ def replay(n):
             chosen.append(d)
             for p in mark_primes:
                 owner[p] = d
+    from collections import defaultdict
+    fibres = defaultdict(list)
+    for p, b in owner.items():
+        fibres[b].append(p)
+    for b, ps_at_b in fibres.items():
+        for i, p in enumerate(ps_at_b):
+            for q in ps_at_b[i+1:]:
+                need(p*q <= n-b, "co-owned prime product", n, b, p, q)
     delays = 0
     ps = primes_lt(n)
     for i, p in enumerate(ps):
