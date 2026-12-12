@@ -17,7 +17,7 @@ LEAN_PATH="$tmp" lean +"$toolchain" -DwarningAsError=true -o "$tmp/OwnerCutEscap
 python3 - "$tmp/core.log" "$tmp/parent.log" "$tmp/seed.log" <<'PY'
 import re,sys
 from pathlib import Path
-names=set("cutMask_mono shadow_cut_escape prime_coprime_of_not_dvd rewind_labels_distinct cut_escape_family".split())
+names=set("cutMask_mono shadow_cut_escape prime_coprime_of_not_dvd rewind_labels_distinct cut_escape_family closed_cut_forces_stride".split())
 allowed={"propext","Classical.choice","Quot.sound"}
 for i,path in enumerate(sys.argv[1:]):
     log=Path(path).read_text()
@@ -31,7 +31,7 @@ for i,path in enumerate(sys.argv[1:]):
         if name.startswith("Erdos460.OwnerCutEscape."):
             found.add(name.rsplit(".",1)[1])
     if i==0 and found!=names: raise SystemExit(("missing/extra audits",names-found,found-names))
-print("Five exact named cut-escape audits PASS; parent and seed axiom output audited")
+print("Six exact named cut-escape audits PASS; parent and seed axiom output audited")
 PY
 LEAN_PATH="$tmp" leanchecker +"$toolchain" -v OwnerCutEscape
 python3 research/check_owner_cut_escape.py

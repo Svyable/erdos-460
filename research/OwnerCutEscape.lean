@@ -133,6 +133,23 @@ theorem cut_escape_family {n p b D t : Nat} {tau : Nat → Nat}
   · exact rewind_labels_distinct hj'.1 hj'.2.2.1 hj'.2.2.2.1 (by omega : j<i)
       (hjs i hi).2 (by omega) hbn hj'.2.1 (he ▸ hi'.2.1)
 
+
+/-- A cut containing every possible positive earlier owner cannot be
+masked by a stride shorter than the selected source offset. -/
+theorem closed_cut_forces_stride {n p b D : Nat} {tau : Nat → Nat}
+    {C : Nat → Prop} (h : Ledger n tau) (hp : Prime p)
+    (hb : tau p = b) (hbn : b < n) (hpD : p ∣ D) (hD : 0 < D)
+    (hm : CutMask tau C (b-D) D)
+    (hclosed : ∀ r, Prime r → 0 < tau r → tau r < b-D → C (tau r)) :
+    b ≤ D := by
+  by_cases hle : b ≤ D
+  · exact hle
+  · obtain ⟨r,hr,_,_,hpos,hrt,hcut,_⟩ :=
+      shadow_cut_escape (j := 1) h hp hb hbn hpD hD (by decide)
+        (by omega) (by omega) hm
+    exact False.elim (hcut (hclosed r hr hpos (by simpa using hrt)))
+
+#print axioms closed_cut_forces_stride
 #print axioms cutMask_mono
 #print axioms shadow_cut_escape
 #print axioms prime_coprime_of_not_dvd

@@ -65,6 +65,15 @@ and does not divide D, it divides j-i. But 0<j-i<t<r, a contradiction.
 This does not imply different owners: one earlier selected mark can own
 several distinct witness primes.
 
+### A direct height consequence
+
+The named corollary closed_cut_forces_stride makes the obstruction explicit.
+If C contains every positive actual owner before H=b-D and the cut mask
+holds, then b<=D. Otherwise the first rewind would force a positive owner
+outside a cut that already contains all of them. Thus a complete masked
+owner cover cannot coexist with a shorter stride; this does not supply a
+small mask under a bounded reciprocal-cost assumption.
+
 ### Relation to existing work
 
 PR150, commit f3360faf13d5db2e7043eb2d592125d8236bc21e, already gives
