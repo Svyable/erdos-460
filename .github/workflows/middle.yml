@@ -1,7 +1,7 @@
 name: Strict middle finite reductions
 on:
   pull_request:
-    paths: ['research/RelaxedBand.lean', 'research/StrictCore.lean', 'research/UpperCells.lean', 'research/UpperBand*', 'research/UpperBudget*', 'research/check_upper_band.py', 'research/Delayed.lean', 'research/owner*', 'research/Delay*', 'research/Middle.lean', '.github/workflows/middle.yml', 'Finite.lean', 'research/Middle.md']
+    paths: ['research/RelaxedBand.lean', 'research/check_relaxed_band.py', 'research/StrictCore.lean', 'research/UpperCells.lean', 'research/UpperBand*', 'research/UpperBudget*', 'research/check_upper_band.py', 'research/Delayed.lean', 'research/owner*', 'research/Delay*', 'research/Middle.lean', '.github/workflows/middle.yml', 'Finite.lean', 'research/Middle.md']
   workflow_dispatch:
 permissions:
   contents: read
@@ -22,6 +22,8 @@ jobs:
           lean --version
           python3 research/check_upper_band.py
           python3 -O research/check_upper_band.py
+          python3 research/check_relaxed_band.py
+          python3 -O research/check_relaxed_band.py
           lake build Finite
           git rev-parse HEAD
           mkdir -p .lake/build/lib/lean/research
