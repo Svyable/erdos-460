@@ -23,7 +23,11 @@ Exact labels.
 * The almost-all conclusion below is **conditional**: it assumes the
   two remaining variance inputs of `ConditionalFullVariance`
   (transition band and shifted-prime tail) with constants independent
-  of `N`.  The fixed-power input is discharged unconditionally here.
+  of `N`.  The fixed-power input is discharged unconditionally here for fixed
+  `Y₀` (constant depends on `Y₀`; Li's growing-`Y₀` uniform estimate
+  is not discharged).  Li already proves almost-all normal order in
+  the literature, so density-one divergence is not new mathematics;
+  the new content is Lean assembly.
   A written log-shell variance proof exists in
   `research/FullVarianceLogShells.md`; it is not Lean-checked, and
   this module does not import or assert it.
@@ -61,7 +65,12 @@ theorem chojeckiF_nonneg (n : ℕ) : 0 ≤ chojeckiF n := by
 /-- Boundary control: the empty offset range contributes nothing. -/
 theorem chojeckiF_one : chojeckiF 1 = 0 := by
   rw [chojeckiF_eq_sum_offsets]
-  simp [fullRoughDistances]
+  have hset : fullRoughDistances 1 = ∅ := by
+    ext a
+    simp only [mem_fullRoughDistances, Finset.notMem_empty, iff_false]
+    omega
+  rw [hset]
+  simp
 
 /-- Positive control: at `n = 2` the single offset `a = 1` is forced. -/
 theorem chojeckiF_two : chojeckiF 2 = 1 := by
@@ -140,7 +149,7 @@ theorem dyadicVariance_le_of_nonneg_le {N : ℕ} (hN : 0 < N)
       exact abs_le.mpr ⟨by linarith [(hf n hn).1],
         by linarith [(hf n hn).2]⟩
     _ = B ^ 2 * N := by
-      simp [card_dyadicInterval, nsmul_eq_mul]
+      simp [card_dyadicInterval, nsmul_eq_mul, mul_comm]
 
 /-- The fixed-power variance input of `ConditionalFullVariance` holds
 unconditionally, with the explicit constant `(∑_{d ≤ Y₀} 1/d)²`.
@@ -181,7 +190,6 @@ private theorem sum_Icc_one_eq_Ioc_zero (f : ℕ → ℝ) (M : ℕ) :
   congr 1
   ext n
   simp
-  omega
 
 /-- Dyadic mean lower bound from the unconditional average:
 the mean of `f` on `(N, 2N]` is at least `e^{-γ} log log N - C`
@@ -352,7 +360,6 @@ theorem chojecki_almostAll_of_variance_inputs {Y₀ : ℕ}
           N / L ^ 2 := by
       rw [htdef]
       field_simp [hLpos.ne', hexp.ne']
-      ring
 
 end
 

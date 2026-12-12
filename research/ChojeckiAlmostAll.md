@@ -38,7 +38,8 @@ Reachable targets, in order:
 transition-band, and shifted-prime pieces.  This PR discharges the
 fixed-power input unconditionally
 (`fixedPowerVarianceInput_unconditional`, constant
-`(∑_{d≤Y₀} 1/d)²`, by pointwise boundedness).  The other two inputs
+`(∑_{d≤Y₀} 1/d)²`, by pointwise boundedness; fixed `Y₀` only —
+Li's growing-`Y₀` uniform estimate is not discharged).  The other two inputs
 remain hypotheses of `chojecki_almostAll_of_variance_inputs`, with
 constants independent of `N`:
 
@@ -56,9 +57,10 @@ almost-all statement is conditional and must not be quoted as proved.
 - No pointwise `f(n) → ∞`; the primorial/short-interval wall stands.
 - No bounded subsequence; the heuristic and the average both point
   the other way.
-- No novelty claim for the average (Li) or the forced-sum reduction
-  (Chojecki); the new Lean content is the assembly and the
-  fixed-power discharge.
+- No novelty claim for the average or almost-all normal order (Li,
+  Thms 1.3–1.4) or the forced-sum reduction (Chojecki); density-one
+  `f(n)→∞` already follows from Li.  New content is Lean assembly
+  and the fixed-`Y₀` discharge only.
 
 ## Repro
 
