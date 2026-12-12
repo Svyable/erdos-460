@@ -1,0 +1,27 @@
+name: Negative wheel finite core
+on:
+  pull_request:
+    paths:
+      - 'research/integer-residue/**'
+      - 'research/AcquisitionFixedPoint.lean'
+      - '.github/workflows/negative-wheel.yml'
+  push:
+    paths:
+      - 'research/integer-residue/**'
+      - 'research/AcquisitionFixedPoint.lean'
+      - '.github/workflows/negative-wheel.yml'
+  workflow_dispatch:
+permissions:
+  contents: read
+jobs:
+  core:
+    runs-on: ubuntu-latest
+    timeout-minutes: 30
+    steps:
+      - uses: actions/checkout@v4
+      - uses: leanprover/lean-action@v1
+        with:
+          build: false
+          test: false
+      - name: Compile actual negative-wheel core and audit standard axioms
+        run: bash research/integer-residue/check-negative-wheel-core.sh
