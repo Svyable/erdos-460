@@ -233,6 +233,75 @@ theorem resonance_collision_load (n V R P D : ℕ) (S : Finset ℕ)
     _ ≤ _ := mul_le_mul_of_nonneg_left
       (resonance_reciprocal n V R P S hr hP hp hlo hres) hh
 
+/-- The incidence sum dominates the weight of distinct covered offsets.
+Choice is used only to select a preimage for each actual offset. Overlaps
+between prime progressions are not counted twice on the left. -/
+theorem distinct_cover_le (T S : Finset ℕ) (b : ℕ → ℕ) (D : ℕ)
+    (hcover : ∀ a ∈ T, ∃ p ∈ S, ∃ k ∈ Finset.range D,
+      a = b p+(k+1)*p) :
+    (∑ a ∈ T, (1:ℝ)/a) ≤ ∑ p ∈ S, collisionLoad (b p) p D := by
+  classical
+  let U := S.product (Finset.range D)
+  let F : ℕ × ℕ → ℕ := fun z => b z.1+(z.2+1)*z.1
+  have hc : ∀ a ∈ T, ∃ z ∈ U, a = F z := by
+    intro a ha
+    obtain ⟨p,hp,k,hk,he⟩ := hcover a ha
+    exact ⟨(p,k),Finset.mem_product.mpr ⟨hp,hk⟩,he⟩
+  let e : ℕ → ℕ × ℕ := fun a =>
+    if ha : a ∈ T then Classical.choose (hc a ha) else (0,0)
+  have he : ∀ a ∈ T, e a ∈ U ∧ a = F (e a) := by
+    intro a ha
+    simpa only [e,dif_pos ha] using Classical.choose_spec (hc a ha)
+  have hinj : Set.InjOn e (T : Set ℕ) := by
+    intro a ha c hc' hh
+    calc
+      a = F (e a) := (he a ha).2
+      _ = F (e c) := congrArg F hh
+      _ = c := (he c hc').2.symm
+  have hsub : T.image e ⊆ U := by
+    intro z hz
+    obtain ⟨a,ha,rfl⟩ := Finset.mem_image.mp hz
+    exact (he a ha).1
+  calc
+    _ ≤ ∑ z ∈ U, (1:ℝ)/(F z : ℝ) := by
+      apply Finset.sum_le_sum_of_injOn e hinj hsub
+      · intro a ha
+        rw [← (he a ha).2]
+      · intro z _ _
+        positivity
+    _ = _ := by
+      dsimp [U, F, collisionLoad]
+      rw [Finset.sum_product]
+
+/-- Explicit bridge to the arithmetic of actual rejected offsets.
+Every member of T has an earlier owner b(p) sharing a prime p in S.
+The assumptions do not require independence, or disjoint progressions.
+They hold for the subcollection of greedy rejections with such witnesses
+after fixing the unique owner of each blocking prime. -/
+theorem distinct_resonant_rejections (n V R P D : ℕ)
+    (T S : Finset ℕ) (b : ℕ → ℕ)
+    (hr : R < n) (hP : 1 < P) (hp : ∀ p ∈ S, p.Prime)
+    (hlo : ∀ p ∈ S, P ≤ p)
+    (hres : ∀ p ∈ S, Resonant n V R p)
+    (hcut : ∀ a ∈ T, a ≤ n ∧ a ≤ D)
+    (hblock : ∀ a ∈ T, ∃ p ∈ S, b p < a ∧ p ∣ n-a ∧ p ∣ n-b p) :
+    ((∑ a ∈ T, (1:ℝ)/a) * (P:ℝ)) * Real.log (P:ℝ) ≤
+      harmonic D * (((V*(R+1) : ℕ) : ℝ) * (2 * Real.log ((V*n+R : ℕ) : ℝ))) := by
+  have hcover : ∀ a ∈ T, ∃ p ∈ S, ∃ k ∈ Finset.range D,
+      a = b p+(k+1)*p := by
+    intro a ha
+    obtain ⟨p,hps,hba,hpa,hpb⟩ := hblock a ha
+    obtain ⟨k,hk,he⟩ := collision_progression hba (hcut a ha).1
+      (hcut a ha).2 (hp p hps).pos hpa hpb
+    exact ⟨p,hps,k,hk,he⟩
+  have hl : 0 ≤ Real.log (P:ℝ) :=
+    (Real.log_pos (by exact_mod_cast hP : (1:ℝ) < (P:ℝ))).le
+  exact (mul_le_mul_of_nonneg_right
+    (mul_le_mul_of_nonneg_right (distinct_cover_le T S b D hcover)
+      (Nat.cast_nonneg P)) hl).trans
+    (resonance_collision_load n V R P D S b (fun _ => D)
+      hr hP hp hlo hres (fun _ _ => le_rfl))
+
 end Erdos460.Resonance
 
 #print axioms Erdos460.Resonance.witness_height
@@ -245,3 +314,6 @@ end Erdos460.Resonance
 #print axioms Erdos460.Resonance.collision_progression
 #print axioms Erdos460.Resonance.collisionLoad_le
 #print axioms Erdos460.Resonance.resonance_collision_load
+
+#print axioms Erdos460.Resonance.distinct_cover_le
+#print axioms Erdos460.Resonance.distinct_resonant_rejections
