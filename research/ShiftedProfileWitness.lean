@@ -300,7 +300,7 @@ def ParallelAfterDeletion (q : Nat) : Prop :=
   ∀ v∈bigProfiles, v.1≠q → ∀ w∈bigProfiles, w.1≠q →
     v.2.1+w.2.2=w.2.1+v.2.2
 
-/-- Every single-label deletion leaves the two profiles different even
+/- Every single-label deletion leaves the two profiles different even
 after allowing a common additive shift of all retained slots. -/
 set_option maxRecDepth 100000 in
 set_option maxHeartbeats 2000000 in
