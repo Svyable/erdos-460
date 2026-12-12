@@ -282,7 +282,7 @@ Python -O. The Lean files include positive, falsifier, and empty/boundary
 examples; the dedicated workflow audits all named declarations at its exact
 checkout.
 
-The accepted definitions are stored once in `Finite/Core.lean).
+The accepted definitions are stored once in `Finite/Core.lean`.
 They were moved verbatim from the pinned parent `Finite.lean`.
 `Finite` continues to re-export both Mathlib and this core. The workflow checks
 the shared-definition text hash, builds `Finite`, and then compiles the two
