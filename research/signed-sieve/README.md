@@ -2,6 +2,8 @@
 
 This is a finite proof package for the Erdős #460 research program, with a separate arithmetic exchange donor for the extremal lane. It does not resolve #460 or claim mathematical priority.
 
+Recorded local verification: Prefix.lean compiled with exit 0 and all six target audits using only propext/Classical.choice/Quot.sound. The three other modules remain pending a completed final compile; they are proof candidates. All independent arithmetic regressions passed. verification.json records exact source hashes and the observed CI queue state. The pull request remains draft until its full gates succeed.
+
 ## Start with the shape
 
 A row of pair correlations has positive and negative entries. The cumulative signed row is exactly a negative sum of modular remainders. A decreasing nonnegative weight cannot reverse that sign. The variance then has no positive total off-diagonal contribution.

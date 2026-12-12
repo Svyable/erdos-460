@@ -154,3 +154,4 @@ function runExchangeChecks() {
     scope:"Independent finite regression checks; not a proof or a novelty claim."};
 }
 console.log(JSON.stringify(runExchangeChecks(), null, 2));
+
