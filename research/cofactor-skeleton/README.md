@@ -61,9 +61,24 @@ This also yields the stronger uniformly valid reciprocal inequality
 \]
 
 The injection to **cofactor primes** is a separate *written* theorem:
-the checked Lean file currently proves the earlier integer-cofactor
-form only. Do not transfer proof status to the stronger form.
+the proposed Lean file currently targets the earlier integer-cofactor
+form only; it has not yet passed exact-head Lean verification. Do not transfer proof status to the stronger form.
 The exact greedy regression tests both mappings and the sharper bound.
+
+**Next Lean bridge (statement only, no admission introduced):**
+
+```lean
+theorem anchored_missing_large_primes_sharp {n T : ℕ} {A : Finset ℕ}
+    (hG : Greedy true n A) (hn : n ≤ T*T) :
+    ((Finset.Ico T n).filter (fun p => p.Prime ∧ p ∉ A)).card ≤
+      ((Finset.Icc 2 T).filter Nat.Prime).card
+```
+
+The missing formal implication is the distinctness of selected owners
+for two different primes \(p,r\ge T\): a common owner would be divisible
+by \(pr>T^2\). This must be proved before applying pairwise-coprime
+ownership to the small prime factors of \(k_p\) and \(k_r\).
+
 
 **Falsifier for a tempting shortcut.** The cofactor \(k_p\) need not
 be prime. For \(n=21\), the selected offset \(a=1\) has translate
