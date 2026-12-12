@@ -59,7 +59,44 @@ def check_intervals():
                             count+=1
     return count
 
+def check_budget():
+    events = [0, 0, 0]
+    for n in range(2,151):
+        primes=[p for p in range(2,n) if least(p)==p]
+        pool=sum((Fraction(1,p) for p in primes),Fraction())
+        for L,D,F,B,J in ((1,n-1,1,2,1),(2,n-1,2,3,4),(7,n//2,3,5,3),(3,2,2,0,1)):
+            rows=set()
+            exact=Fraction()
+            for p in primes:
+                if p<=B:
+                    continue
+                for j in range(J):
+                    m=p*max(0,n//p-j)
+                    a=n-m
+                    if 1<m<n and L<=a<=D and least(m)==p and p<=F*a:
+                        check(m not in rows and a//p==j,('repeat',n,m,p,j))
+                        rows.add(m)
+                        exact+=Fraction(1,a)
+            direct={m for m in range(2,n) if L<=n-m<=D and
+                    B<least(m)<=F*(n-m) and n-m<J*least(m)}
+            check(rows==direct and exact==weight(n,direct), ('cofactors',n,L,D))
+            for anchor in (False,True):
+                A=scan(n,anchor)
+                _,fringe=audit(n,A,L,D,F)
+                tags=[set(),set(),set()]
+                for m in fringe:
+                    p=least(m)
+                    i=0 if p<=B else (1 if n-m>=J*p else 2)
+                    events[i]+=1
+                    tags[i].add(m)
+                for group,bill in zip(tags,(Fraction(B,L),pool/J,exact)):
+                    check(weight(n,group)<=bill,('cost',n,anchor,group,bill))
+                check(weight(n,fringe)<=Fraction(B,L)+pool/J+exact, ('total',n,L))
+    check(all(events), 'empty cases')
+    print('PASS, small / late / row captures',events)
+
 def main():
+    check_budget()
     for n in range(1,301):
         for b in (False,True):
             A=scan(n,b)

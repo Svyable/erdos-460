@@ -177,3 +177,41 @@ The Python controls include both conventions, arbitrary admissible
 sets on small inputs, repeated prime factors, equality at the cutoff,
 the unit, an empty slice, and exact rational interval tests for (5).
 They test identities, not the asymptotic estimate. No novelty claim.
+
+## Finite bound without a greedy input
+
+[UpperBudget.lean](UpperBudget.lean) gives a second step. For any integers
+L,J>=1 and B>=0, form rows indexed by primes B<p<n. At 0<=j<J set
+m=p(floor(n/p)-j), ignoring nonpositive marks and m>=n. Retain the cell
+exactly when
+
+    1<m<n,    L<=n-m<=D,    P⁻(m)=p,    p<=F(n-m).
+
+Let S be the sum of 1/(n-m) over those cells, written sieveBill in Lean.
+Neither a greedy set nor a choice of blockers enters this definition.
+The finite remainder for every admissible selection is at most
+
+    B/L + (1/J) sum_{p<n} 1/p + S.                              (6)
+
+Indeed, distinct selected fringe marks have distinct least prime factors.
+For p<=B use 1/L. For p>B with a>=Jp use 1/(Jp). Otherwise
+j=floor(a/p)<J reconstructs m exactly in the row for p. This also
+explains the strict inequality at Jp and why truncating natural subtraction
+cannot create a fictitious cell. Applying (6) in both scans at the same n
+bounds the absolute difference of their slice weights by one copy of
+(6), since they have the same lower endpoint, the weight of deepBand.
+
+For (1) take B=floor(exp W) and J=ceil(X²). The sieve calculation applies
+to S itself: no selection hypothesis was used in counting those rows.
+Prime marks in S occur only at j=0, so the prime-mark estimate still
+applies. The remaining rows have p<=sqrt(n). Thus (2) also gives a
+same-endpoint difference O(1/log X) on the upper interval. This leaves
+open both the behavior below L and the size of the common forced part.
+
+With UpperBand.olean built as above, replay the additional file with
+
+    lake env lean -DwarningAsError=true -o .lake/build/lib/lean/research/UpperBudget.olean research/UpperBudget.lean
+    lake env leanchecker -v research.UpperBudget
+
+The Python controls independently reconstruct the row set by direct
+factorization and test each of the three contributions through n=150.
