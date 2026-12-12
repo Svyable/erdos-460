@@ -23,8 +23,8 @@ theorem shifted_balance {n b p r s t : Nat} (hp : 0 < p)
     negative quotient difference as zero. -/
 theorem reverse_shifted_balance {n b p r s t : Nat} (hp : 0 < p)
     (hpr : p ≤ r) (hb : b ≤ n) (hs : n/p-n/r+t ≤ s) :
-    p*r*(s-(n/p-n/r+t)) + (p*(n%r)+b*(r-p)+p*r*t) =
-      (r-p)*(n-b) + (r*(n%p)+p*r*s) := by
+    (p*r*(s-(n/p-n/r+t)) + (r-p)*(n-b)) +
+      (p*(n%r)+b*(r-p)+p*r*t) = r*(n%p)+p*r*s := by
   have hbase := profile_balance (p:=p) (r:=r) hp hpr hb
   have hx := congrArg (fun z : Nat => p*r*z)
     (show s-(n/p-n/r+t)+(n/p-n/r+t) = s by omega)
