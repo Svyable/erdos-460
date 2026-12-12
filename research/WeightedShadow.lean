@@ -239,7 +239,7 @@ theorem delayed_reciprocal_budget {n D K S : Nat} {B : Nat → Prop}
     (hg : Greedy n B) (hN : D*D<n) (L : List (Nat × Nat)) (hL : L.Nodup)
     (hv : ∀ t∈L, ValidFactor n D B t ∧ K*t.2<t.1)
     (C : List Nat)
-    (hcover : ∀ t∈L, ∀ k, n-D<t.2*k → t.2*k<n →
+    (hcover : ∀ t∈L, ∀ k∈firstQuotients n t.2 K, n-D<t.2*k → t.2*k<n →
        ¬PrimeLike k → k∈C) :
     K*(L.map (fun t => S/t.2)).sum ≤ total (fun k => (S*k)/(n-D)) C := by
   apply weighted_first_pool hg hN L hL hv (fun t => S/t.2)
@@ -251,7 +251,7 @@ theorem delayed_reciprocal_budget {n D K S : Nat} {B : Nat → Prop}
   · intro t ht k hk
     have h := hv t ht
     have hmem := first_member hg hN h.1 h.2 hk
-    exact hcover t ht k hmem.1 hmem.2.1 hmem.2.2.1
+    exact hcover t ht k hk hmem.1 hmem.2.1 hmem.2.2.1
 
 /-- An anchor-coprime first quotient forces a strictly positive
     chronological blocker, rather than a mere anchor collision. -/
@@ -358,7 +358,7 @@ theorem positive_reciprocal_budget {n D K S : Nat} {B : Nat → Prop}
     (hg : Greedy n B) (hN : D*D<n) (L : List (Nat × Nat)) (hL : L.Nodup)
     (hv : ∀ t∈L, ValidFactor n D B t ∧ K*t.2<t.1)
     (C : List Nat)
-    (hcover : ∀ t∈L, ∀ k r b q,
+    (hcover : ∀ t∈L, ∀ k∈positiveFirst n t.2 K, ∀ r b q,
       0<b → b<r → r<t.1 → B b → t.2*k=n-r →
       1<q → q≤r-b → q∣k → q∣n-b → Nat.Coprime q t.2 → k∈C) :
     (L.map (fun t => (positiveFirst n t.2 K).length*(S/t.2))).sum ≤
@@ -374,7 +374,65 @@ theorem positive_reciprocal_budget {n D K S : Nat} {B : Nat → Prop}
     have h := hv t ht
     obtain ⟨r,b,q,hb,hbr,hra,hbb,he,hq,hqr,hqk,hqb,hqd⟩ :=
       positive_first_witness hg hN h.1 h.2 (positive_subset hk).1 (positive_subset hk).2
-    exact hcover t ht k r b q hb hbr hra hbb he hq hqr hqk hqb hqd
+    exact hcover t ht k hk r b q hb hbr hra hbb he hq hqr hqk hqb hqd
+
+/-- The reverse tariff inequality prevents claiming an asymptotic
+    gain from reweighting the same incidence pool. With an exact scale
+    S, the multiplicative distortion is at most n/(n-D). -/
+theorem reciprocal_tariff_reverse {n D d k S : Nat}
+    (hdiv : d∣S) (hk : d*k≤n) :
+    (n-D)*((S*k)/(n-D)) ≤ n*(S/d) := by
+  have h1 := Nat.mul_div_le (S*k) (n-D)
+  have h2 := Nat.mul_le_mul_left (S/d) hk
+  have heq : (S/d)*d=S := Nat.div_mul_cancel hdiv
+  rw [← Nat.mul_assoc,heq,Nat.mul_comm (S/d) n] at h2
+  exact Nat.le_trans h1 h2
+
+/-- The first-hit weighted budget on the exact incidence pool is
+    essentially equality; a smaller external capacity bound is needed. -/
+theorem first_pool_reverse {n D K S : Nat} {B : Nat → Prop}
+    (hg : Greedy n B) (hN : D*D<n) (L : List (Nat × Nat))
+    (hv : ∀ t∈L, ValidFactor n D B t ∧ K*t.2<t.1)
+    (hdiv : ∀ t∈L, t.2∣S) :
+    (n-D)*total (fun k => (S*k)/(n-D)) (firstPool n K L)
+      ≤ n*(K*(L.map (fun t => S/t.2)).sum) := by
+  have row : ∀ (t : Nat × Nat), ValidFactor n D B t → K*t.2<t.1 → t.2∣S →
+      (n-D)*total (fun k => (S*k)/(n-D)) (firstQuotients n t.2 K)
+        ≤ n*(K*(S/t.2)) := by
+    intro t ht hdelay hs
+    let w := fun k => (S*k)/(n-D)
+    let xs := firstQuotients n t.2 K
+    have hx : ∀ k∈xs, (n-D)*w k ≤ n*(S/t.2) := by
+      intro k hk
+      exact reciprocal_tariff_reverse hs
+        (by have := (first_member hg hN ht hdelay hk).2.1; omega)
+    have hall : ∀ l : List Nat,
+        (∀ k∈l, (n-D)*w k≤n*(S/t.2)) →
+        (n-D)*total w l≤l.length*(n*(S/t.2)) := by
+      intro l hl
+      induction l with
+      | nil => simp [total]
+      | cons k l ih =>
+        have h := hl k (by simp)
+        have hrest := ih (fun j hj => hl j (by simp [hj]))
+        rw [total_cons,Nat.mul_add,List.length_cons,Nat.add_mul,Nat.one_mul]
+        omega
+    have hr := hall xs hx
+    have hlen : xs.length=K := by simp [xs,firstQuotients]
+    rw [hlen,← Nat.mul_assoc,Nat.mul_comm K n,Nat.mul_assoc] at hr
+    exact hr
+  induction L with
+  | nil => simp [firstPool,total]
+  | cons t L ih =>
+    have ht := hv t (by simp)
+    have hrow := row t ht.1 ht.2 (hdiv t (by simp))
+    have hrest := ih (fun u hu => hv u (by simp [hu]))
+      (fun u hu => hdiv u (by simp [hu]))
+    change (n-D)*total (fun k => (S*k)/(n-D))
+      (firstQuotients n t.2 K ++ firstPool n K L) ≤
+      n*(K*(S/t.2+(L.map (fun u => S/u.2)).sum))
+    rw [total_append,Nat.mul_add,Nat.mul_add K,Nat.mul_add n]
+    omega
 
 #print axioms total_le_of_subset
 #print axioms total_const_lower
@@ -392,5 +450,7 @@ theorem positive_reciprocal_budget {n D K S : Nat} {B : Nat → Prop}
 #print axioms positive_pool_nodup
 #print axioms weighted_positive_pool
 #print axioms positive_reciprocal_budget
+#print axioms reciprocal_tariff_reverse
+#print axioms first_pool_reverse
 
 end Erdos460.WeightedShadow
