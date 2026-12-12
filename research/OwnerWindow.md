@@ -1,10 +1,11 @@
 # Different slot profiles on one actual owner
 
-**Status:** written finite theorem, independently replayed in JavaScript;
-Lean proof candidate awaiting an actual successful compiler/axiom replay.
-No local Lean success is claimed: the executor exhausted disk and then
-went offline during the first dependency build. The dedicated workflow
-checks the exact pull-request head. Parent certification does not transfer.
+**Status:** the exact committed Lean proof source compiled on Lean4.36.0
+with warnings fatal and all12 new named axiom reports standard-only.
+Independent JavaScript and normal Python replay passed. The separate
+leanchecker run, optimized Python run, full verification script and
+remote exact-head workflow are still pending: repeated executor outages
+interrupted the complete replay. Parent certification does not transfer.
 
 This is an isolated child of [PR184](https://github.com/Svyable/erdos-460/pull/184),
 pinned to `90310ba5d7c5933b4a55b19ce65422b48b4917cb`.
@@ -123,9 +124,15 @@ scans n=2..900, with target primes at most300 and J in {1,2,3,5,7}:
 
 The committed Python replay independently reconstructs each history by
 both direct gcd selection and a prime-owner ledger. It checks the same
-finite coverage plus the falsifiers. At creation time Python and Lean
-runs were not completed because the executor was offline. The JavaScript
-counts are not labeled as Python or Lean receipts.
+finite coverage plus the falsifiers. After the first executor recovery,
+the new proof module and all three unchanged imported modules compiled
+with warnings fatal on Lean4.36.0 (release commit
+611c117bfaf7b7ae1cfcf246ce6fba31e8f509e9). All12 new transitive axiom
+reports use only propext, Classical.choice and Quot.sound; two have no
+axioms. The normal Python replay also completed with exit0 and exactly
+the same counts above. These are source-specific receipts. They do not
+certify a detached exact-head checkout or the still-pending independent
+leanchecker and optimized Python runs.
 
 Required exact-head gate:
 
@@ -136,6 +143,9 @@ fatal, requires all12 named transitive axiom reports and standard axioms
 only, rejects four malformed/nonstandard audit controls, launches a
 separate leanchecker replay, and runs Python normally and with -O.
 No full Lake build or remote success is claimed until its run completes.
+A local persistent build directory can be supplied as
+OWNER_WINDOW_BUILD_DIR; create it first. This preserves the logs and
+avoids the interrupted executor's fresh-temporary-directory issue.
 
 ## Exact remaining wall
 

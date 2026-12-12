@@ -1,5 +1,7 @@
 name: Actual owner entire-window determinant
 on:
+  push:
+    branches: ['research/460-shifted-window-determinant']
   pull_request:
     paths:
       - 'research/OwnerWindow.lean'

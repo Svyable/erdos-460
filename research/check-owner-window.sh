@@ -1,8 +1,13 @@
 #!/usr/bin/env bash
 set -euo pipefail
 cd "$(dirname "$0")/.."
-window_tmp=$(mktemp -d)
-trap 'rm -rf "$window_tmp"' EXIT
+if [[ -n "${OWNER_WINDOW_BUILD_DIR:-}" ]]; then
+  window_tmp="$OWNER_WINDOW_BUILD_DIR"
+  test -d "$window_tmp"
+else
+  window_tmp=$(mktemp -d)
+  trap 'rm -rf "$window_tmp"' EXIT
+fi
 window_toolchain=leanprover/lean4:v4.36.0
 if [[ -n "${OWNER_WINDOW_LEAN:-}" ]]; then
   window_lean=("$OWNER_WINDOW_LEAN")
