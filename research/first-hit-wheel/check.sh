@@ -33,7 +33,13 @@ fi
   done
   python3 "$here/audit.py" "$tmp" "$out" "${modules[@]}"
   if [[ "$mode" == core ]]; then
-    "$checker_bin" SignedFirstHit HalfRoughFirstHit > "$out/leanchecker.log" 2>&1
+    for checked in SignedFirstHit HalfRoughFirstHit; do
+      if ! LEAN_NUM_THREADS=1 "$checker_bin" -v "$checked" > "$out/checker-$checked.log" 2>&1; then
+        cat "$out/checker-$checked.log"
+        exit 1
+      fi
+      cat "$out/checker-$checked.log"
+    done
   fi
 )
 if [[ "$mode" == core ]]; then

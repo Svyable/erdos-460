@@ -64,7 +64,11 @@ Finite tests are falsifiers and regression controls, never asymptotic evidence.
 
 The core bridge was checked locally with Lean 4.36.0, warning-as-error:
 twelve named new declarations, only propext/Classical.choice/Quot.sound.
-Remote exact-head checks and the weighted proof are tracked independently.
+A fresh source-only build also rechecked all 25 acquisition, 29 peeling,
+15 shift-tail and 12 new core audits. Each new module passes separate
+leanchecker replay; the multi-module invocation crashed, so the replay
+script now invokes the checker once per module. Remote exact-head checks
+and the weighted proof are tracked independently.
 No full root Lake build, full-conjecture certificate, merge or external
 submission is claimed.
 
