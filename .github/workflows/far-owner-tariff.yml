@@ -1,0 +1,45 @@
+name: Far owner tariff audit
+on:
+  pull_request:
+    paths: ['research/FarOwnerTariff.lean', 'research/FarOwnerTariff.md', 'research/check_far_owner_tariff.py', '.github/workflows/far-owner-tariff.yml']
+  workflow_dispatch:
+permissions:
+  contents: read
+jobs:
+  replay:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          ref: ${{ github.event.pull_request.head.sha || github.sha }}
+      - uses: leanprover/lean-action@v1
+        with:
+          build: false
+          test: false
+      - name: Exact head and finite core
+        run: |
+          set -euo pipefail
+          git rev-parse HEAD
+          toolchain=leanprover/lean4:v4.36.0
+          tmp=$(mktemp -d)
+          trap 'rm -rf "$tmp"' EXIT
+          lean +"$toolchain" --version
+          for src in research/AcquisitionFixedPoint.lean research/SeedRetirement.lean research/FarOwnerTariff.lean; do
+            if grep -En '(^|[^[:alnum:]_])(sorry|admit|native_decide)([^[:alnum:]_]|$)|^[[:space:]]*(axiom|constant)[[:space:]]' "$src"; then exit 1; fi
+            LEAN_PATH="$tmp" lean +"$toolchain" -DwarningAsError=true -o "$tmp/$(basename "$src" .lean).olean" "$src" | tee "$tmp/$(basename "$src" .lean).log"
+          done
+          python3 - "$tmp/FarOwnerTariff.log" <<'PY'
+          import re, sys
+          from pathlib import Path
+          names=set("positive_owner_row_card positive_owner_weighted_cap far_reciprocal_scaled sum_scaled_tariffs".split())
+          allowed={"propext","Classical.choice","Quot.sound"}
+          found=set()
+          for name, ax in re.findall(r"'([^']+)' depends on axioms:\s*\[([^\]]*)\]",Path(sys.argv[1]).read_text()):
+              actual={s.strip() for s in ax.split(",") if s.strip()}
+              if not actual<=allowed: raise SystemExit((name,actual))
+              found.add(name.rsplit(".",1)[1])
+          if found!=names: raise SystemExit(("missing/extra audits",names-found,found-names))
+          print("Four exact-head named axiom audits PASS")
+          PY
+          python3 research/check_far_owner_tariff.py
+          python3 -O research/check_far_owner_tariff.py
