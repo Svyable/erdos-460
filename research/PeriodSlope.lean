@@ -537,6 +537,39 @@ theorem global_slope_separation {n Z R J p r i j u v q s : Nat} {tau : Nat→Nat
   have hgJ := gap_le (show i≤J by omega) (show j≤J by omega)
   omega
 
+/-- The rectangle bound now holds for distinct-slot common targets
+globally across all blocks, without H<q*s or H<P*P. -/
+theorem global_noncoincident_codegree {n Z R J q s U V : Nat}
+    {tau : Nat→Nat} (h : Ledger n tau) (hR : 0<R)
+    (hb : tau q=tau s) (hJ : J≤Z)
+    (ps : List Nat) (hnd : ps.Nodup) (i j : Nat→Nat)
+    (hrow : ∀ p∈ps, Prime p ∧ i p≠j p ∧
+      i p<J ∧ i p<n/p ∧ hit n p (i p)<tau p ∧
+      j p<J ∧ j p<n/p ∧ hit n p (j p)<tau p ∧
+      Legal n Z R tau (p,i p) q ∧ Legal n Z R tau (p,j p) s ∧
+      period n tau p (i p) q≤U ∧ period n tau p (j p) s≤V) :
+    ps.length≤U*V := by
+  let f (p : Nat) := slope (period n tau p (i p) q) (period n tau p (j p) s)
+  have hmap : (ps.map f).Nodup := by
+    rw [List.nodup_iff_pairwise_ne,List.pairwise_map]
+    apply List.Pairwise.imp_of_mem _ (List.nodup_iff_pairwise_ne.mp hnd)
+    intro p r hp hr hpr he
+    obtain ⟨hp',hne,hi,hiv,hil,hj,hjv,hjl,hpq,hps,_,_⟩ := hrow p hp
+    obtain ⟨hr',_,hu,huv,hul,hv,hvv,hvl,hrq,hrs,_,_⟩ := hrow r hr
+    exact global_slope_separation h hR hp' hr' hpr hJ hb
+      ⟨hi,hiv,hil⟩ ⟨hj,hjv,hjl⟩ ⟨hu,huv,hul⟩ ⟨hv,hvv,hvl⟩
+      hpq hps hrq hrs hne he
+  have hsub : ps.map f ⊆ rectangle U V := by
+    intro x hx
+    obtain ⟨p,hp,rfl⟩ := List.mem_map.mp hx
+    obtain ⟨hp',_,hi,hiv,hil,hj,hjv,hjl,hpq,hps,hU,hV⟩ := hrow p hp
+    have hk := (legal_period_spec h hp' hi hJ hiv hil hpq).1
+    have hl := (legal_period_spec h hp' hj hJ hjv hjl hps).1
+    obtain ⟨hu,hv,huU,hvV,_,_⟩ := slope_coords hk hl
+    exact rectangle_mem hu (Nat.le_trans huU hU) hv (Nat.le_trans hvV hV)
+  have hh := hmap.length_le_of_subset hsub
+  rwa [List.length_map,rectangle_length] at hh
+
 #print axioms period_gap_dvd
 #print axioms slope_coords
 #print axioms normalized_gap_dvd
@@ -556,5 +589,6 @@ theorem global_slope_separation {n Z R J p r i j u v q s : Nat} {tau : Nat→Nat
 #print axioms gap_slope
 #print axioms period_gcd_slot_dvd
 #print axioms global_slope_separation
+#print axioms global_noncoincident_codegree
 
 end Erdos460.PeriodSlope
