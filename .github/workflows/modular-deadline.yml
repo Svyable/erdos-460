@@ -1,0 +1,52 @@
+name: Modular deadline shadow audit
+on:
+  push:
+    paths:
+      - 'research/modular-deadline/**'
+      - '.github/workflows/modular-deadline.yml'
+  pull_request:
+    paths:
+      - 'research/modular-deadline/**'
+      - '.github/workflows/modular-deadline.yml'
+  workflow_dispatch:
+permissions:
+  contents: read
+jobs:
+  verify:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          ref: ${{ github.event.pull_request.head.sha || github.sha }}
+      - name: Confirm pinned toolchain and exact head
+        run: |
+          test "$(cat lean-toolchain)" = 'leanprover/lean4:v4.36.0'
+          git rev-parse HEAD
+      - uses: leanprover/lean-action@v1
+        with:
+          build: false
+          test: false
+      - name: Build existing anchored finite model
+        run: lake build Finite
+      - name: Compile candidate and check transitive axioms
+        run: |
+          set -euo pipefail
+          if grep -En '\b(sorry|admit|axiom)\b' research/modular-deadline/ModularDeadline.lean; then exit 1; fi
+          lake env lean -DwarningAsError=true research/modular-deadline/ModularDeadline.lean | tee /tmp/modular-deadline.log
+          python3 - <<'PY'
+          import re
+          s = open('/tmp/modular-deadline.log').read()
+          prefix = r"'Erdos460\.ModularDeadline\.(\w+)'"
+          rows = dict(re.findall(prefix + r" depends on axioms: \[([^\]]*)\]", s))
+          for key in re.findall(prefix + r" does not depend on any axioms", s):
+              rows[key] = ''
+          expected = {'suffix_max','blocked','quotient_shadow','prime_shadow_deadline',
+                      'demand_owner','rho_le_offset','shared_owner_rho','deadline_charge'}
+          assert set(rows) == expected, s
+          for name, value in rows.items():
+              assert {v.strip() for v in value.split(',') if v.strip()} <= {'propext','Classical.choice','Quot.sound'}, (name,value)
+          PY
+      - name: Replay full strict anchored histories
+        run: |
+          python3 research/modular-deadline/replay.py
+          python3 -O research/modular-deadline/replay.py
