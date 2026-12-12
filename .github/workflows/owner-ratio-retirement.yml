@@ -23,6 +23,7 @@ jobs:
           lean --version
           mkdir "$RUNNER_TEMP/proof"
           cp research/{AcquisitionFixedPoint,SeedRetirement,OwnerRatioRetirement}.lean "$RUNNER_TEMP/proof/"
+          cp lean-toolchain "$RUNNER_TEMP/proof/lean-toolchain"
           cd "$RUNNER_TEMP/proof"
           export LEAN_PATH="$PWD"
           lean -DwarningAsError=true -o AcquisitionFixedPoint.olean AcquisitionFixedPoint.lean
