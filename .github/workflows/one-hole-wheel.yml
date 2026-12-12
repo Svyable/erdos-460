@@ -1,0 +1,41 @@
+name: Fixed-hole shell falsifier
+on:
+  push:
+    paths:
+      - 'research/AcquisitionFixedPoint.lean'
+      - 'research/PrimorialPrefix.lean'
+      - 'research/OneHoleWheel.lean'
+      - 'research/OneHoleWheel.md'
+      - 'research/check-one-hole-wheel.sh'
+      - 'research/check_one_hole_wheel.py'
+      - '.github/workflows/one-hole-wheel.yml'
+  pull_request:
+    paths:
+      - 'research/AcquisitionFixedPoint.lean'
+      - 'research/PrimorialPrefix.lean'
+      - 'research/OneHoleWheel.lean'
+      - 'research/OneHoleWheel.md'
+      - 'research/check-one-hole-wheel.sh'
+      - 'research/check_one_hole_wheel.py'
+      - '.github/workflows/one-hole-wheel.yml'
+  workflow_dispatch:
+permissions:
+  contents: read
+jobs:
+  verify:
+    runs-on: ubuntu-latest
+    timeout-minutes: 15
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1
+        with:
+          ref: ${{ github.event.pull_request.head.sha || github.sha }}
+          persist-credentials: false
+      - uses: leanprover/lean-action@38fbc41a8c28c4cbaec22d7f7de508ec2e7c0dd9
+        with:
+          auto-config: false
+          build: false
+          test: false
+          lint: false
+          use-mathlib-cache: false
+          use-github-cache: false
+      - run: bash research/check-one-hole-wheel.sh
