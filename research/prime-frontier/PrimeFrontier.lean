@@ -51,8 +51,10 @@ theorem first_uncovered_prime_selected {n p : ℕ} {A : Finset ℕ}
   classical
   have hrough : n - p ∈ roughSet n := by
     apply Finset.mem_filter.mpr
-    exact ⟨Finset.mem_Ico.mpr (by omega),
-      first_uncovered_prime_rough hp hpn hcover hmiss⟩
+    refine ⟨Finset.mem_Ico.mpr (by omega), ?_⟩
+    have hcut : n - (n - p) = p := by omega
+    rw [hcut]
+    exact first_uncovered_prime_rough hp hpn hcover hmiss
   exact rough_forced hG hrough
 
 /-- Together, the anchor blocks *all* offsets 2,...,p-1,
