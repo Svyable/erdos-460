@@ -202,3 +202,48 @@ def MiddleCountertarget : Prop := PrimorialMiddleBounded primorial
 #eval Anchored 30
 #eval weight (Anchored 30)
 end CausalCut
+namespace CausalCut
+theorem scan_append (n : Nat) (used xs ys : List Nat) :
+    scan n used (xs ++ ys) = scan n (scan n used xs) ys := by
+  induction xs generalizing used with
+  | nil => rfl
+  | cons b bs ih =>
+    simp only [List.cons_append, scan]
+    split
+    · exact ih (b::used)
+    · exact ih used
+theorem consumed_monotone (n : Nat) (used todo : List Nat) (g : Nat)
+    (h : Consumed n used g) : Consumed n (scan n used todo) g := by
+  obtain ⟨hg,c,hc,hd⟩ := h
+  exact ⟨hg,c,scan_preserves n used todo c hc,hd⟩
+theorem prefix_resource_monotone (n : Nat) (used xs ys : List Nat) (g : Nat)
+    (h : Consumed n (scan n used xs) g) :
+    Consumed n (scan n used (xs ++ ys)) g := by
+  rw [scan_append]
+  exact consumed_monotone n _ ys g h
+#print axioms scan_append
+#print axioms consumed_monotone
+#print axioms prefix_resource_monotone
+end CausalCut
+namespace CausalCut
+theorem scan_resource_cover (n : Nat) (used todo : List Nat)
+    (hb : ∀ b ∈ todo, b < n) :
+    ∀ b ∈ todo, n-b ≠ 1 →
+      ∃ g : Nat, g ∣ n-b ∧ Consumed n (scan n used todo) g := by
+  intro b hm hn
+  rcases scan_cover n used todo hb b hm with hs | ⟨c,hc,g,hg,hd,he⟩
+  · have hpos := hb b hm
+    exact ⟨n-b, Nat.dvd_refl _, by
+      exact ⟨by omega,b,hs,Nat.dvd_refl _⟩⟩
+  · exact ⟨g,hd,hg,c,hc,he⟩
+theorem cut_fresh_exclusion (n : Nat) (used xs ys : List Nat) (b : Nat)
+    (hb : b < n) (hm : b ∈ xs) (hn : n-b ≠ 1)
+    (hx : ∀ a ∈ xs, a < n) :
+    ¬ Fresh n b (scan n used (xs ++ ys)) := by
+  obtain ⟨g,hd,hc⟩ := scan_resource_cover n used xs hx b hm hn
+  intro hf
+  exact (resource_spec n b _ hb).mp hf g hc.1 hd
+    (prefix_resource_monotone n used xs ys g hc)
+#print axioms scan_resource_cover
+#print axioms cut_fresh_exclusion
+end CausalCut

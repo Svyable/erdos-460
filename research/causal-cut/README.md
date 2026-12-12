@@ -29,3 +29,12 @@ division; equivalence to a library prime predicate has not been proved.
 resource_spec and resource_update certify the resource semantics using
 all nontrivial divisors (equivalent to coprimality), not a formal prime
 factorization theorem. No asymptotic theorem is claimed.
+
+## Prefix invariant
+scan_append certifies composition of consecutive scan segments.
+Consumed resources are monotone across arbitrary extensions.
+scan_resource_cover says every processed translate other than 1 has
+a nontrivial divisor consumed by the end of its prefix.
+cut_fresh_exclusion proves no such translate can be fresh again
+at any subsequent cut. These are exact finite invariants; they
+do not bound the cost of acquiring the covering resources.

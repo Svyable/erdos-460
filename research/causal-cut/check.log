@@ -12,3 +12,8 @@
 210
 [29, 23, 19, 17, 13, 11, 7, 1, 0]
 (323507400 : Rat)/215656441
+'CausalCut.scan_append' does not depend on any axioms
+'CausalCut.consumed_monotone' depends on axioms: [propext]
+'CausalCut.prefix_resource_monotone' depends on axioms: [propext]
+'CausalCut.scan_resource_cover' depends on axioms: [propext, Classical.choice, Quot.sound]
+'CausalCut.cut_fresh_exclusion' depends on axioms: [propext, Classical.choice, Quot.sound]
