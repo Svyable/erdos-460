@@ -63,3 +63,7 @@ roots = ["UnequalCutoff"]
 [[lean_lib]]
 name = "ConsolidatedSieve"
 roots = ["ConsolidatedSieve"]
+
+[[lean_lib]]
+name = "OffsetTransport"
+roots = ["OffsetTransport"]
