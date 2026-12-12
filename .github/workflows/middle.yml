@@ -1,0 +1,29 @@
+name: Strict middle finite reductions
+on:
+  push:
+    paths: ['research/Middle.lean', '.github/workflows/middle.yml', 'Finite.lean']
+  workflow_dispatch:
+permissions:
+  contents: read
+jobs:
+  replay:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - uses: leanprover/lean-action@v1
+        with:
+          build: false
+          test: false
+      - name: Kernel check and axiom audit
+        run: |
+          set -eo pipefail
+          lean --version
+          lake build Finite
+          lake env lean research/Middle.lean | tee audit.log
+          python3 - <<'PY'
+          import re
+          s=open('audit.log').read()
+          for t in ['rejected','owner_unique','transfer']:
+              m=re.search(r"'Erdos460\.Middle\."+t+r"' depends on axioms:\s*\[([^\]]*)\]",s)
+              assert m and {a.strip() for a in m[1].split(',')} <= {'propext','Quot.sound','Classical.choice'}, s
+          PY
