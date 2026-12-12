@@ -252,6 +252,192 @@ theorem deep_composite_semiprime {n F a : Nat}
   · exact False.elim (hcomp hp)
   · exact hpq
 
+/-- The exact unsieved pair row for the cubic-root semiprime belt.
+    It is a statement about factors of the same n-a, not random residues. -/
+def SemiPairRow (n F a p q : Nat) : Prop :=
+  StrictOffset n a ∧ PrimeDiv p ∧ PrimeDiv q ∧ p ≤ q ∧
+  n-a = p*q ∧ F*a < p ∧ F*a < q
+
+/-- Every deep composite above the cubic-root boundary occupies a
+    genuine semiprime pair row; no greedy or sieve input is necessary. -/
+theorem deep_composite_pair_row {n F a : Nat}
+    (ha : StrictOffset n a) (hdeep : Deep n F a)
+    (hroot3 : n ≤ (F*a+1)^3)
+    (hunit : n-a ≠ 1) (hcomp : ¬ PrimeDiv (n-a)) :
+    ∃ p q, SemiPairRow n F a p q := by
+  obtain ⟨p,q,hp,hq,he⟩ :=
+    deep_composite_semiprime ha hdeep hroot3 hunit hcomp
+  have hpl : F*a < p := by
+    apply hdeep p hp.1
+    rw [he]
+    exact Nat.dvd_mul_right p q
+  have hql : F*a < q := by
+    apply hdeep q hq.1
+    rw [he]
+    exact Nat.dvd_mul_left q p
+  rcases Nat.le_total p q with hpq | hqp
+  · exact ⟨p,q,ha,hp,hq,hpq,he,hpl,hql⟩
+  · refine ⟨q,p,ha,hq,hp,hqp,?_,hql,hpl⟩
+    rw [he]
+    exact Nat.mul_comm p q
+
+/-- A pair row pins its offset uniquely at a fixed n. This is the
+    arithmetic injection needed for a pair-counting upper envelope. -/
+theorem pair_row_offset_unique {n F a b p q : Nat}
+    (ha : SemiPairRow n F a p q)
+    (hb : SemiPairRow n F b p q) : a = b := by
+  have h1 := ha.1.2
+  have h2 := hb.1.2
+  have hpqa := ha.2.2.2.2.1
+  have hpqb := hb.2.2.2.2.1
+  omega
+
+/-- The pair row is an honest n-specific product equation and gives
+    the same least-positive-residue fingerprint for both prime factors. -/
+theorem pair_row_residues {n F a p q : Nat}
+    (hr : SemiPairRow n F a p q) (hF : 1 ≤ F) :
+    n % p = a ∧ n % q = a := by
+  obtain ⟨ha,hp,hq,hpq,he,hpl,hql⟩ := hr
+  have hFbound : a ≤ F*a := by
+    simpa only [Nat.one_mul] using Nat.mul_le_mul_right a hF
+  have hltp : a < p := by omega
+  have hltq : a < q := by omega
+  have hn : n = a+p*q := by
+    obtain ⟨ha0,han⟩ := ha
+    omega
+  constructor
+  · rw [hn, Nat.add_mul_mod_self_left, Nat.mod_eq_of_lt hltp]
+  · rw [hn, Nat.mul_comm p q, Nat.add_mul_mod_self_left,
+      Nat.mod_eq_of_lt hltq]
+
+/-- No divisor exceeding the later offset can divide two translates
+    at distinct offsets before n. This is arithmetic, not probabilistic. -/
+theorem shared_factor_gap {n a b p : Nat}
+    (hab : a < b) (hbn : b < n)
+    (hpa : p ∣ n-a) (hpb : p ∣ n-b) (hbig : b < p) : False := by
+  have hgap : (n-a)-(n-b) = b-a := by omega
+  have hdiv : p ∣ b-a := by
+    rw [← hgap]
+    exact Nat.dvd_sub hpa hpb
+  have hle := Nat.le_of_dvd (by omega : 0 < b-a) hdiv
+  omega
+
+/-- Different deep semiprime candidate rows form a prime-factor
+    matching: the two rows cannot share *any* prime factor, even if
+    the factors repeat within either row. Their common n is essential. -/
+theorem pair_row_no_shared_factor {n F a b p q r s x : Nat}
+    (ha : SemiPairRow n F a p q) (hb : SemiPairRow n F b r s)
+    (hab : a < b) (hF : 1 ≤ F)
+    (hxA : x = p ∨ x = q) (hxB : x = r ∨ x = s) : False := by
+  obtain ⟨hsa,hpp,hqq,hpq,heA,hpa,hqa⟩ := ha
+  obtain ⟨hsb,hrr,hss,hrs,heB,hrb,hsb'⟩ := hb
+  have hdA : x ∣ n-a := by
+    rw [heA]
+    rcases hxA with he | he
+    · rw [he]
+      exact Nat.dvd_mul_right p q
+    · rw [he]
+      exact Nat.dvd_mul_left q p
+  have hdB : x ∣ n-b := by
+    rw [heB]
+    rcases hxB with he | he
+    · rw [he]
+      exact Nat.dvd_mul_right r s
+    · rw [he]
+      exact Nat.dvd_mul_left s r
+  have hfb : b ≤ F*b := by
+    simpa only [Nat.one_mul] using Nat.mul_le_mul_right b hF
+  have hxgt : b < x := by
+    rcases hxB with he | he
+    · rw [he]; omega
+    · rw [he]; omega
+  exact shared_factor_gap hab hsb.2 hdA hdB hxgt
+
+/-- The integer-cleared reciprocal tariff of any genuine semiprime
+    row. Each prime factor exceeds F*a. -/
+theorem pair_integer_tariff {F a p q : Nat}
+    (hpa : F*a < p) (hqa : F*a < q) :
+    F*a*(p+q) ≤ 2*(p*q) := by
+  have hp := Nat.mul_le_mul_left p (Nat.le_of_lt hqa)
+  have hq := Nat.mul_le_mul_left q (Nat.le_of_lt hpa)
+  calc
+    F*a*(p+q) = (F*a)*p+(F*a)*q := Nat.mul_add _ _ _
+    _ = p*(F*a)+q*(F*a) := by ac_rfl
+    _ ≤ p*q+q*p := Nat.add_le_add hp hq
+    _ = 2*(p*q) := by simp only [Nat.mul_comm q p, Nat.two_mul]
+
+/-- Rational reciprocal transfer: a lower bound on p forces an upper
+    bound on F/p in exactly the direction needed for the tariff. -/
+theorem reciprocal_cross {F a p : Nat} (ha : 0 < a) (hp : 0 < p)
+    (hFp : F*a ≤ p) :
+    (F : Rat)*((1:Rat)/(p:Rat)) ≤ (1:Rat)/(a:Rat) := by
+  have har : (0:Rat) < a := Rat.natCast_pos.mpr ha
+  have hpr : (0:Rat) < p := Rat.natCast_pos.mpr hp
+  have hdivp : (1:Rat)/(p:Rat)*(p:Rat) = 1 :=
+    Rat.div_mul_cancel (Rat.ne_of_gt hpr)
+  have hdiva : (1:Rat)/(a:Rat)*(a:Rat) = 1 :=
+    Rat.div_mul_cancel (Rat.ne_of_gt har)
+  apply Rat.le_of_mul_le_mul_left (c := (a:Rat)*(p:Rat)) _
+    (Rat.mul_pos har hpr)
+  have hl : ((a:Rat)*(p:Rat))*((F:Rat)*((1:Rat)/(p:Rat))) = (F*a:Nat) := by
+    calc
+      _ = ((1:Rat)/(p:Rat)*(p:Rat))*((F:Rat)*(a:Rat)) := by
+        grind [Rat.mul_comm, Rat.mul_assoc]
+      _ = _ := by rw [hdivp]; simp [Rat.natCast_mul, Rat.mul_comm]
+  have hr : ((a:Rat)*(p:Rat))*((1:Rat)/(a:Rat)) = (p:Rat) := by
+    calc
+      _ = ((1:Rat)/(a:Rat)*(a:Rat))*(p:Rat) := by
+        grind [Rat.mul_comm, Rat.mul_assoc]
+      _ = _ := by rw [hdiva]; simp
+  rw [hl,hr]
+  exact Rat.natCast_le_natCast.mpr hFp
+
+/-- Each row's weighted factor mass is bounded by twice the owner cost. -/
+theorem pair_reciprocal_tariff {F a p q : Nat}
+    (ha : 0 < a) (hp : 0 < p) (hq : 0 < q)
+    (hFp : F*a ≤ p) (hFq : F*a ≤ q) :
+    (F : Rat)*((1:Rat)/(p:Rat)+(1:Rat)/(q:Rat)) ≤
+      (1:Rat)/(a:Rat)+(1:Rat)/(a:Rat) := by
+  have h1 := reciprocal_cross ha hp hFp
+  have h2 := reciprocal_cross ha hq hFq
+  rw [Rat.mul_add]
+  have h3 : (F:Rat)*((1:Rat)/(p:Rat)) + (F:Rat)*((1:Rat)/(q:Rat)) ≤
+      (1:Rat)/(a:Rat) + (F:Rat)*((1:Rat)/(q:Rat)) :=
+    (Rat.add_le_add_right).mpr h1
+  have h4 : (1:Rat)/(a:Rat)+(F:Rat)*((1:Rat)/(q:Rat)) ≤
+      (1:Rat)/(a:Rat) + (1:Rat)/(a:Rat) :=
+    (Rat.add_le_add_left).mpr h2
+  exact Rat.le_trans h3 h4
+
+/-- Rows in the pair matching are tied to the actual same n and F.
+    Neither an arbitrary assignment of prime labels nor a greedy
+    convention switch is permitted by this structure. -/
+structure ActualPairRow (n F : Nat) where
+  a : Nat
+  p : Nat
+  q : Nat
+  valid : SemiPairRow n F a p q
+
+def pairPrimeMass (n F : Nat) (rows : List (ActualPairRow n F)) : Rat :=
+  (rows.map fun row => (1:Rat)/(row.p:Rat)+(1:Rat)/(row.q:Rat)).sum
+
+def pairOwnerCost (n F : Nat) (rows : List (ActualPairRow n F)) : Rat :=
+  (rows.map fun row => (1:Rat)/(row.a:Rat)).sum
+
+/-- The weighted pair-mass budget, with no asymptotic sieve input. -/
+theorem pair_mass_cost_bound (n F : Nat) (rows : List (ActualPairRow n F)) :
+    (F:Rat)*pairPrimeMass n F rows ≤ 2*pairOwnerCost n F rows := by
+  induction rows with
+  | nil => simp [pairPrimeMass,pairOwnerCost]
+  | cons row rows ih =>
+    obtain ⟨a,p,q,hrow⟩ := row
+    obtain ⟨ha,hpp,hqq,hpq,he,hpa,hqa⟩ := hrow
+    have hrowbound := pair_reciprocal_tariff ha.1
+      (by omega : 0 < p) (by omega : 0 < q)
+      (Nat.le_of_lt hpa) (Nat.le_of_lt hqa)
+    simp only [pairPrimeMass,pairOwnerCost,List.map_cons,List.sum_cons] at *
+    grind [Rat.mul_add, Rat.add_mul, Rat.add_assoc, Rat.add_comm]
+
 /-- The geometry is sharp as a restriction: n=50, a=1, F=2 gives the
     genuinely deep composite translate 49=7*7 below the square threshold. -/
 theorem composite_falsifier :
@@ -282,4 +468,13 @@ theorem composite_falsifier :
 #print axioms factor_nonprime
 #print axioms deep_unit_prime_semiprime
 #print axioms deep_composite_semiprime
+#print axioms deep_composite_pair_row
+#print axioms pair_row_offset_unique
+#print axioms pair_row_residues
+#print axioms shared_factor_gap
+#print axioms pair_row_no_shared_factor
+#print axioms pair_integer_tariff
+#print axioms reciprocal_cross
+#print axioms pair_reciprocal_tariff
+#print axioms pair_mass_cost_bound
 end Erdos460DeepGeometry

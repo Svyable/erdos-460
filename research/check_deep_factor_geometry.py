@@ -61,6 +61,8 @@ def geometry():
     for n in list(range(2, 360)) + [420, 630, 2310, 30030]:
         D = isqrt(n - 1)
         for F in {1, 2, 3, max(1, int(log(n))), 7}:
+            pair_rows = []
+            pair_budget = []
             candidates = set(range(1, D + 1)) | {n - 1}
             if n <= 140:
                 candidates.update(range(1, n))
@@ -78,8 +80,14 @@ def geometry():
                 # If the actual deep mark has two prime factors, its two
                 # residues are tied to the SAME n and the SAME offset.
                 if n <= b ** 3 and len(ps) == 2:
-                    require(all(n % p == a for p in ps),
+                    p, q = ps
+                    require(p <= q and a + p*q == n and
+                            F*a < p and F*a < q,
+                            ('pair-row', n, a, F, p, q))
+                    require(all(n % r == a for r in ps),
                             ('semiprime-residues', n, a, F, ps))
+                    pair_rows.append((a, frozenset(ps)))
+                    pair_budget.append((a, p, q))
                 for p in ps:
                     require(b <= p and n % p == a, ('residue', n, a, F, p))
                 # Includes b=0: the anchor does not cause a collision.
@@ -88,6 +96,19 @@ def geometry():
                         require(gcd(n-a, n-earlier) == 1,
                                 ('causal', n, a, earlier, F))
                 checks += 1
+            # The certified pair-row theorem says that at the same n,
+            # different offsets cannot use the same prime factor.
+            for i, (a, fac) in enumerate(pair_rows):
+                for b, factors_b in pair_rows[i+1:]:
+                    require(fac.isdisjoint(factors_b),
+                            ('no-prime-reuse', n, F, a, b, fac, factors_b))
+            # The finite Rat theorem has this EXACT direction:
+            #   F * prime reciprocal mass <= 2 * owner reciprocal cost.
+            mass = sum((Fraction(1, p)+Fraction(1, q)
+                        for a, p, q in pair_budget), Fraction())
+            cost = sum((Fraction(1, a) for a, p, q in pair_budget), Fraction())
+            require(F * mass <= 2 * cost,
+                    ('semiprime-tariff', n, F, mass, cost))
     require(checks > 100, ('not exercised', checks))
     return checks
 
@@ -131,6 +152,10 @@ def boundary_and_falsifier():
     require(deep(50, 2, 1) and factors(49) == [7, 7],
             ('falsifier', 50, 1, 2))
     require((2*1 + 1)**2 < 50, 'falsifier threshold is genuinely absent')
+    # Do not invert the weighted inequality: the smallest explicit
+    # deep semiprime row has F*primeMass < 2*ownerCost.
+    require(2 * (Fraction(1, 7)+Fraction(1, 7)) < 2 * Fraction(1, 1),
+            ('tariff-reversed', 50, 1, 2))
     # The cubic-root bound is sharp. Without its hypothesis, m=8
     # has three repeated prime factors, even though every factor is deep.
     require(deep(9, 1, 1) and factors(8) == [2, 2, 2]

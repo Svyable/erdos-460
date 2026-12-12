@@ -37,7 +37,11 @@ jobs:
               'deep_no_two_factors','deep_prime_or_unit','deep_divisor_residue',
               'deep_pairwise_coprime','deep_admissible_after_any_history',
               'deep_factor_exclusion','composite_falsifier','factor_nonprime',
-              'deep_unit_prime_semiprime','deep_composite_semiprime'):
+              'deep_unit_prime_semiprime','deep_composite_semiprime',
+              'deep_composite_pair_row','pair_row_offset_unique',
+              'pair_row_residues','shared_factor_gap','pair_row_no_shared_factor',
+              'pair_integer_tariff','reciprocal_cross','pair_reciprocal_tariff',
+              'pair_mass_cost_bound'):
               key='Erdos460DeepGeometry.'+name
               m=re.search(r"'"+re.escape(key)+r"' depends on axioms: \[([^]]*)\]",s)
               assert m, 'missing exact theorem '+name

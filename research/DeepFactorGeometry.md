@@ -40,13 +40,31 @@ strict, including at equality of a prime factor and `F*a`.
 4. **One-integer CRT fingerprint:** if `p>1 | n-a`, then `n%p=a`.
    For all `0<=b<a`, `gcd(n-b,n-a)=1`: deep marks are forced for
    either scan without changing conventions.
+5. **Actual semiprime pair row:** every deep composite above the cube
+   threshold has a witness `(p,q)` with both prime, `p<=q`,
+   `n-a=pq`, and `Fa<p,q`. Its offset is uniquely determined by its
+   pair. If `F>=1`, both `n%p` and `n%q` equal `a`.
+6. **Same-integer prime-factor matching:** candidate semiprime rows for
+   distinct offsets `a<b` at the same n cannot share *any* factor.
+   Otherwise the shared factor would divide `b-a` while exceeding b.
+   This also applies to repeated factors inside a single row.
+7. **Exact weighted tariff over finite lists of actual rows:** in Rat,
+
+       F * sum_rows(1/p + 1/q) <= 2 * sum_rows(1/a).
+
+   The proof clears positive denominators and handles every row; no
+   prime-distribution estimate is asserted. If `F>0` and owner cost
+   stays bounded by C, the **prime-factor reciprocal mass** on these
+   rows is at most `2C/F`. This is a necessary condition for a
+   bounded-cost subsequence, not a contradiction: the required uniform
+   lower bound on that prime mass is not proved and may be false.
 
 For `F=floor(log n)` the square-root cutoff is around
 `a=sqrt(n)/log n`, and the cubic-root cutoff around
 `a=n^(1/3)/log n`. Thus the surviving upper band decomposes into:
 
 - multiple-factor-capable offsets below the cubic-root threshold;
-- a semiprime-or-prime belt between cubic and square thresholds;
+- an actual prime-factor matching of semiprime rows between cubic and square thresholds;
 - prime-only deep offsets above the square threshold.
 
 **Counterexample (certified/computational):** `n=9,F=1,a=1` has deep
@@ -62,8 +80,9 @@ strict endpoints.
 `a<=sqrt(n-1)` with `n<=(F*a+1)^2`, a uniform short-interval
 Brun--Titchmarsh estimate gives a reciprocal bound
 `O((1+log F)/log n)` for `1<=F<=n^(1/6)`; it is `o(1)` when
-`F=floor(log n)`. The new cubic-root theorem does **not** give an
-unconditional weighted bound for semiprimes in a short interval.
+`F=floor(log n)`. The new cubic-root and tariff theorems do **not** give an
+unconditional lower bound on the matched semiprime prime-factor mass,
+nor an upper bound on the semiprime owner reciprocal cost.
 Brun--Titchmarsh is a standard external theorem; see analytic discussion
 in PR #95, `research/UpperBand.md` and `research/Escape.md`.
 
@@ -91,11 +110,12 @@ anchored greedy cost. Neither is proved in this branch.
     python3 research/check_deep_factor_geometry.py
     python3 -O research/check_deep_factor_geometry.py
 
-The Lean file prints axioms for each of its thirteen theorems: all
+The Lean file prints axioms for each of its twenty-two theorems: all
 contained in `{propext, Classical.choice, Quot.sound}`, zero sorry.
 The exact-Fraction checker separately runs both greedy conventions,
 verifies every-earlier-mark coprimality, multiplicity, three-way root
-classification, and same-sequence finite splits at the same n.
+classification, pair-row prime disjointness, exact rational tariffs,
+and same-sequence finite splits at the same n.
 CI in `.github/workflows/deep-factor-geometry.yml` pins the PR head
 and audits the exact theorem list; keep the PR in draft while the
 pointwise flip remains open.
