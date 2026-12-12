@@ -68,7 +68,7 @@ theorem band_count_payment (ws : List Rat) (mu : Rat)
     interface. This is not a full dyadic band's exact extremizer. -/
 theorem boundary_payment :
     credit [⟨2, 1, 1/2⟩] = 1 ∧ 2 * weight [⟨2, 1, 1/2⟩] = 1 := by
-  decide
+  simp [credit, weight] <;> grind
 
 #print axioms weight_nonneg
 #print axioms band_cap
