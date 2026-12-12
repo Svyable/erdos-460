@@ -95,7 +95,40 @@ def check_budget():
     check(all(events), 'empty cases')
     print('PASS, small / late / row captures',events)
 
+def check_cells():
+    from math import lcm
+    labels=[(d,e) for d in [1,2,3,6] for e in [1,2,3,6]]
+    w={s: Fraction((-1)**(s[0]+s[1]),s[0]*s[1]) for s in labels}
+    trials=0
+    actual=0
+    for n in (30,210,2310):
+        for j in range(3):
+            X=range(1,min(n//(j+1)+1,100))
+            def hit(b,s):
+                return b%s[0]==0 and (n//b-j)%s[1]==0
+            direct=sum(sum(w[s] for s in labels if hit(b,s))**2 for b in X)
+            expanded=sum(w[s]*w[t]*sum(hit(b,(lcm(s[0],t[0]),lcm(s[1],t[1]))) for b in X)
+                         for s in labels for t in labels)
+            target=sum(gcd(b,6)==gcd(n//b-j,6)==1 for b in X)
+            check(target<=direct==expanded,('cell expansion',n,j))
+            # Check the exact target used by row_cell_bound, allowing squares.
+            block=[b for b in X if b>6]
+            matches=[]
+            for b in block:
+                m=b*(n//b-j)
+                if 1<m<n and least(m)==b and b<=5*(n-m):
+                    matches.append(b)
+                    check([s for s in labels if hit(b,s)]==[(1,1)],('row hit',n,j,b))
+            upper=sum(sum(w[s] for s in labels if hit(b,s))**2 for b in block)
+            check(len(matches)<=upper,('row majorant',n,j))
+            actual+=len(matches)
+            trials+=1
+    check(actual>0,'empty row sample')
+    print('PASS, actual row targets',actual)
+    print('PASS, signed two-coordinate square and lcm expansion',trials)
+
 def main():
+    check_cells()
     check_budget()
     for n in range(1,301):
         for b in (False,True):

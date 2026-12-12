@@ -215,3 +215,31 @@ With UpperBand.olean built as above, replay the additional file with
 
 The Python controls independently reconstruct the row set by direct
 factorization and test each of the three contributions through n=150.
+
+## Counting the rows at a fixed index
+
+[UpperCells.lean](UpperCells.lean) connects (6) to the finite part of
+(4). For b in a block X, a label (d,e) hits when d divides b and e
+divides floor(n/b)-j. For j<=floor(n/b), 0<=l<=u<=b and b,e positive,
+the second condition together with l<=n mod b<u is equivalent to
+
+    b (j mod e) + l <= n mod (be) < b (j mod e) + u.
+
+This identity even permits common factors of b and e. On an actual row
+of (6), a hitting coordinate between 2 and b-1 would divide the mark
+whose least prime factor is b. Consequently only the unit label hits if
+both coordinates are positive and less than every b in X. This uses
+strict cutoffs and allows b² to divide the mark.
+
+For any real weights w on such a finite label set containing (1,1)
+with w(1,1)=1, sum the square of the hitting weight over X. Each row
+contributes one. All other contributions are nonnegative. Expanding
+the square gives the upper bound in row_cell_bound, with coefficients
+w(s)w(t) times the hit counts at the two coordinatewise lcms.
+The signs matter when substituting estimates for the counts. The
+analytic bound (5) is still needed to control the errors.
+
+After UpperBudget.olean, run
+
+    lake env lean -DwarningAsError=true -o .lake/build/lib/lean/research/UpperCells.olean research/UpperCells.lean
+    lake env leanchecker -v research.UpperCells
