@@ -167,6 +167,54 @@ theorem large_prime_greedy {n p : Nat} {S : Nat → Prop}
   exact (greedy_iff_fresh hg (n-p)).mpr
     (large_prime_fresh hl hp hpn hhalf)
 
+/-- Two different primes are coprime, proved directly from the
+definition-zero prime predicate rather than assuming Mathlib primality. -/
+theorem coprime_distinct_primes {p q : Nat}
+    (hp : Prime p) (hq : Prime q) (hne : p ≠ q) :
+    Nat.Coprime p q := by
+  change Nat.gcd p q = 1
+  rcases hp.2 (Nat.gcd p q) (Nat.gcd_dvd_left p q) with he | he
+  · exact he
+  · have hpq : p ∣ q := by
+      rw [← he]
+      exact Nat.gcd_dvd_right p q
+    rcases hq.2 p hpq with h1 | h2
+    · have := hp.1
+      omega
+    · exact False.elim (hne h2)
+
+/-- Co-owned distinct primes must fit multiplicatively into the same
+translated mark. This is the owner-capacity bridge for large primes. -/
+theorem coowned_prime_product_le {n p q : Nat} {tau : Nat → Nat}
+    (h : Ledger n tau) (hp : Prime p) (hq : Prime q)
+    (hne : p ≠ q) (ht : tau p = tau q) (htp : tau p < n) :
+    p*q ≤ n-tau p := by
+  have hpd : p ∣ n-tau p := h.incidence p hp htp
+  have hqd : q ∣ n-tau p := by
+    have hq0 : tau q < n := by omega
+    have he := h.incidence q hq hq0
+    rwa [← ht] at he
+  have hdiv := (coprime_distinct_primes hp hq hne).mul_dvd_of_dvd_of_dvd hpd hqd
+  exact Nat.le_of_dvd (by omega) hdiv
+
+/-- Lossless ownership for primes whose product exceeds n. In particular
+two distinct primes each above sqrt(n) never share any owner. -/
+theorem product_large_prime_owners_injective {n p q : Nat} {tau : Nat → Nat}
+    (h : Ledger n tau) (hp : Prime p) (hq : Prime q)
+    (hne : p ≠ q) (hpn : p < n) (_hqn : q < n)
+    (hprod : n < p*q) :
+    tau p ≠ tau q := by
+  intro he
+  have hdeadline := prime_deadline (ledger_to_schedule h) hp (by omega : p ≤ n)
+  have htp : tau p < n := by
+    have hp0 := hp.1
+    omega
+  have hbound := coowned_prime_product_le h hp hq hne he htp
+  omega
+
+#print axioms coprime_distinct_primes
+#print axioms coowned_prime_product_le
+#print axioms product_large_prime_owners_injective
 #print axioms owner_ge_first
 #print axioms first_hit_or_smaller_blocker
 #print axioms first_hit_iff_no_smaller_blocker
