@@ -10,7 +10,7 @@ def primes(n):
     return [p for p in range(2,n) if sieve[p]]
 
 def run():
-    cases = deadlines = interval_checks = 0
+    cases = deadlines = interval_checks = strict_pairs = 0
     for n in range(1,401):
         ps = primes(n)
         for b in (False,True):
@@ -36,6 +36,12 @@ def run():
                 ms=[m for m in A if m%p==0]
                 assert len(ms)==1 and ms[0]>=t,(n,b,p,t,ms)
                 owners[p]=ms[0]; ts[p]=t; deadlines+=1
+            for p in owners:
+                for q in owners:
+                    if p<q and p*q<n and ((n-1)//(p*q))*(p*q)<max(ts[p],ts[q]):
+                        assert owners[p]!=owners[q],(n,b,p,q,ts,owners)
+                        assert Fraction(1,n-ts[p])+Fraction(1,n-ts[q])<=W
+                        strict_pairs+=1
             Q=[p for p in owners if p*p>=n]
             assert len({owners[p] for p in Q})==len(Q)
             assert sum((Fraction(1,n-ts[p]) for p in Q),Fraction(0))<=W
@@ -49,7 +55,7 @@ def run():
                 assert Fraction(len(I),n)<=sum((Fraction(1,n-p) for p in I),Fraction(0))<=P
                 interval_checks+=1
             cases+=1
-    print(f'PASS: {cases} inputs/conventions, {deadlines} prime-power deadlines, {interval_checks} collective interval bounds')
+    print(f'PASS: {cases} inputs/conventions, {deadlines} prime-power deadlines, {interval_checks} collective interval bounds, {strict_pairs} strict deadline-separated pairs')
 
 if __name__=='__main__':
     run()
