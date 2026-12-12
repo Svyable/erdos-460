@@ -27,7 +27,7 @@ noncomputable def fullCost (n : ℕ) (tau : ℕ → ℕ) : ℝ :=
   ∑ b ∈ positiveSupport n tau, 1 / (b : ℝ)
 
 theorem prime_owner_mem {n q : ℕ} {tau : ℕ → ℕ}
-    (hL : Ledger n tau) (hq : Prime q)
+    (hL : Ledger n tau) (hq : Erdos460.Acquisition.Prime q)
     (hp : 0 < tau q) (hn : tau q < n) :
     tau q ∈ positiveSupport n tau := by
   classical
@@ -38,7 +38,7 @@ theorem prime_owner_mem {n q : ℕ} {tau : ℕ → ℕ}
 /-- A genuine earlier positive blocker always maps into this same
 endpoint's full selected support. -/
 theorem legal_blocker_mem {n d q : ℕ} {tau : ℕ → ℕ}
-    (hL : Ledger n tau) (hq : Prime q)
+    (hL : Ledger n tau) (hq : Erdos460.Acquisition.Prime q)
     (hp : 0 < tau q) (hbefore : tau q < d) (hd : d < n) :
     tau q ∈ positiveSupport n tau :=
   prime_owner_mem hL hq hp (lt_trans hbefore hd)
@@ -76,9 +76,9 @@ theorem real_mass_split (rows : Finset Row) (owners : Finset Owner)
     (cheap : Row → Owner → Prop) (w : Row → ℝ) :
     (∑ r ∈ rows, w r) =
       (∑ r ∈ retired rows owners cheap, w r) +
-      ∑ r ∈ residual rows owners cheap, w r := by
+      ∑ r ∈ Erdos460.OwnerReuse.residual rows owners cheap, w r := by
   classical
-  rw [retired, residual, Finset.sum_filter, Finset.sum_filter,
+  rw [retired, Erdos460.OwnerReuse.residual, Finset.sum_filter, Finset.sum_filter,
     ← Finset.sum_add_distrib]
   apply Finset.sum_congr rfl
   intro r _
@@ -110,7 +110,7 @@ theorem actual_cheap_retirement {n : ℕ} {tau : ℕ → ℕ}
     (hL : Ledger n tau) (rows : Finset Row) (labels : Finset ℕ)
     (cheap : Row → ℕ → Prop) (w : Row → ℝ) (rate : ℕ → ℝ) (E : ℝ)
     (hw : ∀ r ∈ rows, 0 ≤ w r)
-    (hlabels : ∀ q ∈ labels, Prime q ∧ 0 < tau q ∧ tau q < n)
+    (hlabels : ∀ q ∈ labels, Erdos460.Acquisition.Prime q ∧ 0 < tau q ∧ tau q < n)
     (hinc : ∀ q ∈ labels,
       (∑ r ∈ rows, if cheap r q then w r else 0) ≤ rate q)
     (howner : ∀ b ∈ positiveSupport n tau,
@@ -141,13 +141,13 @@ theorem actual_residual_mass {n : ℕ} {tau : ℕ → ℕ}
     (cheap : Row → ℕ → Prop) (w : Row → ℝ) (rate : ℕ → ℝ)
     (D E : ℝ)
     (hw : ∀ r ∈ rows, 0 ≤ w r)
-    (hlabels : ∀ q ∈ labels, Prime q ∧ 0 < tau q ∧ tau q < n)
+    (hlabels : ∀ q ∈ labels, Erdos460.Acquisition.Prime q ∧ 0 < tau q ∧ tau q < n)
     (hsupply : D ≤ ∑ r ∈ rows, w r)
     (hinc : ∀ q ∈ labels,
       (∑ r ∈ rows, if cheap r q then w r else 0) ≤ rate q)
     (howner : ∀ b ∈ positiveSupport n tau,
       (∑ q ∈ labels, if tau q = b then rate q else 0) ≤ E / (b : ℝ)) :
-    D - E * fullCost n tau ≤ ∑ r ∈ residual rows labels cheap, w r := by
+    D - E * fullCost n tau ≤ ∑ r ∈ Erdos460.OwnerReuse.residual rows labels cheap, w r := by
   have hcap := actual_cheap_retirement hL rows labels cheap w rate E
     hw hlabels hinc howner
   have hsplit := real_mass_split rows labels cheap w
@@ -155,7 +155,7 @@ theorem actual_residual_mass {n : ℕ} {tau : ℕ → ℕ}
 
 theorem residual_has_no_cheap_label (rows : Finset Row) (labels : Finset ℕ)
     (cheap : Row → ℕ → Prop) {r : Row}
-    (hr : r ∈ residual rows labels cheap) :
+    (hr : r ∈ Erdos460.OwnerReuse.residual rows labels cheap) :
     r ∈ rows ∧ ∀ q ∈ labels, ¬ cheap r q := by
   classical
   obtain ⟨hin, hnot⟩ := Finset.mem_filter.mp hr
