@@ -6,9 +6,12 @@ This is a finite extension of PR #184, pinned at
 90310ba5d7c5933b4a55b19ce65422b48b4917cb. The actual acquisition ledger and
 the endpoint n are unchanged. No analytic supply theorem, bounded-cost
 exclusion, global weighted excess estimate, or historical priority is
-claimed. The candidate Lean module has no placeholder proofs. Its build
-and transitive axiom status must be established by its own audit, not
-inherited from its parent.
+claimed. The new Lean module compiled locally on Lean 4.36.0 with warnings fatal
+and all 20 named transitive axiom reports standard-only. The proof source
+blob is f08ff2cc4f9c9af8093972b200f54395ecade553. This result was established
+for the new module and is not inherited from its parent. See the recorded
+local receipt in ProfileDiagonals.audit.txt. Remote exact-head CI and the
+complete separate replay gate are tracked independently.
 
 Fix an actual selected owner b<n and distinct primes p<r, with
 b<tau(p). Let Q be the product of distinct prime labels q owned at b.
@@ -166,9 +169,12 @@ Classical.choice and Quot.sound. It also launches a separate leanchecker
 process and runs the independent Node checker. For an existing local
 toolchain, set PROFILE_DIAGONALS_LEAN to its absolute lean binary.
 
-Current status at first commit: written proof and independent finite
-checker passed; Lean candidate awaiting its own completed replay and
-exact-head CI. Several local executor outages interrupted the initial
-build attempts. No successful build is inferred from interrupted output.
-No merge, registry click, or external submission is authorized by this
-research artifact.
+Current evidence: the new module and its exact parent dependency closure
+compiled locally with warnings fatal; the 20 target reports use only
+standard axioms. A detached checkout of proof commit
+91086a9f38ab826a6174c10303bc2c4e1e6f4596 matched the source blob and ran
+the committed Node checker with exit 0. The recorded receipt distinguishes
+this successful build from interrupted or timed-out attempts. A complete
+second fresh compile, standalone leanchecker replay, and remote exact-head
+CI were still pending at the receipt update; none is claimed green.
+No merge, registry click, or external submission occurred.
