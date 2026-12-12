@@ -1,0 +1,41 @@
+name: Binary fibre exact-head audit
+on:
+  push:
+    paths:
+      - 'research/BinaryFibres.lean'
+      - 'research/BinaryFibres.md'
+      - 'research/binary-fibres/**'
+      - 'research/BinaryWheel.lean'
+      - 'research/AcquisitionFixedPoint.lean'
+      - 'lean-toolchain'
+      - '.github/workflows/binary-fibres.yml'
+  pull_request:
+    paths:
+      - 'research/BinaryFibres.lean'
+      - 'research/BinaryFibres.md'
+      - 'research/binary-fibres/**'
+      - 'research/BinaryWheel.lean'
+      - 'research/AcquisitionFixedPoint.lean'
+      - 'lean-toolchain'
+      - '.github/workflows/binary-fibres.yml'
+  workflow_dispatch:
+permissions:
+  contents: read
+jobs:
+  audit:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          ref: ${{ github.event.pull_request.head.sha || github.sha }}
+      - name: Verify exact head
+        env:
+          EXPECTED: ${{ github.event.pull_request.head.sha || github.sha }}
+        run: test "$(git rev-parse HEAD)" = "$EXPECTED"
+      - name: Install pinned Lean
+        run: |
+          curl --proto '=https' --tlsv1.2 -sSf https://raw.githubusercontent.com/leanprover/elan/master/elan-init.sh | sh -s -- -y --default-toolchain none
+          echo "$HOME/.elan/bin" >> "$GITHUB_PATH"
+          "$HOME/.elan/bin/elan" toolchain install "$(cat lean-toolchain)"
+      - name: Build finite core and replay
+        run: bash research/binary-fibres/check.sh
