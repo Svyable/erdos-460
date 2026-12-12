@@ -68,7 +68,7 @@ jobs:
                               'quarter_excess_only_via_forced_half_rough',
                               'half_rough_ten_converse_fails'}
           assert len(vacuity_rows) == len(vacuity_expected) and {k for k, _ in vacuity_rows} == vacuity_expected
-          assert all(set(a.split(', ')) <= {'propext','Classical.choice','Quot.sound'} for _, a in vacuity_rows)
+          assert all({x.strip() for x in a.split(',') if x.strip()} <= {'propext','Classical.choice','Quot.sound'} for _, a in vacuity_rows)
           new_source = open('PrimeBandVacuity.lean').read()
           assert not re.search(r'\b(sorry|admit|axiom)\b', new_source)
           PY
