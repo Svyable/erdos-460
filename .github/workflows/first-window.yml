@@ -3,6 +3,8 @@ on:
   push:
     paths:
       - FirstWindow.lean
+      - Resonance.lean
+      - WeightedDivisorBudget.lean
       - Finite.lean
       - .github/workflows/first-window.yml
       - lean-toolchain
@@ -10,6 +12,8 @@ on:
   pull_request:
     paths:
       - FirstWindow.lean
+      - Resonance.lean
+      - WeightedDivisorBudget.lean
       - Finite.lean
       - .github/workflows/first-window.yml
       - lean-toolchain
@@ -32,14 +36,15 @@ jobs:
       - name: Kernel replay and axiom gate
         run: |
           set -euo pipefail
-          lake build Finite
+          lake build Finite WeightedDivisorBudget
           lake env lean -DwarningAsError=true FirstWindow.lean | tee /tmp/window-axioms.txt
+          lake env lean -DwarningAsError=true Resonance.lean | tee -a /tmp/window-axioms.txt
           python3 - <<'PY'
           import re
           from pathlib import Path
           s = Path("/tmp/window-axioms.txt").read_text()
           rows = re.findall(r"depends on axioms: \[([^\]]*)\]", s)
-          assert len(rows) + s.count("does not depend on any axioms") == 2, s
+          assert len(rows) + s.count("does not depend on any axioms") == 4, s
           for row in rows:
               assert {x.strip() for x in row.split(",")} <= {"propext", "Classical.choice", "Quot.sound"}, row
           PY
