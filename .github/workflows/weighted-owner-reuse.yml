@@ -1,0 +1,27 @@
+name: Weighted owner reuse audit
+on:
+  pull_request:
+    paths:
+      - 'research/WeightedOwnerReuse.lean'
+      - 'research/WeightedOwnerReuse.md'
+      - 'research/check_weighted_owner_reuse.py'
+      - 'research/check-weighted-owner-reuse.sh'
+      - 'research/SeedRetirement.lean'
+      - 'research/AcquisitionFixedPoint.lean'
+      - '.github/workflows/weighted-owner-reuse.yml'
+  workflow_dispatch:
+permissions:
+  contents: read
+jobs:
+  replay:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          ref: ${{ github.event.pull_request.head.sha || github.sha }}
+      - uses: leanprover/lean-action@v1
+        with:
+          build: false
+          test: false
+      - name: Exact-head standalone core and controls
+        run: bash research/check-weighted-owner-reuse.sh
