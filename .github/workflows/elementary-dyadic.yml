@@ -14,6 +14,8 @@ jobs:
         with:
           build: false
           test: false
+      - name: Exact finite regression tests
+        run: python3 tests/test_elementary_budget.py
       - name: Build and audit standalone arithmetic proof
         run: |
           set -o pipefail
