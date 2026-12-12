@@ -953,6 +953,174 @@ theorem terminal_prime_independent {n m q D p : Nat} {B C : Nat → Prop}
         (fun r hr hle hne => (hres r hr hle hne).symm) hd hdD hdp
         (fun a ha had hap => (hprev a ha had hap).symm)
 
+/-- The terminal coordinates may vary simultaneously. No prime in
+this set can divide a positive even gap or influence a later bit. -/
+def Terminal (D q p : Nat) : Prop :=
+  Atom p ∧ p%2=1 ∧ 2*p>D ∧ D<p+2*q
+
+theorem terminal_divisor_eq {D q r d : Nat} (hr : Terminal D q r)
+    (hd : 0<d) (hdD : d≤D) (hdiv : r∣d) : r=d := by
+  obtain ⟨k,hk⟩ := hdiv
+  have hkpos : 0<k := by
+    by_cases h : k=0
+    · simp [h] at hk
+      omega
+    · omega
+  by_cases h : k=1
+  · simp [h] at hk
+    omega
+  · have hh := Nat.mul_le_mul_left r (show 2≤k by omega)
+    have := hr.2.2.1
+    omega
+
+/-- Transfer a selected bit provided the target endpoint is eligible
+at that offset. Only nonterminal earlier bits need to agree. -/
+theorem terminal_set_transfer {n m q D d : Nat} {B C : Nat → Prop}
+    (hn : n%2=0) (hm : m%2=0) (hs : SmallPrimeAnchor m q)
+    (hB : Greedy n B) (hC : Greedy m C)
+    (hDn : D<n) (hDm : D<m)
+    (hres : ∀ r, Atom r → r≤D → ¬ Terminal D q r → n%r=m%r)
+    (hd : 0<d) (hdD : d≤D)
+    (hprev : ∀ a, 0<a → a<d → ¬ Terminal D q a → (B a ↔ C a))
+    (hcm : Nat.Coprime (m-d) m) (hb : B d) : C d := by
+  obtain ⟨hca, hhist⟩ := (hB d hd (by omega)).mp hb
+  apply (lag_accept_iff hC hm hs hd (by omega)).mpr
+  refine ⟨hcm,?_⟩
+  intro a ha had hlag hac
+  have han : ¬ Terminal D q a := by
+    intro h
+    have := h.2.2.2
+    omega
+  have hab := (hprev a ha had han).mpr hac
+  have hcop := hhist a ha had hab
+  have hgap := (gap_coprime (by omega : a≤d) (by omega : d≤n)).mp hcop
+  have hao := odd_offset_of_eligible (by omega : a≤n) hn ((hB a ha (by omega)).mp hab).1
+  have hdo := odd_offset_of_eligible (by omega : d≤n) hn hca
+  apply (gap_coprime (by omega : a≤d) (by omega : d≤m)).mpr
+  apply transfer_gap (by omega : d≤n) (by omega : d≤m) (by omega) _ hgap
+  intro r hr hrd
+  have hle := Nat.le_of_dvd (by omega : 0<d-a) hrd
+  apply hres r hr (by omega)
+  intro ht
+  have := twice_dvd_gap ht.2.1 had (hao.trans hdo.symm) hrd
+  have := ht.2.2.1
+  omega
+
+theorem terminal_anchor_transfer {n m q D d : Nat}
+    (hDn : D<n) (hDm : D<m) (hd : 0<d) (hdD : d≤D)
+    (hres : ∀ r, Atom r → r≤D → ¬ Terminal D q r → n%r=m%r)
+    (hnd : ¬ Terminal D q d)
+    (hc : Nat.Coprime (n-d) n) : Nat.Coprime (m-d) m := by
+  have hgap := (gap_coprime (a:=0) (by omega : 0≤d) (by omega : d≤n)).mp hc
+  simp only [Nat.sub_zero] at hgap
+  apply (gap_coprime (a:=0) (by omega : 0≤d) (by omega : d≤m)).mpr
+  apply transfer_gap (by omega : d≤n) (by omega : d≤m) (by omega) _ hgap
+  intro r hr hrd
+  have hle := Nat.le_of_dvd hd hrd
+  apply hres r hr (by omega)
+  intro ht
+  exact hnd ((terminal_divisor_eq ht hd hdD hrd) ▸ ht)
+
+/-- Simultaneous elimination: agreement on nonterminal prime
+coordinates alone forces equality at every nonterminal offset. -/
+theorem terminal_set_independent {n m q D : Nat} {B C : Nat → Prop}
+    (hn : n%2=0) (hm : m%2=0)
+    (hsn : SmallPrimeAnchor n q) (hsm : SmallPrimeAnchor m q)
+    (hB : Greedy n B) (hC : Greedy m C)
+    (hDn : D<n) (hDm : D<m)
+    (hres : ∀ r, Atom r → r≤D → ¬ Terminal D q r → n%r=m%r) :
+    ∀ d, 0<d → d≤D → ¬ Terminal D q d → (B d ↔ C d) := by
+  intro d
+  induction d using Nat.strongRecOn with
+  | ind d ih =>
+    intro hd hdD hnd
+    have hprev : ∀ a, 0<a → a<d → ¬ Terminal D q a → (B a ↔ C a) :=
+      fun a ha had hna => ih a had ha (by omega) hna
+    have hrev := fun r hr hle hne => (hres r hr hle hne).symm
+    constructor
+    · intro hb
+      have hc := ((hB d hd (by omega)).mp hb).1
+      exact terminal_set_transfer hn hm hsm hB hC hDn hDm hres hd hdD hprev
+        (terminal_anchor_transfer hDn hDm hd hdD hres hnd hc) hb
+    · intro hc
+      have hb := ((hC d hd (by omega)).mp hc).1
+      exact terminal_set_transfer hm hn hsn hC hB hDm hDn hrev hd hdD
+        (fun a ha had hna => (hprev a ha had hna).symm)
+        (terminal_anchor_transfer hDm hDn hd hdD hrev hnd hb) hc
+
+/-- At a terminal prime, the only varying local coordinate is whether
+its own residue is zero. In particular all nonzero residues are
+interchangeable for the acceptance bit. -/
+theorem terminal_set_bit_transfer {n m q D d : Nat} {B C : Nat → Prop}
+    (hn : n%2=0) (hm : m%2=0)
+    (hsn : SmallPrimeAnchor n q) (hsm : SmallPrimeAnchor m q)
+    (hB : Greedy n B) (hC : Greedy m C)
+    (hDn : D<n) (hDm : D<m)
+    (hres : ∀ r, Atom r → r≤D → ¬ Terminal D q r → n%r=m%r)
+    (hd : Terminal D q d) (hdD : d≤D)
+    (hmd : m%d≠0) (hb : B d) : C d := by
+  have hd0 : 0<d := by have := hd.1.1; omega
+  have hc : Nat.Coprime (m-d) d := by
+    apply coprime_atom_of_not_dvd hd.1
+    intro h
+    have hh := dvd_gap_mod_eq (by omega : d≤m) h
+    exact hmd (hh.symm.trans (Nat.mod_self d))
+  have he := (gap_coprime (a:=0) (by omega : 0≤d) (by omega : d≤m)).mpr hc
+  exact terminal_set_transfer hn hm hsm hB hC hDn hDm hres hd0 hdD
+    (fun a ha had hna => terminal_set_independent hn hm hsn hsm hB hC hDn hDm hres
+      a ha (by omega) hna) he hb
+
+theorem terminal_zero_reject {n d : Nat} {B : Nat → Prop}
+    (hB : Greedy n B) (hp : Atom d) (hdn : d<n) (h0 : n%d=0) :
+    ¬ B d := by
+  intro hb
+  have hd : 0<d := by have := hp.1; omega
+  have hc := ((hB d hd hdn).mp hb).1
+  have hn : d∣n := Nat.dvd_iff_mod_eq_zero.mpr h0
+  have hnd : d∣n-d := Nat.dvd_sub hn (Nat.dvd_refl d)
+  have he := Nat.dvd_gcd hnd hn
+  rw [hc.gcd_eq_one] at he
+  have := Nat.eq_one_of_dvd_one he
+  have := hp.1
+  omega
+
+/-- Exact simultaneous factorization of the terminal bits relative to
+a reference endpoint m with nonzero residues at terminal primes.
+The reference's bit is an eligibility-independent gate; the target n
+multiplies it by the Boolean n mod d != 0. -/
+theorem terminal_set_factorization {n m q D d : Nat} {B C : Nat → Prop}
+    (hn : n%2=0) (hm : m%2=0)
+    (hsn : SmallPrimeAnchor n q) (hsm : SmallPrimeAnchor m q)
+    (hB : Greedy n B) (hC : Greedy m C)
+    (hDn : D<n) (hDm : D<m)
+    (hres : ∀ r, Atom r → r≤D → ¬ Terminal D q r → n%r=m%r)
+    (hd : Terminal D q d) (hdD : d≤D) (hmd : m%d≠0) :
+    B d ↔ C d ∧ n%d≠0 := by
+  constructor
+  · intro hb
+    refine ⟨terminal_set_bit_transfer hn hm hsn hsm hB hC hDn hDm hres hd hdD hmd hb,?_⟩
+    intro h
+    exact terminal_zero_reject hB hd.1 (by omega) h hb
+  · intro ⟨hc,hnd⟩
+    exact terminal_set_bit_transfer hm hn hsm hsn hC hB hDm hDn
+      (fun r hr hle hne => (hres r hr hle hne).symm) hd hdD hnd hc
+
+/-- Within a fixed nonterminal residue fibre, setting every terminal
+prime residue to zero minimizes the selected set by inclusion. This
+does not assert that the least endpoint in that fibre is small. -/
+theorem terminal_zero_minimal {n m q D : Nat} {B C : Nat → Prop}
+    (hn : n%2=0) (hm : m%2=0)
+    (hsn : SmallPrimeAnchor n q) (hsm : SmallPrimeAnchor m q)
+    (hB : Greedy n B) (hC : Greedy m C)
+    (hDn : D<n) (hDm : D<m)
+    (hres : ∀ r, Atom r → r≤D → ¬ Terminal D q r → n%r=m%r)
+    (hz : ∀ d, Terminal D q d → d≤D → n%d=0) :
+    ∀ d, 0<d → d≤D → B d → C d := by
+  intro d hd hdD hb
+  by_cases ht : Terminal D q d
+  · exact False.elim (terminal_zero_reject hB ht.1 (by omega) (hz d ht hdD) hb)
+  · exact (terminal_set_independent hn hm hsn hsm hB hC hDn hDm hres d hd hdD ht).mp hb
+
 -- Kernel-evaluated controls, newest accepted offset first.
 example : scan 14 11 = [9,5,3,1] := by decide
 example : scan 2 100 = [1] := by decide
@@ -1027,3 +1195,13 @@ end Erdos460Causal
 
 #print axioms Erdos460Causal.lag_boundary_controls
 #print axioms Erdos460Causal.terminal_boundary_controls
+
+#print axioms Erdos460Causal.terminal_divisor_eq
+#print axioms Erdos460Causal.terminal_set_transfer
+#print axioms Erdos460Causal.terminal_anchor_transfer
+#print axioms Erdos460Causal.terminal_set_independent
+#print axioms Erdos460Causal.terminal_set_bit_transfer
+#print axioms Erdos460Causal.terminal_zero_reject
+#print axioms Erdos460Causal.terminal_set_factorization
+
+#print axioms Erdos460Causal.terminal_zero_minimal

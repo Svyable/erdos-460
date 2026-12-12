@@ -258,6 +258,95 @@ previous status.
 See [CausalLag.md](CausalLag.md): kernel-checked exact delay and terminal-prime
 perturbation theorems, sharp boundary controls, and scoped scan/novelty record.
 
+## Simultaneous terminal-prime elimination
+
+Base e66d8c4fa07f03c1762af6e20bdfc08f8831fd15 (PR #68).
+This closes the simultaneous-coordinate obligation in CausalLag.md
+without imposing a polynomial replay period. Main c01b29cc932ae8f8bd125f2d5920e0679a4d461d
+also contains the separately merged acquisition-ledger equivalence
+(PR #69); this increment neither modifies nor assumes its results.
+
+Fix D, q, two even endpoints n,m>D, and suppose all primes below q
+divide both endpoints. Define the terminal prime set T by
+
+    p prime, p odd, p<=D, 2*p>D, D<p+2*q.
+
+Assume n and m agree at every nonterminal prime <=D. Then:
+
+1. Every offset d in [1,D] outside T has identical greedy membership
+   at n and m (terminal_set_independent).
+2. For any d in T, if m mod d is nonzero and d is selected at n, it
+   is selected at m (terminal_set_bit_transfer).
+3. For any d in T with m mod d nonzero, the exact factorization is
+
+       B_n(d) iff B_m(d) and n mod d != 0
+
+   (terminal_set_factorization). Thus distinct free terminal coordinates
+   do not couple the membership bits: the nonterminal residue assignment
+   fixes the gate, and zero versus nonzero is the only relevant
+   distinction for the individual terminal bit.
+4. If n mod d=0 for every d in T, its prefix is contained in the
+   prefix at every other endpoint in the same nonterminal fibre
+   (terminal_zero_minimal). This is a minimum by inclusion, hence
+   a minimum of reciprocal prefix cost in that unrestricted fibre.
+
+All four implications are kernel-checked with the exact anchored
+Greedy predicate. The proof transfers pairwise coprimality using
+the prime factors of positive even gaps (no terminal divisor is
+possible). By the causal lag theorem, a terminal offset cannot be
+an earlier owner relevant to any d<=D. Strong induction therefore
+needs only the nonterminal prior bits. For the anchor, a terminal
+prime can divide a positive d<=D only when it equals d; eligibility
+at that d is exactly nonzero residue. The terminal set may be empty.
+
+### Written construction and exact weight consequence
+
+If all primes below q that exceed D must divide the endpoints, include
+those in the CRT anchor constraints as well. With all required anchor
+residues fixed, choose a reference m whose free terminal primes
+(p>=q) have residue 1, and a zero-reference b whose entire terminal
+set has residue 0. The remaining prime residues are fixed. CRT gives
+strict endpoints above D; terminal primes below q are already forced
+to zero and must not be assigned residue 1. No bound on either
+endpoint follows. CRT existence is a written deduction here, not
+a new Lean CRT theorem.
+
+Define A as the selected free terminal primes at m, and write H(x,D)
+for the positive reciprocal prefix sum. Then for any compatible n,
+
+    H(n,D) = H(b,D) + sum_{p in A, n mod p != 0} 1/p.
+
+This follows by membership factorization, and is checked with exact
+Python fractions, not separately proved as a Lean sum identity.
+This gives a genuine lower envelope for the single-endpoint solver:
+once nonterminal coordinates are fixed, no terminal coordinate can
+decrease H below H(b,D). For an exact target plan, selected active
+terminal primes must be nonzero; unselected active ones must be zero;
+inactive ones need no additional membership restriction. This is a
+written solver reduction, not an integration or speedup benchmark.
+It does NOT justify discarding the actual residues when minimizing
+the CRT representative: all nonzero residues have equal weight
+effect but can have very different endpoint heights. The zero fibre
+minimum is not necessarily attainable within a polynomial endpoint cap.
+
+### QA and next obligation
+
+Independent CRT and direct gcd enumeration (normal and optimized
+Python) checked 870 fixed nonterminal fibres, 29142 exact endpoints,
+21397 changed prefixes, 10113 changes of two or more bits, and
+1859 active reference terminal bits (summed over fibres).
+Every endpoint was checked for anchor ownership and parity; every
+selected set and exact reciprocal weight matched the factorization.
+This is exhaustive over residues 0,1,2 of the free terminal primes
+for the enumerated seeds/depths, not over all residues or all inputs.
+The earlier sharp lag boundary remains intact.
+
+Next: price the permitted terminal residues against the least
+strict CRT representative, not merely the minimum fibre weight.
+The required asymptotic joint bound on cost and endpoint height is
+still missing; neither this theorem nor the merged ledger closes
+the divergence conjecture. No registry submission or priority claim.
+
 ## Reproduction
 
     lean -DwarningAsError=true research/CausalRecurrence.lean
@@ -267,8 +356,10 @@ perturbation theorems, sharp boundary controls, and scoped scan/novelty record.
     python3 -O research/endpoint-solver.py
     python3 research/lag-check.py
     python3 -O research/lag-check.py
+    python3 research/terminal-set-check.py
+    python3 -O research/terminal-set-check.py
 
-Local exact pinned toolchain: 45 named declarations with only
+Local exact pinned toolchain: 53 named declarations with only
 propext, Classical.choice and Quot.sound; four kernel decision
 controls. Independent Python Fraction weight control and two scan
 implementations: 2497 prefixes, 3 shifts each, 1527 strict support
