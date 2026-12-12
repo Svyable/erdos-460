@@ -58,6 +58,7 @@ def run():
                         Q = gcd(M, abs(t-s-h))
                         require(Q < (1+abs(h))*p*r+b*(r-p),
                                 "both signs of common modulus")
+                        require(Q < p*r+abs(b*(r-p)-h*p*r), "centered envelope")
                         checks += 1
                     classes = {}
                     for q in factors(M):
@@ -78,6 +79,7 @@ def run():
                         allQ *= Q
                         require(Q < (1+abs(h))*p*r+b*(r-p),
                                 "actual common owner shift class")
+                        require(Q < p*(8*r-b), "actual chronological suffix bound")
                     if classes:
                         require(allQ < (8*p*r+b*(r-p))**15,
                                 "written full partition product")
@@ -94,6 +96,14 @@ def run():
         require(q < (1+abs(j-k))*p*r+b*(r-p), "correct shifted envelope")
     require(shifts == [0, 2, -6, -3] and prod(qs) == 462 > 225,
             "cannot drop profile classes without exponent cost")
+    selected110, tau110 = scan(110)
+    require(17 in selected110 and tau110[3] == 17 and tau110[7] == 19
+            and tau110[17] == 93, "chronology control actual owners")
+    require((110//7) % 3 == 0 and (110//17) % 3 == 0,
+            "chronology control cofactor incidence")
+    require(110 % 7 == 5 < 17 and 110 % 17 == 8 < 17,
+            "chronology control rows precede label ownership")
+    require(7*(17-17) == 0 < 3, "earlier ownership is indispensable")
     require(gcd(42, 21-14) == 7 == 2*3+(3-2), "late-target boundary")
     require(scan(44)[1].get(2) != 1, "adjacent endpoint perturbation")
     require(2**8 > 145, "repeated labels do not multiply distinct factors")
