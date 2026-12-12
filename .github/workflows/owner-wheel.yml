@@ -62,7 +62,7 @@ jobs:
           python3 - <<'PY'
           import os, re
           s = open(os.environ['RUNNER_TEMP'] + '/three-wheel.log').read()
-          rows = re.findall(r"'Erdos460\\.HalfRough\\.(\\w+)' depends on axioms: \\[([^\\]]*)\\]", s)
+          rows = re.findall(r"'Erdos460\.HalfRough\.(\w+)' depends on axioms: \[([^\]]*)\]", s)
           expected = {'quarter_three_wheel_forced', 'three_wheel_arithmetic_control'}
           assert len(rows) == len(expected) and {k for k, _ in rows} == expected, rows
           assert all(set(a.split(', ')) <= {'propext', 'Classical.choice', 'Quot.sound'} for _, a in rows)
