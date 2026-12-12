@@ -236,6 +236,41 @@ theorem proper_ge_intervalPrimeCount {b : Bool} {n : ℕ} {A : Finset ℕ}
       · exact_mod_cast (Nat.sub_le n p)
     _ ≤ _ := proper_ge_intervalPrimeSum hG hn
 
+/-- The pure-witness definition includes every positive prime power
+below n. This connects the deadline theorem to actual powers. -/
+theorem prime_power_is_witness {n p k : ℕ} (hp : p.Prime)
+    (hk : 0 < k) (ht : p^k < n) : PureWitness n p (p^k) := by
+  refine ⟨Finset.mem_Ico.mpr ⟨by
+    have hpos : 0 < p^k := pow_pos hp.pos _
+    omega,ht⟩,?_,?_⟩
+  · cases k with
+    | zero => omega
+    | succ k =>
+      rw [pow_succ]
+      exact dvd_mul_left _ _
+  · intro q hq hqd
+    have hdiv : ∀ j : ℕ, q ∣ p^j → q ∣ p := by
+      intro j
+      induction j with
+      | zero =>
+        intro h
+        exact (hq.not_dvd_one (by simpa using h)).elim
+      | succ j ih =>
+        rw [pow_succ]
+        intro h
+        rcases (show q ∣ p^j ∨ q ∣ p from (hq.dvd_mul).mp h) with h | h
+        · exact ih h
+        · exact h
+    exact (hp.dvd_iff_eq hq.ne_one).mp (hdiv k hqd)
+
+/-- A prime power cannot be reached before its prime has been acquired,
+except if the initial zero has already acquired it. -/
+theorem prime_power_deadline {b : Bool} {n p k : ℕ} {A : Finset ℕ}
+    (hG : Greedy b n A) (hp : p.Prime) (hk : 0 < k)
+    (ht : p^k < n) (hinit : b = true → ¬ p ∣ n) :
+    ∃ m ∈ A, p ∣ m ∧ p^k ≤ m :=
+  owner_before_witness hG (prime_power_is_witness hp hk ht) hinit
+
 end Erdos460.PrimeCapacity
 
 #print axioms Erdos460.PrimeCapacity.owner_before_witness
@@ -250,3 +285,6 @@ end Erdos460.PrimeCapacity
 #print axioms Erdos460.PrimeCapacity.full_ge_largePrimeSum
 #print axioms Erdos460.PrimeCapacity.proper_ge_intervalPrimeSum
 #print axioms Erdos460.PrimeCapacity.proper_ge_intervalPrimeCount
+
+#print axioms Erdos460.PrimeCapacity.prime_power_is_witness
+#print axioms Erdos460.PrimeCapacity.prime_power_deadline
