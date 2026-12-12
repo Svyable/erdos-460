@@ -77,7 +77,7 @@ theorem cut_partition (w : Row → Nat) (owner : Row → Nat)
   | nil =>
     induction rows with
     | nil => rfl
-    | cons r rs ih => simp [mass,sumBy,ih]
+    | cons r rs ih => simp [mass,sumBy] at ih ⊢; exact ih
   | cons b bs ih =>
     obtain ⟨hnot,hnd⟩ := List.nodup_cons.mp hn
     have he : (fun r : Row => decide (owner r ∈ b::bs)) =
