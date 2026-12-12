@@ -3,6 +3,7 @@ on:
   pull_request:
     paths:
       - 'research/final-attack/FinalAttackCore.lean'
+      - 'research/final-attack/FiniteCore.lean'
       - 'research/final-attack/FINAL-ATTACK.md'
       - 'research/final-attack/check_final_attack.py'
       - '.github/workflows/final-attack.yml'
@@ -27,15 +28,16 @@ jobs:
           set -euo pipefail
           lean --version
           lean -DwarningAsError=true research/final-attack/FinalAttackCore.lean | tee axioms.txt
+          lean -DwarningAsError=true research/final-attack/FiniteCore.lean | tee -a axioms.txt
           python3 - <<'PY'
           import re
           from pathlib import Path
           text = Path("axioms.txt").read_text()
           rows = re.findall(r"depends on axioms: \[([^\]]*)\]", text)
-          assert len(rows) + text.count("does not depend on any axioms") == 9, text
+          assert len(rows) + text.count("does not depend on any axioms") == 15, text
           for row in rows:
               assert {x.strip() for x in row.split(",") if x.strip()} <= {"propext", "Classical.choice", "Quot.sound"}, row
-          src = Path("research/final-attack/FinalAttackCore.lean").read_text()
+          src = Path("research/final-attack/FinalAttackCore.lean").read_text() + Path("research/final-attack/FiniteCore.lean").read_text()
           assert not re.search(r"\b(sorry|admit|native_decide)\b", src), "proof escape in source"
           print("axioms OK")
           PY
