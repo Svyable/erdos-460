@@ -41,7 +41,7 @@ theorem cofactor_seed_or_positive {n p j Z : Nat} {tau : Nat → Nat}
   obtain ⟨q,hq,hne,hqd,hqt⟩ := delayed_predecessor h hdn hp hpd hlate
   have hqc : q ∣ cofactor n p j := by
     rw [hit_factor hj] at hqd
-    exact (prime_coprime_distinct hp hq (Ne.symm hne)).dvd_of_dvd_mul_left hqd
+    exact (prime_coprime_distinct hq hp hne).dvd_of_dvd_mul_left hqd
   have h0 := anchor_owner (ledger_to_schedule h) (by omega : 0 < n) hq
   refine ⟨q,hq,hne,hqc,hr q hq hqc,hqt,?_⟩
   by_cases hz : tau q = 0
@@ -122,10 +122,10 @@ theorem seed_hit_card {n q H : Nat} {ds : List Nat}
     have hle := Nat.div_le_div_right hh.2.1 (c:=q)
     have he := Nat.div_mul_cancel (hdvd d hd)
     refine ⟨?_,hle⟩
-    by_contra! hzero
-    have hz : d/q=0 := by omega
-    rw [hz,Nat.zero_mul] at he
-    omega
+    by_cases hz : d/q=0
+    · rw [hz,Nat.zero_mul] at he
+      omega
+    · omega
   have hnd : (ds.map f).Nodup := by
     rw [List.nodup_iff_pairwise_ne,List.pairwise_map]
     apply List.Pairwise.imp_of_mem _ (List.nodup_iff_pairwise_ne.mp hn)
