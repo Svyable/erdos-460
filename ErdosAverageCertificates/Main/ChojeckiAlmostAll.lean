@@ -189,7 +189,6 @@ private theorem sum_Icc_one_eq_Ioc_zero (f : ℕ → ℝ) (M : ℕ) :
     ∑ n ∈ Finset.Icc 1 M, f n = ∑ n ∈ Finset.Ioc 0 M, f n := by
   congr 1
   ext n
-  simp
 
 /-- Dyadic mean lower bound from the unconditional average:
 the mean of `f` on `(N, 2N]` is at least `e^{-γ} log log N - C`
