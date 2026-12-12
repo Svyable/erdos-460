@@ -135,6 +135,7 @@ theorem one_offset_forced {n : ℕ} {A : Finset ℕ}
     · right
       intro p hp _
       have hsub : n-(n-1)=1 := by omega
+      have hp2 : 1 < p := hp.one_lt
       omega
   exact rough_forced hG hm
 
