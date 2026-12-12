@@ -34,6 +34,44 @@ owners would be two distinct elements (kp,kr\in B), both divisible
 by (k), contradicting pairwise coprimality of (B). Hence the
 cofactor assignment is injective into \(\{2,\ldots,T\}\). \(\square\)
 
+## A stronger prime-factor charging theorem (written, not yet Lean-certified)
+
+Let \(\pi(T)\) denote the number of primes at most \(T\). The preceding
+bound can be sharpened from \(T-1\) to **\(\pi(T)\)**:
+\[
+\#\{p:\ p\text{ prime},\ T\le p<n,\ p\notin A\}\le\pi(T)
+\quad(n\le T^2).
+\]
+
+For each omitted \(p\), write its owner \(m_p=p k_p\) with
+\(2\le k_p\le T\) and choose a prime factor \(q_p\mid k_p\).
+Then \(q_p\le T\). If \(q_p=q_r\) for two distinct missing primes,
+their owners share a prime divisor. Pairwise coprimality of
+\(A\cup\{n\}\) forces \(m_p=m_r\). But then the common owner
+would be divisible by two distinct primes \(p,r\ge T\). Since
+\(pr>T^2\ge m_p\), this is impossible. Thus the \(q_p\) are distinct
+primes in \([2,T]\), proving the stronger bound.
+
+This also yields the stronger uniformly valid reciprocal inequality
+\[
+0\le\varepsilon(n)\le
+\frac{2(\pi(T-1)+\pi(T))}{n}
+\le\frac{4\pi(T)}{n},
+\qquad T=\lceil\sqrt n\rceil.
+\]
+
+The injection to **cofactor primes** is a separate *written* theorem:
+the checked Lean file currently proves the earlier integer-cofactor
+form only. Do not transfer proof status to the stronger form.
+The exact greedy regression tests both mappings and the sharper bound.
+
+**Falsifier for a tempting shortcut.** The cofactor \(k_p\) need not
+be prime. For \(n=21\), the selected offset \(a=1\) has translate
+\(m=20=4\cdot5\), and missing prime \(p=5\) is owned by \(20\).
+Thus the cofactor is \(k=4\), which is composite. The valid argument
+charges a *prime factor* of the cofactor, not the cofactor itself
+as a prime.
+
 ### Lean proof architecture
 
 The proposed module `CofactorSkeleton.lean` separates four statements:
@@ -99,7 +137,7 @@ separate Lean task.
 
 Run `python3 research/cofactor-skeleton/replay.py` to execute the
 actual anchored offset scan with an independent prime-factor owner map.
-The replay verifies the cofactor injection, exceptional-prime budget,
+The replay verifies the integer and prime-factor cofactor injections, exceptional-prime budget,
 half-endpoint locality and reported boundary examples. It is a regression
 test, not a substitute for the Lean kernel.
 
