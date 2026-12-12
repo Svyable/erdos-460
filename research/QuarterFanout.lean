@@ -311,6 +311,82 @@ theorem witness_new :
 theorem witness_gain :
     445445 < 31 * 17643 := by decide
 
+/-- All nonunit divisors up to the prefix bound, not just primes. -/
+def smallDivisors (n a D : Nat) : List Nat :=
+  (List.range (D+1)).filter (fun p => decide (1<p ∧ p∣n-a))
+
+theorem smallDivisors_spec {n a D p : Nat} :
+    p∈smallDivisors n a D ↔ p≤D ∧ 1<p ∧ p∣n-a := by
+  simp only [smallDivisors,List.mem_filter,List.mem_range,decide_eq_true_eq]
+  omega
+
+set_option maxRecDepth 100000 in
+set_option maxHeartbeats 0 in
+theorem witness_small_divisors :
+    smallDivisors oldN 65 89=[17] ∧
+    smallDivisors oldN 77 89=[23] ∧
+    smallDivisors oldN 89 89=[29] ∧
+    smallDivisors newN 65 89=[17] ∧
+    smallDivisors newN 77 89=[23] ∧
+    smallDivisors newN 89 89=[29] := by decide
+
+/-- The concrete three rows really are quarter-rough, including all
+prime factors larger than the displayed prefix. -/
+theorem witness_quarter_rough (a : Nat) (ha : a∈[65,77,89]) :
+    ∀ p, Prime p → p∣oldN-a → a<4*p := by
+  intro p hp hpd
+  by_cases h : p≤a
+  · have hcases : a=65 ∨ a=77 ∨ a=89 := by simpa using ha
+    rcases hcases with rfl|rfl|rfl
+    · have hm := (smallDivisors_spec (D:=89)).mpr ⟨by omega,hp.1,hpd⟩
+      rw [witness_small_divisors.1] at hm
+      have he := List.mem_singleton.mp hm
+      omega
+    · have hm := (smallDivisors_spec (D:=89)).mpr ⟨by omega,hp.1,hpd⟩
+      rw [witness_small_divisors.2.1] at hm
+      have he := List.mem_singleton.mp hm
+      omega
+    · have hm := (smallDivisors_spec (D:=89)).mpr ⟨by omega,hp.1,hpd⟩
+      rw [witness_small_divisors.2.2.1] at hm
+      have he := List.mem_singleton.mp hm
+      omega
+  · omega
+
+set_option maxRecDepth 100000 in
+set_option maxHeartbeats 0 in
+theorem witness_anchor_coprime :
+    Nat.Coprime (oldN-65) oldN ∧ Nat.Coprime (oldN-77) oldN ∧
+    Nat.Coprime (oldN-89) oldN ∧ Nat.Coprime (newN-65) newN ∧
+    Nat.Coprime (newN-77) newN ∧ Nat.Coprime (newN-89) newN := by decide
+
+theorem witness_actual_unique_blocker (a c : Nat) (ha : a∈[65,77,89])
+    (hc : c<a) (hs : selected oldN c)
+    (hbad : ¬Nat.Coprime (oldN-a) (oldN-c)) : c=31 := by
+  have hn : 89<oldN := by decide
+  have hcases : a=65 ∨ a=77 ∨ a=89 := by simpa using ha
+  rcases hcases with rfl|rfl|rfl
+  · apply unique_target_blocker (selected_greedy oldN) (by decide : 2∣oldN)
+      (by decide : 0<31) (q:=17) (by decide) (by decide) (by decide)
+      witness_anchor_coprime.1 _ hc hs hbad
+    intro p hp hpa hpd
+    have hmem := (smallDivisors_spec (D:=89)).mpr ⟨by omega,hp.1,hpd⟩
+    rw [witness_small_divisors.1] at hmem
+    exact List.mem_singleton.mp hmem
+  · apply unique_target_blocker (selected_greedy oldN) (by decide : 2∣oldN)
+      (by decide : 0<31) (q:=23) (by decide) (by decide) (by decide)
+      witness_anchor_coprime.2.1 _ hc hs hbad
+    intro p hp hpa hpd
+    have hmem := (smallDivisors_spec (D:=89)).mpr ⟨by omega,hp.1,hpd⟩
+    rw [witness_small_divisors.2.1] at hmem
+    exact List.mem_singleton.mp hmem
+  · apply unique_target_blocker (selected_greedy oldN) (by decide : 2∣oldN)
+      (by decide : 0<31) (q:=29) (by decide) hn (by decide)
+      witness_anchor_coprime.2.2.1 _ hc hs hbad
+    intro p hp hpa hpd
+    have hmem := smallDivisors_spec.mpr ⟨hpa,hp.1,hpd⟩
+    rw [witness_small_divisors.2.2.1] at hmem
+    exact List.mem_singleton.mp hmem
+
 #print axioms fanout_certificate
 #print axioms prefix_residue_eq
 #print axioms forced_owner
@@ -322,5 +398,9 @@ theorem witness_gain :
 #print axioms witness_old
 #print axioms witness_new
 #print axioms witness_gain
+#print axioms witness_small_divisors
+#print axioms witness_quarter_rough
+#print axioms witness_anchor_coprime
+#print axioms witness_actual_unique_blocker
 
 end Erdos460.QuarterFanout
