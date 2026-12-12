@@ -140,6 +140,22 @@ theorem rewind_cannot_reach_anchor {n b d t p : Nat} {S : Nat → Prop}
   have hlt := hc.earlier
   omega
 
+/-- Local exclusion: a rewind cannot land in the initial masked band.
+For j = floor(b/d) this is a residue obstruction on a delayed owner. -/
+theorem rewind_mask_slack {n b d j p r : Nat} {S : Nat → Prop}
+    (h : Greedy n S) (hb : S b) (hp : Prime p)
+    (hpb : p ∣ n-b) (hpd : p ∣ d) (hd : 0 < d)
+    (hj : 0 < j) (hfit : j*d ≤ b)
+    (hmask : ∀ k : Nat, 0 < k → k ≤ r → k ∣ d) :
+    r < b-j*d := by
+  obtain ⟨q,c,hc⟩ := rewind_blocker h hb hp hpb hpd hd hj hfit
+  have hq : r < q := by
+    by_cases hle : q ≤ r
+    · exact False.elim (hc.offMask (hmask q (by have := hc.prime.1; omega) hle))
+    · omega
+  have hgap := hc.gapBound
+  omega
+
 -- Numerical incidence fixtures, NOT standalone certificates of the greedy scan.
 -- The independent checker proves the complete scan histories computationally.
 example : 3 ∣ 21 ∧ 5 ∣ 35 ∧ 3 ∣ 39 ∧ 5 ∣ 40 ∧ ¬ 3 ∣ 14 ∧ ¬ 5 ∣ 14 := by decide
@@ -151,5 +167,6 @@ example : 2 ∣ 12 ∧ 2 ∣ 18 ∧ 5 ∣ 15 ∧ ¬ 2 ∣ 3 := by decide
 #print axioms rewind_separation
 #print axioms masked_backward_packing
 #print axioms rewind_cannot_reach_anchor
+#print axioms rewind_mask_slack
 
 end Erdos460.Acquisition.MaskedBackward
