@@ -72,7 +72,7 @@ theorem mem_mulRat {S x : ℚ} {I : ℤ × ℤ} {num den : ℕ}
     refine h1.trans ?_
     rw [div_eq_mul_inv, div_eq_mul_inv]
     apply mul_le_mul_of_nonneg_right _ (inv_nonneg.mpr hden'.le)
-    push_cast; linarith [h2]
+    linarith [h2]
   · have h1 : (I.2 * num : ℚ) / den ≤ ((⌈(I.2 * num : ℚ) / den⌉ : ℤ) : ℚ) :=
       Int.le_ceil _
     have h2 : S * x * num ≤ (I.2 : ℚ) * num :=
@@ -82,7 +82,7 @@ theorem mem_mulRat {S x : ℚ} {I : ℤ × ℤ} {num den : ℕ}
     refine le_trans ?_ h1
     rw [div_eq_mul_inv, div_eq_mul_inv]
     apply mul_le_mul_of_nonneg_right _ (inv_nonneg.mpr hden'.le)
-    push_cast; linarith [h2]
+    linarith [h2]
 
 /-- Endpoint form: membership at scale `S > 0` is
 `lo / S ≤ x ≤ hi / S`. At `S = 2^60` the C certificate's final
