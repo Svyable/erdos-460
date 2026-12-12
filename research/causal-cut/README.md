@@ -98,3 +98,50 @@ single-member lower bound and filter monotonicity are certified.
 rough_scaled_lower transfers a forced offset to this integer cost.
 This is not yet the aggregate rough-set rational weight inequality,
 nor an asymptotic estimate.
+
+## Certified local-factor deadlines and product-capacity separation
+
+Branch: `research/factor-deadline-20261211`.
+
+A new arithmetic certificate for an actual prefix candidate `b` and
+factor `p >= 2` of `n-b` is
+
+    every g | (n-b) with 2 <= g <= b satisfies p | g.
+
+If `p` was already consumed, it has an earlier owner. Otherwise no
+earlier candidate can block `b`, since any common divisor divides
+the positive offset gap and hence is at most `b`; this would force
+the unconsumed `p` to divide an earlier translate. Thus `b` must
+be accepted, acquiring `p`. This yields an **actual acquired owner
+c <= b**; it does not require computing that owner. When `p` does
+not divide `n`, the owner is nonzero and certifies
+
+    floor(K/b) <= scaledWeight K (Anchored n).
+
+For two such deadlines `(p,b1)`, `(q,b2)`, if
+`Nat.Coprime p q` and `p*q > n`, the owners cannot coincide:
+otherwise `p*q | (n-c)` with `0 < n-c <= n`. Therefore the two
+integer-scaled costs can be summed without charging one accepted
+owner twice:
+
+    floor(K/b1) + floor(K/b2) <= scaledWeight K (Anchored n)
+
+provided `p, q` are not already owned by the zero anchor.
+This is formalized as `separated_factor_deadline_scaled_cost`.
+
+Independent `deadline_replay.py` checks exact greedy sequences for
+`n=3..240`, small divisor certificates, owner deadlines, and
+separated pairs. It also reports a shared-owner case when the
+product barrier does not apply. Reproduce with:
+
+    python3 research/causal-cut/deadline_replay.py
+    ~/.elan/toolchains/leanprover--lean4---v4.36.0/bin/lean -DwarningAsError=true research/causal-cut/Cut.lean
+
+This Lean work certifies a factor-deadline mechanism anticipated
+in `research/UnifiedOwnerCover.md`; it is not a new proof of
+the analytic prime supply or a claimed solution. In particular,
+many distinct prime deadlines below sqrt(n) can still share one
+owner: the unresolved mass-transfer problem is to control that
+multiplicity across enough scales to force an unbounded sum.
+Chojecki's rough-offset sufficient condition is also previously
+documented in the Erdős #460 discussion; no novelty is claimed for it.

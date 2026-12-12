@@ -590,3 +590,301 @@ theorem scaledWeight_filter_le (K : Nat) (xs : List Nat) (f : Nat → Bool) :
     · omega
 #print axioms scaledWeight_filter_le
 end CausalCut
+
+namespace CausalCut
+
+/-- A unique possible small collision factor must be acquired by
+the time the current candidate is processed. This theorem is purely
+arithmetic and does not assert that the current candidate is accepted. -/
+theorem forced_factor_deadline_step
+    (n b p : Nat) (used tail : List Nat)
+    (hb : b < n) (hp : 2 ≤ p) (hpb : p ∣ n-b)
+    (hearly : ∀ c ∈ used, c < b)
+    (hlocal : ∀ g : Nat, 2 ≤ g → g ∣ n-b → g ≤ b → p ∣ g) :
+    Consumed n (scan n used (b::tail)) p := by
+  by_cases hused : Consumed n used p
+  · exact consumed_monotone n used (b::tail) p hused
+  · have hnew : ∀ c ∈ used, ¬ p ∣ n-c := by
+      intro c hc hdiv
+      exact hused ⟨hp,c,hc,hdiv⟩
+    have hf := forced_by_local_factor n b p used hb hnew hlocal hearly
+    have ht : used.all (fun c => decide (Nat.Coprime (n-b) (n-c))) = true := by
+      simp only [List.all_eq_true, decide_eq_true_eq]
+      exact hf
+    simp only [scan, ht, ite_true]
+    exact ⟨hp,b,scan_preserves n (b::used) tail b (by simp),hpb⟩
+
+#print axioms forced_factor_deadline_step
+end CausalCut
+
+namespace CausalCut
+
+theorem forced_factor_deadline_global
+    (n p : Nat) (used todo : List Nat)
+    (hord : todo.Pairwise (· < ·))
+    (hbefore : ∀ c ∈ used, ∀ b ∈ todo, c < b)
+    (hbound : ∀ b ∈ todo, b < n) :
+    ∀ b ∈ todo,
+      2 ≤ p → p ∣ n-b →
+      (∀ g : Nat, 2 ≤ g → g ∣ n-b → g ≤ b → p ∣ g) →
+      Consumed n (scan n used todo) p := by
+  induction todo generalizing used with
+  | nil => simp
+  | cons a tail ih =>
+    intro b hb hp hpb hlocal
+    have hpair := List.pairwise_cons.mp hord
+    have ha := hbound a (by simp)
+    simp only [List.mem_cons] at hb
+    rcases hb with rfl | hb
+    · exact forced_factor_deadline_step n b p used tail ha hp hpb
+        (fun c hc => hbefore c hc b (by simp)) hlocal
+    · simp only [scan]
+      split
+      · apply ih (a::used) hpair.2
+          (by
+            intro c hc d hd
+            simp only [List.mem_cons] at hc
+            rcases hc with rfl | hc
+            · exact hpair.1 d hd
+            · exact hbefore c hc d (by simp [hd]))
+          (fun d hd => hbound d (by simp [hd]))
+          b hb hp hpb hlocal
+      · exact ih used hpair.2
+          (fun c hc d hd => hbefore c hc d (by simp [hd]))
+          (fun d hd => hbound d (by simp [hd]))
+          b hb hp hpb hlocal
+
+theorem forced_factor_prefix_owner
+    (n b p : Nat) (used todo : List Nat)
+    (hord : todo.Pairwise (· < ·))
+    (hbefore : ∀ c ∈ used, ∀ d ∈ todo, c < d)
+    (hbound : ∀ d ∈ todo, d < n)
+    (hmem : b ∈ todo) (hp : 2 ≤ p) (hpb : p ∣ n-b)
+    (hlocal : ∀ g : Nat, 2 ≤ g → g ∣ n-b → g ≤ b → p ∣ g)
+    (hprefix : ∀ d ∈ todo, d ≤ b)
+    (hused : ∀ c ∈ used, c ≤ b) :
+    ∃ c ∈ scan n used todo, c ≤ b ∧ p ∣ n-c := by
+  obtain ⟨_,c,hc,hpc⟩ :=
+    forced_factor_deadline_global n p used todo hord hbefore hbound
+      b hmem hp hpb hlocal
+  have hpart := scan_subset n used todo c hc
+  have hcb : c ≤ b := by
+    rcases hpart with hh | hh
+    · exact hused c hh
+    · exact hprefix c hh
+  exact ⟨c,hc,hcb,hpc⟩
+#print axioms forced_factor_deadline_global
+#print axioms forced_factor_prefix_owner
+end CausalCut
+
+namespace CausalCut
+
+theorem forced_factor_deadline_step_owner
+    (n b p : Nat) (used tail : List Nat)
+    (hb : b < n) (hp : 2 ≤ p) (hpb : p ∣ n-b)
+    (hearly : ∀ c ∈ used, c < b)
+    (hlocal : ∀ g : Nat, 2 ≤ g → g ∣ n-b → g ≤ b → p ∣ g) :
+    ∃ c ∈ scan n used (b::tail), c ≤ b ∧ p ∣ n-c := by
+  by_cases hused : Consumed n used p
+  · obtain ⟨_,c,hc,hdiv⟩ := hused
+    exact ⟨c,scan_preserves n used (b::tail) c hc,
+      Nat.le_of_lt (hearly c hc),hdiv⟩
+  · have hnew : ∀ c ∈ used, ¬ p ∣ n-c := by
+      intro c hc hdiv
+      exact hused ⟨hp,c,hc,hdiv⟩
+    have hf := forced_by_local_factor n b p used hb hnew hlocal hearly
+    have ht : used.all (fun c => decide (Nat.Coprime (n-b) (n-c))) = true := by
+      simp only [List.all_eq_true, decide_eq_true_eq]
+      exact hf
+    have hmem : b ∈ scan n used (b::tail) := by
+      simp only [scan, ht, ite_true]
+      exact scan_preserves n (b::used) tail b (by simp)
+    exact ⟨b,hmem,Nat.le_refl _,hpb⟩
+
+theorem forced_factor_deadline_global_owner
+    (n p : Nat) (used todo : List Nat)
+    (hord : todo.Pairwise (· < ·))
+    (hbefore : ∀ c ∈ used, ∀ b ∈ todo, c < b)
+    (hbound : ∀ b ∈ todo, b < n) :
+    ∀ b ∈ todo,
+      2 ≤ p → p ∣ n-b →
+      (∀ g : Nat, 2 ≤ g → g ∣ n-b → g ≤ b → p ∣ g) →
+      ∃ c ∈ scan n used todo, c ≤ b ∧ p ∣ n-c := by
+  induction todo generalizing used with
+  | nil => simp
+  | cons a tail ih =>
+    intro b hb hp hpb hlocal
+    have hpair := List.pairwise_cons.mp hord
+    have ha := hbound a (by simp)
+    simp only [List.mem_cons] at hb
+    rcases hb with rfl | hb
+    · exact forced_factor_deadline_step_owner n b p used tail ha hp hpb
+        (fun c hc => hbefore c hc b (by simp)) hlocal
+    · simp only [scan]
+      split
+      · apply ih (a::used) hpair.2
+          (by
+            intro c hc d hd
+            simp only [List.mem_cons] at hc
+            rcases hc with rfl | hc
+            · exact hpair.1 d hd
+            · exact hbefore c hc d (by simp [hd]))
+          (fun d hd => hbound d (by simp [hd]))
+          b hb hp hpb hlocal
+      · exact ih used hpair.2
+          (fun c hc d hd => hbefore c hc d (by simp [hd]))
+          (fun d hd => hbound d (by simp [hd]))
+          b hb hp hpb hlocal
+
+#print axioms forced_factor_deadline_step_owner
+#print axioms forced_factor_deadline_global_owner
+end CausalCut
+
+namespace CausalCut
+
+/-- An exact arithmetic acquisition deadline, with an actual owner
+rather than merely a resource-saturation statement. -/
+theorem factor_deadline_anchored
+    (n b p : Nat)
+    (hb : b ∈ (List.range n |>.drop 1))
+    (hp : 2 ≤ p) (hpb : p ∣ n-b)
+    (hlocal : ∀ g : Nat, 2 ≤ g → g ∣ n-b → g ≤ b → p ∣ g) :
+    ∃ c ∈ Anchored n, c ≤ b ∧ p ∣ n-c := by
+  apply forced_factor_deadline_global_owner n p [0] _ _ _ _ b hb hp hpb hlocal
+  · exact (List.pairwise_lt_range).drop
+  · intro c hc d hd
+    have hc0 : c = 0 := by simpa using hc
+    subst c
+    have hn := List.mem_range.mp (List.mem_of_mem_drop hd)
+    cases n with
+    | zero => omega
+    | succ n =>
+      rw [List.range_succ_eq_map] at hd
+      simp at hd
+      omega
+  · exact fun d hd => List.mem_range.mp (List.mem_of_mem_drop hd)
+
+/-- If the factor is not already owned by the anchor, its acquisition
+before the deadline forces a reciprocal contribution at least 1/b,
+certified using integer-scaled arithmetic. -/
+theorem factor_deadline_scaled_cost
+    (n b p K : Nat)
+    (hb : b ∈ (List.range n |>.drop 1))
+    (hp : 2 ≤ p) (hpb : p ∣ n-b) (hnot : ¬ p ∣ n)
+    (hlocal : ∀ g : Nat, 2 ≤ g → g ∣ n-b → g ≤ b → p ∣ g) :
+    K / b ≤ scaledWeight K (Anchored n) := by
+  obtain ⟨c,hc,hcb,hpc⟩ :=
+    factor_deadline_anchored n b p hb hp hpb hlocal
+  have hc0 : c ≠ 0 := by
+    intro hz
+    subst c
+    simpa using hnot hpc
+  have hpos : 0 < c := Nat.pos_of_ne_zero hc0
+  have hw := scaledWeight_member K c (Anchored n) hc hc0
+  exact Nat.le_trans (Nat.div_le_div_left hcb hpos) hw
+
+#print axioms factor_deadline_anchored
+#print axioms factor_deadline_scaled_cost
+end CausalCut
+
+namespace CausalCut
+
+/-- Two coprime prime resources whose product exceeds the input
+cannot be held by the same accepted translate. -/
+theorem large_factor_owner_separation
+    (n c p q : Nat)
+    (hc : c < n) (hpq : Nat.Coprime p q)
+    (hpc : p ∣ n-c) (hqc : q ∣ n-c) (hlarge : n < p*q) : False := by
+  have hdiv : p*q ∣ n-c :=
+    hpq.mul_dvd_of_dvd_of_dvd hpc hqc
+  have hle := Nat.le_of_dvd (by omega : 0 < n-c) hdiv
+  omega
+
+/-- Separate acquisition deadlines must have distinct owners if
+their prime resources cannot coexist in one translate. -/
+theorem separated_factor_deadline_owners
+    (n b₁ b₂ p q : Nat)
+    (hb₁ : b₁ ∈ (List.range n |>.drop 1))
+    (hb₂ : b₂ ∈ (List.range n |>.drop 1))
+    (hp : 2 ≤ p) (hq : 2 ≤ q)
+    (hpb : p ∣ n-b₁) (hqb : q ∣ n-b₂)
+    (hloc₁ : ∀ g : Nat, 2 ≤ g → g ∣ n-b₁ → g ≤ b₁ → p ∣ g)
+    (hloc₂ : ∀ g : Nat, 2 ≤ g → g ∣ n-b₂ → g ≤ b₂ → q ∣ g)
+    (hpq : Nat.Coprime p q) (hlarge : n < p*q) :
+    ∃ c ∈ Anchored n, ∃ d ∈ Anchored n,
+       c ≠ d ∧ c ≤ b₁ ∧ d ≤ b₂ ∧ p ∣ n-c ∧ q ∣ n-d := by
+  obtain ⟨c,hc,hcb,hpc⟩ := factor_deadline_anchored n b₁ p hb₁ hp hpb hloc₁
+  obtain ⟨d,hd,hdb,hqd⟩ := factor_deadline_anchored n b₂ q hb₂ hq hqb hloc₂
+  have hbnd : b₁ < n := List.mem_range.mp (List.mem_of_mem_drop hb₁)
+  have hneq : c ≠ d := by
+    intro heq
+    subst d
+    exact large_factor_owner_separation n c p q (by omega) hpq hpc hqd hlarge
+  exact ⟨c,hc,d,hd,hneq,hcb,hdb,hpc,hqd⟩
+
+#print axioms large_factor_owner_separation
+#print axioms separated_factor_deadline_owners
+end CausalCut
+
+namespace CausalCut
+
+/-- Two distinct, nonzero accepted offsets contribute additively
+to the exact integer-scaled reciprocal weight. -/
+theorem scaledWeight_two_members (K a b : Nat) (xs : List Nat)
+    (ha : a ∈ xs) (hb : b ∈ xs) (hne : a ≠ b)
+    (ha0 : a ≠ 0) (hb0 : b ≠ 0) :
+    K/a + K/b ≤ scaledWeight K xs := by
+  induction xs with
+  | nil => simp at ha
+  | cons x xs ih =>
+    simp only [List.mem_cons] at ha hb
+    simp only [scaledWeight, List.map_cons, List.sum_cons]
+    rcases ha with rfl | ha
+    · rcases hb with rfl | hb
+      · exact False.elim (hne rfl)
+      · have hh := scaledWeight_member K b xs hb hb0
+        unfold scaledWeight at hh
+        simp [ha0]
+        omega
+    · rcases hb with rfl | hb
+      · have hh := scaledWeight_member K a xs ha ha0
+        unfold scaledWeight at hh
+        simp [hb0]
+        omega
+      · have hh := ih ha hb
+        unfold scaledWeight at hh
+        omega
+
+/-- An additive two-deadline lower bound. The product barrier certifies
+that the two factor acquisitions cannot be charged to one owner. -/
+theorem separated_factor_deadline_scaled_cost
+    (n b₁ b₂ p q K : Nat)
+    (hb₁ : b₁ ∈ (List.range n |>.drop 1))
+    (hb₂ : b₂ ∈ (List.range n |>.drop 1))
+    (hp : 2 ≤ p) (hq : 2 ≤ q)
+    (hpb : p ∣ n-b₁) (hqb : q ∣ n-b₂)
+    (hloc₁ : ∀ g : Nat, 2 ≤ g → g ∣ n-b₁ → g ≤ b₁ → p ∣ g)
+    (hloc₂ : ∀ g : Nat, 2 ≤ g → g ∣ n-b₂ → g ≤ b₂ → q ∣ g)
+    (hpq : Nat.Coprime p q) (hlarge : n < p*q)
+    (hnotp : ¬ p ∣ n) (hnotq : ¬ q ∣ n) :
+    K/b₁ + K/b₂ ≤ scaledWeight K (Anchored n) := by
+  obtain ⟨c,hc,d,hd,hneq,hcb,hdb,hpc,hqd⟩ :=
+    separated_factor_deadline_owners n b₁ b₂ p q hb₁ hb₂
+      hp hq hpb hqb hloc₁ hloc₂ hpq hlarge
+  have hc0 : c ≠ 0 := by
+    intro hz
+    subst c
+    exact hnotp hpc
+  have hd0 : d ≠ 0 := by
+    intro hz
+    subst d
+    exact hnotq hqd
+  have hw := scaledWeight_two_members K c d (Anchored n)
+    hc hd hneq hc0 hd0
+  have h₁ : K / b₁ ≤ K / c := Nat.div_le_div_left hcb (Nat.pos_of_ne_zero hc0)
+  have h₂ : K / b₂ ≤ K / d := Nat.div_le_div_left hdb (Nat.pos_of_ne_zero hd0)
+  omega
+
+#print axioms scaledWeight_two_members
+#print axioms separated_factor_deadline_scaled_cost
+end CausalCut

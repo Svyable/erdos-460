@@ -1,0 +1,4 @@
+PASS n=3..240, 10152 single-factor deadlines, 102585 separated pairs
+example n=5, p=2, deadline=1, owner=1; q=3, deadline=2, owner=2
+scaled cost K=2^20: 1048576+524288 <= 1835008
+capacity obstruction n=7, p=2, q=3, both owned at 1, product=6 <= n
