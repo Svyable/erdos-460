@@ -243,3 +243,23 @@ After UpperBudget.olean, run
 
     lake env lean -DwarningAsError=true -o .lake/build/lib/lean/research/UpperCells.olean research/UpperCells.lean
     lake env leanchecker -v research.UpperCells
+
+## The original strict quantifiers
+
+[StrictCore.lean](StrictCore.lean) uses D = Nat.sqrt (n-1), including
+when n is a square. If Y<L, the exact lower quantity is
+
+    middleCore = weight of selected Y<a<L with a²<n
+               + weight of deepBand on L<=a<=D.
+
+The finite strict_core_bounds sandwiches the original middle weight
+between middleCore and middleCore plus (6). For n=P(Y), bounded_iff_core
+takes an explicit eventual constant bound for (6) as input. It applies
+the two inequalities on the very same cofinal set, using max(K,N)
+to handle the finite initial segment. In the reverse direction the new
+constant is C+E. Only the written argument supplies the analytic estimate
+of (6). The question whether middleCore is bounded along a subsequence
+is still open.
+
+    lake env lean -DwarningAsError=true -o .lake/build/lib/lean/research/StrictCore.olean research/StrictCore.lean
+    lake env leanchecker -v research.StrictCore

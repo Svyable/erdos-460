@@ -127,7 +127,33 @@ def check_cells():
     print('PASS, actual row targets',actual)
     print('PASS, signed two-coordinate square and lcm expansion',trials)
 
+def check_strict_core():
+    trials=0
+    saw_square=saw_low=saw_deep=saw_remainder=False
+    for n in range(1,301):
+        D=isqrt(n-1)
+        for anchor in (True,False):
+            A=scan(n,anchor)
+            for Y in (0,1,3,D,D+1):
+                middle={m for m in A if Y<n-m and (n-m)**2<n}
+                for L in (Y+1,max(Y+1,D),max(Y+1,D+1)):
+                    for F in (1,3):
+                        low={m for m in middle if n-m<L}
+                        deep,rem=audit(n,A,L,D,F)
+                        check(middle==low|deep|rem and
+                              len(middle)==len(low)+len(deep)+len(rem),('strict',n,Y,L,F))
+                        if n==(D+1)**2 and n-(D+1) in A and Y<D+1:
+                            check(n-(D+1) not in middle,('square included',n))
+                            saw_square=True
+                        saw_low|=bool(low)
+                        saw_deep|=bool(deep)
+                        saw_remainder|=bool(rem)
+                        trials+=1
+    check(saw_square and saw_low and saw_deep and saw_remainder,'empty strict control')
+    print('PASS, strict three-part decompositions',trials)
+
 def main():
+    check_strict_core()
     check_cells()
     check_budget()
     for n in range(1,301):

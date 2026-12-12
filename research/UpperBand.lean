@@ -111,8 +111,8 @@ theorem upper_controls :
     169 ∈ fringe 210 41 41 1 {169} ∧
     210 / 13 - (210-169) / 13 = (13 : ℕ) ∧
     ¬ deepTest 20 3 15 ∧ ¬ deepTest 22 3 21 := by
-  simp only [deepBand, fringe, offsetSlice, mem_filter, mem_Ico, mem_singleton, deepTest]
-  decide
+  simp only [deepBand, fringe, offsetSlice, mem_filter, mem_Ico, mem_singleton]
+  norm_num [deepTest]
 
 end Erdos460.Middle
 

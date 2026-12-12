@@ -148,8 +148,8 @@ theorem row_controls :
     17 ∉ rowIndices 210 1 210 5 20 13 ∧
     0 ∉ rowIndices 30 7 7 3 1 23 ∧
     0 ∈ rowIndices 30 7 7 4 1 23 := by
-  simp only [rowIndices, hitMark, fringe, offsetSlice, mem_filter, mem_range, mem_Ico, deepTest]
-  decide
+  simp only [rowIndices, fringe, offsetSlice, mem_filter, mem_range, mem_Ico]
+  norm_num [hitMark, deepTest]
 
 end Erdos460.Middle
 
