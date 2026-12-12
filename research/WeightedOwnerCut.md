@@ -2,8 +2,10 @@
 
 Source: PR #170, deb2c3e28072df1039362bb48830a32bca002c7f; integrated current parent
 9930a75d3e0b6f856a387d26f1c5f8b0aab414f1 (unchanged imported core).
-Status on creation: Lean candidate, compilation pending after workspace
-failure. Consult the exact-head Actions result; no inherited green status.
+Status: the corrected source passes a fresh three-module Lean 4.36.0
+replay with warnings as errors, all nine named transitive-axiom audits,
+and the independent arithmetic checker in normal and optimized Python.
+Consult the exact-head Actions result separately; no inherited green status.
 
 ## Exact finite theorem
 
@@ -80,6 +82,14 @@ Reproduce: bash research/check-weighted-owner-cut.sh.
 Nine named new declarations are audited transitively, alongside the
 existing parent and seed outputs; allowed axioms are propext,
 Classical.choice, Quot.sound. No Palomar, upstream, merge, or outreach.
+
+The exact arithmetic replay covers 131 complete small endpoints, 7,688
+weighted-cut checks and 2,076 positive-deficit controls per Python mode.
+The two small Lean controls are axiom-free. The row/owner bridge uses
+Classical.choice only to import the actual ledger's existence result;
+the cut inequality itself uses only propext and Quot.sound.
+For an already installed compiler, set OWNER_CUT_LEAN_BIN to the Lean
+4.36.0 executable; the script verifies that version before proceeding.
 
 ## Parent update and certification boundary
 

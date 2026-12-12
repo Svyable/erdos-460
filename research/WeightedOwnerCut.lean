@@ -48,7 +48,7 @@ theorem total_filter_le {α : Type u} (f : α → Nat)
   induction xs with
   | nil => simp [total]
   | cons a as ih =>
-    cases hk : keep a <;> simp [List.filter_cons, hk, total] <;> omega
+    cases hk : keep a <;> simp [hk, total] <;> omega
 
 theorem total_comm {α : Type u} {β : Type v}
     (f : α → β → Nat) (xs : List α) (ys : List β) :
@@ -79,7 +79,7 @@ theorem indicator_zero (b w : Nat) (bs : List Nat) (hb : b ∉ bs) :
         total (fun _ => 0) bs := by
       apply total_congr
       intro c hc
-      apply if_neg
+      apply ite_eq_right
       intro he
       apply hb
       simpa [he] using hc
@@ -110,7 +110,8 @@ theorem load_conservation {α : Type u} (w : α → Nat)
     (assignment : α → Nat) (rows : List α) (owners : List Nat)
     (hn : owners.Nodup) (h : ∀ r ∈ rows, assignment r ∈ owners) :
     total (load w assignment rows) owners = total w rows := by
-  rw [load, ← total_comm]
+  change total (fun b => total (fun r => if assignment r = b then w r else 0) rows) owners = _
+  rw [← total_comm]
   apply total_congr
   intro r hr
   exact indicator_eq (assignment r) (w r) owners hn (h r hr)

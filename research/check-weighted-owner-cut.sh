@@ -4,7 +4,14 @@ cd "$(dirname "$0")/.."
 build_dir=$(mktemp -d)
 trap 'rm -rf "$build_dir"' EXIT
 toolchain=leanprover/lean4:v4.36.0
-lean +"$toolchain" --version
+if [[ -n "${OWNER_CUT_LEAN_BIN:-}" ]]; then
+  lean_cmd=("$OWNER_CUT_LEAN_BIN")
+else
+  lean_cmd=(lean +"$toolchain")
+fi
+owner_cut_version=$("${lean_cmd[@]}" --version)
+echo "$owner_cut_version"
+[[ "$owner_cut_version" == "Lean (version 4.36.0,"* ]]
 git rev-parse HEAD
 python3 - <<'PY'
 import re
@@ -16,9 +23,9 @@ for name in ("AcquisitionFixedPoint.lean","SeedRetirement.lean","WeightedOwnerCu
     if re.search(r"\b(sorry|admit|native_decide)\b|^\s*(axiom|constant)\s",s,re.M):
         raise SystemExit("proof escape: "+name)
 PY
-lean +"$toolchain" -DwarningAsError=true -o "$build_dir/AcquisitionFixedPoint.olean" research/AcquisitionFixedPoint.lean > "$build_dir/parent.log"
-LEAN_PATH="$build_dir" lean +"$toolchain" -DwarningAsError=true -o "$build_dir/SeedRetirement.olean" research/SeedRetirement.lean > "$build_dir/seed.log"
-LEAN_PATH="$build_dir" lean +"$toolchain" -DwarningAsError=true -o "$build_dir/WeightedOwnerCut.olean" research/WeightedOwnerCut.lean | tee "$build_dir/core.log"
+"${lean_cmd[@]}" -DwarningAsError=true -o "$build_dir/AcquisitionFixedPoint.olean" research/AcquisitionFixedPoint.lean > "$build_dir/parent.log"
+LEAN_PATH="$build_dir" "${lean_cmd[@]}" -DwarningAsError=true -o "$build_dir/SeedRetirement.olean" research/SeedRetirement.lean > "$build_dir/seed.log"
+LEAN_PATH="$build_dir" "${lean_cmd[@]}" -DwarningAsError=true -o "$build_dir/WeightedOwnerCut.olean" research/WeightedOwnerCut.lean | tee "$build_dir/core.log"
 python3 - "$build_dir/core.log" "$build_dir/seed.log" "$build_dir/parent.log" <<'PY'
 import re,sys
 from pathlib import Path
