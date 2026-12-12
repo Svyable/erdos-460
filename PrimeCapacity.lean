@@ -1,0 +1,176 @@
+module
+public import Finite
+
+@[expose] public section
+
+open scoped BigOperators
+namespace Erdos460.PrimeCapacity
+
+/-- A translate whose only possible prime divisor is p, with p actually
+dividing it. The argument does not require an explicit exponent. -/
+def PureWitness (n p t : ℕ) : Prop :=
+  t ∈ Finset.Ico 1 n ∧ p ∣ t ∧
+    ∀ q : ℕ, q.Prime → q ∣ t → q = p
+
+/-- Any pure prime witness must have been selected or blocked by an
+earlier translate carrying that same prime. This strengthens prime_used
+by certifying the acquisition deadline. -/
+theorem owner_before_witness {b : Bool} {n p t : ℕ} {A : Finset ℕ}
+    (hG : Greedy b n A) (ht : PureWitness n p t)
+    (hinit : b = true → ¬ p ∣ n) :
+    ∃ m ∈ A, p ∣ m ∧ t ≤ m := by
+  classical
+  by_cases hmem : t ∈ A
+  · exact ⟨t,hmem,ht.2.1,le_rfl⟩
+  · by_contra hnone
+    apply hmem
+    apply hG.2.2 t ht.1
+    · intro hb
+      by_contra hc
+      obtain ⟨q,hq,hqt,hqn⟩ := Nat.Prime.not_coprime_iff_dvd.mp hc
+      have he := ht.2.2 q hq hqt
+      exact hinit hb (by simpa only [he] using hqn)
+    · intro m hm htm
+      by_contra hc
+      obtain ⟨q,hq,hqt,hqm⟩ := Nat.Prime.not_coprime_iff_dvd.mp hc
+      have he := ht.2.2 q hq hqt
+      exact hnone ⟨m,hm,by simpa only [he] using hqm,htm.le⟩
+
+/-- Two distinct primes whose product reaches n cannot consume
+the same positive translate strictly below n. -/
+theorem separated_primes_distinct_owners {n p q m : ℕ}
+    (hp : p.Prime) (hq : q.Prime) (hpq : p ≠ q)
+    (hm : m ∈ Finset.Ico 1 n) (hsep : n ≤ p*q)
+    (hpm : p ∣ m) (hqm : q ∣ m) : False := by
+  have hc : p.Coprime q := (Nat.coprime_primes hp hq).mpr hpq
+  have hd : p*q ∣ m := hc.mul_dvd_of_dvd_of_dvd hpm hqm
+  have hi := Finset.mem_Ico.mp hm
+  have hle := Nat.le_of_dvd (show 0 < m by omega) hd
+  omega
+
+/-- General weighted allocation certificate. Distinct sufficiently
+large prime witnesses have distinct owners in B, and owners can only
+occur earlier in offset order. This is a deterministic lower bound,
+not an independence or average-order estimate. -/
+theorem witness_budget {n : ℕ} (Q B : Finset ℕ) (t : ℕ → ℕ)
+    (hB : B ⊆ Finset.Ico 1 n)
+    (hp : ∀ p ∈ Q, p.Prime)
+    (hsep : ∀ p ∈ Q, ∀ q ∈ Q, p ≠ q → n ≤ p*q)
+    (hown : ∀ p ∈ Q, ∃ m ∈ B, p ∣ m ∧ t p ≤ m) :
+    (∑ p ∈ Q, 1/((n-t p:ℕ):ℝ)) ≤ weight n B := by
+  classical
+  have htotal : ∀ p : ℕ, ∃ m : ℕ, p ∈ Q →
+      m ∈ B ∧ p ∣ m ∧ t p ≤ m := by
+    intro p
+    by_cases h : p ∈ Q
+    · obtain ⟨m,hm,hd,ht⟩ := hown p h
+      exact ⟨m,fun _ => ⟨hm,hd,ht⟩⟩
+    · exact ⟨0,fun h' => (h h').elim⟩
+  choose owner howner using htotal
+  have hinj : Set.InjOn owner (↑Q : Set ℕ) := by
+    intro p hpQ q hqQ he
+    by_contra hne
+    have h1 := howner p hpQ
+    have h2 := howner q hqQ
+    rw [← he] at h2
+    exact separated_primes_distinct_owners (hp p hpQ) (hp q hqQ) hne
+      (hB h1.1) (hsep p hpQ q hqQ hne) h1.2.1 h2.2.1
+  have hsub : Q.image owner ⊆ B := by
+    intro m hm
+    obtain ⟨p,hpQ,rfl⟩ := Finset.mem_image.mp hm
+    exact (howner p hpQ).1
+  calc
+    _ ≤ ∑ p ∈ Q, 1/((n-owner p:ℕ):ℝ) := by
+      apply Finset.sum_le_sum
+      intro p hpQ
+      have h := howner p hpQ
+      have hi := Finset.mem_Ico.mp (hB h.1)
+      apply one_div_le_one_div_of_le
+      · exact_mod_cast (show 0 < n-owner p by omega)
+      · exact_mod_cast (show n-owner p ≤ n-t p by omega)
+    _ = ∑ m ∈ Q.image owner, 1/((n-m:ℕ):ℝ) := by
+      rw [Finset.sum_image hinj]
+    _ ≤ weight n B := by
+      unfold weight
+      exact Finset.sum_le_sum_of_subset_of_nonneg hsub (fun _ _ _ => by positivity)
+
+/-- Full greedy weight dominates the reciprocal deadlines of any
+separated family of pure prime witnesses not reserved by offset zero. -/
+theorem full_witness_budget {b : Bool} {n : ℕ} {A : Finset ℕ}
+    (hG : Greedy b n A) (Q : Finset ℕ) (t : ℕ → ℕ)
+    (hp : ∀ p ∈ Q, p.Prime)
+    (hsep : ∀ p ∈ Q, ∀ q ∈ Q, p ≠ q → n ≤ p*q)
+    (ht : ∀ p ∈ Q, PureWitness n p (t p))
+    (hinit : ∀ p ∈ Q, b = true → ¬ p ∣ n) :
+    (∑ p ∈ Q, 1/((n-t p:ℕ):ℝ)) ≤ weight n A := by
+  apply witness_budget Q A t hG.1.1 hp hsep
+  intro p hpQ
+  exact owner_before_witness hG (ht p hpQ) (hinit p hpQ)
+
+/-- If a witness prime is not reserved by ANY rough translate or
+offset zero, its acquisition deadline is paid by the proper component.
+This gives an additive lower bound alongside the forced rough weight. -/
+theorem proper_witness_budget {b : Bool} {n : ℕ} {A : Finset ℕ}
+    (hG : Greedy b n A) (Q : Finset ℕ) (t : ℕ → ℕ)
+    (hp : ∀ p ∈ Q, p.Prime)
+    (hsep : ∀ p ∈ Q, ∀ q ∈ Q, p ≠ q → n ≤ p*q)
+    (ht : ∀ p ∈ Q, PureWitness n p (t p))
+    (hres : ∀ p ∈ Q, ¬ ReservedPrime b n p) :
+    (∑ p ∈ Q, 1/((n-t p:ℕ):ℝ)) ≤ properWeight n A := by
+  classical
+  unfold properWeight
+  apply witness_budget Q (A \ roughSet n) t
+    (fun _ hm => hG.1.1 (Finset.mem_sdiff.mp hm).1) hp hsep
+  intro p hpQ
+  obtain ⟨m,hm,hpm,hle⟩ := owner_before_witness hG (ht p hpQ)
+    (fun hb hd => hres p hpQ (Or.inl ⟨hb,hd⟩))
+  exact ⟨m,Finset.mem_sdiff.mpr ⟨hm,fun hr =>
+    hres p hpQ (Or.inr ⟨m,hr,hpm⟩)⟩,hpm,hle⟩
+
+theorem prime_is_witness {n p : ℕ} (hp : p.Prime) (hpn : p < n) :
+    PureWitness n p p := by
+  refine ⟨Finset.mem_Ico.mpr ⟨hp.one_le,hpn⟩,dvd_refl _,?_⟩
+  intro q hq hqp
+  exact (hp.dvd_iff_eq hq.ne_one).mp hqp
+
+/-- Every prime at or above sqrt(n), below n, and not consumed at
+zero is charged to a distinct selected translate no later than itself.
+No hypotheses on the distribution of primes are needed. -/
+theorem large_prime_budget {b : Bool} {n : ℕ} {A : Finset ℕ}
+    (hG : Greedy b n A) (Q : Finset ℕ)
+    (hp : ∀ p ∈ Q, p.Prime) (hpn : ∀ p ∈ Q, p < n)
+    (hsq : ∀ p ∈ Q, n ≤ p*p)
+    (hinit : ∀ p ∈ Q, b = true → ¬ p ∣ n) :
+    (∑ p ∈ Q, 1/((n-p:ℕ):ℝ)) ≤ weight n A := by
+  apply full_witness_budget hG Q id hp _ (fun p h => prime_is_witness (hp p h) (hpn p h)) hinit
+  intro p hpQ q hqQ _
+  rcases le_total p q with h | h
+  · exact (hsq p hpQ).trans (Nat.mul_le_mul_left p h)
+  · exact (hsq q hqQ).trans (Nat.mul_le_mul_right q h)
+
+/-- Full weight includes the forced rough contribution AND the
+nonreserved witness budget, without double counting. -/
+theorem rough_add_proper_budget {b : Bool} {n : ℕ} {A : Finset ℕ}
+    (hG : Greedy b n A) (Q : Finset ℕ) (t : ℕ → ℕ)
+    (hp : ∀ p ∈ Q, p.Prime)
+    (hsep : ∀ p ∈ Q, ∀ q ∈ Q, p ≠ q → n ≤ p*q)
+    (ht : ∀ p ∈ Q, PureWitness n p (t p))
+    (hres : ∀ p ∈ Q, ¬ ReservedPrime b n p) :
+    weight n (roughSet n) + (∑ p ∈ Q, 1/((n-t p:ℕ):ℝ)) ≤ weight n A := by
+  classical
+  have hs : properWeight n A + weight n (roughSet n) = weight n A := by
+    unfold properWeight weight
+    exact Finset.sum_sdiff (rough_forced hG)
+  have hb := proper_witness_budget hG Q t hp hsep ht hres
+  linarith
+
+end Erdos460.PrimeCapacity
+
+#print axioms Erdos460.PrimeCapacity.owner_before_witness
+#print axioms Erdos460.PrimeCapacity.separated_primes_distinct_owners
+#print axioms Erdos460.PrimeCapacity.witness_budget
+#print axioms Erdos460.PrimeCapacity.full_witness_budget
+#print axioms Erdos460.PrimeCapacity.proper_witness_budget
+#print axioms Erdos460.PrimeCapacity.prime_is_witness
+#print axioms Erdos460.PrimeCapacity.large_prime_budget
+#print axioms Erdos460.PrimeCapacity.rough_add_proper_budget
