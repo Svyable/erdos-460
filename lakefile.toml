@@ -67,3 +67,15 @@ roots = ["ConsolidatedSieve"]
 [[lean_lib]]
 name = "OffsetTransport"
 roots = ["OffsetTransport"]
+
+[[lean_lib]]
+name = "ElementaryDyadic"
+roots = ["ElementaryDyadic"]
+
+[[lean_lib]]
+name = "ElementaryCoprime"
+roots = ["ElementaryCoprime"]
+
+[[lean_lib]]
+name = "ElementaryTail"
+roots = ["ElementaryTail"]
