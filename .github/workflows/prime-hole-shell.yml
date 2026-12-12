@@ -1,0 +1,52 @@
+name: Erdős 460 prime-hole shell audit
+on:
+  push:
+    paths:
+      - 'research/prime-hole-shell/**'
+      - '.github/workflows/prime-hole-shell.yml'
+  pull_request:
+    paths:
+      - 'research/prime-hole-shell/**'
+      - '.github/workflows/prime-hole-shell.yml'
+  workflow_dispatch:
+permissions:
+  contents: read
+jobs:
+  prime-hole:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - uses: leanprover/lean-action@v1
+        with:
+          build: false
+          test: false
+      - name: Check exact Finite import and new strict-history theorem
+        run: |
+          set -euo pipefail
+          lake build Finite
+          lake env lean -DwarningAsError=true research/prime-hole-shell/PrimeHoleShell.lean | tee prime-hole-axioms.log
+          python3 - <<'PY'
+          import re
+          from pathlib import Path
+          s = Path('prime-hole-axioms.log').read_text()
+          src = Path('research/prime-hole-shell/PrimeHoleShell.lean').read_text()
+          needed = {'power_of_unique_prime','power_translate_rough','power_forced',
+                    'selected_only_power','one_offset_forced','selected_iff_power'}
+          rows = re.findall(r"'(?:Erdos460\.PrimeHole\.)?(\w+)' depends on axioms: \[([^\]]*)\]",s)
+          no_axiom = re.findall(r"'(?:Erdos460\.PrimeHole\.)?(\w+)' does not depend on any axioms",s)
+          seen = {x for x,_ in rows} | set(no_axiom)
+          if seen != needed:
+              raise SystemExit(f'Wrong axiom audit set: expected {needed}, got {seen}; log: {s}')
+          allowed = {'propext','Classical.choice','Quot.sound'}
+          for name, ax in rows:
+              actual = set(ax.split(', '))
+              if not actual <= allowed:
+                  raise SystemExit(f'nonstandard axioms for {name}: {actual-allowed}')
+          if re.search(r'\b(sorry|admit|native_decide)\b',src):
+              raise SystemExit('admission or native_decide token in module')
+          print('LEAN_STANDARD_AXIOMS_SIX_TARGETS_PASS')
+          PY
+      - name: Independent gcd, rational falsifier, boundary replays
+        run: |
+          python3 research/prime-hole-shell/check.py
+          python3 -O research/prime-hole-shell/check.py
