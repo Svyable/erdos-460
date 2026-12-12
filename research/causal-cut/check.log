@@ -33,3 +33,7 @@
 'CausalCut.forced_rough_step' depends on axioms: [propext, Classical.choice, Quot.sound]
 'CausalCut.rough_global' depends on axioms: [propext, Classical.choice, Quot.sound]
 'CausalCut.rough_anchored' depends on axioms: [propext, Classical.choice, Quot.sound]
+'CausalCut.scaledWeight_append' depends on axioms: [propext]
+'CausalCut.scaledWeight_member' depends on axioms: [propext, Quot.sound]
+'CausalCut.rough_scaled_lower' depends on axioms: [propext, Classical.choice, Quot.sound]
+'CausalCut.scaledWeight_filter_le' depends on axioms: [propext, Quot.sound]

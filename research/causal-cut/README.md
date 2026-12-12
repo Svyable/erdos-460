@@ -91,3 +91,10 @@ rough_global and rough_anchored certify global membership of every
 rough offset, not yet the weighted inequality. For n divisible by
 every integer <= K, offsets 2..K cannot be rough. This does not
 bound the remaining tail and is not a counterexample.
+
+## Integer-scaled cost
+scaledWeight uses floor(K/a) for positive offsets. Its append,
+single-member lower bound and filter monotonicity are certified.
+rough_scaled_lower transfers a forced offset to this integer cost.
+This is not yet the aggregate rough-set rational weight inequality,
+nor an asymptotic estimate.

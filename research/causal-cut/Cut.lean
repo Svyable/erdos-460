@@ -552,3 +552,41 @@ theorem rough_anchored (n b : Nat) (hb : b ∈ (List.range n |>.drop 1))
   · exact fun d hd => List.mem_range.mp (List.mem_of_mem_drop hd)
 #print axioms rough_anchored
 end CausalCut
+namespace CausalCut
+def scaledWeight (K : Nat) (xs : List Nat) : Nat :=
+  (xs.map (fun a => if a = 0 then 0 else K / a)).sum
+theorem scaledWeight_append (K : Nat) (xs ys : List Nat) :
+    scaledWeight K (xs ++ ys) = scaledWeight K xs + scaledWeight K ys := by
+  simp [scaledWeight, List.sum_append]
+theorem scaledWeight_member (K a : Nat) (xs : List Nat)
+    (ha : a ∈ xs) (hp : a ≠ 0) : K / a ≤ scaledWeight K xs := by
+  induction xs with
+  | nil => simp at ha
+  | cons b bs ih =>
+    simp only [List.mem_cons] at ha
+    simp only [scaledWeight, List.map_cons, List.sum_cons]
+    rcases ha with rfl | ha
+    · simp [hp]
+    · have hh := ih ha
+      unfold scaledWeight at hh
+      omega
+theorem rough_scaled_lower (n b K : Nat)
+    (hb : b ∈ (List.range n |>.drop 1)) (hp : b ≠ 0)
+    (hr : Rough n b) : K / b ≤ scaledWeight K (Anchored n) :=
+  scaledWeight_member K b _ (rough_anchored n b hb hr) hp
+#print axioms scaledWeight_append
+#print axioms scaledWeight_member
+#print axioms rough_scaled_lower
+end CausalCut
+namespace CausalCut
+theorem scaledWeight_filter_le (K : Nat) (xs : List Nat) (f : Nat → Bool) :
+    scaledWeight K (xs.filter f) ≤ scaledWeight K xs := by
+  induction xs with
+  | nil => simp [scaledWeight]
+  | cons a as ih =>
+    simp only [List.filter_cons]
+    split <;> simp only [scaledWeight, List.map_cons, List.sum_cons] at *
+    · omega
+    · omega
+#print axioms scaledWeight_filter_le
+end CausalCut
