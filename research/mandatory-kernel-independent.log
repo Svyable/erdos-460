@@ -1,0 +1,6 @@
+Y=13 mandatory=5 arithmetic_private=5 deadlines=12 residual=0
+Y=17 mandatory=12 arithmetic_private=12 deadlines=33 residual=0
+Y=19 mandatory=49 arithmetic_private=49 deadlines=130 residual=0
+Y=23 mandatory=167 arithmetic_private=165 deadlines=440 residual=1
+Y=29 mandatory=669 arithmetic_private=663 deadlines=1790 residual=0
+Y=31 mandatory=2645 arithmetic_private=2633 deadlines=7658 residual=0
