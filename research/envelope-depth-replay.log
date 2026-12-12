@@ -1,0 +1,8 @@
+all-input checks=2999 max_rounds=2 at_n=343
+Y=13 D=173 rounds=0 defect_count_and_weight_upper_1e12=[(0, 0)]
+Y=17 D=714 rounds=0 defect_count_and_weight_upper_1e12=[(0, 0)]
+Y=19 D=3114 rounds=2 defect_count_and_weight_upper_1e12=[(2, 1195997080), (1, 464468184), (0, 0)]
+Y=23 D=14936 rounds=1 defect_count_and_weight_upper_1e12=[(4, 467295547), (0, 0)]
+Y=29 D=80434 rounds=1 defect_count_and_weight_upper_1e12=[(12, 453455658), (0, 0)]
+Y=31 D=447839 rounds=2 defect_count_and_weight_upper_1e12=[(76, 1935089077), (2, 16531430), (0, 0)]
+Y=37 D=2724103 rounds=1 defect_count_and_weight_upper_1e12=[(311, 1644322337), (0, 0)]

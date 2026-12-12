@@ -1,0 +1,8 @@
+'Erdos460.EnvelopeDepth.step_antitone' does not depend on any axioms
+'Erdos460.EnvelopeDepth.step_lower' does not depend on any axioms
+'Erdos460.EnvelopeDepth.upper_sound' does not depend on any axioms
+'Erdos460.EnvelopeDepth.defect_descent' depends on axioms: [propext, Classical.choice, Quot.sound]
+'Erdos460.EnvelopeDepth.rounds_sound' does not depend on any axioms
+'Erdos460.EnvelopeDepth.defect_chain' depends on axioms: [propext, Classical.choice, Quot.sound]
+'Erdos460.EnvelopeDepth.chain_length' depends on axioms: [propext, Quot.sound]
+'Erdos460.EnvelopeDepth.exact_below_depth' depends on axioms: [propext, Classical.choice, Quot.sound]
