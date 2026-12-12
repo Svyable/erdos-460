@@ -3,17 +3,26 @@ on:
   pull_request:
     paths:
       - 'research/FarOwnerTariff.lean'
+      - 'research/WeightedOwnerBudget.lean'
+      - 'research/QuotientRoughness.lean'
+      - 'research/OwnerExcessSieveCore.lean'
+      - 'research/AcquisitionFixedPoint.lean'
+      - 'research/SeedRetirement.lean'
       - 'research/FarOwnerTariff.md'
       - 'research/check_far_owner_tariff.py'
       - '.github/workflows/far-owner-tariff.yml'
   push:
     branches: ['research/460-far-small-modulus-owner-tariff']
   workflow_dispatch:
+concurrency:
+  group: far-owner-${{ github.event.pull_request.head.ref || github.ref_name }}
+  cancel-in-progress: true
 permissions:
   contents: read
 jobs:
   audit:
     runs-on: ubuntu-latest
+    timeout-minutes: 15
     steps:
       - uses: actions/checkout@v4
         with:
@@ -27,20 +36,32 @@ jobs:
           set -euo pipefail
           git rev-parse HEAD
           toolchain=leanprover/lean4:v4.36.0
-          tmp=$(mktemp -d)
-          trap 'rm -rf "$tmp"' EXIT
-          lean +"$toolchain" -DwarningAsError=true -o "$tmp/AcquisitionFixedPoint.olean" research/AcquisitionFixedPoint.lean
-          LEAN_PATH="$tmp" lean +"$toolchain" -DwarningAsError=true -o "$tmp/SeedRetirement.olean" research/SeedRetirement.lean
-          LEAN_PATH="$tmp" lean +"$toolchain" -DwarningAsError=true research/FarOwnerTariff.lean | tee "$tmp/axioms.txt"
-          python3 - "$tmp/axioms.txt" <<'PY'
-          import re,sys
-          text=open(sys.argv[1]).read()
-          rows=re.findall(r"'([^']+)' (?:depends on axioms: \[([^\]]*)\]|does not depend on any axioms)",text)
-          expected=set("positive_owner_gap positive_owner_hit_card weighted_positive_owner_capacity actual_owner_cost_support weighted_mass_scale weighted_mass_mono scaled_far_label scaled_far_owner_tariff residual_after_far".split())
-          actual={n.rsplit('.',1)[1] for n,_ in rows}
-          if actual!=expected: raise SystemExit(('audit names',actual,expected))
-          for n,a in rows:
-              if not set(filter(None,map(str.strip,a.split(',')))) <= {'propext','Classical.choice','Quot.sound'}: raise SystemExit(('axioms',n,a))
+          tariff_build=$(mktemp -d)
+          trap 'rm -rf "$tariff_build"' EXIT
+          for module in AcquisitionFixedPoint SeedRetirement FarOwnerTariff OwnerExcessSieveCore WeightedOwnerBudget QuotientRoughness; do
+            LEAN_PATH="$tariff_build" lean +"$toolchain" -DwarningAsError=true -o "$tariff_build/$module.olean" "research/$module.lean" | tee "$tariff_build/$module.log"
+          done
+          python3 - "$tariff_build" <<'PY'
+          import pathlib,re,sys
+          root=pathlib.Path(sys.argv[1])
+          expected={
+              "FarOwnerTariff":set("positive_owner_gap positive_owner_hit_card weighted_positive_owner_capacity actual_owner_cost_support weighted_mass_scale weighted_mass_mono scaled_far_label scaled_far_owner_tariff residual_after_far".split()),
+              "WeightedOwnerBudget":set("prime_labels_pairwise_coprime pow_weightedMass_le_product actual_owner_binary_budget actual_owner_global_binary_budget scaled_resource_label scaled_resource_owner_tariff actual_owner_resource_tariff duplicate_label_falsifier binary_budget_controls".split()),
+              "QuotientRoughness":set("rough_of_dvd rough_prime rough_prime_mul rough_div rough_divided_cofactor rough_slot_quotient quotient_offsets_injective owner_quotient_interval owner_quotient_family rough_positive_control prime_cutoff_is_required cofactor_roughness_is_required quotient_divisibility_is_required".split()),
+          }
+          for module,names in expected.items():
+              source=pathlib.Path("research",module+".lean").read_text()
+              if re.search(r"\b(?:sorry|admit|native_decide)\b|^\s*axiom\s",source,re.M):
+                  raise SystemExit(("untrusted source",module))
+              text=(root/(module+".log")).read_text()
+              rows=re.findall(r"'([^']+)' (?:depends on axioms: \[([^\]]*)\]|does not depend on any axioms)",text)
+              actual={n.rsplit('.',1)[1] for n,_ in rows}
+              if actual!=names or len(rows)!=len(names):
+                  raise SystemExit(("audit names",module,actual,names))
+              for n,a in rows:
+                  if not set(filter(None,map(str.strip,a.split(',')))) <= {"propext","Classical.choice","Quot.sound"}:
+                      raise SystemExit(("axioms",n,a))
+              print(module,len(rows),"standard-only audits")
           PY
       - name: Exact rational regression
         run: |
