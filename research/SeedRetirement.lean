@@ -107,7 +107,7 @@ theorem chronological_window_card {n p P J b : Nat} {js : List Nat}
 /-- All positive offsets in a seed's progression have distinct positive
 quotients; no artificial +1 row at offset zero. -/
 theorem seed_hit_card {n q H : Nat} {ds : List Nat}
-    (hq : 0 < q) (hqn : q ∣ n) (hH : H < n) (hn : ds.Nodup)
+    (_hq : 0 < q) (hqn : q ∣ n) (hH : H < n) (hn : ds.Nodup)
     (h : ∀ d ∈ ds, 0 < d ∧ d ≤ H ∧ q ∣ n-d) :
     ds.length ≤ H/q := by
   have hdvd : ∀ d ∈ ds, q ∣ d := by
