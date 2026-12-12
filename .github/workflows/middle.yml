@@ -1,7 +1,7 @@
 name: Strict middle finite reductions
 on:
-  push:
-    paths: ['research/Middle.lean', '.github/workflows/middle.yml', 'Finite.lean']
+  pull_request:
+    paths: ['research/Middle.lean', '.github/workflows/middle.yml', 'Finite.lean', 'research/Middle.md']
   workflow_dispatch:
 permissions:
   contents: read
