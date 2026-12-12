@@ -1,0 +1,26 @@
+name: Exact locked wheel near-wall audit
+on:
+  pull_request:
+    paths:
+      - 'research/locked-near/**'
+      - '.github/workflows/locked-near.yml'
+  workflow_dispatch:
+permissions:
+  contents: read
+jobs:
+  replay:
+    runs-on: ubuntu-latest
+    timeout-minutes: 15
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          ref: ${{ github.event.pull_request.head.sha || github.sha }}
+      - name: Install pinned Lean
+        run: |
+          curl -fsSL https://raw.githubusercontent.com/leanprover/elan/master/elan-init.sh | sh -s -- -y --default-toolchain none
+          echo "$HOME/.elan/bin" >> "$GITHUB_PATH"
+          "$HOME/.elan/bin/elan" toolchain install "$(cat lean-toolchain)"
+      - name: Exact head replay
+        run: |
+          git rev-parse HEAD
+          bash research/locked-near/check.sh
