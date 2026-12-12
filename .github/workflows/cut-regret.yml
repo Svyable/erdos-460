@@ -1,0 +1,46 @@
+name: Actual owner cut regret potential
+on:
+  pull_request:
+    paths: ['research/cut-regret/**', '.github/workflows/cut-regret.yml']
+  workflow_dispatch:
+permissions:
+  contents: read
+jobs:
+  exact-head:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          ref: ${{ github.event.pull_request.head.sha || github.sha }}
+      - name: Install pinned Lean
+        run: |
+          set -euo pipefail
+          curl -fsSL https://elan.lean-lang.org/elan-init.sh | sh -s -- -y --no-modify-path --default-toolchain leanprover/lean4:v4.36.0
+          echo "$HOME/.elan/bin" >> "$GITHUB_PATH"
+      - name: Exact-head rebuild and axiom audit
+        env:
+          EXPECTED: ${{ github.event.pull_request.head.sha || github.sha }}
+        run: |
+          set -euo pipefail
+          test "$(git rev-parse HEAD)" = "$EXPECTED"
+          test "$(git hash-object research/owner-cut-synergy/CutSynergy.lean)" = bb59cd829fe8556b7956f19d49d65ec901ff68cd
+          dir=$(mktemp -d)
+          export LEAN_PATH="$dir"
+          for m in AcquisitionFixedPoint SeedRetirement OwnerCuts; do
+            lean -DwarningAsError=true -o "$dir/$m.olean" "research/$m.lean"
+          done
+          lean -DwarningAsError=true -o "$dir/CutSynergy.olean" research/owner-cut-synergy/CutSynergy.lean
+          lean -DwarningAsError=true -o "$dir/CutRegret.olean" research/cut-regret/CutRegret.lean | tee audit.log
+          python3 - <<'PY'
+          import re
+          from pathlib import Path
+          s=Path('audit.log').read_text()
+          names=set('regret_identity regret_nonneg splitMass_nonneg optimal_cuts_stable near_optimal_split_le chain_accounting spliceSum_nonneg meetRegretSum_nonneg chain_interaction_budget optimal_positive_row_no_split actual_optimal_row_union masks_cover deficit_congr max_exists split_control empty_chain_control'.split())
+          rows=re.findall(r"'Erdos460\.CutRegret\.(\w+)' (?:depends on axioms: \[([^\]]*)\]|does not depend on any axioms)",s)
+          if len(rows)!=len(names) or {n for n,_ in rows}!=names: raise SystemExit('missing named audits')
+          if any(set(filter(None,a.split(', ')))-{'propext','Classical.choice','Quot.sound'} for _,a in rows): raise SystemExit('nonstandard axioms')
+          if re.search(r'\b(?:sorry|admit|native_decide|axiom|unsafe)\b',Path('research/cut-regret/CutRegret.lean').read_text()): raise SystemExit('forbidden proof token')
+          PY
+          if command -v leanchecker >/dev/null; then leanchecker -v CutRegret; fi
+      - name: Independent exact cut replay
+        run: node research/cut-regret/replay.mjs
