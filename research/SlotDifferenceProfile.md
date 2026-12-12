@@ -81,6 +81,48 @@ dominant high blocks a new way to combine difference classes is still
 needed. This theorem does not establish the same-endpoint owner-cover
 breakthrough.
 
+## Written refinements: occupied classes and chronological suffix
+
+Independent algebraic review gives the sharper centered envelope
+
+    Q_h < pr + |b(r-p)-hpr|.
+
+Indeed |pc-ra|<pr in the signed determinant above. If the class is
+nonempty and has an actual representative pair of earlier-owned rows
+d_p=a+jp>b and d_r=c+kr>b with j,k<J, then
+
+    Delta_h = p(d_r-b)-r(d_p-b).
+
+The positive terms are respectively less than p(Jr-b) and r(Jp-b);
+the latter bound is no larger than the former because p<r and b>=0.
+Consequently
+
+    Q_h < p(Jr-b).
+
+This suffix bound needs the genuine earlier-row hypotheses; the broader
+Lean theorem intentionally does not assume them. Combining the two bounds
+and multiplying only over the m OCCUPIED signed differences gives
+
+    Q_total < product over occupied h of
+        min(pr+|b(r-p)-hpr|, p(Jr-b)).
+
+In particular Q_total < [Jpr+b(r-p)]^m, with no penalty for empty classes.
+This is useful when the actual common labels concentrate in few differences.
+It is not an unconditional weighted-excess improvement for arbitrary
+one-label-per-slot assignments; their separate label-size/product bounds
+may already be stronger.
+
+Chronology also limits which differences can occur: every representative
+satisfies floor(b/p)<=j<J and floor(b/r)<=k<J. Hence a nonempty profile
+uses at most
+
+    2J-1-floor(b/p)-floor(b/r)
+
+different signed shifts. The nonempty hypothesis makes this expression
+positive. These refinements and the list-partition multiplication remain
+WRITTEN; the seven exported Lean declarations certify only the stated
+coarse fixed-difference theorem once their exact-head audit succeeds.
+
 ## Falsifiers and controls
 
 The parent's actual counterexample n=463, b=1, p=13, r=17 has labels
