@@ -47,7 +47,7 @@ theorem units_card_le_gcdClass_mul {Q a : ℕ}
     exact h
   have hq : 0 < q := by
     by_contra hn
-    have he : q = 0 := by omega
+    have he : q = 0 := Nat.eq_zero_of_not_pos hn
     rw [he,mul_zero] at hQeq
     omega
   have hqdiv : q ∣ Q := ⟨a,by rw [mul_comm]; exact hQeq.symm⟩
@@ -99,7 +99,9 @@ theorem units_card_le_gcdClass_mul {Q a : ℕ}
     obtain ⟨r,hr,rfl⟩ := Finset.mem_image.mp hx
     exact hmaps r hr
   have hcard := Finset.card_le_card hsub
-  rw [Finset.card_image_of_injOn hinj,Finset.card_product,Finset.card_range] at hcard
+  rw [Finset.card_image_of_injOn hinj] at hcard
+  change (unitsBelow Q).card ≤ ((gcdClass Q a) ×ˢ (Finset.range a)).card at hcard
+  rw [Finset.card_product,Finset.card_range] at hcard
   exact hcard
 
 /-- The disjoint gcd classes indexed by any finite collection of
@@ -167,7 +169,7 @@ theorem coprime_prefix_card_le {Q N : ℕ} (hQ : 0 < Q) :
     exact Finset.mem_product.mpr ⟨
       Finset.mem_filter.mpr ⟨Finset.mem_range.mpr (Nat.mod_lt m hQ),
         coprime_mod_right hm'.2⟩,
-      Finset.mem_range.mpr (by omega)⟩
+      Finset.mem_range.mpr (Nat.lt_succ_of_le hd)⟩
   have hinj : Set.InjOn f S := by
     intro m _ n _ he
     have h1 : m%Q = n%Q := congrArg Prod.fst he
@@ -181,7 +183,9 @@ theorem coprime_prefix_card_le {Q N : ℕ} (hQ : 0 < Q) :
     obtain ⟨m,hm,rfl⟩ := Finset.mem_image.mp hx
     exact hmaps m hm
   have hc := Finset.card_le_card hsub
-  rw [Finset.card_image_of_injOn hinj,Finset.card_product,Finset.card_range] at hc
+  rw [Finset.card_image_of_injOn hinj] at hc
+  change S.card ≤ ((unitsBelow Q) ×ˢ (Finset.range (N/Q+1))).card at hc
+  rw [Finset.card_product,Finset.card_range] at hc
   exact hc
 
 /-- Combining packing with complete residue blocks gives the harmonic
