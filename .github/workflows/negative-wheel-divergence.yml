@@ -35,7 +35,7 @@ jobs:
           python3 - <<'PY'
           import re
           from pathlib import Path
-          for filename in ("NegativeWheel.lean", "NegativeWheelDivergence.lean"):
+          for filename in ("NegativeWheel.lean", "NegativeWheelNormalize.lean", "NegativeWheelDivergence.lean"):
               source = Path("research/integer-residue", filename).read_text()
               if re.search(r"\b(sorry|admit|native_decide)\b|^\s*(axiom|constant)\s", source, re.M):
                   raise SystemExit(("proof escape", filename))
@@ -47,7 +47,7 @@ jobs:
           export LEAN_PATH="$negative_build:$LEAN_PATH"
           lean --version
           lean -DwarningAsError=true -o "$negative_build/AcquisitionFixedPoint.olean" "$GITHUB_WORKSPACE/research/AcquisitionFixedPoint.lean"
-          for module in IntegerResidue AnchorPerturbation NegativeWheel IntegerResidueDivergence; do
+          for module in IntegerResidue AnchorPerturbation NegativeWheel NegativeWheelNormalize IntegerResidueDivergence; do
             lean -DwarningAsError=true -o "$negative_build/$module.olean" "$GITHUB_WORKSPACE/research/integer-residue/$module.lean"
           done
           lean -DwarningAsError=true -o "$negative_build/NegativeWheelDivergence.olean" "$GITHUB_WORKSPACE/research/integer-residue/NegativeWheelDivergence.lean" | tee "$negative_build/axioms.log"
@@ -58,7 +58,8 @@ jobs:
           rows = re.findall(r"'([^']+)' (?:depends on axioms: \[([^\]]*)\]|does not depend on any axioms)", text)
           expected = {'Erdos460.NegativeWheel.' + n for n in (
               'prime_mass_le_wheel_cost', 'negative_wheel_escape',
-              'translated_negative_wheel_escape')}
+              'translated_negative_wheel_escape', 'prime_mass_le_weak_wheel_cost',
+              'negative_finite_exception_escape', 'translated_negative_finite_exception_escape')}
           if len(rows) != len(expected) or {name for name, _ in rows} != expected:
               raise SystemExit(('missing or duplicate target audit', rows))
           allowed = {'propext', 'Classical.choice', 'Quot.sound'}
