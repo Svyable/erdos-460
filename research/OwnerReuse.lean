@@ -4,9 +4,8 @@ import Mathlib.Algebra.Order.BigOperators.Group.Finset
 set_option warningAsError true
 namespace Erdos460.OwnerReuse
 open scoped BigOperators
-open Classical
 
-variable {Row Owner : Type*} [DecidableEq Row] [DecidableEq Owner]
+variable {Row Owner : Type*}
 
 noncomputable def retired (rows : Finset Row) (owners : Finset Owner)
     (cheap : Row → Owner → Prop) : Finset Row := by
@@ -33,7 +32,8 @@ theorem retired_mass_le_incidence (rows : Finset Row) (owners : Finset Owner)
     calc
       w r = (if cheap r b then w r else 0) := by simp [he]
       _ ≤ ∑ a ∈ owners, if cheap r a then w r else 0 :=
-        Finset.single_le_sum (fun _ _ => Nat.zero_le _) hb
+        Finset.single_le_sum (f := fun a => if cheap r a then w r else 0)
+          (fun _ _ => Nat.zero_le _) hb
   · exact Nat.zero_le _
 
 theorem mass_split (rows : Finset Row) (owners : Finset Owner)
