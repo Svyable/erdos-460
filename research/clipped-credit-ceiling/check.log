@@ -1,0 +1,5 @@
+'Erdos460CreditCeiling.min_sum_le_sum_min' depends on axioms: [propext, Quot.sound]
+'Erdos460CreditCeiling.band_credit_bound' depends on axioms: [propext]
+'Erdos460CreditCeiling.delay_band_sum' depends on axioms: [propext, Quot.sound]
+'Erdos460CreditCeiling.small_prime_leakage' depends on axioms: [propext, Quot.sound]
+'Erdos460CreditCeiling.assemble' depends on axioms: [propext, Quot.sound]
