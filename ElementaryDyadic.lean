@@ -18,8 +18,8 @@ theorem harmonic_block (a : ℕ) (ha : 0 < a) :
       · exact_mod_cast ha
       · exact_mod_cast (Finset.mem_Ico.mp hd).1
     _ = 1 := by
-      simp only [Finset.sum_const, Finset.card_Ico, nsmul_eq_mul,
-        show 2*a-a=a by omega]
+      simp only [Finset.sum_const, Nat.card_Ico, nsmul_eq_mul,
+        show 2*a-a=a by omega, show a*2-a=a by omega]
       have haR : (a:ℝ) ≠ 0 := by positivity
       field_simp <;> ring
 
@@ -48,7 +48,8 @@ theorem harmonic_dyadic (a k : ℕ) (ha : 0 < a) :
   | succ k ih =>
     have hpos : 0 < a*2^k := by positivity
     have hmid : a ≤ a*2^k := by
-      have hp : 1 ≤ (2:ℕ)^k := by positivity
+      have hp0 : 0 < (2:ℕ)^k := by positivity
+      have hp : 1 ≤ (2:ℕ)^k := by omega
       simpa using Nat.mul_le_mul_left a hp
     have he : a*2^(k+1) = 2*(a*2^k) := by
       rw [pow_succ]
@@ -81,7 +82,7 @@ theorem bandBase_growth (k : ℕ) : k+2 ≤ bandBase k := by
     rw [bandBase_succ]
     omega
 
-private theorem band_exists (p : ℕ) : ∃ k : ℕ, p < bandBase (k+1) := by
+theorem band_exists (p : ℕ) : ∃ k : ℕ, p < bandBase (k+1) := by
   refine ⟨p,?_⟩
   have h := bandBase_growth (p+1)
   omega
