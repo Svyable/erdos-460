@@ -61,13 +61,11 @@ gives selected translates
 The only deficient mark is 105, whose three owners are 99,95,91.
 The genuine history begins 107,106,105,103,101,97 and differs.
 
-Minimality is global among admissible anchor-and-unit histories with
-complete prime ownership and binary-local completeness, not merely
-among the tested deletion examples. The first mark n-1 must occur:
-it is coprime to n and any owner of a prime dividing n-1 must be <= n-1;
-if it were missing, the following argument alone does not exclude
-a high-arity defect there. Therefore for the minimality statement
-we explicitly require n-1 selected (as in H and every genuine scan).
+Minimality is global among admissible histories with the anchor, first
+positive mark n-1, unit, complete prime ownership and binary-local
+completeness, not merely among the tested deletion examples. The
+first-positive-mark condition is explicit: the argument does not claim
+minimality among arbitrary histories that omit n-1.
 For a missing eligible mark m, all its owners are smaller than m.
 If binary-local passes, at least three distinct owners conflict;
 pairwise coprimality gives three distinct prime factors of m.
