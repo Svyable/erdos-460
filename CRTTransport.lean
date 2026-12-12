@@ -240,6 +240,64 @@ theorem integer_event_sum_blocks (Q : Finset ℕ)
     simp [residueEvent_card Q hp E hE]
   rw [he]
 
+/-- Finite discrepancy bound for arbitrary N, not only complete
+periods. The leftover partial period costs at most one modulus.
+This is a deterministic bridge to natural density. -/
+theorem integer_event_discrepancy (Q : Finset ℕ)
+    (hp : ∀ q ∈ Q, q.Prime) (E : Finset (Q → ℕ))
+    (hE : E ⊆ assignments Q) (N : ℕ) :
+    |(∑ n ∈ Finset.range N, if residues Q n ∈ E then (1:ℝ) else 0) -
+        (N:ℝ)*(E.card:ℝ)/(modulus Q:ℝ)| ≤ (modulus Q:ℝ) := by
+  classical
+  let M := modulus Q
+  let k := N / M
+  let r := N % M
+  let f : ℕ → ℝ := fun n => if residues Q n ∈ E then 1 else 0
+  have hM : 0 < M := modulus_pos Q hp
+  have hMr : (0:ℝ) < M := by exact_mod_cast hM
+  have hsplit : N = k*M+r := by
+    dsimp [k,r]
+    simpa [Nat.mul_comm,Nat.add_comm] using (Nat.mod_add_div N M).symm
+  have hr : r < M := Nat.mod_lt _ hM
+  have hrr : (r:ℝ) ≤ M := by exact_mod_cast hr.le
+  have hf0 (n : ℕ) : 0 ≤ f n := by dsimp [f]; split <;> norm_num
+  have hf1 (n : ℕ) : f n ≤ 1 := by dsimp [f]; split <;> norm_num
+  have hblock : (∑ n ∈ Finset.range (k*M), f n) =
+      (k:ℝ)*(E.card:ℝ) := integer_event_sum_blocks Q hp E hE k
+  have he : (∑ n ∈ Finset.range N, f n) =
+      (k:ℝ)*(E.card:ℝ) + ∑ n ∈ Finset.range r, f (k*M+n) := by
+    rw [hsplit, Finset.sum_range_add, hblock]
+  have hrem0 : 0 ≤ ∑ n ∈ Finset.range r, f (k*M+n) :=
+    Finset.sum_nonneg (fun n _ => hf0 _)
+  have hrem1 : (∑ n ∈ Finset.range r, f (k*M+n)) ≤ (r:ℝ) := by
+    calc
+      _ ≤ ∑ _n ∈ Finset.range r, (1:ℝ) :=
+        Finset.sum_le_sum (fun n _ => hf1 _)
+      _ = _ := by simp
+  have hc : E.card ≤ M := by
+    have h := Finset.card_le_card hE
+    rw [card_assignments_eq_modulus] at h
+    exact h
+  have hcr : (E.card:ℝ) ≤ M := by exact_mod_cast hc
+  have hfrac0 : 0 ≤ (E.card:ℝ)/(M:ℝ) := div_nonneg (by positivity) hMr.le
+  have hfrac1 : (E.card:ℝ)/(M:ℝ) ≤ 1 := (div_le_one hMr).mpr hcr
+  have hsmall0 : 0 ≤ (r:ℝ)*(E.card:ℝ)/(M:ℝ) := by
+    rw [mul_div_assoc]
+    exact mul_nonneg (by positivity) hfrac0
+  have hsmall1 : (r:ℝ)*(E.card:ℝ)/(M:ℝ) ≤ (r:ℝ) := by
+    rw [mul_div_assoc]
+    simpa using mul_le_mul_of_nonneg_left hfrac1 (Nat.cast_nonneg r)
+  have hN : (N:ℝ) = (k:ℝ)*(M:ℝ)+(r:ℝ) := by exact_mod_cast hsplit
+  have hcalc : (N:ℝ)*(E.card:ℝ)/(M:ℝ) =
+      (k:ℝ)*(E.card:ℝ)+(r:ℝ)*(E.card:ℝ)/(M:ℝ) := by
+    rw [hN]
+    field_simp [ne_of_gt hMr] <;> ring
+  change |(∑ n ∈ Finset.range N, f n) -
+      (N:ℝ)*(E.card:ℝ)/(M:ℝ)| ≤ (M:ℝ)
+  rw [he,hcalc]
+  apply abs_le.mpr
+  constructor <;> linarith
+
 end Erdos460.CRTTransport
 
 #print axioms Erdos460.CRTTransport.modulus_pos
@@ -257,3 +315,5 @@ end Erdos460.CRTTransport
 #print axioms Erdos460.CRTTransport.integer_offDiagonal_bound
 #print axioms Erdos460.CRTTransport.periodic_sum_blocks
 #print axioms Erdos460.CRTTransport.integer_event_sum_blocks
+
+#print axioms Erdos460.CRTTransport.integer_event_discrepancy
