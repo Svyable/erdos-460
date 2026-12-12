@@ -85,7 +85,7 @@ theorem common_shifted_modulus_lt {n b p r Q i j : Nat}
         (Nat.dvd_mul_left_of_dvd hgapF (p*r))
       have hm := congrArg (fun z : Nat => z%Q) hbal
       have he : r*(n%p)+p*r*i = p*(n%r)+b*(r-p)+p*r*j := by
-        simpa only [Nat.add_mod,hE,hD,Nat.zero_add,Nat.mod_mod,
+        simpa only [Nat.add_mod,hE,hD,Nat.zero_add,Nat.zero_mod,Nat.mod_mod,
           Nat.mod_eq_of_lt haQ,Nat.mod_eq_of_lt hbQ] using hm
       exact False.elim (hne he)
     · have hbal := shifted_balance_reverse (n:=n) (b:=b) (p:=p) (r:=r) (i:=i) (j:=j)
@@ -94,7 +94,7 @@ theorem common_shifted_modulus_lt {n b p r Q i j : Nat}
         (Nat.dvd_mul_left_of_dvd hgapB (p*r))
       have hm := congrArg (fun z : Nat => z%Q) hbal
       have he : r*(n%p)+p*r*i = p*(n%r)+b*(r-p)+p*r*j := by
-        simpa only [Nat.add_mod,hE,hD,Nat.zero_add,Nat.mod_mod,
+        simpa only [Nat.add_mod,hE,hD,Nat.zero_add,Nat.zero_mod,Nat.mod_mod,
           Nat.mod_eq_of_lt haQ,Nat.mod_eq_of_lt hbQ] using hm
       exact False.elim (hne he)
 
