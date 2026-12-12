@@ -4,6 +4,7 @@ import Mathlib.Algebra.Order.BigOperators.Group.Finset
 set_option warningAsError true
 namespace Erdos460.OwnerReuse
 open scoped BigOperators
+open Classical
 
 variable {Row Owner : Type*}
 
@@ -107,6 +108,7 @@ theorem forced_cut_le_capacity_add_miss
           (fun _ _ _ => Nat.zero_le _)).trans (hcap b hb)
     _ = _ := Nat.add_comm _ _
 
+set_option pp.fullNames true
 #print axioms retired_mass_le_incidence
 #print axioms mass_split
 #print axioms expensive_only_mass

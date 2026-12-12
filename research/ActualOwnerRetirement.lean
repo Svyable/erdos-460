@@ -5,6 +5,7 @@ set_option warningAsError true
 
 namespace Erdos460.ActualOwnerRetirement
 open scoped BigOperators
+open Classical
 open Erdos460.Acquisition
 open Erdos460.OwnerReuse
 
@@ -160,6 +161,7 @@ theorem residual_has_no_cheap_label (rows : Finset Row) (labels : Finset ℕ)
   obtain ⟨hin, hnot⟩ := Finset.mem_filter.mp hr
   exact ⟨hin, fun q hq he => hnot ⟨q, hq, he⟩⟩
 
+set_option pp.fullNames true
 #print axioms positiveSupport_eq_costSupport
 #print axioms prime_owner_mem
 #print axioms legal_blocker_mem

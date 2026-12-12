@@ -113,7 +113,11 @@ assuming owner injectivity. actual_residual_mass then gives
 
     residual mass >= D-E*fullCost(n,tau).
 
-All per-label and per-owner envelopes are explicit premises. This finite
+All per-label and per-owner envelopes are explicit premises. The cheap relation
+is arbitrary; this module attaches its acquired prime labels to actual owners,
+not the full analytic G(n,P) row specification. It proves equality of the
+finite supports; a literal coercion theorem equating the rational ledgerCost
+to this real sum is not yet included. This finite
 bridge neither asserts their analytic estimates nor proves the weighted
 Hall cut bound. Arbitrary REAL weights are supported, so the logarithmic
 normalization does not rely on an invalid rational common-denominator
