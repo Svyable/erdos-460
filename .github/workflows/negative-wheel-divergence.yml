@@ -1,0 +1,69 @@
+name: Negative wheel divergence
+on:
+  pull_request:
+    paths:
+      - 'research/integer-residue/**'
+      - 'research/AcquisitionFixedPoint.lean'
+      - '.github/workflows/negative-wheel-divergence.yml'
+  workflow_dispatch:
+permissions:
+  contents: read
+jobs:
+  audit:
+    runs-on: ubuntu-latest
+    timeout-minutes: 30
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          ref: ${{ github.event.pull_request.head.sha || github.sha }}
+      - name: Install pinned Lean and selected Mathlib dependencies
+        run: |
+          set -euo pipefail
+          curl -fsSL https://elan.lean-lang.org/elan-init.sh | sh -s -- -y --no-modify-path --default-toolchain leanprover/lean4:v4.33.1
+          export PATH="$HOME/.elan/bin:$PATH"
+          echo "$HOME/.elan/bin" >> "$GITHUB_PATH"
+          git init "$RUNNER_TEMP/mathlib"
+          cd "$RUNNER_TEMP/mathlib"
+          git remote add origin https://github.com/leanprover-community/mathlib4.git
+          git fetch --depth=1 origin 0df444a360eaa60ab8c11dca51a86af692955474
+          git checkout --detach FETCH_HEAD
+          lake exe cache get Mathlib/NumberTheory/SumPrimeReciprocals.lean Mathlib/Tactic/Linarith.lean
+      - name: Compile the actual ledger, owner injection and divergence
+        run: |
+          set -euo pipefail
+          git rev-parse HEAD
+          python3 - <<'PY'
+          import re
+          from pathlib import Path
+          for filename in ("NegativeWheel.lean", "NegativeWheelDivergence.lean"):
+              source = Path("research/integer-residue", filename).read_text()
+              if re.search(r"\b(sorry|admit|native_decide)\b|^\s*(axiom|constant)\s", source, re.M):
+                  raise SystemExit(("proof escape", filename))
+          PY
+          cd "$RUNNER_TEMP/mathlib"
+          export LEAN_PATH="$(printf '%s:' "$PWD"/.lake/build/lib/lean "$PWD"/.lake/packages/*/.lake/build/lib/lean)"
+          negative_build="$RUNNER_TEMP/negative-wheel"
+          mkdir "$negative_build"
+          export LEAN_PATH="$negative_build:$LEAN_PATH"
+          lean --version
+          lean -DwarningAsError=true -o "$negative_build/AcquisitionFixedPoint.olean" "$GITHUB_WORKSPACE/research/AcquisitionFixedPoint.lean"
+          for module in IntegerResidue AnchorPerturbation NegativeWheel IntegerResidueDivergence; do
+            lean -DwarningAsError=true -o "$negative_build/$module.olean" "$GITHUB_WORKSPACE/research/integer-residue/$module.lean"
+          done
+          lean -DwarningAsError=true -o "$negative_build/NegativeWheelDivergence.olean" "$GITHUB_WORKSPACE/research/integer-residue/NegativeWheelDivergence.lean" | tee "$negative_build/axioms.log"
+          python3 - "$negative_build/axioms.log" <<'PY'
+          import re, sys
+          from pathlib import Path
+          text = Path(sys.argv[1]).read_text()
+          rows = re.findall(r"'([^']+)' (?:depends on axioms: \[([^\]]*)\]|does not depend on any axioms)", text)
+          expected = {'Erdos460.NegativeWheel.' + n for n in (
+              'prime_mass_le_wheel_cost', 'negative_wheel_escape',
+              'translated_negative_wheel_escape')}
+          if len(rows) != len(expected) or {name for name, _ in rows} != expected:
+              raise SystemExit(('missing or duplicate target audit', rows))
+          allowed = {'propext', 'Classical.choice', 'Quot.sound'}
+          for name, axioms in rows:
+              if not {a.strip() for a in axioms.split(',') if a.strip()} <= allowed:
+                  raise SystemExit(('nonstandard axiom', name, axioms))
+          print('NEGATIVE_WHEEL_DIVERGENCE_EXIT=0')
+          PY
