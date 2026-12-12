@@ -1,0 +1,13 @@
+# Short acquisition windows: distinct blocker demand
+
+For a primorial anchor n=P(Y), take a prime p>Y and consider offsets d_i=r+ip, 0<d_i<n, in its residue class n mod p. Suppose p is not acquired by the end of a window of K<=Y consecutive quotient steps. Every anchor-eligible d_i in that window must be rejected by an earlier positive owner via a prime q_i != p, q_i>Y. (Otherwise p would already have an owner.) Any two such offsets with the same q have q dividing p(j-i), hence q divides j-i, impossible for 0<j-i<K<=Y<q. Thus E eligible attempts require E distinct non-anchor blocker primes, regardless of how witnesses are chosen. This is a written application of the two kernel-checked spacing lemmas in DelayInjection.lean; it does not assert E distinct owners.
+
+The same conclusion holds on any sparse subset of the quotient window. To apply the Lean lemma to translates n-d_i, reverse the finite window so the translates are increasing, or use blocker_spacing directly for each pair. The abstract full-window injection theorem is not an assertion that every attempt is eligible.
+
+## Exact obstruction to turning this into the owner-excess bound
+
+If E eligible attempts are all blocked by owners in a set S, their E distinct primes divide the product of n-a over a in S. Hence (Y+1)^E <= product_{a in S}(n-a) < n^|S| for nonempty S, giving |S| > E log(Y+1)/log n. This is only a height bound, not a harmonic bound. If all owners precede the last attempt D, their weight is at least E log(Y+1)/(D log n). For primorials log n is comparable to Y; even E=Y gives only order log Y/D. Moreover a blocker prime can serve different p-windows, so adding these bounds across p is invalid without an incidence budget. Anchor eligibility itself requires a lower estimate for the actual progression; no such uniform estimate for short windows is assumed.
+
+This kills the proposed direct conversion of short-window distinct-prime demand via height alone as a sufficient divergence estimate. It does not falsify the owner-excess conjecture. Next dependency: a weighted cross-p incidence estimate controlling reuse of the same q and co-ownership of distinct q at a single mark, with actual eligible attempts retained. The existing UnifiedOwnerCover.md already provides the appropriate common column budget; no independent lower bounds may be added without checking it.
+
+Replay: Lean 4.36.0, `lean -DwarningAsError=true research/DelayInjection.lean`. Both theorems depend only on propext and Quot.sound. The arithmetic height and greedy application are written only. No full resolution or novelty claim. Branch inherits the second-window commit, not either unmerged PR branch.
