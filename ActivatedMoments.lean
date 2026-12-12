@@ -14,7 +14,7 @@ def event (Q : Finset ℕ) (d : ℕ) (A : ℕ → Bool) : Finset (Q → ℕ) :=
 theorem allowed_single_subset (q d : ℕ) (a : Bool) :
     allowed q d d a false ⊆ Finset.range q := by
   intro x hx
-  cases a <;> simp [allowed, oneAllowed, Finset.mem_erase] at hx <;> tauto
+  cases a <;> simp [allowed, oneAllowed, Finset.mem_erase] at hx ⊢ <;> tauto
 
 theorem event_subset (Q : Finset ℕ) (d : ℕ) (A : ℕ → Bool) :
     event Q d A ⊆ assignments Q := by
