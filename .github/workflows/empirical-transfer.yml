@@ -1,0 +1,30 @@
+name: Empirical moment transfer audit
+on:
+  push:
+    paths:
+      - 'research/empirical-transfer/**'
+      - '.github/workflows/empirical-transfer.yml'
+  pull_request:
+    paths:
+      - 'research/empirical-transfer/**'
+      - '.github/workflows/empirical-transfer.yml'
+permissions:
+  contents: read
+jobs:
+  replay:
+    runs-on: ubuntu-latest
+    timeout-minutes: 10
+    steps:
+      - uses: actions/checkout@11bd71901bbe5b1630ceea73d27597364c9af683
+      - name: Install pinned Lean
+        run: |
+          curl -fsSL https://elan.lean-lang.org/elan-init.sh | sh -s -- -y --no-modify-path --default-toolchain leanprover/lean4:v4.36.0
+          echo "$HOME/.elan/bin" >> "$GITHUB_PATH"
+      - name: Compile finite transfer and audit transitive axioms
+        working-directory: research/empirical-transfer
+        run: |
+          set -euo pipefail
+          lean --version
+          lean -DwarningAsError=true EmpiricalMomentTransfer.lean | tee "$RUNNER_TEMP/empirical-transfer-axioms.txt"
+          python3 check.py "$RUNNER_TEMP/empirical-transfer-axioms.txt"
+          python3 -O check.py "$RUNNER_TEMP/empirical-transfer-axioms.txt"
