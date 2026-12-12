@@ -101,13 +101,14 @@ rejects four malformed/unsafe audit controls, and runs the independent
 checker normally and with python -O. Remote CI success is a separate
 observed fact, not implied by committing the workflow.
 
-Local replay resumed after workspace recovery. A fresh isolated checkout
-of the exact base compiled the unchanged parent and all new declarations
+Local replay resumed after workspace recovery. A fresh detached checkout of committed head
+aab9430a099dea5e53c44bdf99126388b9294a8f compiled the unchanged parent
+and all new declarations
 with Lean 4.36.0, warnings fatal, exit 0. The complete replay script passed:
 14 named standard-axiom reports, four negative audit controls, and Python
 normal/-O checks of 49,142 finite vectors (255 feasible), 36 excess-unit
 vectors and 12,595 perturbations. The checked Lean blob is
-d0f1af0a2cbc7d6fbbe96705987b9dc21cf2a167; parent blob remains
+6cfa71e150c6612304502a8c02681c83619a8ea7; parent blob remains
 8f72fe48981c6466fd41659726ad9fea33f56ea1. These are local exact-source
 results, not an assertion of remote CI success or a full Lake build.
 
