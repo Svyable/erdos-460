@@ -51,6 +51,13 @@ The Lean file `FinalAttackCore.lean` formalizes the scan directly and proves:
 8. **Controls.** `sel 10 10 = [0,1,3,9]`, offset `5` is blocked at the
    boundary divisor `d=a=5` by the anchor, and `sel 2 2=[0,1]`.
 
+`FiniteCore.lean` adds the exact realization characterization: a set agrees
+with the greedy prefix iff it contains `0`, selected endpoint values are
+pairwise coprime, and every non-selected offset is blocked by an earlier
+selected offset. It also proves acceptance iff coprimality to the product of
+selected endpoint values, `gcd(n-a,n-b)=gcd(n-a,a-b)`, and that a finite
+prefix is determined by `n mod d` for `1≤d≤N`.
+
 Equivalently, writing prime bundles only for readability,
 
 ```text
@@ -127,6 +134,26 @@ Two falsifiers discipline the lemma:
   `s≈1` (interval length comparable to sifting limit), below the lower-bound
   sieve threshold, so it is not a fundamental-lemma corollary.
 
+A sharper survivor formulation of the same wall: for dyadic `A≤n/2`, let
+`R_A` count offsets in `[A,2A)` not blocked before the block, `B_A` selected
+offsets in the block, and `Q_A` primes `<A` first claimed inside the block.
+Exact counting gives
+
+```text
+R_A/A ≤ 2 Σ_{b∈B_A}1/b + 2 Σ_{q∈Q_A}1/q.
+```
+
+The missing implication can therefore be stated as uniform survivor mass
+`R_A ≥ cA/log A` with at least half of survivors selected, for
+`(log n)^2≤A≤√n`; summing dyadically gives divergence. A bounded history
+must instead make survivors sparse at most scales, or let in-block hubs block
+most survivors by supplying many new small primes — which then raises the
+used-prime density later. Height accounting is exact: primes claimed by a
+finite owner set `B` satisfy `∏q ≤ ∏_{b∈B}(n-b)≤n^{|B|}`; in particular
+anchor/`b=1` CRT control of all primes `≤T` forces `T=O(log n)`, leaving the
+tail untouched. Primorial computation is consistent with growth, not bounded
+convergence: `S(9699690)≈2.283146` (computational only).
+
 The negative flip is equally exact: construct unbounded `n_j` with full
 `S(n_j)=Σ_k R_k(n_j)` bounded, accounting for CRT height and the entire
 tail. A bounded forced subset, bounded truncation, average, or
@@ -134,9 +161,10 @@ primorial-only divergence settles neither alternative.
 
 ## Evidence labels
 
-- **Lean:** `FinalAttackCore.lean`, core-only Lean `v4.36.0`,
-  `-DwarningAsError=true`, exit `0`, no `sorry`/`admit`/`native_decide`.
-  Printed axioms are subsets of `{propext, Classical.choice, Quot.sound}`.
+- **Lean:** `FinalAttackCore.lean` and `FiniteCore.lean`, core-only Lean
+  `v4.36.0`, `-DwarningAsError=true`, exit `0`, no
+  `sorry`/`admit`/`native_decide`. Fifteen printed axiom rows, all subsets of
+  `{propext, Classical.choice, Quot.sound}`.
 - **Computational:** `check_final_attack.py` passes under `python3` and
   `python3 -O`: 318,670 finite theorem/control cases for `n≤300`, claimed-prime
   model checked against direct gcd histories for `n≤200`. Data only:
@@ -149,6 +177,8 @@ primorial-only divergence settles neither alternative.
 ```bash
 elan run leanprover/lean4:v4.36.0 lean -DwarningAsError=true \
   research/final-attack/FinalAttackCore.lean
+elan run leanprover/lean4:v4.36.0 lean -DwarningAsError=true \
+  research/final-attack/FiniteCore.lean
 python3 research/final-attack/check_final_attack.py
 python3 -O research/final-attack/check_final_attack.py
 ```
