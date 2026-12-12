@@ -14,7 +14,7 @@ python3 - "$build/audit.log" <<'PY'
 import re, sys
 s = open(sys.argv[1]).read()
 rows = re.findall(r"depends on axioms: \[([^\]]*)\]",s)
-assert len(rows)+s.count("does not depend on any axioms")==5,s
+assert len(rows)+s.count("does not depend on any axioms")==6,s
 for row in rows:
     assert {x.strip() for x in row.split(",")} <= {"propext","Classical.choice","Quot.sound"},row
 PY
