@@ -57,16 +57,24 @@ def check(n):
 
 
 if __name__ == "__main__":
-    assert __debug__, "run without -O"
+    if not __debug__:
+        raise SystemExit("run without -O: asserts are the tests")
     bad = [n for n in range(2,10001) if check(n)]
     assert bad[0] == 10
     assert direct(8,True,5) == [1,3,5] and 8-5 == 3
+    # Positive control: n=16 is the all-rough q=3 comparison (marks 15,13,11).
+    assert direct(16,True,5) == [1,3,5]
+    # Falsifier control: at n=10 offset 5 is blocked by the anchor (mark 5).
+    assert direct(10,True,5) == [1,3] and 5 not in direct(10,True,9)
+    # Boundary control: strict cutoff a < n; n=2 selects only offset 1.
+    assert direct(2,True,5) == [1]
     assert direct(4,True,3) == [1,3]
     assert direct(3,False,2) == [1,2]
     for y in (5,11,17,23,29):
         check(prod(p for p in range(2,y+1) if prime(p)))
     print("PASS: 9999 consecutive anchors + 5 primorials, both scans and shifts")
     print("first failure of extending coprimality alone:", bad[0])
+    print("controls: n=8,16 -> [1,3,5]; n=10 -> [1,3] (offset 5 blocked); n=2 -> [1]")
 
     cases = 0
     for q in (3, 5, 7, 11, 13, 17, 19, 23):

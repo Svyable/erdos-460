@@ -1,12 +1,16 @@
 # The first surviving offsets and independent control of proper terms
 
-Written argument only. Base 2dd20eeff17a6455433680dd3c74eb99b758ef57.
+Written proof + finite replay + Lean-certified finite core
+(`research/EscapeCore.lean`). The sieve estimate, CRT prescription,
+first-window theorem, and middle-band bound are NOT Lean-certified.
+Base 2dd20eeff17a6455433680dd3c74eb99b758ef57.
 Use the strict cutoff 1 <= a < n. Let B(n) be the offsets selected
 with initial zero and U(n) those without. Write W for reciprocal weight.
 Each scan exists and is unique by recursion on offsets (the prior set
 decides the next bit). Taking successive accepted offsets therefore
 agrees with taking successive least eligible choices below n. The mark
-1 always survives. Adding offset n changes weight by at most 1/n.
+1 always survives for n > 1 under the strict cutoff (offset a = n
+would give mark 0; see `offset_eq_anchor_mark_zero` in the Lean core). Adding offset n changes weight by at most 1/n.
 
 ## Exact shift
 
@@ -60,7 +64,11 @@ Consequently the full reciprocal weight on this window is fixed
 while the rough contribution beyond q can be zero or the entire
 remaining weight. No positive fraction of that remaining weight
 is necessarily rough. This construction controls no later windows.
-Example q=3 gives n=8 versus 10 through offset 5.
+Example q=3 gives n=8 versus 16 through offset 5: both select
+{1,3,5}, with marks 7,5,3 versus 15,13,11. (Correction: an earlier
+draft said n=10; in fact B(10) cap [1,5] = {1,3}, since offset 5 has
+mark 5 sharing the factor 5 with the anchor. The Lean core certifies
+these controls as `window_q3_controls`, and escape.py asserts them.)
 
 ## Uniform tail for any admissible set
 
@@ -80,7 +88,10 @@ G dominates the squarefree harmonic sum, which is at least the
 ordinary harmonic sum through z divided by sum_{k>=1} 1/k^2
 (write each integer uniquely as a square times a squarefree part).
 Thus the shell costs O(1/log A), including the charged marks.
-Dyadic summation including partial shells gives for 2 <= Y <= n
+Dyadic summation gives (for non-integer Y round up; the initial
+partial shell sits inside the integer shell (floor Y, 2 floor Y] up
+to O(1/Y) boundary weight, and the final partial shell is bounded
+by the full shell bound at its scale) for 2 <= Y <= n
 a tail O(1/log Y + log(log n/log Y)). In particular a fixed
 power cutoff costs O_theta(1). This is standard sieve reasoning.
 
@@ -92,9 +103,15 @@ not prove the full question. No claim of resolution or priority.
 
 ## Replay
 
-Run python3 research/escape.py from the repository root.
-The checker compares gcd and factor scans on finite prefixes.
-It tests all 88 CRT masks for odd prime q through 23. See Chojecki v2 for the rough convention
+Run python3 research/escape.py from the repository root (the checker
+refuses to run under python3 -O, where its asserts would be stripped).
+The checker compares gcd and factor scans on finite prefixes, asserts
+positive controls (n=8 and n=16 select {1,3,5} through offset 5), the
+falsifier control (n=10 selects only {1,3}; offset 5 is blocked by the
+anchor), and the strict-cutoff boundary control (n=2 selects {1}).
+It tests all 88 CRT masks for odd prime q through 23.
+Run lean research/EscapeCore.lean with the pinned 4.36.0 toolchain for
+the Lean core; it prints axioms for every theorem. See Chojecki v2 for the rough convention
 and the README for Eric Li's separate analytic work and attribution.
 
 ## Test ledger by dependency
@@ -116,8 +133,10 @@ was not verified here. No timing or sample is a proof.
   positive but bounded budget optimization remains open.
 * 31–33,36: a shared prime with earlier b divides a-b<=a.
   Each rough mark with 2^j<a<=2^(j+1), a<n contributes at least
-  2^(-j-1). Primorial through the last endpoint kills every such
-  shell simultaneously for j>=0, taking a multiple above the cutoff.
+  2^(-j-1). Primorial through the last endpoint kills every predetermined
+  finite list of such shells (j <= J) simultaneously, taking a multiple
+  above the cutoff; one fixed start does not kill shells at arbitrarily
+  large offsets.
 * 34–35,37–40: missing endpoint control. A sufficient condition is
   that for some fixed c>0 the sum of 1/j over j>=1 with at least
   c 2^j/j rough offsets in those shells tends to infinity with n.
@@ -128,8 +147,9 @@ was not verified here. No timing or sample is a proof.
   Prefix zeros say nothing about full zeros.
 * 43–44,46–47,49–50: no uniform conditional full-tail mean or
   independent classification replay here. The shift changes labels.
-* 51–60: separate numerical and kernel audit outstanding. No local
-  Lean executable, no certificate replay or change to those files.
+* 51–60: separate numerical and kernel audit of the #41/#42
+  certificates outstanding; this branch does not replay them. The Lean
+  core here certifies only the finite levers named below.
 * 61–65,67–70: reserve distinct prime factors as in escape.py.
   Owner b of r blocks exactly floor((D-b)/r) later offsets through
   D<n with harmonic cost sum_{1<=t<=(D-b)/r} 1/(b+tr).
@@ -145,8 +165,10 @@ was not verified here. No timing or sample is a proof.
   All weights here use 1/a without averaging.
 * 86–90: sieve derived above, original source audit incomplete.
   Sharp parity and endpoint failures recorded above.
-* 91–100: lead is the prescribed split. No global sequence bound,
-  Lean certification, or novelty claim. See replay and missing band.
+* 91–100: lead is the prescribed split. No global sequence bound or
+  novelty claim. Lean certification covers the finite core only
+  (tests 11 and 31 steps, shell charging count, q=3 controls, strict
+  cutoff); see replay and missing band.
 
 ## First-hour audit addendum (tests 11-15, 21-24, 31-33)
 
@@ -172,15 +194,27 @@ finite replay, Lean core below. No resolution, no novelty claim.
   gives only `O(log log n)` there.
 * 31-33 rough inclusion: shared prime `p | m, b`, `m < b`, forces
   `p <= b - m <= n - m`; rough marks are forced in both conventions.
-  Primorial starts kill every dyadic rough shell simultaneously, so
-  no single-shell rough lower bound is uniform (test 33 mechanism).
+  Primorial starts kill every predetermined finite list of dyadic
+  rough shells simultaneously (one fixed start does not kill shells at
+  arbitrarily large offsets), so no single-shell rough lower bound is
+  uniform (test 33 mechanism).
 
 Lean core: `research/EscapeCore.lean`, core-only (no Mathlib import),
-pinned Lean 4.36.0, exit 0, axioms `[propext]` /
-`[propext, Quot.sound]` — inside the standard three. It certifies
-test 31's prime-divides-difference step and test 11's charging
-injection (charged primes distinct). The sieve estimate, CRT
-prescription, and middle-band bound are NOT Lean-certified.
+pinned Lean 4.36.0, exit 0, axioms inside the standard three
+(`propext`, `Classical.choice`, `Quot.sound`; printed per theorem in
+the file). It certifies test 31's prime-divides-difference step and
+its anchor form `prime_le_anchor_sub`, test 11's charging injection
+(charged primes distinct) and the shell counting bound
+`charged_marks_count_le` (at most z-1 charged marks, via
+`nodup_length_le_pred`), the q=3 window controls
+`window_q3_controls` (n=8 and n=16 select offsets 1,3,5; n=10 does
+not select offset 5 — axiom-free `decide`), and the strict-cutoff
+boundary `offset_eq_anchor_mark_zero`. The sieve estimate, CRT
+prescription, first-window theorem, and middle-band bound are NOT
+Lean-certified. QA note: the counting bound and controls were added
+after independent audit caught the n=10 example error, a vacuous
+`python3 -O` checker guard, stale "no Lean" labels, and an unqualified
+"every dyadic shell" claim; all four are corrected above.
 
 Replay: `python3 research/escape.py` (PASS, 88 CRT masks) and
 `lean research/EscapeCore.lean` with the 4.36.0 toolchain.
