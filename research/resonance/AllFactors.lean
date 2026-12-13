@@ -198,9 +198,9 @@ theorem wheel_valid (q : Nat) (hq : 2 ≤ q) : Valid (wheelTerms q) := by
   simp only [wheelTerms, List.mem_cons, List.not_mem_nil, or_false] at ht
   rcases ht with h | h
   · subst t
-    exact ⟨by decide, Rat.mul_nonneg Rat.natCast_nonneg (by grind)⟩
+    exact ⟨Nat.zero_lt_succ 0, Rat.mul_nonneg Rat.natCast_nonneg (by grind)⟩
   · subst t
-    exact ⟨by omega, Rat.natCast_nonneg⟩
+    exact ⟨show 0 < q by omega, Rat.natCast_nonneg⟩
 
 theorem wheel_supported (q : Nat) : Supported (wheelTerms q) q := by
   intro t ht
@@ -226,7 +226,9 @@ theorem wheel_mass (q : Nat) (hq : 2 ≤ q) :
     have h := Rat.div_mul_cancel (a := (q : Rat) * ((q : Rat)-2))
       (show (1 : Rat) ≠ 0 by decide)
     grind
-  rw [hdiv, hone]
+  rw [hdiv]
+  change (q : Rat) * ((q : Rat)-2) / (1 : Rat) + (1+0) = _
+  rw [hone]
   grind
 
 def wheelPeriod : List Nat → Nat
