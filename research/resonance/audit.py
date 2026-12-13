@@ -10,7 +10,12 @@ targets = [
     ("research/resonance/Resonance.lean", "Erdos460.Resonance", [
         "kernel_productTerms", "valid_productTerms", "mass_productTerms",
         "product_prefix_exact", "product_weighted_prefix_le",
-        "overlap_mod_two_falsifier", "coprime_fixture"])
+        "overlap_mod_two_falsifier", "coprime_fixture"]),
+    ("research/resonance/AllFactors.lean", "Erdos460.WheelDefect", [
+        "kernel_flatten", "valid_flatten", "weighted_prefix_exact", "weighted_defect_nonneg",
+        "all_factor_weighted_exact", "all_factor_weighted_le", "mass_product_coprime",
+        "wheel_kernel", "wheel_mass", "wheel_mixture_mass",
+        "wheel_weighted_exact", "wheel_weighted_le", "repeated_two_falsifier"])
 ]
 allowed = {"propext", "Classical.choice", "Quot.sound"}
 actual_head = subprocess.check_output(["git", "rev-parse", "HEAD"], cwd=root, text=True).strip()
