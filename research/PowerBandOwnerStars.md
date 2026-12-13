@@ -17,7 +17,8 @@ contiguous sets suffice for the dyadic Hall problem. A concrete actual
 two-band witness at n=137566, b=17 uses d=64715 and 66293, with owner
 prime 263 and translates 263·277 and 263·271.
 
-The finite anchored-greedy implication is exact: once the earlier appearances of a prime are
+The Lean file also certifies the exact anchored-greedy implication
+`unique_blocker_star`: once the earlier appearances of a prime are
 anchor-blocked, b is its first compatible occurrence if all other factors
 of n−b exceed b. Any later row with that prime and all other prime
 factors larger than its offset has b as its only earlier blocker.
@@ -89,7 +90,12 @@ Taking U=ceil(4 e^(2L)(R+1)(D(m+1))^R) therefore gives positive
 actual survivor count. Start the interval immediately after q>D+4K.
 This yields log q=O(K(log D)^2+K log K), hence the same bound on
 log n. Since p>X_j² and K=j, every chosen d≫(log n)^A for any fixed A.
-This construction uses no simultaneous prime-value hypothesis.
+This construction uses no simultaneous prime-value hypothesis. Choosing
+m comparable to K/log K and retaining the heaviest of at most three dyadic
+shells gives reciprocal mass bounded below by a constant times 1/(p log K)
+in a single shell with X/p comparable to K. The per-prime reciprocal
+Selberg capacity in that regime is sharp up to constants; a uniformly
+vanishing improvement of that single-prime bound cannot close the problem.
 
 ### What would actually flip #460?
 
@@ -101,7 +107,16 @@ the product of those primes cannot do this: for Z stars, the post-log²
 condition at d≈KP and Z log P≤log n force Z/P≪sqrt(K/P)/log P.
 No claim is made about small CRT residues resisting that restriction.
 
-The collision geometry, budget composition, and asymptotic construction
-are written. No Lean certification is claimed in this commit. The finite Node replay uses prime cofactors as witnesses, not as an
+The collision geometry, budget composition and finite greedy-star adapter
+are Lean declarations. The asymptotic existence construction is written
+only. The finite Node replay uses prime cofactors as witnesses, not as an
 assumption of the written theorem. The K=8 example has exact local
 multiplier 32811374142999403605300/21400841950549891696669 > 1.5.
+
+## Replay
+
+```sh
+lake build Finite
+lake env lean -DwarningAsError=true research/PowerBandOwnerStars.lean
+node research/check_power_band_owner_stars.js
+```

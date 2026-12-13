@@ -147,7 +147,7 @@ theorem unique_blocker_star {n b p : ℕ} {S : Finset ℕ}
       · subst r
         apply hearly a ha₀ hab hrx
         rw [hax]
-        exact hG.2.1 hx rfl
+        exact hG.2.1 x hx rfl
       · exact (not_lt_of_ge (hgap hab hbn hrx hrb)) (hlarge r hr hrb heq)
   have hdnot : n-d ∉ S := by
     intro hdmem
