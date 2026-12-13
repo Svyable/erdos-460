@@ -23,9 +23,10 @@ require(checks==76180,checks)
 plateau=fibers=0
 for U in range(2,14):
     ps=primes(U); P=prod(ps)
+    if P<=U: P*=2
     for L in range(2,U+1):
         for r in range(L-1):
-            require(count(P+r,L,U,ps)==0,("plateau",U,L,r))
+            require(P+r>U and count(P+r,L,U,ps)==0,("plateau",U,L,r))
             plateau+=1
         for M in range(1,L):
             if P%M: continue
@@ -60,3 +61,9 @@ require(cert_lowers==[(16,9,16,1,1),(19,10,19,1,1)],cert_lowers)
 print("local cone cases",checks,"plateau positions",plateau,"fiber zeros",fibers)
 print("square shells 98; actually positive",positive_shells,"certified",certs,"trials",cases,"pair identities",pair_tests)
 print("certified shells",cert_lowers)
+ps=primes(19)
+vals=[count(n,10,19,ps) for n in range(362,403)]
+S=sum(vals); T=sum(v*v for v in vals); J=(T-S)//2
+require((S,J,defect(vals,2))==(90,60,6),(S,J,defect(vals,2)))
+require(3*defect(vals,2)<2*3*4 and min(vals[:39])>=1,vals)
+print("square19 exact fixture: S=90 J=60 E2=6; 3E2=18<24")

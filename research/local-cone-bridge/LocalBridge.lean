@@ -116,8 +116,7 @@ theorem row_square (F : Nat → Nat → Bool) (H x : Nat) :
           (fun i => row F H x*row F i x) := by
         funext i
         grind
-      rw [he, sum_scale]
-      rfl
+      rw [he, sum_scale] <;> rfl
     have hb : row F H x*row F H x = row F H x := bit_square (F H) (x+H)
     rw [hstep, sumI, hcross]
     grind
@@ -190,7 +189,7 @@ theorem rough_family_nested (U : Nat) :
   · have hh : roughBit (U-(i+1)) x = true := (rough_spec _ _).mpr
       (fun q hq hqa => (rough_spec _ _).mp h q hq (by omega))
     simp [bit, roughFamily, h, hh]
-  · have hf : roughBit (U-i) x = false := Bool.eq_false_of_not_eq_true h
+  · have hf : roughBit (U-i) x = false := Bool.eq_false_iff.mpr h
     have hb := (bit_bounds (roughFamily U (i+1)) x).1
     simpa [bit, roughFamily, hf] using hb
 
@@ -239,7 +238,7 @@ theorem rough_count_le_greedy (chosen : Nat → Bool) (n L U : Nat)
   by_cases h : roughBit (U-i) (n-(U-i)) = true
   · have hs := rough_forces_greedy chosen n (U-i) hg (by omega) (by omega) h
     simp [roughFamily, bit, h, hs]
-  · have hf := Bool.eq_false_of_not_eq_true h
+  · have hf := Bool.eq_false_iff.mpr h
     have hb := (bit_bounds chosen (U-i)).1
     simpa [roughFamily, bit, hf] using hb
 
@@ -273,7 +272,7 @@ theorem plateau_offset_zero (P U a r : Nat) (hP : U < P)
   rw [show P-(a-r) = P+r-a by omega] at hd
   by_cases h : roughBit a (P+r-a) = true
   · exact False.elim ((rough_spec _ _).mp h q hq (by omega) hd)
-  · exact Bool.eq_false_of_not_eq_true h
+  · exact Bool.eq_false_iff.mpr h
 
 /-- Every early residue r<=L-2 kills the entire fully activated shell. -/
 theorem zero_plateau (P L U r : Nat) (hP : U < P) (hc : FactorCover P U)
@@ -313,4 +312,34 @@ theorem every_small_fiber_has_zero (P L U M r : Nat)
 #print axioms same_endpoint_greedy_count
 #print axioms zero_plateau
 #print axioms every_small_fiber_has_zero
+
+/-- Exact count data for the actual square-height interval, including
+two genuine guard endpoints at the right. -/
+set_option maxRecDepth 100000 in
+theorem square19_local_moments :
+    firstCounts (roughFamily 19) 10 343 41 = 90 ∧
+      pairCounts (roughFamily 19) 10 343 41 = 60 := by
+  decide +kernel
+
+/-- The scalar root-defect test is exactly at its failure boundary,
+whereas the localized one-sided cone certifies the entire height shell. -/
+theorem square19_greedy_shell (chosen : Nat → Bool) (n : Nat)
+    (hnlo : 361 < n) (hnhi : n ≤ 400) (hg : GreedyRule chosen n) :
+    0 < greedyShell chosen 10 19 := by
+  have hc : 3*((41 : Int)*2*(2+1)-
+      2*2*firstCounts (roughFamily 19) 10 343 41+
+      2*pairCounts (roughFamily 19) 10 343 41) <
+      (2 : Int)*(2+1)*(2+2) := by
+    rw [square19_local_moments.1, square19_local_moments.2]
+    decide
+  have hh := same_endpoint_greedy_count 10 19 343 41 2 2
+    (by decide) (by decide) (by decide) hc (n-362) (by omega) chosen
+  rw [show 19+343+(n-362) = n by omega] at hh
+  have h := hh hg
+  change (2 : Int)-2 < greedyShell chosen 10 19 at h
+  omega
+
+#print axioms square19_local_moments
+#print axioms square19_greedy_shell
+
 end Erdos460.LocalBridge
