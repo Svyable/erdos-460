@@ -50,7 +50,7 @@ theorem local_single_exact (q d : Nat) (hq : 0 < q) (a : Bool) :
   cases a
   · simp [localSingle, pass, sumR_const] <;> grind
   · unfold localSingle
-    simp only [pass, Bool.true_eq_true, if_true]
+    simp only [pass, if_pos rfl]
     rw [sumR_sub, sumR_const, hit_sum, if_pos (Nat.mod_lt d hq)]
     grind
 
@@ -63,9 +63,9 @@ theorem local_joint_both (q d e : Nat) (hq : 0 < q) :
         (fun r => 1 - hit (d%q) r) := by
       funext r
       by_cases h : d%q = r
-      · simp only [pass, Bool.true_eq_true, if_true, ← he, hit, if_pos h]
+      · simp only [pass, if_pos rfl, ← he, hit, if_pos h]
         grind
-      · simp only [pass, Bool.true_eq_true, if_true, ← he, hit, if_neg h]
+      · simp only [pass, if_pos rfl, ← he, hit, if_neg h]
         grind
     unfold localJoint
     rw [hf, sumR_sub, sumR_const, hit_sum, if_pos (Nat.mod_lt d hq)]
@@ -76,11 +76,11 @@ theorem local_joint_both (q d e : Nat) (hq : 0 < q) :
       funext r
       by_cases hd : d%q = r <;> by_cases hh : e%q = r
       · exact False.elim (he (hd.trans hh.symm))
-      · simp only [pass, Bool.true_eq_true, if_true, hit, if_pos hd, if_neg hh]
+      · simp only [pass, if_pos rfl, hit, if_pos hd, if_neg hh]
         grind
-      · simp only [pass, Bool.true_eq_true, if_true, hit, if_neg hd, if_pos hh]
+      · simp only [pass, if_pos rfl, hit, if_neg hd, if_pos hh]
         grind
-      · simp only [pass, Bool.true_eq_true, if_true, hit, if_neg hd, if_neg hh]
+      · simp only [pass, if_pos rfl, hit, if_neg hd, if_neg hh]
         grind
     unfold localJoint
     rw [hf, sumR_sub, sumR_sub, sumR_const, hit_sum, hit_sum,
@@ -107,8 +107,7 @@ theorem residue_shift_iff (q d h : Nat) :
     obtain ⟨k,hk⟩ := hd
     apply Nat.mod_eq_mod_iff.mpr
     refine ⟨k,0,?_⟩
-    rw [Nat.mul_comm k q, ← hk]
-    omega
+    rw [Nat.mul_comm k q, ← hk] <;> omega
 
 theorem local_nested_law (q d h : Nat) (hq : 2 ≤ q) (a b : Bool)
     (hn : a = true → b = true) :
@@ -126,7 +125,7 @@ theorem local_nested_law (q d h : Nat) (hq : 2 ≤ q) (a b : Bool)
     rw [local_joint_both q d (d+h) hp,
       local_single_exact q d hp true, local_single_exact q (d+h) hp true,
       residue_shift_iff]
-    simp only [Bool.true_eq_true, if_true, wheelPair]
+    simp only [if_pos rfl, wheelPair]
     grind
 
 /-- Literal nested sum over the Cartesian residue assignments. -/
@@ -141,14 +140,12 @@ def jointCount : List Nat → (Nat → Bool) → (Nat → Bool) → Nat → Nat 
 
 theorem single_cons (q : Nat) (qs : List Nat) (A : Nat → Bool) (d : Nat) :
     singleCount (q::qs) A d = singleCount qs A d * localSingle q d (A q) := by
-  rw [singleCount, sumR_scale]
-  rfl
+  rw [singleCount, sumR_scale] <;> rfl
 
 theorem joint_cons (q : Nat) (qs : List Nat) (A B : Nat → Bool) (d e : Nat) :
     jointCount (q::qs) A B d e =
       jointCount qs A B d e * localJoint q d e (A q) (B q) := by
-  rw [jointCount, sumR_scale]
-  rfl
+  rw [jointCount, sumR_scale] <;> rfl
 
 /-- Exact denominator-cleared pair law for nested tests on the product space.
 It counts both marginals and the joint event rather than assuming a covariance. -/
@@ -169,7 +166,7 @@ theorem nested_count_transport (qs : List Nat) (hq : ∀ q ∈ qs, 2 ≤ q)
     rw [wheelPeriod, Rat.natCast_mul, joint_cons, single_cons, single_cons]
     cases ha : A q <;>
       simp only [List.filter_cons, ha, Bool.false_eq_true, if_false,
-        Bool.true_eq_true, if_true, marginalSquare, pairProduct] at hl ⊢ <;> grind
+        if_pos rfl, marginalSquare, pairProduct] at hl ⊢ <;> grind
 
 theorem period_filter_dvd (qs : List Nat) (A : Nat → Bool) :
     wheelPeriod (qs.filter A) ∣ wheelPeriod qs := by
@@ -179,7 +176,7 @@ theorem period_filter_dvd (qs : List Nat) (A : Nat → Bool) :
     cases ha : A q
     · simp only [List.filter_cons, ha, Bool.false_eq_true, if_false, wheelPeriod]
       exact Nat.dvd_mul_left_of_dvd ih q
-    · simp only [List.filter_cons, ha, Bool.true_eq_true, if_true, wheelPeriod]
+    · simp only [List.filter_cons, ha, if_pos rfl, wheelPeriod]
       exact Nat.mul_dvd_mul (Nat.dvd_refl q) ih
 
 theorem separated_filter (qs : List Nat) (A : Nat → Bool) (hs : Separated qs) :
@@ -190,7 +187,7 @@ theorem separated_filter (qs : List Nat) (A : Nat → Bool) (hs : Separated qs) 
     cases ha : A q
     · simp only [List.filter_cons, ha, Bool.false_eq_true, if_false]
       exact ih hs.2.2
-    · simp only [List.filter_cons, ha, Bool.true_eq_true, if_true, Separated]
+    · simp only [List.filter_cons, ha, if_pos rfl, Separated]
       refine ⟨hs.1, ?_, ih hs.2.2⟩
       have hd := Nat.gcd_dvd_gcd_of_dvd_right q (period_filter_dvd qs A)
       exact Nat.eq_one_of_dvd_one (hs.2.1 ▸ hd)
@@ -256,6 +253,7 @@ theorem nested_count_row_le (qs : List Nat) (hs : Separated qs)
     change (P*M) * (b i * jointCount qs A (B i) d (d+i+1)) =
       S * (w i * pairProduct active (i+1))
     dsimp only [P, M, S, w, active]
+    have hh := congrArg (fun z : Rat => b i * z) hj
     grind
   rw [← he] at hsbound
   apply Rat.le_of_mul_le_mul_right _ hM

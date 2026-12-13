@@ -213,7 +213,10 @@ theorem wheel_supported (q : Nat) : Supported (wheelTerms q) q := by
 
 theorem wheel_mass (q : Nat) (hq : 2 ≤ q) :
     mass (wheelTerms q) = ((q : Rat)-1)*((q : Rat)-1) := by
-  have hn : (q : Rat) ≠ 0 := Rat.natCast_eq_zero_iff.not.mpr (by omega)
+  have hn : (q : Rat) ≠ 0 := by
+    intro h
+    have hh := Rat.natCast_eq_zero_iff.mp h
+    omega
   have hdiv : (q : Rat) / (q : Rat) = 1 := by
     have h := Rat.div_mul_cancel (a := (q : Rat)) hn
     grind
@@ -296,8 +299,7 @@ theorem wheel_mixture_mass (qs : List Nat) (hs : Separated qs) :
   | cons q qs ih =>
     change mass (productTerms (wheelTerms q) (wheelMixture qs)) = _
     rw [mass_product_coprime _ _ q (wheelPeriod qs) (wheel_supported q)
-      (wheel_mixture_support qs) hs.2.1, wheel_mass q hs.1, ih hs.2.2]
-    rfl
+      (wheel_mixture_support qs) hs.2.1, wheel_mass q hs.1, ih hs.2.2] <;> rfl
 
 /-- Exact signed row for pairwise coprime wheel factors: the diagonal-scale
 product is corrected by the full nonnegative weighted modular defect. -/

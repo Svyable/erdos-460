@@ -4,6 +4,8 @@ from pathlib import Path
 
 root = Path(__file__).resolve().parents[2]
 targets = [
+    ("research/resonance/OverlapCounterexample.lean", "Erdos460.OverlapCounterexample", [
+        "overlap_counts", "actual_composite_positive_prefix"]),
     ("research/signed-sieve/Prefix.lean", "Erdos460.SignedSieve", [
         "positive_multiples", "abel_identity", "kernel_prefix_exact", "defect_nonneg",
         "normalized_prefix_exact", "normalized_weighted_row_nonpos"]),
