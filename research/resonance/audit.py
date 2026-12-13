@@ -15,7 +15,10 @@ targets = [
         "kernel_flatten", "valid_flatten", "weighted_prefix_exact", "weighted_defect_nonneg",
         "all_factor_weighted_exact", "all_factor_weighted_le", "mass_product_coprime",
         "wheel_kernel", "wheel_mass", "wheel_mixture_mass",
-        "wheel_weighted_exact", "wheel_weighted_le", "repeated_two_falsifier"])
+        "wheel_weighted_exact", "wheel_weighted_le", "repeated_two_falsifier"]),
+    ("research/resonance/NestedCount.lean", "Erdos460.NestedCount", [
+        "hit_sum", "local_single_exact", "local_joint_both", "residue_shift_iff",
+        "local_nested_law", "nested_count_transport", "separated_filter", "nested_count_row_le"])
 ]
 allowed = {"propext", "Classical.choice", "Quot.sound"}
 actual_head = subprocess.check_output(["git", "rev-parse", "HEAD"], cwd=root, text=True).strip()
