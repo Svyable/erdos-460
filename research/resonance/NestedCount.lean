@@ -48,43 +48,44 @@ def localJoint (q d e : Nat) (a b : Bool) : Rat :=
 theorem local_single_exact (q d : Nat) (hq : 0 < q) (a : Bool) :
     localSingle q d a = if a then (q : Rat)-1 else (q : Rat) := by
   cases a
-  · simp [localSingle, pass, sumR_const] <;> grind
-  · unfold localSingle
-    simp only [pass, if_pos rfl]
-    rw [sumR_sub, sumR_const, hit_sum, if_pos (Nat.mod_lt d hq)]
+  · change sumR (fun _ => (1 : Rat)) q = (q : Rat)
+    rw [sumR_const]
+    grind
+  · change sumR (fun r => (1 : Rat) - hit (d%q) r) q = (q : Rat)-1
+    rw [sumR_sub, sumR_const, hit_sum, ite_eq_left (Nat.mod_lt d hq)]
     grind
 
 theorem local_joint_both (q d e : Nat) (hq : 0 < q) :
     localJoint q d e true true =
       if d % q = e % q then (q : Rat)-1 else (q : Rat)-2 := by
   by_cases he : d % q = e % q
-  · rw [if_pos he]
+  · rw [ite_eq_left he]
     have hf : (fun r => pass q d true r * pass q e true r) =
         (fun r => 1 - hit (d%q) r) := by
       funext r
       by_cases h : d%q = r
-      · simp only [pass, if_pos rfl, ← he, hit, if_pos h]
+      · simp only [pass, ← he, hit, ite_eq_left h]
         grind
-      · simp only [pass, if_pos rfl, ← he, hit, if_neg h]
+      · simp only [pass, ← he, hit, ite_eq_right h]
         grind
     unfold localJoint
-    rw [hf, sumR_sub, sumR_const, hit_sum, if_pos (Nat.mod_lt d hq)]
+    rw [hf, sumR_sub, sumR_const, hit_sum, ite_eq_left (Nat.mod_lt d hq)]
     grind
-  · rw [if_neg he]
+  · rw [ite_eq_right he]
     have hf : (fun r => pass q d true r * pass q e true r) =
         (fun r => (1 - hit (d%q) r) - hit (e%q) r) := by
       funext r
       by_cases hd : d%q = r <;> by_cases hh : e%q = r
       · exact False.elim (he (hd.trans hh.symm))
-      · simp only [pass, if_pos rfl, hit, if_pos hd, if_neg hh]
+      · simp only [pass, hit, ite_eq_left hd, ite_eq_right hh]
         grind
-      · simp only [pass, if_pos rfl, hit, if_neg hd, if_pos hh]
+      · simp only [pass, hit, ite_eq_right hd, ite_eq_left hh]
         grind
-      · simp only [pass, if_pos rfl, hit, if_neg hd, if_neg hh]
+      · simp only [pass, hit, ite_eq_right hd, ite_eq_right hh]
         grind
     unfold localJoint
     rw [hf, sumR_sub, sumR_sub, sumR_const, hit_sum, hit_sum,
-      if_pos (Nat.mod_lt d hq), if_pos (Nat.mod_lt e hq)]
+      ite_eq_left (Nat.mod_lt d hq), ite_eq_left (Nat.mod_lt e hq)]
     grind
 
 theorem local_joint_left_inactive (q d e : Nat) (b : Bool) :
@@ -118,15 +119,16 @@ theorem local_nested_law (q d h : Nat) (hq : 2 ≤ q) (a b : Bool)
   have hp : 0 < q := by omega
   cases a
   · rw [local_joint_left_inactive, local_single_exact q d hp false]
-    simp only [Bool.false_eq_true, if_false]
-    grind
+    simp
   · have hb : b = true := hn rfl
     subst b
     rw [local_joint_both q d (d+h) hp,
-      local_single_exact q d hp true, local_single_exact q (d+h) hp true,
-      residue_shift_iff]
-    simp only [if_pos rfl, wheelPair]
-    grind
+      local_single_exact q d hp true, local_single_exact q (d+h) hp true]
+    by_cases hd : q ∣ h
+    · have he := (residue_shift_iff q d h).mpr hd
+      simp [he, wheelPair, hd] <;> grind
+    · have he : d % q ≠ (d+h) % q := fun he => hd ((residue_shift_iff q d h).mp he)
+      simp [he, wheelPair, hd] <;> grind
 
 /-- Literal nested sum over the Cartesian residue assignments. -/
 def singleCount : List Nat → (Nat → Bool) → Nat → Rat
@@ -164,9 +166,20 @@ theorem nested_count_transport (qs : List Nat) (hq : ∀ q ∈ qs, 2 ≤ q)
     have hl := local_nested_law q d h (hq q (by simp)) (A q) (B q)
       (hn q (by simp))
     rw [wheelPeriod, Rat.natCast_mul, joint_cons, single_cons, single_cons]
-    cases ha : A q <;>
-      simp only [List.filter_cons, ha, Bool.false_eq_true, if_false,
-        if_pos rfl, marginalSquare, pairProduct] at hl ⊢ <;> grind
+    cases ha : A q
+    · rw [List.filter_cons_of_neg (show ¬ A q = true by simp [ha])]
+      simp at hl
+      have hh := congrArg (fun z : Rat => z * ((wheelPeriod qs : Rat) *
+        jointCount qs A B d (d+h) * marginalSquare (qs.filter A))) hl
+      rw [ht] at hh
+      grind
+    · rw [List.filter_cons_of_pos (show A q = true by exact ha)]
+      simp at hl
+      simp only [marginalSquare, pairProduct]
+      have hh := congrArg (fun z : Rat => z * ((wheelPeriod qs : Rat) *
+        jointCount qs A B d (d+h) * marginalSquare (qs.filter A))) hl
+      rw [ht] at hh
+      grind
 
 theorem period_filter_dvd (qs : List Nat) (A : Nat → Bool) :
     wheelPeriod (qs.filter A) ∣ wheelPeriod qs := by
@@ -174,9 +187,9 @@ theorem period_filter_dvd (qs : List Nat) (A : Nat → Bool) :
   | nil => exact Nat.dvd_refl 1
   | cons q qs ih =>
     cases ha : A q
-    · simp only [List.filter_cons, ha, Bool.false_eq_true, if_false, wheelPeriod]
+    · simp only [List.filter_cons, ha, Bool.false_eq_true, ite_false, wheelPeriod]
       exact Nat.dvd_mul_left_of_dvd ih q
-    · simp only [List.filter_cons, ha, if_pos rfl, wheelPeriod]
+    · simp only [List.filter_cons, ha, wheelPeriod]
       exact Nat.mul_dvd_mul (Nat.dvd_refl q) ih
 
 theorem separated_filter (qs : List Nat) (A : Nat → Bool) (hs : Separated qs) :
@@ -185,9 +198,9 @@ theorem separated_filter (qs : List Nat) (A : Nat → Bool) (hs : Separated qs) 
   | nil => trivial
   | cons q qs ih =>
     cases ha : A q
-    · simp only [List.filter_cons, ha, Bool.false_eq_true, if_false]
+    · simp only [List.filter_cons, ha, Bool.false_eq_true, ite_false]
       exact ih hs.2.2
-    · simp only [List.filter_cons, ha, if_pos rfl, Separated]
+    · simp only [List.filter_cons, ha, Separated]
       refine ⟨hs.1, ?_, ih hs.2.2⟩
       have hd := Nat.gcd_dvd_gcd_of_dvd_right q (period_filter_dvd qs A)
       exact Nat.eq_one_of_dvd_one (hs.2.1 ▸ hd)
@@ -196,7 +209,7 @@ theorem separated_filter (qs : List Nat) (A : Nat → Bool) (hs : Separated qs) 
 theorem single_count_nonneg (qs : List Nat) (hq : ∀ q ∈ qs, 2 ≤ q)
     (A : Nat → Bool) (d : Nat) : 0 ≤ singleCount qs A d := by
   induction qs with
-  | nil => decide
+  | nil => change (0 : Rat) ≤ 1; decide
   | cons q qs ih =>
     rw [single_cons, local_single_exact q d (by have h := hq q (by simp); omega)]
     have hr : (2 : Rat) ≤ (q : Rat) := Rat.natCast_le_natCast.mpr (hq q (by simp))
