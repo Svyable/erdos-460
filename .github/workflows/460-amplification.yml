@@ -4,6 +4,7 @@ on:
     branches: [main, 'research/460-amplification-obstruction']
     paths:
       - 'research/Amplification.lean'
+      - 'research/Cascade.lean'
       - 'research/SharedPrimeBudget.lean'
       - 'research/LateMoment.lean'
       - 'research/AcquisitionFixedPoint.lean'
@@ -17,6 +18,7 @@ on:
   pull_request:
     paths:
       - 'research/Amplification.lean'
+      - 'research/Cascade.lean'
       - 'research/SharedPrimeBudget.lean'
       - 'research/LateMoment.lean'
       - 'research/AcquisitionFixedPoint.lean'
