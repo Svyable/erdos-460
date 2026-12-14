@@ -1,0 +1,58 @@
+name: "Erdős 460 amplification"
+on:
+  push:
+    branches: [main, 'research/460-amplification-obstruction']
+    paths:
+      - 'research/Amplification.lean'
+      - 'research/SharedPrimeBudget.lean'
+      - 'research/LateMoment.lean'
+      - 'research/AcquisitionFixedPoint.lean'
+      - 'research/DyadicToll.lean'
+      - 'research/PackedChallenge.lean'
+      - 'research/shift-tail/ShiftTail.lean'
+      - 'research/check-amplification.sh'
+      - 'research/check_amplification.py'
+      - '.github/workflows/460-amplification.yml'
+      - 'lean-toolchain'
+  pull_request:
+    paths:
+      - 'research/Amplification.lean'
+      - 'research/SharedPrimeBudget.lean'
+      - 'research/LateMoment.lean'
+      - 'research/AcquisitionFixedPoint.lean'
+      - 'research/DyadicToll.lean'
+      - 'research/PackedChallenge.lean'
+      - 'research/shift-tail/ShiftTail.lean'
+      - 'research/check-amplification.sh'
+      - 'research/check_amplification.py'
+      - '.github/workflows/460-amplification.yml'
+      - 'lean-toolchain'
+  workflow_dispatch:
+permissions:
+  contents: read
+jobs:
+  proof:
+    runs-on: ubuntu-latest
+    timeout-minutes: 20
+    env:
+      PROOF_HEAD: ${{ github.event.pull_request.head.sha || github.sha }}
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1
+        with:
+          ref: ${{ env.PROOF_HEAD }}
+          persist-credentials: false
+      - uses: leanprover/lean-action@38fbc41a8c28c4cbaec22d7f7de508ec2e7c0dd9
+        with:
+          auto-config: false
+          build: false
+          test: false
+          lint: false
+          use-mathlib-cache: false
+          use-github-cache: false
+      - name: Check source revision, kernels, axiom lists and exact arithmetic
+        run: |
+          git rev-parse HEAD
+          test "$(git rev-parse HEAD)" = "$PROOF_HEAD"
+          bash research/check-amplification.sh
+          bash research/check-shared-prime.sh
+          bash research/check-late-moment.sh
