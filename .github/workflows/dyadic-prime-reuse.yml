@@ -1,0 +1,33 @@
+name: Erdős 460 dyadic prime reuse
+on:
+  pull_request:
+    paths:
+      - 'research/DyadicPrimeReuse.lean'
+      - 'research/DyadicPrimeReuse.md'
+      - 'research/check_dyadic_prime_reuse.py'
+      - 'research/check-dyadic-prime-reuse.sh'
+      - '.github/workflows/dyadic-prime-reuse.yml'
+  push:
+    paths:
+      - 'research/DyadicPrimeReuse.lean'
+      - 'research/DyadicPrimeReuse.md'
+      - 'research/check_dyadic_prime_reuse.py'
+      - 'research/check-dyadic-prime-reuse.sh'
+      - '.github/workflows/dyadic-prime-reuse.yml'
+permissions:
+  contents: read
+jobs:
+  certify:
+    runs-on: ubuntu-latest
+    timeout-minutes: 30
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          ref: ${{ github.event.pull_request.head.sha || github.sha }}
+      - name: Install pinned Lean core
+        run: |
+          set -euo pipefail
+          curl -fsSL https://elan.lean-lang.org/elan-init.sh | sh -s -- -y --no-modify-path --default-toolchain leanprover/lean4:v4.36.0
+          echo "$HOME/.elan/bin" >> "$GITHUB_PATH"
+      - name: Compile exact source twice and replay controls
+        run: bash research/check-dyadic-prime-reuse.sh
