@@ -1,0 +1,59 @@
+name: Erdős 460 expensive-only incidence audit
+on:
+  pull_request:
+    paths:
+      - 'research/AcquisitionFixedPoint.lean'
+      - 'research/OwnerReuse.lean'
+      - 'research/ActualOwnerRetirement.lean'
+      - 'research/check_actual_owner_retirement.py'
+      - 'research/ExpensiveOnlyIncidence.md'
+      - '.github/workflows/expensive-only-incidence.yml'
+  workflow_dispatch:
+permissions:
+  contents: read
+jobs:
+  audit:
+    runs-on: ubuntu-latest
+    timeout-minutes: 25
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          ref: ${{ github.event.pull_request.head.sha || github.sha }}
+      - name: Pinned Lean and Mathlib
+        run: |
+          set -euo pipefail
+          curl -fsSL https://elan.lean-lang.org/elan-init.sh | sh -s -- -y --no-modify-path --default-toolchain leanprover/lean4:v4.33.1
+          export PATH="$HOME/.elan/bin:$PATH"
+          echo "$HOME/.elan/bin" >> "$GITHUB_PATH"
+          git init "$RUNNER_TEMP/mathlib"
+          cd "$RUNNER_TEMP/mathlib"
+          git remote add origin https://github.com/leanprover-community/mathlib4.git
+          git fetch --depth=1 origin 0df444a360eaa60ab8c11dca51a86af692955474
+          git checkout --detach FETCH_HEAD
+          lake exe cache get Mathlib/Tactic.lean Mathlib/Algebra/Order/BigOperators/Group/Finset.lean
+      - name: Exact head and axiom audit
+        run: |
+          set -euo pipefail
+          cd "$RUNNER_TEMP/mathlib"
+          mkdir -p "$RUNNER_TEMP/owner-core"
+          export LEAN_PATH="$RUNNER_TEMP/owner-core:$(printf '%s:' "$PWD"/.lake/build/lib/lean "$PWD"/.lake/packages/*/.lake/build/lib/lean)"
+          git -C "$GITHUB_WORKSPACE" rev-parse HEAD
+          cp "$GITHUB_WORKSPACE/research/AcquisitionFixedPoint.lean" "$GITHUB_WORKSPACE/research/OwnerReuse.lean" "$GITHUB_WORKSPACE/research/ActualOwnerRetirement.lean" "$RUNNER_TEMP/owner-core/"
+          cd "$RUNNER_TEMP/owner-core"
+          lean +leanprover/lean4:v4.33.1 -DwarningAsError=true -o AcquisitionFixedPoint.olean AcquisitionFixedPoint.lean
+          lean +leanprover/lean4:v4.33.1 -DwarningAsError=true -o OwnerReuse.olean OwnerReuse.lean | tee "$RUNNER_TEMP/owner-axioms.txt"
+          lean +leanprover/lean4:v4.33.1 -DwarningAsError=true ActualOwnerRetirement.lean | tee -a "$RUNNER_TEMP/owner-axioms.txt"
+          python3 - <<'PY'
+          import os,re
+          s=open(os.environ['RUNNER_TEMP']+'/owner-axioms.txt').read()
+          for n in ['retired_mass_le_incidence','mass_split','expensive_only_mass','forced_cut_le_capacity_add_miss','positiveSupport_eq_costSupport','prime_owner_mem','legal_blocker_mem','retired_mass_le_real_incidence','real_mass_split','label_mass_by_owner','actual_cheap_retirement','actual_residual_mass','residual_has_no_cheap_label']:
+              m=re.findall(r"'(?:Erdos460\.(?:OwnerReuse|ActualOwnerRetirement)\.)?"+n+r"' (?:depends on axioms: \[([^\]]*)\]|does not depend on any axioms)",s)
+              if len(m)!=1 or not set(filter(None,map(str.strip,m[0].split(',')))) <= {'propext','Classical.choice','Quot.sound'}:
+                  raise SystemExit('Audit failed: '+n)
+          print('Thirteen named axiom reports passed')
+          PY
+      - name: Independent actual-ledger replay
+        run: |
+          set -euo pipefail
+          python3 research/check_actual_owner_retirement.py
+          python3 -O research/check_actual_owner_retirement.py
