@@ -7,7 +7,7 @@ namespace Erdos1210.SemiprimeRounding
 
 /-- The reciprocal offset weight. All arithmetic in the denominator is
 natural-number arithmetic before the coercion to the reals. -/
-def reciprocalWeight (n m : ℕ) : ℝ := 1 / ((n - m : ℕ) : ℝ)
+noncomputable def reciprocalWeight (n m : ℕ) : ℝ := 1 / ((n - m : ℕ) : ℝ)
 
 theorem reciprocalWeight_nonneg (n m : ℕ) :
     0 ≤ reciprocalWeight n m := by
@@ -227,8 +227,8 @@ theorem semiprime_fractional_rounding_sqrt
       (((Finset.range (Nat.sqrt n + 1)).filter Nat.Prime).card : ℝ) := by
     exact_mod_cast hcardNat
   refine ⟨T, hTS, hcop, hbound.trans ?_⟩
-  exact add_le_add_left
-    (div_le_div_of_nonneg_right hcard (by positivity)) _
+  refine add_le_add le_rfl ?_
+  exact div_le_div_of_nonneg_right hcard (Nat.cast_nonneg _)
 
 #print axioms reciprocalWeight_nonneg
 #print axioms prime_feasible_implies_owner_capacity
