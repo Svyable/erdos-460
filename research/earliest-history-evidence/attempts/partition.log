@@ -1,0 +1,92 @@
+'Erdos460.ExactQuestions.shift_rule' depends on axioms: [propext, Quot.sound]
+'Erdos460.ExactQuestions.canonical_shift' depends on axioms: [propext, Quot.sound]
+'Erdos460.ExactQuestions.shifted_support' depends on axioms: [propext, Classical.choice, Quot.sound]
+'Erdos460.ExactQuestions.shift_weight_exact' depends on axioms: [propext, Classical.choice, Quot.sound]
+'Erdos460.ExactQuestions.shift_weight_bounds' depends on axioms: [propext, Classical.choice, Quot.sound]
+'Erdos460.ExactQuestions.shift_divergence' depends on axioms: [propext, Classical.choice, Quot.sound]
+'Erdos460.ExactQuestions.canonical_divergence' depends on axioms: [propext, Classical.choice, Quot.sound]
+'Erdos460.ExactQuestions.bounded_iff_not' depends on axioms: [propext, Classical.choice, Quot.sound]
+'Erdos460.ExactQuestions.shift_bounded' depends on axioms: [propext, Classical.choice, Quot.sound]
+'Erdos460.ExactQuestions.T_le_S' depends on axioms: [propext, Classical.choice, Quot.sound]
+'Erdos460.ExactQuestions.forced_sufficient' depends on axioms: [propext, Classical.choice, Quot.sound]
+research/ExactQuestions.lean:389:61: error: unsolved goals
+case pos
+n L F : Nat
+hF : 1 ≤ F
+xs : List Nat := greedySupport n (selected n)
+P : Nat → Bool := fun d => decide (d < L)
+Q : Nat → Bool := fun d => decide (DeepAt n L F d)
+h1 : harmonic xs = harmonic (List.filter P xs) + harmonic (List.filter (fun d => !P d) xs)
+h2 :
+  harmonic (List.filter (fun d => !P d) xs) =
+    harmonic (List.filter Q (List.filter (fun d => !P d) xs)) +
+      harmonic (List.filter (fun d => !Q d) (List.filter (fun d => !P d) xs))
+he✝ : List.filter Q (List.filter (fun d => !P d) xs) = List.filter Q xs
+d : Nat
+a✝ : d ∈ xs
+hd : d < L
+he : DeepAt n L F d
+⊢ Q d = false → P d = true
+
+case neg
+n L F : Nat
+hF : 1 ≤ F
+xs : List Nat := greedySupport n (selected n)
+P : Nat → Bool := fun d => decide (d < L)
+Q : Nat → Bool := fun d => decide (DeepAt n L F d)
+h1 : harmonic xs = harmonic (List.filter P xs) + harmonic (List.filter (fun d => !P d) xs)
+h2 :
+  harmonic (List.filter (fun d => !P d) xs) =
+    harmonic (List.filter Q (List.filter (fun d => !P d) xs)) +
+      harmonic (List.filter (fun d => !Q d) (List.filter (fun d => !P d) xs))
+he✝ : List.filter Q (List.filter (fun d => !P d) xs) = List.filter Q xs
+d : Nat
+a✝ : d ∈ xs
+hd : d < L
+he : ¬DeepAt n L F d
+⊢ Q d = false → P d = true
+
+case pos
+n L F : Nat
+hF : 1 ≤ F
+xs : List Nat := greedySupport n (selected n)
+P : Nat → Bool := fun d => decide (d < L)
+Q : Nat → Bool := fun d => decide (DeepAt n L F d)
+h1 : harmonic xs = harmonic (List.filter P xs) + harmonic (List.filter (fun d => !P d) xs)
+h2 :
+  harmonic (List.filter (fun d => !P d) xs) =
+    harmonic (List.filter Q (List.filter (fun d => !P d) xs)) +
+      harmonic (List.filter (fun d => !Q d) (List.filter (fun d => !P d) xs))
+he✝ : List.filter Q (List.filter (fun d => !P d) xs) = List.filter Q xs
+d : Nat
+a✝ : d ∈ xs
+hd : ¬d < L
+he : DeepAt n L F d
+⊢ Q d = false → P d = true
+
+case neg
+n L F : Nat
+hF : 1 ≤ F
+xs : List Nat := greedySupport n (selected n)
+P : Nat → Bool := fun d => decide (d < L)
+Q : Nat → Bool := fun d => decide (DeepAt n L F d)
+h1 : harmonic xs = harmonic (List.filter P xs) + harmonic (List.filter (fun d => !P d) xs)
+h2 :
+  harmonic (List.filter (fun d => !P d) xs) =
+    harmonic (List.filter Q (List.filter (fun d => !P d) xs)) +
+      harmonic (List.filter (fun d => !Q d) (List.filter (fun d => !P d) xs))
+he✝ : List.filter Q (List.filter (fun d => !P d) xs) = List.filter Q xs
+d : Nat
+a✝ : d ∈ xs
+hd : ¬d < L
+he : ¬DeepAt n L F d
+⊢ Q d = false ∧ P d = false
+'Erdos460.ExactQuestions.deep_selected' depends on axioms: [propext, Classical.choice, Quot.sound]
+'Erdos460.ExactQuestions.joint_partition' depends on axioms: [propext, sorryAx, Classical.choice, Quot.sound]
+'Erdos460.ExactQuestions.joint_le_S' depends on axioms: [propext, sorryAx, Classical.choice, Quot.sound]
+'Erdos460.ExactQuestions.joint_divergence_iff' depends on axioms: [propext, sorryAx, Classical.choice, Quot.sound]
+'Erdos460.ExactQuestions.joint_bounded_iff' depends on axioms: [propext, sorryAx, Classical.choice, Quot.sound]
+'Erdos460.ExactQuestions.primorial_eventually_ge' depends on axioms: [propext, Classical.choice, Quot.sound]
+'Erdos460.ExactQuestions.full_to_primorial' depends on axioms: [propext, Classical.choice, Quot.sound]
+'Erdos460.ExactQuestions.primorial_bounded_to_full' depends on axioms: [propext, Classical.choice, Quot.sound]
+'Erdos460.ExactQuestions.bounded_prefix_endpoints' depends on axioms: [propext, Classical.choice, Quot.sound]
