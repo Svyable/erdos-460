@@ -1,0 +1,13 @@
+# Binomial compression of repeated-prime fibres
+
+Unconditional finite compression and conditional retirement bridge, not a resolution of Erdős 460. Stacked on PR201, parent 482690990d2ded5c8585ca4cd6f2e5ea7704cdf7. Actual Ledger, Legal, hit and labelFibres are imported. Classical factorial cancellation is the donor; no priority claim.
+
+For a legal row (p,j) assigned to q, put b=tau(q), M=(n-b)/q, d=hit(n,p,j). The theorem legal_period derives d=b+q*t, 0<t<M and p dividing M-t from actual ledger incidence, valid slots and distinct prime labels. For any block A<t<=A+H<M with distinct targets p>H, all targets divide the descending factorial, and none divides H!. Consequently their product divides choose(M-A-1,H). Multiple targets at one period and sparse occupied periods are allowed. The numerical capacity requires H<=M-A-1; no bound is inferred from a zero binomial.
+
+For P<=p<=2P, j<J, q>2J, use the owner-dependent clipped horizon H=min(M-1,(2JP-b)/q). Every actual period lies in [1,H] and H<p. The imported assigned_targets_nodup (J<=Z and distinct original rows) supplies target distinctness. Thus P^card(fibre)<=choose(M-1,H) and P^card(fibre)*H!<=(M-1)^H. A threshold choose(M-1,H)<P^(K+1) retires the fibre as nonheavy. If the threshold holds on every relevant label in ONE band, dyadic_retirement_of_choose imports the parent's bound R*mass<=8*D*K*log2(n). The weight, valid-slot, strict hit, prime, and separation hypotheses are explicit.
+
+This controls one label across many targets, complementary to the older determinant resultants controlling multiple labels shared by two targets. The capacity may remain too large for subpower p. No uniform useful K or global multiband bound follows. In particular one cannot reuse the global label budget in each band without paying the resulting sum. The actual remaining #460 obligation is the same-endpoint heavy mass or another unconditional all-input lower bound. No bounded full-cost subsequence constructed.
+
+The large-target hypothesis is essential: 3 divides 6 but not choose(6,3)=20 (kernel control). Actual strict improvement over the raw power capacity: n=19, J=1, R=1, q=3, P=4, b=1, H=2, M=6, one target p=5. Raw power 25 permits two targets >=4, whereas choose(5,2)=10 permits only one. This is not a minimality claim.
+
+Local verification: independent Lean 4.35.0-rc2 and Mathlib 065356127b1dc0016f66b7283ce0ce2c4055aa55. The root 4.36.0 pin is unchanged. Rebuilt the actual five parent modules under the independent compiler; scoped build, not full Lake build. Warnings fatal, twelve named audits standard-only. Run check.sh with the pinned compiler and Mathlib cache via ERDOS460_LEAN_BIN and LEAN_PATH. No remote CI success, external submission, or merge claimed.
