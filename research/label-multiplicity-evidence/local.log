@@ -1,0 +1,19 @@
+Pinned parent: 1519e60791a747f89595b2ae55132aa4cf24e5dc
+Checked LabelMultiplicity.lean blob: 122daa397e1645edaa0f854f0093324e697e776e
+Compiler: Lean 4.36.0, x86_64-unknown-linux-gnu, release 611c117bfaf7b7ae1cfcf246ce6fba31e8f509e9
+
+Fresh dependency build: AcquisitionFixedPoint, SeedRetirement, OwnerCuts, PrimeTicket.
+Final LabelMultiplicity compile: -DwarningAsError=true, exit 0.
+Thirteen named transitive axiom reports, all within {propext, Classical.choice, Quot.sound}.
+heavy_partition_control does not depend on any axioms.
+No remaining admission or custom axiom in the checked dependency reports.
+
+Independent checker, python3:
+PASS {'endpoints': 299, 'legal_rows': 8812, 'weighted_partitions': 17940, 'target_fibres': 4889, 'shared_owner': 621, 'nonzero_heavy': 6195} shared-owner, small-label and truncation controls
+Independent checker, python3 -O:
+PASS {'endpoints': 299, 'legal_rows': 8812, 'weighted_partitions': 17940, 'target_fibres': 4889, 'shared_owner': 621, 'nonzero_heavy': 6195} shared-owner, small-label and truncation controls
+
+The initial candidate had two incomplete simplifier steps and unused-simp-argument warnings.
+The final checked source repairs them and adds explicit prime-target witnesses.
+Remote exact-head CI is a separate gate, not inherited from this local receipt.
+No full Lake build, real-asymptotic certification, full divergence or bounded-subsequence claim.
