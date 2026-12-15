@@ -1,0 +1,20 @@
+Lean (version 4.36.0, arm64-apple-darwin24.6.0, commit 611c117bfaf7b7ae1cfcf246ce6fba31e8f509e9, Release)
+'Erdos460.HeavyGraph.affine_residue' depends on axioms: [propext, Classical.choice, Quot.sound]
+'Erdos460.HeavyGraph.crt_above' depends on axioms: [propext, Classical.choice, Quot.sound]
+'Erdos460.HeavyGraph.graphHit_edge' depends on axioms: [propext, Classical.choice, Quot.sound]
+'Erdos460.HeavyGraph.cofactor_iff_gap' depends on axioms: [propext, Classical.choice, Quot.sound]
+'Erdos460.HeavyGraph.graph_residues_above' depends on axioms: [propext, Classical.choice, Quot.sound]
+'Erdos460.HeavyGraph.prefix_killed' depends on axioms: [propext, Classical.choice, Quot.sound]
+'Erdos460.HeavyGraph.rejected_first_hit_late' depends on axioms: [propext, Classical.choice, Quot.sound]
+'Erdos460.HeavyGraph.anchor_eligible_of_residue_one' depends on axioms: [propext, Classical.choice, Quot.sound]
+'Erdos460.HeavyGraph.realize_heavy_graph' depends on axioms: [propext, Classical.choice, Quot.sound]
+'Erdos460.HeavyGraph.crt_height' depends on axioms: [propext, Classical.choice, Quot.sound]
+'Erdos460.HeavyGraph.prefix_cost_one' depends on axioms: [propext, Classical.choice, Quot.sound]
+'Erdos460.HeavyGraph.first_hit_cofactor_rough' depends on axioms: [propext, Quot.sound]
+PASS twelve named standard-only audits
+CRT histories 73 target rows 215 exact label-edge checks 445
+complete 2x3 fixture n 28636529667912846 targets [223, 227, 229] hits [211, 211, 211] prefix selected [0, 1, 5, 7, 13, 17, 19, 23, 25, 35, 37, 47, 49, 53, 55, 59, 65, 67, 73, 77, 79, 89, 103, 107, 109, 115, 125, 133, 137, 139, 143, 145, 149, 157, 175, 179, 187, 193, 203, 205, 209] modulus 22868246411551590
+all controls passed: full, empty, partial graphs; strict height and roughness; actual gcd prefixes
+CRT histories 73 target rows 215 exact label-edge checks 445
+complete 2x3 fixture n 28636529667912846 targets [223, 227, 229] hits [211, 211, 211] prefix selected [0, 1, 5, 7, 13, 17, 19, 23, 25, 35, 37, 47, 49, 53, 55, 59, 65, 67, 73, 77, 79, 89, 103, 107, 109, 115, 125, 133, 137, 139, 143, 145, 149, 157, 175, 179, 187, 193, 203, 205, 209] modulus 22868246411551590
+all controls passed: full, empty, partial graphs; strict height and roughness; actual gcd prefixes
