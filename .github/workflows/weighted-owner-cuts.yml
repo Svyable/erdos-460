@@ -1,0 +1,25 @@
+name: Same-endpoint weighted owner cuts
+on:
+  pull_request:
+    paths:
+      - 'research/WeightedOwnerCut.lean'
+      - 'research/check_weighted_owner_cut.py'
+      - 'research/check-weighted-owner-cut.sh'
+      - '.github/workflows/weighted-owner-cuts.yml'
+  push:
+    branches: ['research/weighted-owner-hall-cuts-dec12-bbae8']
+  workflow_dispatch:
+jobs:
+  audit:
+    runs-on: ubuntu-latest
+    timeout-minutes: 15
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          ref: ${{ github.event.pull_request.head.sha || github.sha }}
+      - name: Install pinned Lean
+        run: |
+          curl -sSf https://raw.githubusercontent.com/leanprover/elan/master/elan-init.sh | sh -s -- -y --default-toolchain leanprover/lean4:v4.36.0
+          echo "$HOME/.elan/bin" >> "$GITHUB_PATH"
+      - name: Compile exact source, audit axioms, and replay arithmetic
+        run: bash research/check-weighted-owner-cut.sh
