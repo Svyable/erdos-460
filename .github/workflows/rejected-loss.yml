@@ -1,7 +1,7 @@
 name: Rejected loss in the anchored packing bound
 on:
   push:
-    branches: [main, 'research/460-unbounded-incompatible-loss', 'research/460-genuine-greedy-gap', 'research/460-polylog-exchange']
+    branches: [main, 'research/460-unbounded-incompatible-loss', 'research/460-genuine-greedy-gap', 'research/460-polylog-exchange', 'research/460-weighted-prime-charge']
     paths:
       - 'research/AcquisitionFixedPoint.lean'
       - 'research/DyadicToll.lean'
@@ -11,6 +11,7 @@ on:
       - 'research/UnboundedRejectedLoss.lean'
       - 'research/GenuineGap.lean'
       - 'research/GreedyExchange.lean'
+      - 'research/WeightedPrimeCharge.lean'
       - 'research/UnboundedCompatibleLoss.lean'
       - 'research/PolylogExchange.lean'
       - 'research/replay_greedy_exchange.py'
@@ -29,6 +30,7 @@ on:
       - 'research/UnboundedRejectedLoss.lean'
       - 'research/GenuineGap.lean'
       - 'research/GreedyExchange.lean'
+      - 'research/WeightedPrimeCharge.lean'
       - 'research/UnboundedCompatibleLoss.lean'
       - 'research/PolylogExchange.lean'
       - 'research/replay_greedy_exchange.py'
