@@ -84,7 +84,7 @@ theorem zero_count_budget (k : Int) (ws : List Int) :
     by_cases hw : w = 0
     · subst w
       have hz := rootDefect_at_zero k
-      simp only [zeroCount, defectSum, ite_eq_left rfl]
+      simp only [zeroCount, defectSum]
       grind
     · have hn := rootDefect_nonneg k w
       simp only [zeroCount, defectSum, ite_eq_right hw]
