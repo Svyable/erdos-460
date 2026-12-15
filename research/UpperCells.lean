@@ -113,7 +113,7 @@ theorem cell_majorant (n j : ℕ) (X T : Finset ℕ) (S : Finset (ℕ × ℕ))
       rw [sum_eq_single_of_mem (1,1) h1]
       · simp [cellHit,hw]
       intro s hs hne
-      exact if_neg (fun h => hne (hfree b hb s hs h))
+      exact ite_eq_right (fun h => hne (hfree b hb s hs h))
     _ ≤ _ := sum_le_sum_of_subset_of_nonneg hsub (fun _ _ _ => sq_nonneg _)
 
 /-- Every nonunit coordinate of a hitting label would be a divisor of

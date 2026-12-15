@@ -95,13 +95,13 @@ theorem arithmetic_budget {n L D F : ℕ} {A : Finset ℕ}
     by_cases hb : m.minFac ≤ B
     · have hlow : (1:ℝ) / ((n-m : ℕ) : ℝ) ≤ small m.minFac := by
         unfold small
-        rw [if_pos hb]
+        rw [ite_eq_left hb]
         exact one_div_le_one_div_of_le (by exact_mod_cast hl) (by exact_mod_cast hml)
       exact hlow.trans ((le_add_of_nonneg_right (hd _)).trans (le_add_of_nonneg_right (hr _)))
     by_cases he : n-m < J*m.minFac
     · have hrow : (1:ℝ) / ((n-m : ℕ) : ℝ) ≤ early m.minFac := by
         unfold early
-        rw [if_neg hb]
+        rw [ite_eq_right hb]
         exact row_capture h hm he
       exact hrow.trans (le_add_of_nonneg_left (add_nonneg (hs _) (hd _)))
     have hlate : (1:ℝ) / ((n-m : ℕ) : ℝ) ≤ late m.minFac := by
