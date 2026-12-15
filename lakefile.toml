@@ -119,3 +119,15 @@ roots = ["ActivatedMoments"]
 [[lean_lib]]
 name = "GreedyScan"
 roots = ["GreedyScan"]
+
+[[lean_lib]]
+name = "FC460Reference"
+roots = ["FC460Reference"]
+
+[[lean_lib]]
+name = "FC460Bridge"
+roots = ["FC460Bridge"]
+
+[[lean_lib]]
+name = "FC460Challenge"
+roots = ["FC460Challenge"]
