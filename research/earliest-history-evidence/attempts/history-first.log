@@ -1,0 +1,28 @@
+research/EarliestHistory.lean:100:38: error(lean.unknownIdentifier): Unknown identifier `x.har`
+research/EarliestHistory.lean:100:27: error: unsolved goals
+n q stride d : Nat
+S : Nat → Prop
+xs xs✝ : List (Link n S q stride)
+y : Link n S q stride
+ht : Chain n S q stride y.a xs✝
+ih : ∀ (x : Link n S q stride), x ∈ xs✝ → x.d ≤ y.a ∧ x.a < y.a
+hy : y ∈ y :: xs✝
+⊢ y.a < y.d
+research/EarliestHistory.lean:164:14: error: Type mismatch: After simplification, term
+  hd.left
+ has type
+  0 < d✝
+but is expected to have type
+  1 ≤ d✝
+'Erdos460.EarliestHistory.earliest_two_step' depends on axioms: [propext, Classical.choice, Quot.sound]
+'Erdos460.EarliestHistory.triangular_history' depends on axioms: [propext, sorryAx, Classical.choice, Quot.sound]
+'Erdos460.EarliestHistory.link_primes_ne' depends on axioms: [propext, Quot.sound]
+'Erdos460.EarliestHistory.chain_distinct_both' depends on axioms: [propext, sorryAx, Classical.choice, Quot.sound]
+'Erdos460.EarliestHistory.cross_repeat_owner' depends on axioms: [propext, Quot.sound]
+'Erdos460.EarliestHistory.chain_gap_budget' depends on axioms: [propext, sorryAx, Quot.sound]
+'Erdos460.EarliestHistory.earliest_chain' depends on axioms: [propext, Classical.choice, Quot.sound]
+'Erdos460.EarliestHistory.missed_two_sided_quadratic' depends on axioms: [propext,
+ sorryAx,
+ Classical.choice,
+ Quot.sound]
+'Erdos460.EarliestHistory.two_sided_prefix_exact' depends on axioms: [propext, sorryAx, Classical.choice, Quot.sound]
