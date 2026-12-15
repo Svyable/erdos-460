@@ -5,7 +5,7 @@ tmp=$(mktemp -d)
 trap 'rm -rf "$tmp"' EXIT
 (cd ..; lean -j1 -DwarningAsError=true -o "$tmp/AcquisitionFixedPoint.olean" AcquisitionFixedPoint.lean) > "$tmp/parent.log"
 export LEAN_PATH="$tmp"
-for module in DeadlineEnvelope ExactQuestions Controls DeadlineSupport DeadlineMass DeadlinePacking SupportControls MassControls; do
+for module in DeadlineEnvelope ExactQuestions Controls DeadlineSupport DeadlineMass DeadlinePacking SupportControls MassControls FractionalSupport FractionalControls; do
   lean -j1 -DwarningAsError=true -o "$tmp/$module.olean" "$module.lean" | tee "$tmp/$module.log"
 done
 python3 - "$tmp" <<'PY'
@@ -22,7 +22,9 @@ for module,namespace in [('DeadlineEnvelope','DeadlineEnvelope'),
                          ('DeadlineMass','DeadlineMass'),
                          ('DeadlinePacking','DeadlinePacking'),
                          ('SupportControls','SupportControls'),
-                         ('MassControls','MassControls')]:
+                         ('MassControls','MassControls'),
+                         ('FractionalSupport','FractionalSupport'),
+                         ('FractionalControls','FractionalControls')]:
     source=Path(module+'.lean').read_text()
     if re.search(r'\b(?:sorry|admit|native_decide)\b|^\s*axiom\s',source,re.M):
         raise SystemExit('forbidden proof escape: '+module)
@@ -42,7 +44,7 @@ if seen!=expected:
 print(f'PASS: {len(seen)} audited declarations; standard axioms only')
 PY
 (cd "$tmp"
- for module in DeadlineEnvelope ExactQuestions Controls DeadlineSupport DeadlineMass DeadlinePacking SupportControls MassControls; do
+ for module in DeadlineEnvelope ExactQuestions Controls DeadlineSupport DeadlineMass DeadlinePacking SupportControls MassControls FractionalSupport FractionalControls; do
    leanchecker "$module"
  done)
 echo "PASS: independent leanchecker replay"
@@ -50,3 +52,6 @@ python3 replay.py
 python3 -O replay.py
 python3 support_replay.py
 python3 -O support_replay.py
+
+python3 fractional_replay.py
+python3 -O fractional_replay.py
