@@ -15,10 +15,21 @@ permissions:
 jobs:
   verify:
     runs-on: ubuntu-latest
+    strategy:
+      fail-fast: false
+      matrix:
+        include:
+          - target: integration
+          - target: isolated-palomar
+            pin: 83fdf3bf9060b4c65efd595fe424b48da5ce72ed
     steps:
       - uses: actions/checkout@v4
         with:
-          ref: ${{ github.event.pull_request.head.sha || github.sha }}
+          ref: ${{ matrix.pin || github.event.pull_request.head.sha || github.sha }}
+      - name: Verify immutable checkout
+        env:
+          EXPECTED_SHA: ${{ matrix.pin || github.event.pull_request.head.sha || github.sha }}
+        run: test "$(git rev-parse HEAD)" = "$EXPECTED_SHA"
       - uses: leanprover/lean-action@v1
         with:
           build: false
@@ -55,5 +66,5 @@ jobs:
       - uses: actions/upload-artifact@v4
         if: always()
         with:
-          name: fc460-standard-axioms
+          name: fc460-standard-axioms-${{ matrix.target }}
           path: fc460-axioms.log
