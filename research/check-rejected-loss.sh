@@ -8,7 +8,7 @@ mkdir -p "$out/research"
 export LEAN_PATH="$out${LEAN_PATH:+:$LEAN_PATH}"
 lean --version | tee "$out/version"
 grep -Fq 'version 4.36.0,' "$out/version"
-modules=(AcquisitionFixedPoint DyadicToll PackedChallenge PrimePressure PressureWitness UnboundedRejectedLoss GenuineGap GreedyExchange UnboundedCompatibleLoss WeightedPrimeCharge)
+modules=(AcquisitionFixedPoint DyadicToll PackedChallenge PrimePressure PressureWitness UnboundedRejectedLoss GenuineGap GreedyExchange UnboundedCompatibleLoss PolylogExchange WeightedPrimeCharge)
 for m in "${modules[@]}"; do
   src="research/$m.lean"
   if grep -nE '\b(sorry|admit|axiom|sorryAx|native_decide|unsafe|implemented_by|extern)\b' "$src"; then
@@ -30,7 +30,8 @@ for name, ax in rows:
 for theorem in ('excluded', 'exclusive', 'persistent', 'unbounded_rejected_loss'):
     if 'Erdos460.Packed.Rejected.' + theorem not in dict(rows):
         raise SystemExit(f'missing theorem {theorem}')
-for theorem in ('genuine_exchange', 'unbounded_greedy_gap', 'no_uniform_cap', 'near_optimal_obstruction'):
+for theorem in ('genuine_exchange', 'unbounded_greedy_gap', 'no_uniform_cap', 'near_optimal_obstruction',
+                'Window.product_bound', 'Window.prefix_bound', 'Window.polylog', 'slow_exchange', 'prefix_separation'):
     if 'Erdos460.Packed.Exchange.' + theorem not in dict(rows):
         raise SystemExit(f'missing theorem {theorem}')
 for theorem in ('Batch.charge_witness', 'Batch.weighted_removal_cost', 'mass_le_blocker_prime_budget', 'Swap.gain_le_blocker_prime_budget'):
