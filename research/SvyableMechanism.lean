@@ -623,7 +623,7 @@ PR #95 written analytic shape (Suzuki + two upper sieves, outside Lean);
 Erdős 460. -/
 
 /-- Full pointwise divergence for a greedy family (the 460 direction). -/
-def FullDivergence (b : Bool) (A : ℕ → Finset ℕ) : Prop :=
+def FullDivergence (_b : Bool) (A : ℕ → Finset ℕ) : Prop :=
   Tendsto (fun n ↦ weight n (A n)) atTop atTop
 
 /-- OPEN flip lemma A: joint lower+deep divergence on the same sequence. -/
