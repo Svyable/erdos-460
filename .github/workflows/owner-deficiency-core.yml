@@ -1,0 +1,33 @@
+name: Mixed owner deficiency core
+on:
+  push:
+    paths:
+      - 'research/OwnerDeficiency*.lean'
+      - 'research/owner-deficiency-core/**'
+      - '.github/workflows/owner-deficiency-core.yml'
+  pull_request:
+    paths:
+      - 'research/OwnerDeficiency*.lean'
+      - 'research/owner-deficiency-core/**'
+      - '.github/workflows/owner-deficiency-core.yml'
+  workflow_dispatch:
+permissions:
+  contents: read
+jobs:
+  exact-head:
+    runs-on: ubuntu-24.04-arm
+    timeout-minutes: 20
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          ref: ${{ github.event.pull_request.head.sha || github.sha }}
+      - uses: leanprover/lean-action@v1
+        with:
+          auto-config: false
+          build: false
+          test: false
+          lint: false
+          use-mathlib-cache: false
+          use-github-cache: false
+      - name: Compile and audit
+        run: bash research/owner-deficiency-core/check.sh
