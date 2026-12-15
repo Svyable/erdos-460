@@ -70,7 +70,7 @@ theorem tier_key_lt {H1 H2 T : Nat} (x : Row n tau q J Z)
     (h1 : 0<H1) (h2 : 0<H2) (hT : x.t≤T) :
     tierKey H1 H2 x < H1+H2*(T-Z) := by
   by_cases ht : x.t=1
-  · simp only [tierKey,if_pos ht]
+  · simp only [tierKey,ite_eq_left ht]
     have hm := Nat.mod_lt x.p h1
     omega
   · have hr := rough_jump x (by have := x.tpos; omega)
@@ -78,7 +78,7 @@ theorem tier_key_lt {H1 H2 T : Nat} (x : Row n tau q J Z)
     have hh := Nat.mul_le_mul_left H2 hcode
     rw [Nat.mul_add,Nat.mul_one] at hh
     have hm := Nat.mod_lt x.p h2
-    simp only [tierKey,if_neg ht]
+    simp only [tierKey,ite_eq_right ht]
     omega
 
 /-- Target keys are distinct even in a block above the square-height
@@ -92,17 +92,17 @@ theorem tier_key_ne {H1 H2 U : Nat} (x y : Row n tau q J Z)
   intro he
   by_cases hx : x.t=1
   · by_cases hy : y.t=1
-    · have hm : x.p%H1=y.p%H1 := by simpa only [tierKey,if_pos hx,if_pos hy] using he
+    · have hm : x.p%H1=y.p%H1 := by simpa only [tierKey,ite_eq_left hx,ite_eq_left hy] using he
       exact equal_residue_forbidden x y hp hxU hyU (hx.trans hy.symm) hm
         (show 1≤x.t by omega) hc1
-    · simp only [tierKey,if_pos hx,if_neg hy] at he
+    · simp only [tierKey,ite_eq_left hx,ite_eq_right hy] at he
       have hm := Nat.mod_lt x.p h1
       omega
   · by_cases hy : y.t=1
-    · simp only [tierKey,if_neg hx,if_pos hy] at he
+    · simp only [tierKey,ite_eq_right hx,ite_eq_left hy] at he
       have hm := Nat.mod_lt y.p h1
       omega
-    · simp only [tierKey,if_neg hx,if_neg hy] at he
+    · simp only [tierKey,ite_eq_right hx,ite_eq_right hy] at he
       have hh : H2*(x.t-(Z+1))+x.p%H2 =
           H2*(y.t-(Z+1))+y.p%H2 := by omega
       obtain ⟨hc,hm⟩ := scaled_digits_unique (Nat.mod_lt x.p h2)
