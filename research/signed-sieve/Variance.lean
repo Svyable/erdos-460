@@ -397,7 +397,11 @@ theorem count_variance_le_mean (P : Law) (X : Nat → Nat → Rat) (h : Nat)
       expect P (fun x => sumR (fun i => X i x) h) := by
   have hv := variance_le_indicator_diagonal P X (fun _ => 1) h
     (fun _ _ => by decide) hX (by simpa only [Rat.one_mul] using hrow)
-  simpa only [weighted, Rat.one_mul, expect_sum] using hv
+  have hunit : weighted X (fun _ => 1) h = (fun x => sumR (fun i => X i x) h) := by
+    funext x
+    simp only [weighted, Rat.one_mul]
+  rw [hunit] at hv
+  simpa only [Rat.one_mul, expect_sum] using hv
 
 def zeroMass (P : Law) (f : Nat → Rat) : Rat :=
   expect P (fun x => if f x = 0 then 1 else 0)
