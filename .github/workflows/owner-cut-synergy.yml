@@ -1,0 +1,54 @@
+name: Actual owner cut synergy
+on:
+  pull_request:
+    paths:
+      - 'research/owner-cut-synergy/**'
+      - '.github/workflows/owner-cut-synergy.yml'
+  workflow_dispatch:
+permissions:
+  contents: read
+jobs:
+  exact-head:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          ref: ${{ github.event.pull_request.head.sha || github.sha }}
+      - name: Install pinned Lean
+        run: |
+          set -euo pipefail
+          curl -fsSL https://elan.lean-lang.org/elan-init.sh | sh -s -- -y --no-modify-path --default-toolchain leanprover/lean4:v4.36.0
+          echo "$HOME/.elan/bin" >> "$GITHUB_PATH"
+      - name: Exact head, dependency pins, kernel and axiom audit
+        env:
+          EXPECTED: ${{ github.event.pull_request.head.sha || github.sha }}
+        run: |
+          set -euo pipefail
+          test "$(git rev-parse HEAD)" = "$EXPECTED"
+          test "$(cat lean-toolchain)" = leanprover/lean4:v4.36.0
+          test "$(git hash-object research/AcquisitionFixedPoint.lean)" = 8f72fe48981c6466fd41659726ad9fea33f56ea1
+          test "$(git hash-object research/SeedRetirement.lean)" = 9d75bc4bc9282acefff5fa243ea87c29263f85be
+          test "$(git hash-object research/OwnerCuts.lean)" = aab46684351c66000e2b2bab5d1a4806e0fdbb06
+          test "$(git hash-object research/SupportDeadlines.lean)" = 58e8c307761edec69ebc156f99fcc8ae5746a0da
+          dir=$(mktemp -d)
+          export LEAN_PATH="$dir"
+          for m in AcquisitionFixedPoint SeedRetirement OwnerCuts SupportDeadlines; do
+            lean -DwarningAsError=true -o "$dir/$m.olean" "research/$m.lean"
+          done
+          lean -DwarningAsError=true -o "$dir/CutSynergy.olean" research/owner-cut-synergy/CutSynergy.lean | tee audit.log
+          python3 - <<'PY'
+          from pathlib import Path
+          import re
+          s=Path('audit.log').read_text()
+          names={'forced_meet','forced_mass_identity','capacity_identity','signed_cut_identity','signed_cut_supermodular','actual_forced_iff','actual_complete_cut_lower','capMass_eq_sumBy_filter','sumBy_filter_le','actual_signed_cut_le_global_excess','actual_coupled_cut_lower','separate_cuts_falsifier','empty_rows_control','greedy35','tau35_two','tau35_three','actual35_complete','actual35_split'}
+          rows=re.findall(r"'Erdos460\.CutSynergy\.(\w+)' (?:depends on axioms: \[([^\]]*)\]|does not depend on any axioms)",s)
+          if len(rows)!=len(names) or {k for k,_ in rows}!=names:
+              raise SystemExit('missing or duplicate named audits')
+          if any(set(filter(None,a.split(', ')))-{'propext','Classical.choice','Quot.sound'} for _,a in rows):
+              raise SystemExit('nonstandard transitive axioms')
+          if re.search(r'\b(?:sorry|admit|native_decide|axiom|unsafe)\b',Path('research/owner-cut-synergy/CutSynergy.lean').read_text()):
+              raise SystemExit('forbidden proof token')
+          PY
+          if command -v leanchecker >/dev/null; then leanchecker -v CutSynergy; fi
+      - name: Independent complete-neighborhood replay
+        run: node research/owner-cut-synergy/replay.mjs
