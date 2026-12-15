@@ -1,0 +1,38 @@
+name: Mixed-slot actual owner profiles
+on:
+  pull_request:
+    paths:
+      - 'research/AcquisitionFixedPoint.lean'
+      - 'research/SeedRetirement.lean'
+      - 'research/OwnerProfile.lean'
+      - 'research/OwnerRelativeProfile.lean'
+      - 'research/OwnerRelativeProfile.md'
+      - 'research/check-owner-relative-profile.sh'
+      - 'research/check_owner_relative_profile.py'
+      - '.github/workflows/owner-relative-profile.yml'
+  workflow_dispatch:
+permissions:
+  contents: read
+jobs:
+  replay:
+    runs-on: ubuntu-latest
+    timeout-minutes: 20
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          ref: ${{ github.event.pull_request.head.sha || github.sha }}
+      - uses: leanprover/lean-action@v1
+        with:
+          auto-config: false
+          build: false
+          test: false
+          lint: false
+          use-mathlib-cache: false
+          use-github-cache: false
+      - name: Exact-head proof, axiom, kernel and independent arithmetic replay
+        run: bash research/check-owner-relative-profile.sh
+      - uses: actions/upload-artifact@v4
+        if: always()
+        with:
+          name: owner-relative-evidence
+          path: research/owner-relative-evidence
