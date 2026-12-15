@@ -4,7 +4,7 @@ cd "$(git rev-parse --show-toplevel)"
 test "$(git hash-object research/AcquisitionFixedPoint.lean)" = 8f72fe48981c6466fd41659726ad9fea33f56ea1
 work=$(mktemp -d)
 trap 'rm -rf "$work"' EXIT
-cp research/AcquisitionFixedPoint.lean research/prefix-completion/PrefixCompletion.lean "$work/"
+cp lean-toolchain research/AcquisitionFixedPoint.lean research/prefix-completion/PrefixCompletion.lean "$work/"
 (
   cd "$work"
   export LEAN_PATH=.
