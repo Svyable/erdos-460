@@ -21,25 +21,25 @@ theorem prime_seven : Prime 7 :=
 theorem prime_fortyseven : Prime 47 :=
   prime_of_trial (by decide) (by decide)
 
-private def prefix : List Nat :=
+private def initialScan : List Nat :=
   [0, 1, 7, 11, 13, 17, 19, 23, 29, 37, 43, 47, 49, 53, 61,
    67, 77, 79, 83, 89, 91, 97, 103, 109, 119, 121, 127, 131,
    133, 137, 149, 161, 163, 167, 169, 179, 181, 187]
 
 private theorem prefix_certificate :
     ∀ d : Fin 193,
-      d.val ∈ prefix ↔
-        ∀ a ∈ prefix, a < d.val → Nat.Coprime (360-d.val) (360-a) := by
+      d.val ∈ initialScan ↔
+        ∀ a ∈ initialScan, a < d.val → Nat.Coprime (360-d.val) (360-a) := by
   decide
 
 private theorem no_fortyseven_in_prefix :
-    ∀ a ∈ prefix, ¬ 47 ∣ 360-a := by
+    ∀ a ∈ initialScan, ¬ 47 ∣ 360-a := by
   decide
 
 /-- The certificate is transported to any actual anchored greedy scan. -/
 theorem actual_prefix {S : Nat → Prop} (g : Greedy 360 S)
-    {d : Nat} (hd : d < 193) : S d ↔ d ∈ prefix := by
-  have H : ∀ e, e < 193 → (S e ↔ e ∈ prefix) := by
+    {d : Nat} (hd : d < 193) : S d ↔ d ∈ initialScan := by
+  have H : ∀ e, e < 193 → (S e ↔ e ∈ initialScan) := by
     intro e
     induction e using Nat.strongRecOn with
     | ind e ih =>
@@ -63,7 +63,7 @@ theorem selected_seventeen {S : Nat → Prop} (g : Greedy 360 S) : S 17 :=
 theorem forward_rejected {S : Nat → Prop} (g : Greedy 360 S) : ¬ S 31 := by
   intro hs
   have hm := (actual_prefix g (by decide)).mp hs
-  exact (by decide : ¬ (31 ∈ prefix)) hm
+  exact (by decide : ¬ (31 ∈ initialScan)) hm
 
 /-- The first owner of prime 7 is forced by the actual ledger. -/
 theorem ledger_owner_seven {tau : Nat → Nat} (h : Ledger 360 tau) :
@@ -121,9 +121,9 @@ theorem backward_no_positive_blocker {S : Nat → Prop} (g : Greedy 360 S)
     (had : a < d) (hs : S a) : Nat.Coprime (360-d) (360-a) := by
   have hm := (actual_prefix g (by omega : a < 193)).mp hs
   rcases hd with rfl | rfl
-  · exact (by decide : ∀ x ∈ prefix, 0 < x → x < 3 →
+  · exact (by decide : ∀ x ∈ initialScan, 0 < x → x < 3 →
       Nat.Coprime (360-3) (360-x)) a hm ha had
-  · exact (by decide : ∀ x ∈ prefix, 0 < x → x < 10 →
+  · exact (by decide : ∀ x ∈ initialScan, 0 < x → x < 10 →
       Nat.Coprime (360-10) (360-x)) a hm ha had
 
 theorem backward_earlier_owners_are_zero {tau : Nat → Nat}

@@ -83,7 +83,7 @@ theorem sum_filter_partition (f : Nat → Nat) (keep : Nat → Bool) :
   | [] => rfl
   | q::qs => by
       have ht := sum_filter_partition f keep qs
-      cases hk : keep q <;> simp [List.filter_cons, hk, sumBy] at ht ⊢ <;> omega
+      cases hk : keep q <;> simp [hk, sumBy] at ht ⊢ <;> omega
 
 /-- Exact residual inequality for the labels used more than K times.
 Low-use mass is retired once globally, not once for each owner or block. -/
