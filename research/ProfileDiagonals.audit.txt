@@ -1,0 +1,45 @@
+Observed local build receipt
+Proof commit: 91086a9f38ab826a6174c10303bc2c4e1e6f4596
+Proof source blob: f08ff2cc4f9c9af8093972b200f54395ecade553
+Lean: 4.36.0, x86_64-unknown-linux-gnu, compiler commit 611c117bfaf7b7ae1cfcf246ce6fba31e8f509e9
+Command: LEAN_PATH=<freshly compiled parent closure> lean -DwarningAsError=true -o ProfileDiagonals.olean research/ProfileDiagonals.lean
+Observed exit code: 0
+
+'Erdos460.ProfileDiagonals.distance_pos' depends on axioms: [propext, Quot.sound]
+'Erdos460.ProfileDiagonals.distance_lt' depends on axioms: [propext, Quot.sound]
+'Erdos460.ProfileDiagonals.dvd_distance_of_mod_eq' depends on axioms: [propext, Quot.sound]
+'Erdos460.ProfileDiagonals.shifted_sides_ne' depends on axioms: [propext, Classical.choice, Quot.sound]
+'Erdos460.ProfileDiagonals.determinant_pos' depends on axioms: [propext, Classical.choice, Quot.sound]
+'Erdos460.ProfileDiagonals.determinant_lt' depends on axioms: [propext, Quot.sound]
+'Erdos460.ProfileDiagonals.slot_difference_dvd' depends on axioms: [propext, Quot.sound]
+'Erdos460.ProfileDiagonals.dvd_product_of_mem' depends on axioms: [propext]
+'Erdos460.ProfileDiagonals.product_pos' depends on axioms: [propext]
+'Erdos460.ProfileDiagonals.product_le_power' depends on axioms: [propext, Quot.sound]
+'Erdos460.ProfileDiagonals.same_owner_resultant_dvd' depends on axioms: [propext, Classical.choice, Quot.sound]
+'Erdos460.ProfileDiagonals.same_owner_diagonal_product_le' depends on axioms: [propext, Classical.choice, Quot.sound]
+'Erdos460.ProfileDiagonals.canonical_length' depends on axioms: [propext, Quot.sound]
+'Erdos460.ProfileDiagonals.canonical_size' depends on axioms: [propext, Classical.choice, Quot.sound]
+'Erdos460.ProfileDiagonals.canonical_covers' depends on axioms: [propext, Quot.sound]
+'Erdos460.ProfileDiagonals.all_profiles_product_le' depends on axioms: [propext, Classical.choice, Quot.sound]
+'Erdos460.ProfileDiagonals.all_profiles_power_le' depends on axioms: [propext, Classical.choice, Quot.sound]
+'Erdos460.ProfileDiagonals.mixed_profile_control' depends on axioms: [propext]
+'Erdos460.ProfileDiagonals.target_freshness_control' does not depend on any axioms
+'Erdos460.ProfileDiagonals.empty_profile_control' does not depend on any axioms
+
+The three parent modules were rebuilt with warnings fatal and standard-only
+axiom reports before this successful target build. The first candidate build
+failed on a missing zero-modulus simplification and unused simplifier arguments.
+Those errors were fixed before the successful build recorded above.
+
+A clean detached checkout of 91086a9f38ab826a6174c10303bc2c4e1e6f4596
+independently reproduced the proof source blob and ran the committed Node
+checker with exit 0:
+PASS; 499 endpoints; 44337 configurations; 53172 label incidences;
+8021 multiple-label configurations; 6091 mixed-diagonal configurations;
+1028 improvements on the elementary owner cap; 24282 large-label uniqueness checks.
+
+No completed second fresh Lean build or standalone leanchecker result is
+claimed by this receipt. One bounded replay timed out; later full-script and
+standalone-checker attempts had not returned a completion at this update.
+Remote exact-head CI is a separate gate. This is not a full Lake build or
+a proof of the remaining weighted excess estimate.
