@@ -1,0 +1,40 @@
+name: Actual owner window and gap products
+on:
+  push:
+    branches: ['research/460-shifted-window-determinant']
+  pull_request:
+    paths:
+      - 'research/OwnerWindow.lean'
+      - 'research/OwnerGapWindow.lean'
+      - 'research/OwnerGapWindow.md'
+      - 'research/FirstSlotReduction.md'
+      - 'research/check_owner_gap_window.py'
+      - 'research/audit_owner_gap_window.py'
+      - 'research/check-owner-gap-window.sh'
+      - 'research/OwnerWindow.md'
+      - 'research/OwnerProfile.lean'
+      - 'research/SeedRetirement.lean'
+      - 'research/AcquisitionFixedPoint.lean'
+      - 'research/check_owner_window.py'
+      - 'research/audit_owner_window.py'
+      - 'research/check-owner-window.sh'
+      - '.github/workflows/owner-window.yml'
+  workflow_dispatch:
+permissions:
+  contents: read
+jobs:
+  exact-head:
+    runs-on: ubuntu-latest
+    timeout-minutes: 15
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          ref: ${{ github.event.pull_request.head.sha || github.sha }}
+      - uses: leanprover/lean-action@v1
+        with:
+          build: false
+          test: false
+      - name: Compile, audit and replay exact head
+        run: bash research/check-owner-window.sh
+      - name: Stronger one-target gap budget
+        run: bash research/check-owner-gap-window.sh
