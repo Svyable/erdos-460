@@ -58,7 +58,7 @@ jobs:
               raise RuntimeError(("Incomplete axiom audit", found))
           allowed = {"propext", "Quot.sound", "Classical.choice"}
           for name, ax in found:
-              if not set(re.split(r",\\s*", ax.strip())) <= allowed:
+              if not {item.strip() for item in ax.split(",")} <= allowed:
                   raise RuntimeError(("Nonstandard axiom", name, ax))
           PY
       - name: Independent actual-gcd replay (including -O)
