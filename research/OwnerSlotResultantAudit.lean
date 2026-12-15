@@ -1,0 +1,24 @@
+import OwnerSlotResultant
+
+#print axioms Erdos460.OwnerSlotResultant.slot_determinant_ne
+#print axioms Erdos460.OwnerSlotResultant.slot_gap_pos
+#print axioms Erdos460.OwnerSlotResultant.slot_gap_lt
+#print axioms Erdos460.OwnerSlotResultant.balanced_gap_dvd
+#print axioms Erdos460.OwnerSlotResultant.common_blocker_gap_dvd
+#print axioms Erdos460.OwnerSlotResultant.slot_gap_add
+#print axioms Erdos460.OwnerSlotResultant.slot_factors_length
+#print axioms Erdos460.OwnerSlotResultant.slot_gap_mem
+#print axioms Erdos460.OwnerSlotResultant.slot_factor_pos
+#print axioms Erdos460.OwnerSlotResultant.slot_factor_lt
+#print axioms Erdos460.OwnerSlotResultant.member_dvd_prod
+#print axioms Erdos460.OwnerSlotResultant.prod_pos
+#print axioms Erdos460.OwnerSlotResultant.prod_le_pow
+#print axioms Erdos460.OwnerSlotResultant.prod_lt_pow
+#print axioms Erdos460.OwnerSlotResultant.slot_resultant_pos
+#print axioms Erdos460.OwnerSlotResultant.slot_resultant_lt
+#print axioms Erdos460.OwnerSlotResultant.blocker_dvd_slot_resultant
+#print axioms Erdos460.OwnerSlotResultant.common_blocker_product_dvd
+#print axioms Erdos460.OwnerSlotResultant.common_blocker_product_lt
+#print axioms Erdos460.OwnerSlotResultant.same_owner_slots_product_dvd
+#print axioms Erdos460.OwnerSlotResultant.same_owner_slots_product_lt
+#print axioms Erdos460.OwnerSlotResultant.same_owner_slots_power_lt
