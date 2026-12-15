@@ -1,0 +1,30 @@
+name: First-slot actual owner audit
+on:
+  pull_request:
+    paths:
+      - 'research/FirstSlotOwner.lean'
+      - 'research/FirstSlotOwner.md'
+      - 'research/check_first_slot_owner.py'
+      - 'research/check-first-slot-owner.sh'
+      - 'research/OwnerProfile.lean'
+      - 'research/SeedRetirement.lean'
+      - 'research/AcquisitionFixedPoint.lean'
+      - '.github/workflows/first-slot-owner.yml'
+  workflow_dispatch:
+permissions:
+  contents: read
+jobs:
+  actual-first-slot:
+    runs-on: ubuntu-latest
+    timeout-minutes: 15
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          ref: ${{ github.event.pull_request.head.sha || github.sha }}
+      - name: Install pinned Lean core
+        run: |
+          set -euo pipefail
+          curl -fsSL https://elan.lean-lang.org/elan-init.sh | sh -s -- -y --no-modify-path --default-toolchain leanprover/lean4:v4.36.0
+          echo "$HOME/.elan/bin" >> "$GITHUB_PATH"
+      - name: Actual first-slot graph, controls and exact-head axioms
+        run: bash research/check-first-slot-owner.sh
