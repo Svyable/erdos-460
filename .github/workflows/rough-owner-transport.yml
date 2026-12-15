@@ -1,0 +1,29 @@
+name: Rough-owner interval transport
+on:
+  pull_request:
+    paths:
+      - 'research/RoughOwnerTransport.lean'
+      - 'research/RoughOwnerTransport.md'
+      - 'research/check-rough-owner-transport.sh'
+      - 'research/check_rough_owner_transport.py'
+      - 'research/AcquisitionFixedPoint.lean'
+      - 'research/SeedRetirement.lean'
+      - '.github/workflows/rough-owner-transport.yml'
+  workflow_dispatch:
+permissions:
+  contents: read
+jobs:
+  replay:
+    runs-on: ubuntu-latest
+    timeout-minutes: 15
+    steps:
+      - uses: actions/checkout@11d5960a326750d5838078e36cf38b85af677262
+        with:
+          ref: ${{ github.event.pull_request.head.sha || github.sha }}
+      - uses: leanprover/lean-action@ba3fdfe5c4476c925da13bf11a005ddb47e47aee
+        with:
+          build: false
+          test: false
+      - name: Exact-head core, fresh kernel replay, and regressions
+        run: bash research/check-rough-owner-transport.sh
+
