@@ -1,0 +1,19 @@
+name: Prefix completion falsifier
+on:
+  pull_request:
+    paths: ['research/prefix-completion/**','research/AcquisitionFixedPoint.lean','lean-toolchain','.github/workflows/prefix-completion.yml']
+  push:
+    paths: ['research/prefix-completion/**','research/AcquisitionFixedPoint.lean','lean-toolchain','.github/workflows/prefix-completion.yml']
+  workflow_dispatch:
+permissions:
+  contents: read
+jobs:
+  verify:
+    runs-on: ubuntu-latest
+    timeout-minutes: 20
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1
+        with: {persist-credentials: false}
+      - uses: leanprover/lean-action@38fbc41a8c28c4cbaec22d7f7de508ec2e7c0dd9
+        with: {build: false, test: false}
+      - run: lean --version && bash research/prefix-completion/replay.sh
