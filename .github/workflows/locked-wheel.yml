@@ -1,0 +1,62 @@
+name: Locked-wheel quarter-rough obstruction
+on:
+  push:
+    paths:
+      - 'research/locked-wheel/**'
+      - 'research/owner-wheel/**'
+      - 'research/quarter-rough/**'
+      - 'research/half-rough-reserve/**'
+      - '.github/workflows/locked-wheel.yml'
+  pull_request:
+    paths:
+      - 'research/locked-wheel/**'
+      - 'research/owner-wheel/**'
+      - 'research/quarter-rough/**'
+      - 'research/half-rough-reserve/**'
+      - '.github/workflows/locked-wheel.yml'
+permissions:
+  contents: read
+jobs:
+  verify:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          ref: ${{ github.event.pull_request.head.sha || github.sha }}
+      - name: Fetch pinned Lean and Mathlib
+        run: |
+          set -euo pipefail
+          curl -fsSL https://elan.lean-lang.org/elan-init.sh | sh -s -- -y --no-modify-path --default-toolchain leanprover/lean4:v4.33.1
+          export PATH="$HOME/.elan/bin:$PATH"
+          echo "$HOME/.elan/bin" >> "$GITHUB_PATH"
+          git init "$RUNNER_TEMP/mathlib"
+          cd "$RUNNER_TEMP/mathlib"
+          git remote add origin https://github.com/leanprover-community/mathlib4.git
+          git fetch --depth=1 origin 0df444a360eaa60ab8c11dca51a86af692955474
+          git checkout --detach FETCH_HEAD
+          lake exe cache get Mathlib/Data/Nat/Prime/Basic.lean Mathlib/Data/Nat/PrimeFin.lean Mathlib/Data/Nat/GCD/Basic.lean Mathlib/Data/Rat/Defs.lean Mathlib/Algebra/Order/BigOperators/Group/Finset.lean Mathlib/Algebra/Order/Field/Basic.lean Mathlib/Tactic/NormNum.lean Mathlib/Tactic/Linarith.lean Mathlib/Tactic/GCongr.lean Mathlib/Tactic/Ring.lean Mathlib/Data/Finset/Card.lean Mathlib/FieldTheory/Finite/Basic.lean Mathlib/Data/Nat/Factorial/Basic.lean Mathlib/Algebra/BigOperators/Ring/Finset.lean
+      - name: Compile exact stacked files and audit axioms
+        run: |
+          set -euo pipefail
+          mkdir -p "$RUNNER_TEMP/proof"
+          cp research/half-rough-reserve/HalfRough.lean research/quarter-rough/QuarterRough.lean research/owner-wheel/OwnerWheel.lean research/locked-wheel/LockedWheel.lean "$RUNNER_TEMP/proof/"
+          cd "$RUNNER_TEMP/proof"
+          export LEAN_PATH="$PWD:$(printf '%s:' "$RUNNER_TEMP"/mathlib/.lake/build/lib/lean "$RUNNER_TEMP"/mathlib/.lake/packages/*/.lake/build/lib/lean)"
+          for f in HalfRough QuarterRough OwnerWheel; do
+            lean -DwarningAsError=true -o "$f.olean" "$f.lean"
+          done
+          lean -DwarningAsError=true -o LockedWheel.olean LockedWheel.lean | tee "$RUNNER_TEMP/locked-wheel.log"
+          python3 - <<'PY'
+          import os, re
+          text = open(os.environ['RUNNER_TEMP'] + '/locked-wheel.log').read()
+          rows = re.findall(r"'[^']+\.(\w+)' depends on axioms: \[([^\]]*)\]", text)
+          expected = {'factorial_endpoint','smooth23','locked_tail_weight',
+                      'locked_prefix_weight','locked_one_selected','locked_selected_smooth',
+                      'locked_quarter_target','six_power_cap','factorial_lock'}
+          assert len(rows) == len(expected) and {k for k, _ in rows} == expected
+          assert all(set(a.split(', ')) <= {'propext','Classical.choice','Quot.sound'} for _, a in rows)
+          PY
+      - name: Independent exact replay
+        run: |
+          python3 research/locked-wheel/replay.py
+          python3 -O research/locked-wheel/replay.py
