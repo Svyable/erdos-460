@@ -29,7 +29,7 @@ theorem wheelMask_residue_count (b : ℕ)
   have htable (k : ℕ) (hk : k < 15)
       (hk3 : k % 3 ≠ 0) (hk5 : k % 5 ≠ 0) :
       ((Finset.range 30).filter (fun r => WheelMask k r)).card = 3 := by
-    interval_cases k <;> norm_num at hk3 hk5 <;> try decide
+    interval_cases k <;> norm_num at hk3 hk5
   exact htable (b % 15) (by omega) (by omega) (by omega)
 
 /-- A 30-divisible endpoint permits at most three hits per 60-offset
@@ -83,21 +83,21 @@ private theorem quarter_51360_23 : Quarter 51360 23 := by
   by_contra hbad
   have hge : 2 ≤ p := hp.two_le
   have hmax : p ≤ 5 := by omega
-  interval_cases p <;> norm_num at hp hpd <;> omega
+  interval_cases p <;> norm_num at hp hpd
 
 private theorem quarter_51360_47 : Quarter 51360 47 := by
   intro p hp hpd
   by_contra hbad
   have hge : 2 ≤ p := hp.two_le
   have hmax : p ≤ 11 := by omega
-  interval_cases p <;> norm_num at hp hpd <;> omega
+  interval_cases p <;> norm_num at hp hpd
 
 private theorem quarter_51360_59 : Quarter 51360 59 := by
   intro p hp hpd
   by_contra hbad
   have hge : 2 ≤ p := hp.two_le
   have hmax : p ≤ 14 := by omega
-  interval_cases p <;> norm_num at hp hpd <;> omega
+  interval_cases p <;> norm_num at hp hpd
 
 theorem owner_three_hits_sharp :
     OwnerTarget 51360 1 11 ∧
