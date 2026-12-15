@@ -1,0 +1,36 @@
+name: Centered profiles and exact quotient rows
+on:
+  pull_request:
+    paths:
+      - 'research/CenteredOwnerProfile.lean'
+      - 'research/OwnerQuotientRows.lean'
+      - 'research/OwnerQuotientRows.md'
+      - 'research/ShiftedOwnerProfile.lean'
+      - 'research/CenteredOwnerProfile.md'
+      - 'research/OwnerProfile.lean'
+      - 'research/AcquisitionFixedPoint.lean'
+      - 'research/SeedRetirement.lean'
+      - 'research/check_centered_owner_profile.py'
+      - 'research/check-centered-owner-profile.sh'
+      - '.github/workflows/centered-owner-profile.yml'
+  workflow_dispatch:
+permissions:
+  contents: read
+jobs:
+  exact-head:
+    runs-on: ubuntu-latest
+    timeout-minutes: 20
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          ref: ${{ github.event.pull_request.head.sha || github.sha }}
+      - uses: leanprover/lean-action@v1
+        with:
+          auto-config: false
+          lint: false
+          build: false
+          test: false
+          use-mathlib-cache: false
+          use-github-cache: false
+      - name: Compile, audit and replay exact head
+        run: bash research/check-centered-owner-profile.sh
