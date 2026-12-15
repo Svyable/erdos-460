@@ -1,0 +1,23 @@
+name: Causal prime-cover rigidity
+on:
+  push:
+    branches: ['research/460-causal-cover-rigidity-dec12']
+    paths: ['research/causal-cover/**', 'research/AcquisitionFixedPoint.lean', '.github/workflows/causal-cover.yml']
+  pull_request:
+    paths: ['research/causal-cover/**', 'research/AcquisitionFixedPoint.lean', '.github/workflows/causal-cover.yml']
+  workflow_dispatch:
+permissions:
+  contents: read
+jobs:
+  replay:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          ref: ${{ github.event.pull_request.head.sha || github.sha }}
+      - uses: leanprover/lean-action@v1
+        with:
+          build: false
+          test: false
+      - name: Exact-head core build, named axioms and independent controls
+        run: bash research/causal-cover/check.sh
