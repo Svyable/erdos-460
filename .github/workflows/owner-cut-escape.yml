@@ -1,0 +1,23 @@
+name: Owner cut escape
+on:
+  pull_request:
+    paths: ['research/OwnerCutEscape.lean', 'research/AcquisitionFixedPoint.lean', 'research/SeedRetirement.lean', 'research/OwnerCutEscape.md', 'research/check_owner_cut_escape.py', 'research/check-owner-cut-escape.sh', '.github/workflows/owner-cut-escape.yml']
+  push:
+    branches: ['research/460-weighted-owner-cut-escape']
+  workflow_dispatch:
+permissions:
+  contents: read
+jobs:
+  replay:
+    runs-on: ubuntu-latest
+    timeout-minutes: 20
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          ref: ${{ github.event.pull_request.head.sha || github.sha }}
+      - uses: leanprover/lean-action@v1
+        with:
+          build: false
+          test: false
+      - name: Exact-head core, independent kernel replay, and controls
+        run: bash research/check-owner-cut-escape.sh
