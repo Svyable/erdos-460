@@ -1,0 +1,3 @@
+y=7 X=100000 vectors=210 zero=1.964478 min=1.964478 argmin=0,0,0,0 mean=2.517997 max=2.933593
+y=11 X=100000 vectors=2310 zero=1.914708 min=1.914708 argmin=0,0,0,0,0 mean=2.517997 max=2.969845
+y=13 X=20000 vectors=30030 zero=1.787214 min=1.787214 argmin=0,0,0,0,0,0 mean=2.433489 max=2.915465
