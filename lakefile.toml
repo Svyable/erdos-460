@@ -144,7 +144,7 @@ roots = ["ShortRange"]
 [[lean_lib]]
 name = "RoughTail460"
 srcDir = "tail"
-roots = ["RoughTail460"]
+roots = ["RoughTail460", "RoughLevBridge"]
 
 [[lean_lib]]
 name = "RoughLongBand"
