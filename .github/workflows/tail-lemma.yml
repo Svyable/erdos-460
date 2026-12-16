@@ -1,0 +1,52 @@
+name: Erdős 460(iii) rough tail lemma
+on:
+  push:
+    branches:
+      - 'claude/460-tail-lemma'
+  pull_request:
+    paths:
+      - 'tail/**'
+      - '.github/workflows/tail-lemma.yml'
+  workflow_dispatch:
+permissions:
+  contents: read
+jobs:
+  verify:
+    runs-on: ubuntu-latest
+    timeout-minutes: 150
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          persist-credentials: false
+          ref: ${{ github.event.pull_request.head.sha || github.sha }}
+      - uses: leanprover/lean-action@v1
+        with:
+          build: false
+          test: false
+      - name: Build the tail lemma
+        shell: bash
+        run: |
+          set -o pipefail
+          lake build RoughTail460 2>&1 | tee tail-build.log
+      - name: Audit transitive axioms
+        shell: bash
+        run: |
+          set -euo pipefail
+          lake env lean -DwarningAsError=true tail/RoughTail460Audit.lean | tee tail-audit.log
+          python3 - <<'PY'
+          import pathlib, re
+          s = pathlib.Path("tail-audit.log").read_text()
+          rows = re.findall(r"'([^']+)' (?:depends on axioms: \[([^\]]*)\]|does not depend on any axioms)", s)
+          assert len(rows) == 10, s
+          for name, axioms in rows:
+              actual = {x.strip() for x in axioms.split(",") if x.strip()}
+              assert actual <= {"propext", "Classical.choice", "Quot.sound"}, (name, actual)
+          print("axiom audit OK:", len(rows), "declarations")
+          PY
+      - uses: actions/upload-artifact@v4
+        if: always()
+        with:
+          name: tail-lemma-logs
+          path: |
+            tail-build.log
+            tail-audit.log

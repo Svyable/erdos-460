@@ -140,3 +140,8 @@ roots = ["FC460Chojecki"]
 name = "ShortRange"
 srcDir = "shortrange"
 roots = ["ShortRange"]
+
+[[lean_lib]]
+name = "RoughTail460"
+srcDir = "tail"
+roots = ["RoughTail460"]
