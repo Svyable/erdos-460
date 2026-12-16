@@ -21,6 +21,8 @@ unconditional and elementary. Parts (i)/(iii) remain open; nothing here
 proves `ScaleBlock` or `LevDeficit`.
 -/
 
+@[expose] public section
+
 namespace FCReference.Erdos460.WeightedCap
 
 /-- Core arithmetic: coprime `p, q > 2^K` both dividing `a' - a` with
