@@ -33,3 +33,10 @@ import RoughLevBridge
 #print axioms FCReference.Erdos460.RoughTail.exists_frequently_lowBandSum_lt_of_not_tendsto
 #print axioms FCReference.Erdos460.RoughTail.exists_frequently_goodScaleMass_lt_of_not_tendsto
 #print axioms FCReference.Erdos460.RoughTail.goodScaleMassUnbounded_of_nonpos
+#print axioms FCReference.Erdos460.RoughTail.bandWeight_eq_zero_of_forall_prime_dvd
+#print axioms FCReference.Erdos460.RoughTail.bandWeight_eq_zero_of_forall_prime_dvd_pred
+#print axioms FCReference.Erdos460.RoughTail.exists_prime_not_dvd_of_goodScale
+#print axioms FCReference.Erdos460.RoughTail.exists_ge_mean
+#print axioms FCReference.Erdos460.RoughTail.one_sub_mul_card_bad_le
+#print axioms FCReference.Erdos460.RoughTail.one_sub_mul_card_bad_bandWeight_le
+#print axioms FCReference.Erdos460.RoughTail.mean_ge_not_forall_pos

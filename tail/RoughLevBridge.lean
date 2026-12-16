@@ -597,4 +597,168 @@ theorem one_le_of_mem_scaleSet {n k : ℕ} (hk : k ∈ scaleSet n) : 1 ≤ k := 
   rw [scaleSet, mem_Icc] at hk
   omega
 
+/-! ### Primorial suppression is confined to small scales (unconditional)
+
+The bounded-subsequence candidates `n = k·y#` and `n = k·y# + 1` kill
+every rough `a` up to `y` (resp. `y + 1`, except `a ∈ {1, 2}`): a prime
+divisor of `a` (resp. of `a - 1`) divides both `n` (resp. `n - 1`) and
+`a` (resp. `a - 1`), hence `n - a`. In band language the whole band
+weight vanishes as soon as every prime below the band top divides `n`
+(resp. `n - 1`). Suppression therefore reaches only scales
+`2^(k+1) ≲ y`, while `lowBandScales n` reaches `k ≈ log₂ n / 4` with
+`log n ≈ y` for primorial `n`: the killed scales are a vanishing
+initial segment. Computation (`research/check_460_primorial_recovery.py`,
+computational only) confirms recovery above the suppression scale:
+`k · bandWeight ≥ 0.47` for every `10 ≤ k ≤ k_max` at `67#`, against an
+exact residue-mean `k · mean ≈ 0.53–0.54`, and good-scale mass at
+`c = 1/4` grows `0.250 → 1.264` from `19#` to `67#` (one dip at `53#`
+when suppression reaches band `k = 5`). This falsifies the primorial
+stall as a bounded-subsequence lead in the tested range; it is not a
+proof for all primorials, let alone all `n`, and (i)/(iii) remain open. -/
+
+/-- **Primorial band kill (unconditional).** If every prime below the band
+top `2^(k+1)` divides `n` (e.g. `n` a multiple of the primorial `y#` with
+`2^(k+1) ≤ y + 1`) and `k ≥ 1`, the band weight is exactly `0`: every
+`a` in the band has a prime divisor `p ≤ a` dividing both `n` and `a`,
+hence `n - a`, so no `a` in the band is rough. -/
+theorem bandWeight_eq_zero_of_forall_prime_dvd {n k : ℕ} (hk : 1 ≤ k)
+    (h : ∀ p : ℕ, p.Prime → p < 2 ^ (k + 1) → p ∣ n) :
+    bandWeight n k = 0 := by
+  classical
+  unfold bandWeight
+  apply Finset.sum_eq_zero
+  intro a ha
+  rw [mem_filter, mem_Ico] at ha
+  obtain ⟨⟨hlo, hhi⟩, han, hrough⟩ := ha
+  exfalso
+  have ha2 : 2 ≤ a := le_trans (by
+    calc (2 : ℕ) = 2 ^ 1 := by norm_num
+      _ ≤ 2 ^ k := Nat.pow_le_pow_right (by norm_num) hk) hlo
+  obtain ⟨p, hp, hpa⟩ := Nat.exists_prime_and_dvd (show a ≠ 1 by omega)
+  have hple : p ≤ a := Nat.le_of_dvd (by omega) hpa
+  exact hrough ⟨p, hp, hple, Nat.dvd_sub (h p hp (by omega)) hpa han.le⟩
+
+/-- **Shifted primorial band kill (unconditional).** If every prime below
+the band top divides `n - 1` (e.g. `n = k·y# + 1`) and `k ≥ 2`, the band
+weight is exactly `0`: every `a ≥ 4` in the band has `a - 1 ≥ 3` with a
+prime divisor `p ≤ a - 1` dividing both `n - 1` and `a - 1`, hence
+`n - a`. The boundary survivors are `a = 1` (weight `1`) and `a = 2`
+(weight `1/2`), the exact `3/2` control. -/
+theorem bandWeight_eq_zero_of_forall_prime_dvd_pred {n k : ℕ} (hk : 2 ≤ k)
+    (h : ∀ p : ℕ, p.Prime → p < 2 ^ (k + 1) → p ∣ n - 1) :
+    bandWeight n k = 0 := by
+  classical
+  unfold bandWeight
+  apply Finset.sum_eq_zero
+  intro a ha
+  rw [mem_filter, mem_Ico] at ha
+  obtain ⟨⟨hlo, hhi⟩, han, hrough⟩ := ha
+  exfalso
+  have ha4 : 4 ≤ a := le_trans (by
+    calc (4 : ℕ) = 2 ^ 2 := by norm_num
+      _ ≤ 2 ^ k := Nat.pow_le_pow_right (by norm_num) hk) hlo
+  obtain ⟨p, hp, hpa⟩ :=
+    Nat.exists_prime_and_dvd (show a - 1 ≠ 1 by omega)
+  have hple : p ≤ a - 1 := Nat.le_of_dvd (by omega) hpa
+  have hdvd : p ∣ n - a := by
+    have hsub := Nat.dvd_sub (h p hp (by omega)) hpa (by omega : a - 1 ≤ n - 1)
+    rwa [show n - 1 - (a - 1) = n - a by omega] at hsub
+  exact hrough ⟨p, hp, by omega, hdvd⟩
+
+/-- **Good scales escape primorial suppression.** A good scale
+(`c / k ≤ bandWeight n k`, `c > 0`, `k ≥ 1`) forces some prime below the
+band top to *not* divide `n`: primorial-type `n` can only lose the
+initial scales, never a good scale above the suppression range. -/
+theorem exists_prime_not_dvd_of_goodScale {c : ℝ} {n k : ℕ} (hc : 0 < c)
+    (hk : 1 ≤ k) (hgood : c / (k : ℝ) ≤ bandWeight n k) :
+    ∃ p : ℕ, p.Prime ∧ p < 2 ^ (k + 1) ∧ ¬ p ∣ n := by
+  by_contra hcon
+  push Not at hcon
+  rw [bandWeight_eq_zero_of_forall_prime_dvd hk hcon] at hgood
+  have hkpos : (0 : ℝ) < k := by exact_mod_cast hk
+  exact absurd hgood (not_le.mpr (div_pos hc hkpos))
+
+/-! ### What averaging can and cannot give
+
+Part (iii) is pointwise: *every* large `n`. Averaging `bandWeight · k`
+over a window of `n` can at best deliver existence and a small
+*proportion* of bad `n` (reverse Markov below, using `bandWeight ≤ 1`);
+it can never by itself empty the exceptional set, since a mean
+arbitrarily close to the cap is compatible with a zero in every window
+(`mean_ge_not_forall_pos`). The exact residue-mean of `bandWeight · k`
+is `∑ a ∈ band, (1/a) ∏_{p ≤ a} (1 - 1/p)` (CRT independence per `a`),
+computationally `k · mean ≈ 0.53–0.54` for `8 ≤ k ≤ 16`, so a mean lower
+bound `≳ c/k` is the plausible analytic input — but converting it to
+`GoodScaleMassUnbounded` for every `n` needs an exceptional-set
+elimination step that averaging does not provide. That is the wall. -/
+
+/-- **Averaging gives existence.** Some member of a nonempty window
+attains at least the window mean. -/
+theorem exists_ge_mean {ι : Type*} {W : Finset ι} (hW : W.Nonempty)
+    (f : ι → ℝ) :
+    ∃ i ∈ W, (∑ j ∈ W, f j) / W.card ≤ f i := by
+  by_contra hcon
+  push Not at hcon
+  have hcard : (0 : ℝ) < W.card := by
+    exact_mod_cast Finset.card_pos.mpr hW
+  have hlt : ∑ j ∈ W, f j < ∑ _j ∈ W, (∑ j ∈ W, f j) / W.card :=
+    Finset.sum_lt_sum_of_nonempty hW fun j hj ↦ hcon j hj
+  rw [Finset.sum_const, nsmul_eq_mul, mul_div_cancel₀ _ hcard.ne'] at hlt
+  exact lt_irrefl _ hlt
+
+/-- **Reverse Markov: bad proportion from a mean lower bound.** For
+`f ≤ 1` on a window `W` and threshold `t`, the bad set `{i ∈ W | f i < t}`
+satisfies `(1 - t) · |bad| ≤ ∑ i ∈ W, (1 - f i)`. With a mean lower bound
+`μ ≤ mean f` this bounds the bad proportion by `(1 - μ) / (1 - t)`;
+it never shows the bad set is empty. -/
+theorem one_sub_mul_card_bad_le {ι : Type*} {W : Finset ι} {f : ι → ℝ}
+    {t : ℝ} (hf : ∀ i ∈ W, f i ≤ 1) :
+    (1 - t) * ((W.filter (fun i ↦ f i < t)).card : ℝ) ≤
+      ∑ i ∈ W, (1 - f i) := by
+  classical
+  calc (1 - t) * ((W.filter (fun i ↦ f i < t)).card : ℝ)
+      = ∑ _i ∈ W.filter (fun i ↦ f i < t), (1 - t) := by
+        rw [Finset.sum_const, nsmul_eq_mul, mul_comm]
+    _ ≤ ∑ i ∈ W.filter (fun i ↦ f i < t), (1 - f i) := by
+        apply Finset.sum_le_sum
+        intro i hi
+        rw [mem_filter] at hi
+        linarith [hi.2]
+    _ ≤ ∑ i ∈ W, (1 - f i) :=
+        Finset.sum_le_sum_of_subset_of_nonneg (Finset.filter_subset _ _)
+          fun i hi _ ↦ by linarith [hf i hi]
+
+/-- **Bad-`n` proportion at a fixed scale.** Instantiating reverse Markov
+at `f n = bandWeight n k ≤ 1`: in any window `W` of `n`, the count of
+`n` whose band `k` is below threshold `t` is controlled by the total
+deficit `∑ n ∈ W, (1 - bandWeight n k)`. A mean lower bound
+`bandWeight · k ≳ c/k` on average would make most `n` good at scale `k`;
+pointwise (iii) needs every `n`, which this does not give. -/
+theorem one_sub_mul_card_bad_bandWeight_le {W : Finset ℕ} {k : ℕ} {t : ℝ} :
+    (1 - t) * ((W.filter (fun n ↦ bandWeight n k < t)).card : ℝ) ≤
+      ∑ n ∈ W, (1 - bandWeight n k) :=
+  one_sub_mul_card_bad_le fun n _ ↦ bandWeight_le_one n k
+
+/-- **Falsifier control: mean does not imply pointwise.** For every `m`
+there is `f : ℕ → ℝ` with `0 ≤ f ≤ 1`, window sum at least `m` over
+`range (m + 1)` (mean at least `m / (m + 1)`, arbitrarily close to the
+cap `1`), yet `f 0 = 0`. Averaging alone can never prove a pointwise
+statement like (iii); an exceptional-set argument is indispensable. -/
+theorem mean_ge_not_forall_pos (m : ℕ) :
+    ∃ f : ℕ → ℝ, (∀ i, 0 ≤ f i ∧ f i ≤ 1) ∧
+      (m : ℝ) ≤ ∑ i ∈ Finset.range (m + 1), f i ∧ f 0 = 0 := by
+  refine ⟨fun i ↦ if i = 0 then 0 else 1, fun i ↦ by
+    by_cases hi : i = 0 <;> simp [hi], ?_, by simp⟩
+  have hsum : ∑ i ∈ Finset.range (m + 1), (if i = 0 then (0 : ℝ) else 1) = m := by
+    induction m with
+    | zero => simp
+    | succ m ih =>
+      rw [Finset.sum_range_succ, ih]
+      by_cases hm : m + 1 = 0
+      · omega
+      · simp [hm]
+        push_cast
+        ring
+  rw [hsum]
+
 end FCReference.Erdos460.RoughTail
