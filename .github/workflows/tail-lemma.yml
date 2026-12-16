@@ -37,7 +37,7 @@ jobs:
           import pathlib, re
           s = pathlib.Path("tail-audit.log").read_text()
           rows = re.findall(r"'([^']+)' (?:depends on axioms: \[([^\]]*)\]|does not depend on any axioms)", s)
-          assert len(rows) == 45, s
+          assert len(rows) == 47, s
           for name, axioms in rows:
               actual = {x.strip() for x in axioms.split(",") if x.strip()}
               assert actual <= {"propext", "Classical.choice", "Quot.sound"}, (name, actual)
