@@ -40,3 +40,11 @@ import RoughLevBridge
 #print axioms FCReference.Erdos460.RoughTail.one_sub_mul_card_bad_le
 #print axioms FCReference.Erdos460.RoughTail.one_sub_mul_card_bad_bandWeight_le
 #print axioms FCReference.Erdos460.RoughTail.mean_ge_not_forall_pos
+#print axioms FCReference.Erdos460.RoughTail.rough_add_period
+#print axioms FCReference.Erdos460.RoughTail.bandWeight_add_period
+#print axioms FCReference.Erdos460.RoughTail.bandWeight_add_mul_period
+#print axioms FCReference.Erdos460.RoughTail.card_bad_translates_le
+#print axioms FCReference.Erdos460.RoughTail.good_of_bad_card_lt
+#print axioms FCReference.Erdos460.RoughTail.good_of_deficit_lt
+#print axioms FCReference.Erdos460.RoughTail.paleyZygmund_good_card
+#print axioms FCReference.Erdos460.RoughTail.secondMoment_ge_not_forall_pos
