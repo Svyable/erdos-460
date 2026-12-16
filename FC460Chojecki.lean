@@ -128,7 +128,7 @@ theorem prime_of_rough_of_sq_le {n a : ℕ} (ha : ¬ Proper n a)
   refine ⟨p, hp, ?_, hpd⟩
   by_contra hpa
   have hpa : a < p := Nat.lt_of_not_le hpa
-  have h2 : a * a < p * k := mul_lt_mul'' hpa (lt_of_lt_of_le hpa hpk)
+  have h2 : a * a < p * k := mul_lt_mul'' hpa (lt_of_lt_of_le hpa hpk) (Nat.zero_le a) (Nat.zero_le a)
   rw [← pow_two] at h2
   omega
 
@@ -148,11 +148,11 @@ theorem coprime_of_rough_of_lt {n a c : ℕ} (han : a ≤ n)
   · subst hc0
     simp only [Nat.sub_zero] at hpc
     have : p ∣ a := by
-      have h := Nat.dvd_sub hpc hpa (by omega)
+      have h := Nat.dvd_sub hpc hpa
       rwa [Nat.sub_sub_self han] at h
     exact Nat.le_of_dvd (by omega) this
   · have hdiff : p ∣ a - c := by
-      have h := Nat.dvd_sub hpc hpa (by omega)
+      have h := Nat.dvd_sub hpc hpa
       have he : n - c - (n - a) = a - c := by omega
       rwa [he] at h
     have := Nat.le_of_dvd (by omega : 0 < a - c) hdiff
@@ -193,25 +193,30 @@ theorem selected_filter_rough_eq_fullRoughDistances (b : Bool) (n : ℕ) :
       ErdosAverageCertificates.fullRoughDistances n := by
   classical
   ext a
-  simp only [Finset.mem_filter, selected,
-    ErdosAverageCertificates.mem_fullRoughDistances]
   constructor
-  · rintro ⟨⟨-, ha0, han⟩, ha⟩
-    refine ⟨ha0, han, ?_⟩
+  · intro ha
+    obtain ⟨hsel, haR⟩ := Finset.mem_filter.mp ha
+    obtain ⟨-, ha0, han⟩ := Finset.mem_filter.mp hsel
+    refine ErdosAverageCertificates.mem_fullRoughDistances.mpr ⟨ha0, han, ?_⟩
     by_cases h1 : n - a = 1
     · exact Or.inl h1
     · right
       intro p hp hpd
       by_contra hle
-      exact ha ⟨p, hp, by omega, hpd⟩
-  · rintro ⟨ha0, han, hrough⟩
-    have ha : ¬ Proper n a := by
+      exact haR ⟨p, hp, by omega, hpd⟩
+  · intro ha
+    obtain ⟨ha0, han, hrough⟩ :=
+      ErdosAverageCertificates.mem_fullRoughDistances.mp ha
+    have haR : ¬ Proper n a := by
       rintro ⟨p, hp, hpa, hpd⟩
       rcases hrough with h1 | hrough
       · rw [h1] at hpd
         exact hp.ne_one (Nat.dvd_one.mp hpd)
       · exact absurd (hrough p hp hpd) (by omega)
-    exact ⟨⟨mem_greedyPrefix_of_rough ha0 han ha (n - 1) (by omega), ha0, han⟩, ha⟩
+    apply Finset.mem_filter.mpr
+    refine ⟨?_, haR⟩
+    apply Finset.mem_filter.mpr
+    exact ⟨mem_greedyPrefix_of_rough ha0 han haR (n - 1) (by omega), ha0, han⟩
 
 /-- **Exact Chojecki reduction, pointwise.**  In either convention the
 FC rough subsum equals Chojecki's forced sum `chojeckiF n`. -/
@@ -219,7 +224,8 @@ theorem roughSum_eq_chojeckiF (b : Bool) (n : ℕ) :
     roughSum b n = chojeckiF n := by
   classical
   unfold roughSum chojeckiF
-  rw [selected_filter_rough_eq_fullRoughDistances]
+  congr 1
+  exact selected_filter_rough_eq_fullRoughDistances b n
 
 /-- The rough subsum does not depend on the anchor convention. -/
 theorem roughSum_true_eq_false (n : ℕ) : roughSum true n = roughSum false n := by
