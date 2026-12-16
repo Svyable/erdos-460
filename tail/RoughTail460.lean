@@ -37,8 +37,8 @@ open Filter Finset
 
 namespace FCReference.Erdos460.RoughTail
 
-/-- The PNT+ Brun–Titchmarsh sifted count for an interval, restated as a cardinality. -/
 open Classical in
+/-- The PNT+ Brun–Titchmarsh sifted count for an interval, restated as a cardinality. -/
 theorem sifted_card_le (x y z : ℝ) (hx : 0 < x) (hy : 0 < y) (hz : 1 < z) :
     ((((Finset.Icc (Nat.ceil x) (Nat.floor (x + y))).filter
         (fun d ↦ ∀ p : ℕ, p.Prime → (p : ℝ) ≤ z → ¬ p ∣ d)).card : ℕ) : ℝ) ≤
@@ -108,9 +108,7 @@ theorem band_card_le (n A : ℕ) (hA : 2 ≤ A) (t : Finset ℕ)
   have hlz : Real.log z ≤ z := by linarith
   have h3 : (1 + Real.log z) ^ 3 ≤ z ^ 3 := by
     have h0 : 0 ≤ 1 + Real.log z := by linarith
-    first
-    | exact pow_le_pow_left₀ h0 hu 3
-    | exact pow_le_pow_left h0 hu 3
+    exact pow_le_pow_left₀ h0 hu 3
   have key : (1 + Real.log z) ^ 3 * Real.log z ≤ z ^ 4 := by
     calc (1 + Real.log z) ^ 3 * Real.log z ≤ z ^ 3 * z :=
           mul_le_mul h3 hlz hL.le (by positivity)
@@ -172,7 +170,7 @@ theorem dyadic_band_le (n k : ℕ) (hk : 1 ≤ k) (t : Finset ℕ)
     exact ⟨hlo, hhi, h2, h3⟩)
   have hlog : Real.log ((2 ^ k : ℕ) : ℝ) = k * Real.log 2 := by
     push_cast
-    exact Real.log_pow k 2
+    rw [Real.log_pow]
   rw [hlog] at h
   calc _ ≤ 35 / (k * Real.log 2) := h
     _ = (35 / Real.log 2) / k := by rw [div_div, mul_comm (Real.log 2)]
@@ -282,8 +280,8 @@ theorem roughTail_le (n A₀ : ℕ) (hA₀ : 2 ≤ A₀) (hn : A₀ ≤ n) (s : 
         linarith
     _ = (70 / Real.log 2) * (1 + Real.log (Real.log n / Real.log A₀)) := by ring
 
-/-- The selected rough sum restricted to `a < n^ε`. -/
 open Classical in
+/-- The selected rough sum restricted to `a < n^ε`. -/
 noncomputable def lowRoughSum (includeZero : Bool) (ε : ℝ) (n : ℕ) : ℝ :=
   ∑ a ∈ (selected includeZero n).filter (fun a ↦ Rough n a ∧ (a : ℝ) < (n : ℝ) ^ ε),
     (1 : ℝ) / a
@@ -302,6 +300,7 @@ theorem lowRoughSum_le_roughSum (b : Bool) (ε : ℝ) (n : ℕ) :
   · intro a _ _
     positivity
 
+open Classical in
 /-- **Uniform tail.** Eventually `roughSum ≤ lowRoughSum + tailConst ε`. -/
 theorem roughSum_le_lowRoughSum_add (b : Bool) {ε : ℝ} (hε : 0 < ε) :
     ∀ᶠ n : ℕ in atTop, roughSum b n ≤ lowRoughSum b ε n + tailConst ε := by
@@ -369,6 +368,7 @@ theorem roughSum_tendsto_iff (b : Bool) {ε : ℝ} (hε : 0 < ε) :
   · intro h
     refine tendsto_atTop_mono' atTop ?_ (tendsto_atTop_add_const_right atTop (-tailConst ε) h)
     filter_upwards [roughSum_le_lowRoughSum_add b hε] with n hn
+    change roughSum b n + -tailConst ε ≤ lowRoughSum b ε n
     linarith
   · intro h
     exact tendsto_atTop_mono (lowRoughSum_le_roughSum b ε) h
