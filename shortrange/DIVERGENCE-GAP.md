@@ -57,5 +57,7 @@ to `10^5`. Output in `audit/primorial_trap.out`.
 Primorial endpoints carry the same or slightly more mass past `D`
 (0.58 to 0.69 against 0.56 to 0.66 for random endpoints). The first band past
 `D` runs high, because below `q²` the survivors are exactly primes and every
-prime above `D` passes the primes up to `D` automatically. No later band is
-systematically lower. A blank prefix does not leak suppression to larger scales.
+prime above `D` passes the primes up to `D` automatically. Later bands swing both
+ways (band z-scores from −5.8 to +3.6 against random sampling), but no band is
+lower for every `D`, and the totals past `D` are higher. In this range a blank
+prefix does not pass suppression on to larger scales.
