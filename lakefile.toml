@@ -150,3 +150,15 @@ roots = ["RoughTail460", "RoughLevBridge"]
 name = "RoughLongBand"
 srcDir = "research"
 roots = ["RoughDyadicMass", "RoughLongBand"]
+
+[[lean_lib]]
+name = "DensityOne"
+roots = ["DensityOne"]
+
+[[lean_lib]]
+name = "PeriodVariance"
+roots = ["PeriodVariance"]
+
+[[lean_lib]]
+name = "DensityOneUnconditional"
+roots = ["DensityOneUnconditional"]

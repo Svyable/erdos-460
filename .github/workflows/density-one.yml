@@ -1,0 +1,38 @@
+name: Theorem B density-one transfer
+on:
+  push:
+    branches: [main]
+  pull_request:
+  workflow_dispatch:
+permissions:
+  contents: read
+jobs:
+  verify:
+    runs-on: ubuntu-latest
+    timeout-minutes: 120
+    steps:
+      - uses: actions/checkout@v4
+      - uses: leanprover/lean-action@v1
+        with:
+          build: false
+          test: false
+      - name: Check toolchain
+        run: test "$(cat lean-toolchain)" = "leanprover/lean4:v4.36.0"
+      - name: Reject sorry and admit
+        run: |
+          if grep -nE '\bsorry\b|\badmit\b' DensityOne.lean; then exit 1; fi
+      - name: Build and audit axioms
+        run: |
+          set -o pipefail
+          lake exe cache get
+          lake build DensityOne
+          lake env lean DensityOneAudit.lean | tee density-one-audit.txt
+          python3 - <<'PY'
+          import pathlib, re
+          s = pathlib.Path("density-one-audit.txt").read_text()
+          groups = re.findall(r"depends on axioms: \[(.*?)\]", s, flags=re.S)
+          assert len(groups) + s.count("does not depend on any axioms") == 9, s
+          for group in groups:
+              assert {x.strip() for x in group.split(",") if x.strip()} <= {"propext", "Classical.choice", "Quot.sound"}, group
+          print("9 audited results, standard axioms only")
+          PY
