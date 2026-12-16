@@ -131,3 +131,7 @@ roots = ["FC460Bridge"]
 [[lean_lib]]
 name = "FC460Challenge"
 roots = ["FC460Challenge"]
+
+[[lean_lib]]
+name = "FC460Chojecki"
+roots = ["FC460Chojecki"]
