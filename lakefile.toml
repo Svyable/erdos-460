@@ -137,6 +137,16 @@ name = "FC460Chojecki"
 roots = ["FC460Chojecki"]
 
 [[lean_lib]]
+name = "ShortRange"
+srcDir = "shortrange"
+roots = ["ShortRange"]
+
+[[lean_lib]]
+name = "RoughTail460"
+srcDir = "tail"
+roots = ["RoughTail460"]
+
+[[lean_lib]]
 name = "RoughLongBand"
 srcDir = "research"
 roots = ["RoughDyadicMass", "RoughLongBand"]
