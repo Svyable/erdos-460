@@ -1,0 +1,405 @@
+/-
+Copyright 2026 Sven Hardy Benson
+SPDX-License-Identifier: MIT
+-/
+module
+
+public import RoughTail460
+
+/-!
+# Erdős 460(iii): LEV-deficit bridge (conditional)
+
+This file formalizes the *conditional* bridge from a dyadic band-weight
+deficit hypothesis to divergence of the rough sum, composing the uniform
+tail reduction `RoughTail.roughSum_tendsto_iff` at `ε = 1/4`.
+
+The hypothesis `LevDeficit c ρ` is the band-weight consequence extracted
+from Hypothesis LEV + a lower linear sieve in the (written, not
+machine-checked) Theorem C of PR #275's research note: on a positive
+harmonic proportion `ρ` of the dyadic scales `k` in `scaleSet n`, the
+rough reciprocal weight on the band `[2^k, 2^(k+1))` is at least `c / k`.
+Here `scaleSet n = Icc (2 * log₂ log₂ n + 1) (log₂ n / 4 - 1)` is the
+nat-native form of the scale range `(log n)^2 ≲ 2^k`, `2^(k+1) ≤ n^(1/4)`
+(the `C₀ = 2` case). The almost-all form of the underlying lower bound is
+Eric Li's (arXiv:2606.17955v2, Thm 1.4); credit stays there and with the
+#275 note. Nothing here proves `LevDeficit`, and parts (i)/(iii) remain
+open. This is a conditional reduction, not a closure.
+
+Unconditional content: every rough `a` is greedy-selected
+(`rough_mem_selected`), dyadic band weights sum to at most the low rough
+sum (`sum_bandWeight_le_lowRoughSum`), each band weight is at most `1`
+(`bandWeight_le_one`, so the hypothesis forces `c ≤ k` on good scales),
+and the harmonic mass of `scaleSet n` tends to infinity
+(`tendsto_scaleSet_harmonic`).
+-/
+
+@[expose] public section
+
+open Filter Finset
+
+namespace FCReference.Erdos460.RoughTail
+
+/-- Every element of a greedy prefix is at most the prefix length. -/
+theorem greedyPrefix_le (b : Bool) (n t : ℕ) :
+    ∀ x ∈ greedyPrefix b n t, x ≤ t := by
+  induction t with
+  | zero =>
+    intro x hx
+    by_cases hb : b
+    · simp [greedyPrefix, hb] at hx
+      omega
+    · simp [greedyPrefix, hb] at hx
+  | succ t ih =>
+    intro x hx
+    by_cases hcond : t + 1 = 1 ∨ ∀ b' ∈ greedyPrefix b n t,
+        Nat.Coprime (n - (t + 1)) (n - b')
+    · simp only [greedyPrefix, hcond, ↓reduceIte, mem_insert] at hx
+      rcases hx with rfl | hx
+      · exact le_rfl
+      · exact (ih x hx).trans (Nat.le_succ t)
+    · simp only [greedyPrefix, hcond, ↓reduceIte] at hx
+      exact (ih x hx).trans (Nat.le_succ t)
+
+/-- **Rough implies selected (unconditional).** A rough `a` with `1 ≤ a < n`
+is inserted by the greedy algorithm under either zero convention: any
+common prime divisor of `n - a` and an earlier `n - b` divides `a - b`,
+hence is at most `a`, contradicting roughness. -/
+theorem rough_mem_selected (b : Bool) {n a : ℕ} (ha1 : 1 ≤ a) (han : a < n)
+    (hrough : Rough n a) : a ∈ selected b n := by
+  have hmem : ∀ t, a ≤ t → a ∈ greedyPrefix b n t := by
+    intro t
+    induction t with
+    | zero => intro h; omega
+    | succ t ih =>
+      intro hat
+      by_cases hEq : a = t + 1
+      · subst hEq
+        have hcond : t + 1 = 1 ∨ ∀ b' ∈ greedyPrefix b n t,
+            Nat.Coprime (n - (t + 1)) (n - b') := by
+          by_cases h1 : t + 1 = 1
+          · exact Or.inl h1
+          · refine Or.inr fun b' hb' ↦ ?_
+            have hb'le : b' ≤ t := greedyPrefix_le b n t b' hb'
+            -- Suppose a prime divides both `n - (t+1)` and `n - b'`.
+            by_contra hcop
+            have hgcd : Nat.gcd (n - (t + 1)) (n - b') ≠ 1 := hcop
+            obtain ⟨p, hpPrime, hpDvd⟩ := Nat.exists_prime_and_dvd hgcd
+            have hp : p.Prime := hpPrime
+            have hpA : p ∣ n - (t + 1) :=
+              hpDvd.trans (Nat.gcd_dvd_left _ _)
+            have hpB : p ∣ n - b' :=
+              hpDvd.trans (Nat.gcd_dvd_right _ _)
+            -- `p ∣ (n - b') - (n - (t+1)) = t + 1 - b'`, so `p ≤ t + 1`.
+            have hdiff : n - b' = (n - (t + 1)) + (t + 1 - b') := by omega
+            have hpDiff : p ∣ t + 1 - b' := by
+              have h := Nat.dvd_sub hpB hpA
+              rwa [show n - b' - (n - (t + 1)) = t + 1 - b' by omega] at h
+            have hpPos : 0 < t + 1 - b' := by omega
+            have hpLe : p ≤ t + 1 := (Nat.le_of_dvd hpPos hpDiff).trans (by omega)
+            exact hrough ⟨p, hp, hpLe, hpA⟩
+        simp only [greedyPrefix, hcond, ↓reduceIte, mem_insert]
+        exact Or.inl trivial
+      · have hat' : a ≤ t := by omega
+        have ih' := ih hat'
+        by_cases hcond : t + 1 = 1 ∨ ∀ b' ∈ greedyPrefix b n t,
+            Nat.Coprime (n - (t + 1)) (n - b')
+        · simp only [greedyPrefix, hcond, ↓reduceIte, mem_insert]
+          exact Or.inr ih'
+        · simp only [greedyPrefix, hcond, ↓reduceIte]
+          exact ih'
+  simp only [selected, mem_filter]
+  exact ⟨hmem (n - 1) (by omega), ha1, han⟩
+
+open Classical in
+/-- Rough reciprocal weight on the dyadic band `[2^k, 2^(k+1))`. -/
+noncomputable def bandWeight (n k : ℕ) : ℝ :=
+  ∑ a ∈ (Finset.Ico (2 ^ k) (2 ^ (k + 1))).filter (fun a ↦ a < n ∧ Rough n a),
+    (1 : ℝ) / a
+
+/-- **Boundary control.** Every band weight is at most `1`: at most `2^k`
+terms, each at most `1 / 2^k`. Hence `c / k ≤ bandWeight n k` with `k ≥ 1`
+forces `c ≤ k`; the deficit hypothesis is a non-vacuous constraint. -/
+theorem bandWeight_le_one (n k : ℕ) : bandWeight n k ≤ 1 := by
+  classical
+  unfold bandWeight
+  have h2k : (0 : ℝ) < 2 ^ k := by positivity
+  calc ∑ a ∈ (Finset.Ico (2 ^ k) (2 ^ (k + 1))).filter (fun a ↦ a < n ∧ Rough n a),
+        (1 : ℝ) / a
+      ≤ ∑ _a ∈ (Finset.Ico (2 ^ k) (2 ^ (k + 1))).filter (fun a ↦ a < n ∧ Rough n a),
+          (1 : ℝ) / 2 ^ k := by
+        apply Finset.sum_le_sum
+        intro a ha
+        rw [mem_filter, mem_Ico] at ha
+        apply one_div_le_one_div_of_le h2k
+        exact_mod_cast ha.1.1
+    _ = (((Finset.Ico (2 ^ k) (2 ^ (k + 1))).filter
+          (fun a ↦ a < n ∧ Rough n a)).card : ℝ) / 2 ^ k := by
+        rw [Finset.sum_const, nsmul_eq_mul]
+        ring
+    _ ≤ (2 ^ k : ℝ) / 2 ^ k := by
+        gcongr
+        · have hcard : ((Finset.Ico (2 ^ k) (2 ^ (k + 1))).filter
+              (fun a ↦ a < n ∧ Rough n a)).card ≤ 2 ^ k := by
+            refine (Finset.card_filter_le _ _).trans_eq ?_
+            rw [Nat.card_Ico]
+            have : 2 ^ (k + 1) = 2 * 2 ^ k := by rw [pow_succ]; ring
+            omega
+          exact_mod_cast hcard
+    _ = 1 := div_self h2k.ne'
+
+/-- The nat-native LEV scale range: `2 * log₂ log₂ n + 1 ≤ k ≤ log₂ n / 4 - 1`,
+i.e. `(log n)^2 ≲ 2^k` and `2^(k+1) ≤ n^(1/4)` (see `pow_succ_le_rpow`). -/
+def scaleSet (n : ℕ) : Finset ℕ :=
+  Finset.Icc (2 * Nat.log 2 (Nat.log 2 n) + 1) (Nat.log 2 n / 4 - 1)
+
+/-- For `k` in the scale range, the whole band lies below `n^(1/4)`. -/
+theorem pow_succ_le_rpow {n k : ℕ} (hk : k ∈ scaleSet n) :
+    (2 : ℝ) ^ (k + 1) ≤ (n : ℝ) ^ ((1 : ℝ) / 4) := by
+  rw [scaleSet, mem_Icc] at hk
+  have hL : 4 * (k + 1) ≤ Nat.log 2 n := by
+    have h1 : k + 1 ≤ Nat.log 2 n / 4 := by
+      by_cases h : Nat.log 2 n / 4 = 0
+      · omega
+      · omega
+    have h2 := (Nat.le_div_iff_mul_le (show 0 < 4 by norm_num)).mp h1
+    omega
+  have hn0 : n ≠ 0 := by
+    rintro rfl
+    simp only [Nat.log_zero_right] at hk
+    omega
+  have hpow : 2 ^ (4 * (k + 1)) ≤ n :=
+    (Nat.pow_le_pow_right (by norm_num) hL).trans (Nat.pow_log_le_self 2 hn0)
+  have h1 : ((2 : ℝ) ^ (4 * (k + 1))) ^ ((1 : ℝ) / 4) ≤ (n : ℝ) ^ ((1 : ℝ) / 4) := by
+    apply Real.rpow_le_rpow _ _ (by norm_num)
+    · positivity
+    · exact_mod_cast hpow
+  have h2 : ((2 : ℝ) ^ (4 * (k + 1))) ^ ((1 : ℝ) / 4) = (2 : ℝ) ^ (k + 1) := by
+    rw [← Real.rpow_natCast, ← Real.rpow_mul (by norm_num : (0 : ℝ) ≤ 2)]
+    have : ((4 * (k + 1) : ℕ) : ℝ) * (1 / 4) = (k + 1 : ℕ) := by
+      push_cast
+      ring
+    rw [this, Real.rpow_natCast]
+  rwa [h2] at h1
+
+/-- **Band disjointness / sum comparison (unconditional).** The band weights
+over any set of scales in `scaleSet n` sum to at most the low rough sum at
+`ε = 1/4`: dyadic bands are disjoint, and every rough band element is
+selected and below `n^(1/4)`. -/
+theorem sum_bandWeight_le_lowRoughSum {n : ℕ} {G : Finset ℕ}
+    (hG : G ⊆ scaleSet n) :
+    ∑ k ∈ G, bandWeight n k ≤ lowRoughSum true (1 / 4) n := by
+  classical
+  have hdisj : (G : Set ℕ).PairwiseDisjoint
+      (fun k ↦ (Finset.Ico (2 ^ k) (2 ^ (k + 1))).filter
+        (fun a ↦ a < n ∧ Rough n a)) := by
+    intro k _ j _ hkj
+    rw [Function.onFun, Finset.disjoint_left]
+    intro a ha hb
+    rw [mem_filter, mem_Ico] at ha hb
+    rcases lt_or_gt_of_ne hkj with h | h
+    · have : 2 ^ (k + 1) ≤ 2 ^ j := Nat.pow_le_pow_right (by norm_num) h
+      omega
+    · have : 2 ^ (j + 1) ≤ 2 ^ k := Nat.pow_le_pow_right (by norm_num) h
+      omega
+  unfold bandWeight lowRoughSum
+  rw [← Finset.sum_biUnion hdisj]
+  apply Finset.sum_le_sum_of_subset_of_nonneg
+  · intro a ha
+    rw [mem_biUnion] at ha
+    obtain ⟨k, hkG, hak⟩ := ha
+    rw [mem_filter, mem_Ico] at hak
+    obtain ⟨⟨hlo, hhi⟩, han, hrough⟩ := hak
+    rw [mem_filter]
+    refine ⟨?_, hrough, ?_⟩
+    · exact rough_mem_selected true (by
+        have : 1 ≤ 2 ^ k := Nat.one_le_two_pow
+        omega) han hrough
+    · have hband : (a : ℝ) < (2 : ℝ) ^ (k + 1) := by
+        have h : a < 2 ^ (k + 1) := hhi
+        exact_mod_cast h
+      exact hband.trans_le (pow_succ_le_rpow (hG hkG))
+  · intro a _ _
+    positivity
+
+/-- Harmonic block: `M` dyadic doublings contribute at least `M / 2`. -/
+theorem harmonic_block (a M : ℕ) (ha : 1 ≤ a) :
+    (M : ℝ) / 2 ≤ ∑ k ∈ Finset.Ico a (2 ^ M * a), (1 : ℝ) / k := by
+  induction M with
+  | zero => simp
+  | succ M ih =>
+    have hB : 1 ≤ 2 ^ M * a := Nat.one_le_iff_ne_zero.mpr (by positivity)
+    have hsplit : (∑ k ∈ Finset.Ico a (2 ^ M * a), (1 : ℝ) / k) +
+        (∑ k ∈ Finset.Ico (2 ^ M * a) (2 ^ (M + 1) * a), (1 : ℝ) / k) =
+        ∑ k ∈ Finset.Ico a (2 ^ (M + 1) * a), (1 : ℝ) / k := by
+      apply Finset.sum_Ico_consecutive
+      · exact Nat.le_mul_of_pos_left a (pow_pos (by norm_num) M)
+      · apply Nat.mul_le_mul_right
+        exact Nat.pow_le_pow_right (by norm_num) (Nat.le_succ M)
+    have hblock : (1 : ℝ) / 2 ≤
+        ∑ k ∈ Finset.Ico (2 ^ M * a) (2 ^ (M + 1) * a), (1 : ℝ) / k := by
+      have hcard : (Finset.Ico (2 ^ M * a) (2 ^ (M + 1) * a)).card = 2 ^ M * a := by
+        rw [Nat.card_Ico]
+        have : 2 ^ (M + 1) * a = 2 * (2 ^ M * a) := by rw [pow_succ]; ring
+        omega
+      have hterm : ∀ k ∈ Finset.Ico (2 ^ M * a) (2 ^ (M + 1) * a),
+          (1 : ℝ) / (2 * (2 ^ M * a)) ≤ 1 / k := by
+        intro k hk
+        rw [mem_Ico] at hk
+        apply one_div_le_one_div_of_le (by exact_mod_cast (hB.trans hk.1))
+        have h : k ≤ 2 * (2 ^ M * a) := by
+          have heq : 2 ^ (M + 1) * a = 2 * (2 ^ M * a) := by rw [pow_succ]; ring
+          omega
+        exact_mod_cast h
+      calc (1 : ℝ) / 2 = (2 ^ M * a : ℕ) • ((1 : ℝ) / (2 * (2 ^ M * a))) := by
+            rw [nsmul_eq_mul]
+            have hpos : ((2 ^ M * a : ℕ) : ℝ) ≠ 0 := by
+              exact_mod_cast (show 2 ^ M * a ≠ 0 by omega)
+            field_simp
+            push_cast
+            ring
+        _ ≤ ∑ k ∈ Finset.Ico (2 ^ M * a) (2 ^ (M + 1) * a), (1 : ℝ) / k := by
+            nth_rewrite 1 [← hcard]
+            exact Finset.card_nsmul_le_sum _ _ _ hterm
+    have hcast : ((M + 1 : ℕ) : ℝ) / 2 = (M : ℝ) / 2 + 1 / 2 := by
+      push_cast
+      ring
+    rw [hcast, ← hsplit]
+    linarith
+
+/-- `x^2 ≤ 2^x` for `x ≥ 4` (elementary; drives the scale-ratio estimate). -/
+theorem sq_le_two_pow {x : ℕ} (hx : 4 ≤ x) : x ^ 2 ≤ 2 ^ x := by
+  induction x, hx using Nat.le_induction with
+  | base => norm_num
+  | succ x hx ih =>
+    have h1 : (x + 1) ^ 2 ≤ 2 * x ^ 2 := by nlinarith [hx]
+    calc (x + 1) ^ 2 ≤ 2 * x ^ 2 := h1
+      _ ≤ 2 * 2 ^ x := Nat.mul_le_mul_left 2 ih
+      _ = 2 ^ (x + 1) := by rw [pow_succ]; ring
+
+/-- **Harmonic mass of the scale range diverges (unconditional).** The ratio
+`(log₂ n / 4) / (2 log₂ log₂ n + 1)` tends to infinity, so the scale range
+contains arbitrarily many dyadic harmonic blocks. -/
+theorem tendsto_scaleSet_harmonic :
+    Tendsto (fun n ↦ ∑ k ∈ scaleSet n, (1 : ℝ) / k) atTop atTop := by
+  rw [tendsto_atTop_atTop]
+  intro M
+  -- It suffices to reach harmonic mass `M`; use `2 * M` dyadic blocks.
+  obtain ⟨m, hm⟩ : ∃ m : ℕ, (M : ℝ) ≤ m := exists_nat_ge M
+  refine ⟨2 ^ (2 ^ (12 * 2 ^ (2 * m))), fun n hn ↦ ?_⟩
+  set L := Nat.log 2 n with hLdef
+  set x := Nat.log 2 L with hxdef
+  have hLge : 2 ^ (12 * 2 ^ (2 * m)) ≤ L := by
+    apply Nat.le_log_of_pow_le (by norm_num)
+    exact hn
+  have hxge : 12 * 2 ^ (2 * m) ≤ x := by
+    apply Nat.le_log_of_pow_le (by norm_num)
+    exact hLge
+  have hx4 : 4 ≤ x := by
+    have : 1 ≤ 2 ^ (2 * m) := Nat.one_le_two_pow
+    omega
+  have hxL : x ^ 2 ≤ L := (sq_le_two_pow hx4).trans (Nat.pow_log_le_self 2 (by
+    intro hL0
+    rw [hL0] at hLge
+    simp at hLge))
+  -- `4 * 2^(2m) * (2x + 1) ≤ L`, i.e. the block interval fits in `scaleSet n`.
+  have hC : 1 ≤ 2 ^ (2 * m) := Nat.one_le_two_pow
+  have hfit : 4 * (2 ^ (2 * m) * (2 * x + 1)) ≤ L := by
+    have h1 : 4 * (2 ^ (2 * m) * (2 * x + 1)) ≤ x ^ 2 := by nlinarith [hxge, hC, hx4]
+    exact h1.trans hxL
+  have hsub : Finset.Ico (2 * x + 1) (2 ^ (2 * m) * (2 * x + 1)) ⊆ scaleSet n := by
+    intro k hk
+    rw [mem_Ico] at hk
+    rw [scaleSet, mem_Icc]
+    refine ⟨hk.1, ?_⟩
+    have hkL : k + 1 ≤ L / 4 := by
+      rw [Nat.le_div_iff_mul_le (by norm_num : 0 < 4)]
+      have : 4 * (k + 1) ≤ 4 * (2 ^ (2 * m) * (2 * x + 1)) := by
+        apply Nat.mul_le_mul_left
+        omega
+      have h4 := this.trans hfit
+      omega
+    by_cases h : L / 4 = 0
+    · omega
+    · omega
+  calc (M : ℝ) ≤ m := hm
+    _ = (2 * m : ℕ) / 2 := by push_cast; ring
+    _ ≤ ∑ k ∈ Finset.Ico (2 * x + 1) (2 ^ (2 * m) * (2 * x + 1)), (1 : ℝ) / k :=
+        harmonic_block _ _ (by omega)
+    _ ≤ ∑ k ∈ scaleSet n, (1 : ℝ) / k :=
+        Finset.sum_le_sum_of_subset_of_nonneg hsub (fun k _ _ ↦ by positivity)
+
+/-- **LEV-deficit hypothesis (explicit premise, never an axiom).** Eventually,
+a set `G` of scales carrying at least a `ρ` harmonic proportion of
+`scaleSet n` has band weight at least `c / k` at every `k ∈ G`. This is the
+band-weight consequence of LEV + lower linear sieve in #275 Theorem C;
+proving it is the remaining analytic wall. -/
+def LevDeficit (c ρ : ℝ) : Prop :=
+  0 < c ∧ 0 < ρ ∧ ρ ≤ 1 ∧ ∀ᶠ n : ℕ in atTop, ∃ G ⊆ scaleSet n,
+    (∀ k ∈ G, c / (k : ℝ) ≤ bandWeight n k) ∧
+    ρ * (∑ k ∈ scaleSet n, (1 : ℝ) / k) ≤ ∑ k ∈ G, (1 : ℝ) / k
+
+/-- **Conditional bridge.** `LevDeficit c ρ` implies part (iii)'s rough sum
+tends to infinity, via the `ε = 1/4` tail reduction. Conditional only:
+`LevDeficit` itself is unproved, so (iii) remains open. -/
+theorem roughSum_tendsto_of_levDeficit {c ρ : ℝ} (h : LevDeficit c ρ) :
+    Tendsto (roughSum true) atTop atTop := by
+  obtain ⟨hc, hρ, -, hev⟩ := h
+  rw [roughSum_tendsto_iff true (by norm_num : (0 : ℝ) < 1 / 4)]
+  have hmain : Tendsto (fun n ↦ (∑ k ∈ scaleSet n, (1 : ℝ) / k) * (c * ρ))
+      atTop atTop :=
+    tendsto_scaleSet_harmonic.atTop_mul_const (mul_pos hc hρ)
+  refine tendsto_atTop_mono' atTop ?_ hmain
+  filter_upwards [hev] with n hn
+  obtain ⟨G, hGsub, hGband, hGprop⟩ := hn
+  calc (∑ k ∈ scaleSet n, (1 : ℝ) / k) * (c * ρ)
+      = c * (ρ * ∑ k ∈ scaleSet n, (1 : ℝ) / k) := by ring
+    _ ≤ c * ∑ k ∈ G, (1 : ℝ) / k :=
+        mul_le_mul_of_nonneg_left hGprop hc.le
+    _ = ∑ k ∈ G, c / (k : ℝ) := by
+        rw [Finset.mul_sum]
+        exact Finset.sum_congr rfl fun k _ ↦ by rw [mul_one_div]
+    _ ≤ ∑ k ∈ G, bandWeight n k := Finset.sum_le_sum hGband
+    _ ≤ lowRoughSum true (1 / 4) n := sum_bandWeight_le_lowRoughSum hGsub
+
+/-! ### Valuable tests: positive, falsifier/boundary controls -/
+
+/-- Positive control: `a = 1` is always rough. -/
+theorem rough_one (n : ℕ) : Rough n 1 := by
+  rintro ⟨p, hp, hp1, -⟩
+  have := hp.two_le
+  omega
+
+/-- Positive control: `a = n - 1` is rough for `n ≥ 2` (`n - a = 1`). -/
+theorem rough_pred {n : ℕ} (hn : 2 ≤ n) : Rough n (n - 1) := by
+  rintro ⟨p, hp, -, hpdvd⟩
+  have h1 : n - (n - 1) = 1 := by omega
+  rw [h1] at hpdvd
+  have := hp.two_le
+  have : p ≤ 1 := Nat.le_of_dvd one_pos hpdvd
+  omega
+
+/-- Positive control: `1` is selected whenever `1 < n`, both conventions. -/
+theorem one_mem_selected (b : Bool) {n : ℕ} (hn : 1 < n) :
+    1 ∈ selected b n :=
+  rough_mem_selected b le_rfl hn (rough_one n)
+
+/-- Falsifier control: a good scale `k ≥ 1` forces `c ≤ k`; in particular no
+fixed `c` can work at bounded scales, matching `bandWeight ≤ 1`. -/
+theorem levDeficit_c_le {c : ℝ} {n k : ℕ} (hk : 1 ≤ k)
+    (h : c / (k : ℝ) ≤ bandWeight n k) : c ≤ k := by
+  have hkpos : (0 : ℝ) < k := by exact_mod_cast hk
+  have h1 : c / (k : ℝ) ≤ 1 := h.trans (bandWeight_le_one n k)
+  rw [div_le_one hkpos] at h1
+  exact h1
+
+/-- Boundary control: the scale range is empty for small `n` (`k = 0` is
+never a scale). -/
+theorem scaleSet_two : scaleSet 2 = ∅ := by decide
+
+/-- Boundary control: every scale is at least `1`, so `1 / k` is a genuine
+harmonic term. -/
+theorem one_le_of_mem_scaleSet {n k : ℕ} (hk : k ∈ scaleSet n) : 1 ≤ k := by
+  rw [scaleSet, mem_Icc] at hk
+  omega
+
+end FCReference.Erdos460.RoughTail
