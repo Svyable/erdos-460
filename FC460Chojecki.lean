@@ -185,10 +185,10 @@ theorem mem_greedyPrefix_of_rough {b : Bool} {n a : ℕ}
       · exact Finset.mem_insert_of_mem (ih hat)
       · exact ih hat
 
+open Classical in
 /-- The rough part of the greedy scan is exactly the set of all rough
 offsets: roughness forces selection, so the scan adds nothing and
 removes nothing. -/
-open Classical in
 theorem selected_filter_rough_eq_fullRoughDistances (b : Bool) (n : ℕ) :
     (selected b n).filter (Rough n) =
       ErdosAverageCertificates.fullRoughDistances n := by
@@ -226,6 +226,7 @@ theorem roughSum_eq_chojeckiF (b : Bool) (n : ℕ) :
   classical
   unfold roughSum chojeckiF
   congr 1
+  exact selected_filter_rough_eq_fullRoughDistances b n
 
 /-- The rough subsum does not depend on the anchor convention. -/
 theorem roughSum_true_eq_false (n : ℕ) : roughSum true n = roughSum false n := by
