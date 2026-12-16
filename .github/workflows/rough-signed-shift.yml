@@ -4,6 +4,8 @@ on:
     paths:
       - 'Finite.lean'
       - 'research/RoughShiftTransport.lean'
+      - 'research/RoughShiftMemory.lean'
+      - 'research/check_rough_shift_memory.py'
       - 'research/RoughWheelReflection.lean'
       - 'research/check_rough_signed_shift.py'
       - '.github/workflows/rough-signed-shift.yml'
@@ -11,6 +13,8 @@ on:
     paths:
       - 'Finite.lean'
       - 'research/RoughShiftTransport.lean'
+      - 'research/RoughShiftMemory.lean'
+      - 'research/check_rough_shift_memory.py'
       - 'research/RoughWheelReflection.lean'
       - 'research/check_rough_signed_shift.py'
       - '.github/workflows/rough-signed-shift.yml'
@@ -28,16 +32,19 @@ jobs:
           build: false
           test: false
       - run: lake build Finite
-      - name: Build and audit eight signed-shift lemmas
+      - name: Build and audit ten rough transport lemmas
         run: |
           set -euo pipefail
           for name in RoughShiftTransport RoughWheelReflection; do
             lake env lean -DwarningAsError=true "research/$name.lean" | tee "$name.audit"
           done
+          tmp=$(mktemp -d)
+          lake env lean -DwarningAsError=true -o "$tmp/RoughShiftTransport.olean" research/RoughShiftTransport.lean
+          LEAN_PATH="$tmp${LEAN_PATH:+:$LEAN_PATH}" lake env lean -DwarningAsError=true research/RoughShiftMemory.lean | tee RoughShiftMemory.audit
           python3 - <<'PY'
           import re
           from pathlib import Path
-          names = ("RoughShiftTransport", "RoughWheelReflection")
+          names = ("RoughShiftTransport", "RoughWheelReflection", "RoughShiftMemory")
           expected = set()
           rows = []
           for name in names:
@@ -46,10 +53,11 @@ jobs:
               expected.update(re.findall(r"^#print axioms (\S+)$", src, re.M))
               rows += re.findall(r"'([^']+)' depends on axioms: \[([^\]]*)\]",
                                  Path(f"{name}.audit").read_text())
-          assert len(expected) == len(rows) == 8
+          assert len(expected) == len(rows) == 10
           assert {n for n, _ in rows} == expected
           for n, axioms in rows:
               assert {a.strip() for a in axioms.split(",")} <= {
                   "propext", "Classical.choice", "Quot.sound"}, (n, axioms)
           PY
           python3 research/check_rough_signed_shift.py
+          python3 research/check_rough_shift_memory.py
