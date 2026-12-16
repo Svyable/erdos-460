@@ -47,3 +47,15 @@ about 0.8 to 1.7 for `n ≈ 10^8 to 10^9`, growing like `log log n`.
    every `n`. A proof of (iii) has to remove exactly that averaging.
 
 Nothing here reduces (iii) to a weaker known theorem.
+
+## Check: does a blank prefix suppress later scales? (`audit/primorial_trap.py`)
+
+Endpoints `n = k·D#` near `10^10` for `D = 13, 17, 19, 23, 29` (12 each) against
+60 random endpoints, summing `1/a` over rough `a` in dyadic bands past `D` up
+to `10^5`. Output in `audit/primorial_trap.out`.
+
+Primorial endpoints carry the same or slightly more mass past `D`
+(0.58 to 0.69 against 0.56 to 0.66 for random endpoints). The first band past
+`D` runs high, because below `q²` the survivors are exactly primes and every
+prime above `D` passes the primes up to `D` automatically. No later band is
+systematically lower. A blank prefix does not leak suppression to larger scales.
