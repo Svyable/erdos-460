@@ -1,0 +1,2 @@
+greedy.c vs literal definition, 2<=n<400: mismatches = 0
+selected(true,6) = see GreedyScanTests: {1,5}; greedy n=6 output: ['n=6 total=1.200000000 rough=1.200000000 proper=0.000000000 nsel=2 nrough=2 rough_not_selected=0 lln=0.583198']

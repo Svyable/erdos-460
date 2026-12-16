@@ -1,0 +1,14 @@
+r=12: 1.31659
+z=5 M=30 D=20000000  mean=1.73053  primorial(r=0)=1.25597  min=1.25597 at r=0  max=2.09564  gain(mean-min)=0.47456
+r=12: 1.32502
+z=7 M=210 D=20000000  mean=1.73053  primorial(r=0)=1.17702  min=1.17702 at r=0  max=2.14613  gain(mean-min)=0.55352
+r=12: 1.32841
+z=11 M=2310 D=20000000  mean=1.73053  primorial(r=0)=1.12725  min=1.12725 at r=0  max=2.18238  gain(mean-min)=0.60329
+r=12: 1.32168
+z=13 M=30030 D=20000000  mean=1.73053  primorial(r=0)=1.08425  min=1.08425 at r=0  max=2.21250  gain(mean-min)=0.64629
+r=12: 1.30979
+z=17 M=510510 D=20000000  mean=1.73053  primorial(r=0)=1.05149  min=1.04559 at r=390390  max=2.23640  gain(mean-min)=0.68495
+r=12: 1.29802
+z=19 M=9699690 D=20000000  mean=1.73053  primorial(r=0)=1.02175  min=1.00556 at r=6516510  max=2.25743  gain(mean-min)=0.72498
+r=12: 1.28624
+z=23 M=223092870 D=20000000  mean=1.73053  primorial(r=0)=0.99722  min=0.98386 at r=181110930  max=2.27511  gain(mean-min)=0.74668

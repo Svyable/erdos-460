@@ -1,0 +1,4 @@
+module
+import HalfScaleAcquisition
+#print axioms Erdos460.rough_rejected_above_band
+#print axioms Erdos460.acquisition_deficit_card
