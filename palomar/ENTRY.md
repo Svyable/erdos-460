@@ -10,9 +10,9 @@ Honest label: **Lean + CI-checked** (exact-head build, named axiom audit, Compar
 - **Author / responsible maintainer:** Sven Hardy Benson
 - **arXiv subjects:** math.NT (primary)
 - **MSC2020:** 11A05 (multiplicative structure; gcd), 11N37 (asymptotic results on arithmetic functions), 68V15 (theorem proving).
-- **Licence:** MIT AND Apache-2.0 (copied Formal Conjectures definitions keep Apache-2.0)
+- **Licence:** MIT (project licence: root `LICENSE`, `formalization.yaml` `project.license`, SPDX headers on the proof modules). The copied Formal Conjectures definitions in `FC460Reference.lean`/`FC460Challenge.lean` retain Apache-2.0, recorded as the source licence in `formalization.yaml` with text in `LICENSES/Apache-2.0.txt`.
 - **Repository:** https://github.com/Svyable/erdos-460
-- **Revision to register after preflight:** `77477931779f8a7a23a3d622f44c1c6b3cda27ef` (branch `palomar/erdos460-ii-svyable`, isolated snapshot).
+- **Revision to register:** `5f7c482b35809d8a544e7e65f3c7f34dd342ee48` (branch `palomar/erdos460-ii-svyable`, isolated snapshot; official Palomar full preflight passed on this exact revision — see verification record).
 - **Comparator config:** `comparator-fc460.json`
 - **Challenge module:** `FC460Challenge` (imports Mathlib only; three intentional statement holes)
 - **Solution module:** `FC460Bridge` (does not import the challenge)
@@ -69,13 +69,15 @@ The definitions `greedyPrefix`, `selected`, `Proper`, `Rough`, `totalSum`, `prop
 | --- | --- | --- | --- |
 | `cd959ec` | isolated snapshot head (proposed revision) | [49687150421](https://github.com/Svyable/erdos-460/actions/runs/49687150421) (push, 15 Dec 2026 6:50 PM CT) | success: integration job on the exact head, plus pinned `83fdf3b` replay |
 | `344da6a` | main HEAD | [49724690026](https://github.com/Svyable/erdos-460/actions/runs/49724690026) (workflow_dispatch, 15 Dec 2026 ~11:20 PM CT) | success: integration job on main HEAD, plus pinned `83fdf3b` replay |
+| `7747793` | isolated snapshot, pre-licence-fix | [49726153826](https://github.com/Svyable/erdos-460/actions/runs/49726153826) (Palomar full preflight) | **failure at licence stage**: `project.license` declared `MIT AND Apache-2.0` while root `LICENSE` matches `MIT`; the verifier requires one SPDX identifier agreeing with the root licence file |
+| `5f7c482` | **revision to register** (licence metadata fixed; no proof/statement change) | [49728346341](https://github.com/Svyable/erdos-460/actions/runs/49728346341) (Palomar full preflight, runner commit `631c834`, pipeline `371b102`) | **pass**: mechanical report `status: pass`, licence declared/detected `MIT`/`MIT`, Comparator accepted, con-ron and nanoda kernels accepted, no errors or warnings |
 
 Each run builds `FC460Bridge` with warnings as errors, asserts that the five audited declarations depend only on the three permitted axioms, then runs Comparator with nanoda and con-ron.
 
 ## Before submitting
 
 - The revised isolated snapshot is attributed to the Svyable GitHub account and preserves the proof tree, source notices, and AI-assistance credit. The previous snapshot and branch were not rewritten.
-- The [Palomar full preflight workflow](https://github.com/Svyable/erdos-460/actions/workflows/palomar-460ii-full.yml?query=branch%3Apalomar%2Ferdos460-ii-preflight) is pinned in a separate [runner commit](https://github.com/Svyable/erdos-460/commit/2271c3c6b204788217bff719a5cd9a2b19eb3fc0) and targets the exact submission SHA above. Confirm success before intake; prior integration runs are not Palomar preflight.
+- The [Palomar full preflight workflow](https://github.com/Svyable/erdos-460/actions/workflows/palomar-460ii-full.yml?query=branch%3Apalomar%2Ferdos460-ii-preflight) is pinned in a separate [runner commit](https://github.com/Svyable/erdos-460/commit/631c834ea1de3e0b07a7017a04e54939a9d63bbe) and targets the exact submission SHA above; [run 49728346341](https://github.com/Svyable/erdos-460/actions/runs/49728346341) passed. The package is ready for Sven's submit decision; nothing has been submitted.
 - Official registration remains outstanding. Add the issued ID to the FC patch and validate the patch on the upstream toolchain before opening a PR.
 
 ## Credits and background
