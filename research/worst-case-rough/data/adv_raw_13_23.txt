@@ -1,0 +1,212 @@
+SUMMARY label=primorial_y13 A=13 logn=10.3100 llln=2.3331 W=1.000000 terms=1 pred=1.702661 Wsmall=1.167832 ratio=0.5873
+BAND label=primorial_y13 j=0 lo=1 hi=2 w=1.000000 pred=1.000000 cnt=1 smallsurv_w=1.000000 kill_le_logn=0.000000 kill_logn_sqrtA=0.000000 kill_sqrtA_A=0.000000 kill_A_2A=0.000000 kill_gt_2A=0.000000
+BAND label=primorial_y13 j=1 lo=3 hi=4 w=0.000000 pred=0.361111 cnt=0 smallsurv_w=0.000000 kill_le_logn=0.833333 kill_logn_sqrtA=0.000000 kill_sqrtA_A=0.000000 kill_A_2A=0.000000 kill_gt_2A=0.000000
+BAND label=primorial_y13 j=2 lo=5 hi=8 w=0.000000 pred=0.213764 cnt=0 smallsurv_w=0.000000 kill_le_logn=0.759524 kill_logn_sqrtA=0.000000 kill_sqrtA_A=0.000000 kill_A_2A=0.000000 kill_gt_2A=0.000000
+BAND label=primorial_y13 j=3 lo=9 hi=13 w=0.000000 pred=0.127786 cnt=0 smallsurv_w=0.167832 kill_le_logn=0.419444 kill_logn_sqrtA=0.000000 kill_sqrtA_A=0.000000 kill_A_2A=0.167832 kill_gt_2A=0.000000
+
+SUMMARY label=greedy_y13 A=13 logn=10.3100 llln=2.3331 W=1.000000 terms=1 pred=1.702661 Wsmall=1.167832 ratio=0.5873
+BAND label=greedy_y13 j=0 lo=1 hi=2 w=1.000000 pred=1.000000 cnt=1 smallsurv_w=1.000000 kill_le_logn=0.000000 kill_logn_sqrtA=0.000000 kill_sqrtA_A=0.000000 kill_A_2A=0.000000 kill_gt_2A=0.000000
+BAND label=greedy_y13 j=1 lo=3 hi=4 w=0.000000 pred=0.361111 cnt=0 smallsurv_w=0.000000 kill_le_logn=0.833333 kill_logn_sqrtA=0.000000 kill_sqrtA_A=0.000000 kill_A_2A=0.000000 kill_gt_2A=0.000000
+BAND label=greedy_y13 j=2 lo=5 hi=8 w=0.000000 pred=0.213764 cnt=0 smallsurv_w=0.000000 kill_le_logn=0.759524 kill_logn_sqrtA=0.000000 kill_sqrtA_A=0.000000 kill_A_2A=0.000000 kill_gt_2A=0.000000
+BAND label=greedy_y13 j=3 lo=9 hi=13 w=0.000000 pred=0.127786 cnt=0 smallsurv_w=0.167832 kill_le_logn=0.419444 kill_logn_sqrtA=0.000000 kill_sqrtA_A=0.000000 kill_A_2A=0.167832 kill_gt_2A=0.000000
+
+SUMMARY label=greedy_desc_y13 A=13 logn=10.3100 llln=2.3331 W=1.000000 terms=1 pred=1.702661 Wsmall=1.167832 ratio=0.5873
+BAND label=greedy_desc_y13 j=0 lo=1 hi=2 w=1.000000 pred=1.000000 cnt=1 smallsurv_w=1.000000 kill_le_logn=0.000000 kill_logn_sqrtA=0.000000 kill_sqrtA_A=0.000000 kill_A_2A=0.000000 kill_gt_2A=0.000000
+BAND label=greedy_desc_y13 j=1 lo=3 hi=4 w=0.000000 pred=0.361111 cnt=0 smallsurv_w=0.000000 kill_le_logn=0.833333 kill_logn_sqrtA=0.000000 kill_sqrtA_A=0.000000 kill_A_2A=0.000000 kill_gt_2A=0.000000
+BAND label=greedy_desc_y13 j=2 lo=5 hi=8 w=0.000000 pred=0.213764 cnt=0 smallsurv_w=0.000000 kill_le_logn=0.759524 kill_logn_sqrtA=0.000000 kill_sqrtA_A=0.000000 kill_A_2A=0.000000 kill_gt_2A=0.000000
+BAND label=greedy_desc_y13 j=3 lo=9 hi=13 w=0.000000 pred=0.127786 cnt=0 smallsurv_w=0.167832 kill_le_logn=0.419444 kill_logn_sqrtA=0.000000 kill_sqrtA_A=0.000000 kill_A_2A=0.167832 kill_gt_2A=0.000000
+
+SUMMARY label=rand_repair_y13 A=13 logn=10.3100 llln=2.3331 W=1.000000 terms=1 pred=1.702661 Wsmall=1.167832 ratio=0.5873
+BAND label=rand_repair_y13 j=0 lo=1 hi=2 w=1.000000 pred=1.000000 cnt=1 smallsurv_w=1.000000 kill_le_logn=0.000000 kill_logn_sqrtA=0.000000 kill_sqrtA_A=0.000000 kill_A_2A=0.000000 kill_gt_2A=0.000000
+BAND label=rand_repair_y13 j=1 lo=3 hi=4 w=0.000000 pred=0.361111 cnt=0 smallsurv_w=0.000000 kill_le_logn=0.833333 kill_logn_sqrtA=0.000000 kill_sqrtA_A=0.000000 kill_A_2A=0.000000 kill_gt_2A=0.000000
+BAND label=rand_repair_y13 j=2 lo=5 hi=8 w=0.000000 pred=0.213764 cnt=0 smallsurv_w=0.000000 kill_le_logn=0.759524 kill_logn_sqrtA=0.000000 kill_sqrtA_A=0.000000 kill_A_2A=0.000000 kill_gt_2A=0.000000
+BAND label=rand_repair_y13 j=3 lo=9 hi=13 w=0.000000 pred=0.127786 cnt=0 smallsurv_w=0.167832 kill_le_logn=0.419444 kill_logn_sqrtA=0.000000 kill_sqrtA_A=0.000000 kill_A_2A=0.167832 kill_gt_2A=0.000000
+
+SUMMARY label=rand_n0_y13 A=14 logn=10.7983 llln=2.3794 W=1.587302 terms=4 pred=1.716362 Wsmall=1.587302 ratio=0.9248
+BAND label=rand_n0_y13 j=0 lo=1 hi=2 w=1.000000 pred=1.000000 cnt=1 smallsurv_w=1.000000 kill_le_logn=0.000000 kill_logn_sqrtA=0.000000 kill_sqrtA_A=0.000000 kill_A_2A=0.000000 kill_gt_2A=0.000000
+BAND label=rand_n0_y13 j=1 lo=3 hi=4 w=0.333333 pred=0.361111 cnt=1 smallsurv_w=0.333333 kill_le_logn=0.500000 kill_logn_sqrtA=0.000000 kill_sqrtA_A=0.000000 kill_A_2A=0.000000 kill_gt_2A=0.000000
+BAND label=rand_n0_y13 j=2 lo=5 hi=8 w=0.142857 pred=0.213764 cnt=1 smallsurv_w=0.142857 kill_le_logn=0.616667 kill_logn_sqrtA=0.000000 kill_sqrtA_A=0.000000 kill_A_2A=0.000000 kill_gt_2A=0.000000
+BAND label=rand_n0_y13 j=3 lo=9 hi=14 w=0.111111 pred=0.141487 cnt=1 smallsurv_w=0.111111 kill_le_logn=0.547594 kill_logn_sqrtA=0.000000 kill_sqrtA_A=0.000000 kill_A_2A=0.000000 kill_gt_2A=0.000000
+
+SUMMARY label=rand_n1_y13 A=13 logn=10.4727 llln=2.3488 W=1.850000 terms=4 pred=1.702661 Wsmall=1.850000 ratio=1.0865
+BAND label=rand_n1_y13 j=0 lo=1 hi=2 w=1.000000 pred=1.000000 cnt=1 smallsurv_w=1.000000 kill_le_logn=0.000000 kill_logn_sqrtA=0.000000 kill_sqrtA_A=0.000000 kill_A_2A=0.000000 kill_gt_2A=0.000000
+BAND label=rand_n1_y13 j=1 lo=3 hi=4 w=0.500000 pred=0.361111 cnt=1 smallsurv_w=0.500000 kill_le_logn=0.333333 kill_logn_sqrtA=0.000000 kill_sqrtA_A=0.000000 kill_A_2A=0.000000 kill_gt_2A=0.000000
+BAND label=rand_n1_y13 j=2 lo=5 hi=8 w=0.250000 pred=0.213764 cnt=1 smallsurv_w=0.250000 kill_le_logn=0.509524 kill_logn_sqrtA=0.000000 kill_sqrtA_A=0.000000 kill_A_2A=0.000000 kill_gt_2A=0.000000
+BAND label=rand_n1_y13 j=3 lo=9 hi=13 w=0.100000 pred=0.127786 cnt=1 smallsurv_w=0.100000 kill_le_logn=0.487277 kill_logn_sqrtA=0.000000 kill_sqrtA_A=0.000000 kill_A_2A=0.000000 kill_gt_2A=0.000000
+
+SUMMARY label=rand_n2_y13 A=13 logn=10.3297 llln=2.3350 W=1.735354 terms=5 pred=1.702661 Wsmall=1.735354 ratio=1.0192
+BAND label=rand_n2_y13 j=0 lo=1 hi=2 w=1.000000 pred=1.000000 cnt=1 smallsurv_w=1.000000 kill_le_logn=0.000000 kill_logn_sqrtA=0.000000 kill_sqrtA_A=0.000000 kill_A_2A=0.000000 kill_gt_2A=0.000000
+BAND label=rand_n2_y13 j=1 lo=3 hi=4 w=0.333333 pred=0.361111 cnt=1 smallsurv_w=0.333333 kill_le_logn=0.500000 kill_logn_sqrtA=0.000000 kill_sqrtA_A=0.000000 kill_A_2A=0.000000 kill_gt_2A=0.000000
+BAND label=rand_n2_y13 j=2 lo=5 hi=8 w=0.200000 pred=0.213764 cnt=1 smallsurv_w=0.200000 kill_le_logn=0.559524 kill_logn_sqrtA=0.000000 kill_sqrtA_A=0.000000 kill_A_2A=0.000000 kill_gt_2A=0.000000
+BAND label=rand_n2_y13 j=3 lo=9 hi=13 w=0.202020 pred=0.127786 cnt=2 smallsurv_w=0.202020 kill_le_logn=0.385256 kill_logn_sqrtA=0.000000 kill_sqrtA_A=0.000000 kill_A_2A=0.000000 kill_gt_2A=0.000000
+
+SUMMARY label=primorial_y17 A=26 logn=13.1432 llln=2.5759 W=1.096110 terms=3 pred=1.822020 Wsmall=1.154933 ratio=0.6016
+BAND label=primorial_y17 j=0 lo=1 hi=2 w=1.000000 pred=1.000000 cnt=1 smallsurv_w=1.000000 kill_le_logn=0.000000 kill_logn_sqrtA=0.000000 kill_sqrtA_A=0.000000 kill_A_2A=0.000000 kill_gt_2A=0.000000
+BAND label=primorial_y17 j=1 lo=3 hi=4 w=0.000000 pred=0.361111 cnt=0 smallsurv_w=0.000000 kill_le_logn=0.833333 kill_logn_sqrtA=0.000000 kill_sqrtA_A=0.000000 kill_A_2A=0.000000 kill_gt_2A=0.000000
+BAND label=primorial_y17 j=2 lo=5 hi=8 w=0.000000 pred=0.213764 cnt=0 smallsurv_w=0.000000 kill_le_logn=0.759524 kill_logn_sqrtA=0.000000 kill_sqrtA_A=0.000000 kill_A_2A=0.000000 kill_gt_2A=0.000000
+BAND label=primorial_y17 j=3 lo=9 hi=16 w=0.000000 pred=0.154274 cnt=0 smallsurv_w=0.000000 kill_le_logn=0.725372 kill_logn_sqrtA=0.000000 kill_sqrtA_A=0.000000 kill_A_2A=0.000000 kill_gt_2A=0.000000
+BAND label=primorial_y17 j=4 lo=17 hi=26 w=0.096110 pred=0.092871 cnt=2 smallsurv_w=0.154933 kill_le_logn=0.381257 kill_logn_sqrtA=0.000000 kill_sqrtA_A=0.000000 kill_A_2A=0.058824 kill_gt_2A=0.000000
+
+SUMMARY label=greedy_y17 A=26 logn=13.1432 llln=2.5759 W=1.096110 terms=3 pred=1.822020 Wsmall=1.154933 ratio=0.6016
+BAND label=greedy_y17 j=0 lo=1 hi=2 w=1.000000 pred=1.000000 cnt=1 smallsurv_w=1.000000 kill_le_logn=0.000000 kill_logn_sqrtA=0.000000 kill_sqrtA_A=0.000000 kill_A_2A=0.000000 kill_gt_2A=0.000000
+BAND label=greedy_y17 j=1 lo=3 hi=4 w=0.000000 pred=0.361111 cnt=0 smallsurv_w=0.000000 kill_le_logn=0.833333 kill_logn_sqrtA=0.000000 kill_sqrtA_A=0.000000 kill_A_2A=0.000000 kill_gt_2A=0.000000
+BAND label=greedy_y17 j=2 lo=5 hi=8 w=0.000000 pred=0.213764 cnt=0 smallsurv_w=0.000000 kill_le_logn=0.759524 kill_logn_sqrtA=0.000000 kill_sqrtA_A=0.000000 kill_A_2A=0.000000 kill_gt_2A=0.000000
+BAND label=greedy_y17 j=3 lo=9 hi=16 w=0.000000 pred=0.154274 cnt=0 smallsurv_w=0.000000 kill_le_logn=0.725372 kill_logn_sqrtA=0.000000 kill_sqrtA_A=0.000000 kill_A_2A=0.000000 kill_gt_2A=0.000000
+BAND label=greedy_y17 j=4 lo=17 hi=26 w=0.096110 pred=0.092871 cnt=2 smallsurv_w=0.154933 kill_le_logn=0.381257 kill_logn_sqrtA=0.000000 kill_sqrtA_A=0.000000 kill_A_2A=0.058824 kill_gt_2A=0.000000
+
+SUMMARY label=greedy_desc_y17 A=26 logn=13.1432 llln=2.5759 W=1.096110 terms=3 pred=1.822020 Wsmall=1.154933 ratio=0.6016
+BAND label=greedy_desc_y17 j=0 lo=1 hi=2 w=1.000000 pred=1.000000 cnt=1 smallsurv_w=1.000000 kill_le_logn=0.000000 kill_logn_sqrtA=0.000000 kill_sqrtA_A=0.000000 kill_A_2A=0.000000 kill_gt_2A=0.000000
+BAND label=greedy_desc_y17 j=1 lo=3 hi=4 w=0.000000 pred=0.361111 cnt=0 smallsurv_w=0.000000 kill_le_logn=0.833333 kill_logn_sqrtA=0.000000 kill_sqrtA_A=0.000000 kill_A_2A=0.000000 kill_gt_2A=0.000000
+BAND label=greedy_desc_y17 j=2 lo=5 hi=8 w=0.000000 pred=0.213764 cnt=0 smallsurv_w=0.000000 kill_le_logn=0.759524 kill_logn_sqrtA=0.000000 kill_sqrtA_A=0.000000 kill_A_2A=0.000000 kill_gt_2A=0.000000
+BAND label=greedy_desc_y17 j=3 lo=9 hi=16 w=0.000000 pred=0.154274 cnt=0 smallsurv_w=0.000000 kill_le_logn=0.725372 kill_logn_sqrtA=0.000000 kill_sqrtA_A=0.000000 kill_A_2A=0.000000 kill_gt_2A=0.000000
+BAND label=greedy_desc_y17 j=4 lo=17 hi=26 w=0.096110 pred=0.092871 cnt=2 smallsurv_w=0.154933 kill_le_logn=0.381257 kill_logn_sqrtA=0.000000 kill_sqrtA_A=0.000000 kill_A_2A=0.058824 kill_gt_2A=0.000000
+
+SUMMARY label=rand_repair_y17 A=26 logn=13.1432 llln=2.5759 W=1.096110 terms=3 pred=1.822020 Wsmall=1.154933 ratio=0.6016
+BAND label=rand_repair_y17 j=0 lo=1 hi=2 w=1.000000 pred=1.000000 cnt=1 smallsurv_w=1.000000 kill_le_logn=0.000000 kill_logn_sqrtA=0.000000 kill_sqrtA_A=0.000000 kill_A_2A=0.000000 kill_gt_2A=0.000000
+BAND label=rand_repair_y17 j=1 lo=3 hi=4 w=0.000000 pred=0.361111 cnt=0 smallsurv_w=0.000000 kill_le_logn=0.833333 kill_logn_sqrtA=0.000000 kill_sqrtA_A=0.000000 kill_A_2A=0.000000 kill_gt_2A=0.000000
+BAND label=rand_repair_y17 j=2 lo=5 hi=8 w=0.000000 pred=0.213764 cnt=0 smallsurv_w=0.000000 kill_le_logn=0.759524 kill_logn_sqrtA=0.000000 kill_sqrtA_A=0.000000 kill_A_2A=0.000000 kill_gt_2A=0.000000
+BAND label=rand_repair_y17 j=3 lo=9 hi=16 w=0.000000 pred=0.154274 cnt=0 smallsurv_w=0.000000 kill_le_logn=0.725372 kill_logn_sqrtA=0.000000 kill_sqrtA_A=0.000000 kill_A_2A=0.000000 kill_gt_2A=0.000000
+BAND label=rand_repair_y17 j=4 lo=17 hi=26 w=0.096110 pred=0.092871 cnt=2 smallsurv_w=0.154933 kill_le_logn=0.381257 kill_logn_sqrtA=0.000000 kill_sqrtA_A=0.000000 kill_A_2A=0.058824 kill_gt_2A=0.000000
+
+SUMMARY label=rand_n0_y17 A=27 logn=13.1837 llln=2.5790 W=1.530685 terms=5 pred=1.828079 Wsmall=1.530685 ratio=0.8373
+BAND label=rand_n0_y17 j=0 lo=1 hi=2 w=1.000000 pred=1.000000 cnt=1 smallsurv_w=1.000000 kill_le_logn=0.000000 kill_logn_sqrtA=0.000000 kill_sqrtA_A=0.000000 kill_A_2A=0.000000 kill_gt_2A=0.000000
+BAND label=rand_n0_y17 j=1 lo=3 hi=4 w=0.333333 pred=0.361111 cnt=1 smallsurv_w=0.333333 kill_le_logn=0.500000 kill_logn_sqrtA=0.000000 kill_sqrtA_A=0.000000 kill_A_2A=0.000000 kill_gt_2A=0.000000
+BAND label=rand_n0_y17 j=2 lo=5 hi=8 w=0.000000 pred=0.213764 cnt=0 smallsurv_w=0.000000 kill_le_logn=0.759524 kill_logn_sqrtA=0.000000 kill_sqrtA_A=0.000000 kill_A_2A=0.000000 kill_gt_2A=0.000000
+BAND label=rand_n0_y17 j=3 lo=9 hi=16 w=0.090909 pred=0.154274 cnt=1 smallsurv_w=0.090909 kill_le_logn=0.634463 kill_logn_sqrtA=0.000000 kill_sqrtA_A=0.000000 kill_A_2A=0.000000 kill_gt_2A=0.000000
+BAND label=rand_n0_y17 j=4 lo=17 hi=27 w=0.106443 pred=0.098930 cnt=2 smallsurv_w=0.106443 kill_le_logn=0.466785 kill_logn_sqrtA=0.000000 kill_sqrtA_A=0.000000 kill_A_2A=0.000000 kill_gt_2A=0.000000
+
+SUMMARY label=rand_n1_y17 A=29 logn=13.4858 llln=2.6016 W=1.963462 terms=7 pred=1.839368 Wsmall=1.963462 ratio=1.0675
+BAND label=rand_n1_y17 j=0 lo=1 hi=2 w=1.000000 pred=1.000000 cnt=1 smallsurv_w=1.000000 kill_le_logn=0.000000 kill_logn_sqrtA=0.000000 kill_sqrtA_A=0.000000 kill_A_2A=0.000000 kill_gt_2A=0.000000
+BAND label=rand_n1_y17 j=1 lo=3 hi=4 w=0.500000 pred=0.361111 cnt=1 smallsurv_w=0.500000 kill_le_logn=0.333333 kill_logn_sqrtA=0.000000 kill_sqrtA_A=0.000000 kill_A_2A=0.000000 kill_gt_2A=0.000000
+BAND label=rand_n1_y17 j=2 lo=5 hi=8 w=0.166667 pred=0.213764 cnt=1 smallsurv_w=0.166667 kill_le_logn=0.592857 kill_logn_sqrtA=0.000000 kill_sqrtA_A=0.000000 kill_A_2A=0.000000 kill_gt_2A=0.000000
+BAND label=rand_n1_y17 j=3 lo=9 hi=16 w=0.208333 pred=0.154274 cnt=2 smallsurv_w=0.208333 kill_le_logn=0.517039 kill_logn_sqrtA=0.000000 kill_sqrtA_A=0.000000 kill_A_2A=0.000000 kill_gt_2A=0.000000
+BAND label=rand_n1_y17 j=4 lo=17 hi=29 w=0.088462 pred=0.110218 cnt=2 smallsurv_w=0.088462 kill_le_logn=0.554963 kill_logn_sqrtA=0.000000 kill_sqrtA_A=0.000000 kill_A_2A=0.000000 kill_gt_2A=0.000000
+
+SUMMARY label=rand_n2_y17 A=30 logn=13.7068 llln=2.6179 W=1.741587 terms=7 pred=1.844633 Wsmall=1.741587 ratio=0.9441
+BAND label=rand_n2_y17 j=0 lo=1 hi=2 w=1.000000 pred=1.000000 cnt=1 smallsurv_w=1.000000 kill_le_logn=0.000000 kill_logn_sqrtA=0.000000 kill_sqrtA_A=0.000000 kill_A_2A=0.000000 kill_gt_2A=0.000000
+BAND label=rand_n2_y17 j=1 lo=3 hi=4 w=0.333333 pred=0.361111 cnt=1 smallsurv_w=0.333333 kill_le_logn=0.500000 kill_logn_sqrtA=0.000000 kill_sqrtA_A=0.000000 kill_A_2A=0.000000 kill_gt_2A=0.000000
+BAND label=rand_n2_y17 j=2 lo=5 hi=8 w=0.142857 pred=0.213764 cnt=1 smallsurv_w=0.142857 kill_le_logn=0.616667 kill_logn_sqrtA=0.000000 kill_sqrtA_A=0.000000 kill_A_2A=0.000000 kill_gt_2A=0.000000
+BAND label=rand_n2_y17 j=3 lo=9 hi=16 w=0.177778 pred=0.154274 cnt=2 smallsurv_w=0.177778 kill_le_logn=0.547594 kill_logn_sqrtA=0.000000 kill_sqrtA_A=0.000000 kill_A_2A=0.000000 kill_gt_2A=0.000000
+BAND label=rand_n2_y17 j=4 lo=17 hi=30 w=0.087619 pred=0.115483 cnt=2 smallsurv_w=0.087619 kill_le_logn=0.589139 kill_logn_sqrtA=0.000000 kill_sqrtA_A=0.000000 kill_A_2A=0.000000 kill_gt_2A=0.000000
+
+SUMMARY label=primorial_y19 A=55 logn=16.0876 llln=2.7780 W=1.192779 terms=8 pred=1.931680 Wsmall=1.336492 ratio=0.6175
+BAND label=primorial_y19 j=0 lo=1 hi=2 w=1.000000 pred=1.000000 cnt=1 smallsurv_w=1.000000 kill_le_logn=0.000000 kill_logn_sqrtA=0.000000 kill_sqrtA_A=0.000000 kill_A_2A=0.000000 kill_gt_2A=0.000000
+BAND label=primorial_y19 j=1 lo=3 hi=4 w=0.000000 pred=0.361111 cnt=0 smallsurv_w=0.000000 kill_le_logn=0.833333 kill_logn_sqrtA=0.000000 kill_sqrtA_A=0.000000 kill_A_2A=0.000000 kill_gt_2A=0.000000
+BAND label=primorial_y19 j=2 lo=5 hi=8 w=0.000000 pred=0.213764 cnt=0 smallsurv_w=0.000000 kill_le_logn=0.759524 kill_logn_sqrtA=0.000000 kill_sqrtA_A=0.000000 kill_A_2A=0.000000 kill_gt_2A=0.000000
+BAND label=primorial_y19 j=3 lo=9 hi=16 w=0.000000 pred=0.154274 cnt=0 smallsurv_w=0.000000 kill_le_logn=0.725372 kill_logn_sqrtA=0.000000 kill_sqrtA_A=0.000000 kill_A_2A=0.000000 kill_gt_2A=0.000000
+BAND label=primorial_y19 j=4 lo=17 hi=32 w=0.077961 pred=0.120414 cnt=2 smallsurv_w=0.221674 kill_le_logn=0.487342 kill_logn_sqrtA=0.000000 kill_sqrtA_A=0.000000 kill_A_2A=0.143713 kill_gt_2A=0.000000
+BAND label=primorial_y19 j=5 lo=33 hi=55 w=0.114818 pred=0.082117 cnt=5 smallsurv_w=0.114818 kill_le_logn=0.451549 kill_logn_sqrtA=0.000000 kill_sqrtA_A=0.000000 kill_A_2A=0.000000 kill_gt_2A=0.000000
+
+SUMMARY label=greedy_y19 A=58 logn=16.2785 llln=2.7898 W=1.216358 terms=7 pred=1.938844 Wsmall=1.331336 ratio=0.6274
+BAND label=greedy_y19 j=0 lo=1 hi=2 w=1.000000 pred=1.000000 cnt=1 smallsurv_w=1.000000 kill_le_logn=0.000000 kill_logn_sqrtA=0.000000 kill_sqrtA_A=0.000000 kill_A_2A=0.000000 kill_gt_2A=0.000000
+BAND label=greedy_y19 j=1 lo=3 hi=4 w=0.000000 pred=0.361111 cnt=0 smallsurv_w=0.000000 kill_le_logn=0.833333 kill_logn_sqrtA=0.000000 kill_sqrtA_A=0.000000 kill_A_2A=0.000000 kill_gt_2A=0.000000
+BAND label=greedy_y19 j=2 lo=5 hi=8 w=0.000000 pred=0.213764 cnt=0 smallsurv_w=0.000000 kill_le_logn=0.759524 kill_logn_sqrtA=0.000000 kill_sqrtA_A=0.000000 kill_A_2A=0.000000 kill_gt_2A=0.000000
+BAND label=greedy_y19 j=3 lo=9 hi=16 w=0.076923 pred=0.154274 cnt=1 smallsurv_w=0.076923 kill_le_logn=0.648449 kill_logn_sqrtA=0.000000 kill_sqrtA_A=0.000000 kill_A_2A=0.000000 kill_gt_2A=0.000000
+BAND label=greedy_y19 j=4 lo=17 hi=32 w=0.066741 pred=0.120414 cnt=2 smallsurv_w=0.162851 kill_le_logn=0.546166 kill_logn_sqrtA=0.000000 kill_sqrtA_A=0.000000 kill_A_2A=0.096110 kill_gt_2A=0.000000
+BAND label=greedy_y19 j=5 lo=33 hi=58 w=0.072694 pred=0.089281 cnt=3 smallsurv_w=0.091562 kill_le_logn=0.527448 kill_logn_sqrtA=0.000000 kill_sqrtA_A=0.018868 kill_A_2A=0.000000 kill_gt_2A=0.000000
+
+SUMMARY label=greedy_desc_y19 A=55 logn=16.0876 llln=2.7780 W=1.192779 terms=8 pred=1.931680 Wsmall=1.336492 ratio=0.6175
+BAND label=greedy_desc_y19 j=0 lo=1 hi=2 w=1.000000 pred=1.000000 cnt=1 smallsurv_w=1.000000 kill_le_logn=0.000000 kill_logn_sqrtA=0.000000 kill_sqrtA_A=0.000000 kill_A_2A=0.000000 kill_gt_2A=0.000000
+BAND label=greedy_desc_y19 j=1 lo=3 hi=4 w=0.000000 pred=0.361111 cnt=0 smallsurv_w=0.000000 kill_le_logn=0.833333 kill_logn_sqrtA=0.000000 kill_sqrtA_A=0.000000 kill_A_2A=0.000000 kill_gt_2A=0.000000
+BAND label=greedy_desc_y19 j=2 lo=5 hi=8 w=0.000000 pred=0.213764 cnt=0 smallsurv_w=0.000000 kill_le_logn=0.759524 kill_logn_sqrtA=0.000000 kill_sqrtA_A=0.000000 kill_A_2A=0.000000 kill_gt_2A=0.000000
+BAND label=greedy_desc_y19 j=3 lo=9 hi=16 w=0.000000 pred=0.154274 cnt=0 smallsurv_w=0.000000 kill_le_logn=0.725372 kill_logn_sqrtA=0.000000 kill_sqrtA_A=0.000000 kill_A_2A=0.000000 kill_gt_2A=0.000000
+BAND label=greedy_desc_y19 j=4 lo=17 hi=32 w=0.077961 pred=0.120414 cnt=2 smallsurv_w=0.221674 kill_le_logn=0.487342 kill_logn_sqrtA=0.000000 kill_sqrtA_A=0.000000 kill_A_2A=0.143713 kill_gt_2A=0.000000
+BAND label=greedy_desc_y19 j=5 lo=33 hi=55 w=0.114818 pred=0.082117 cnt=5 smallsurv_w=0.114818 kill_le_logn=0.451549 kill_logn_sqrtA=0.000000 kill_sqrtA_A=0.000000 kill_A_2A=0.000000 kill_gt_2A=0.000000
+
+SUMMARY label=rand_repair_y19 A=58 logn=16.2785 llln=2.7898 W=1.216358 terms=7 pred=1.938844 Wsmall=1.331336 ratio=0.6274
+BAND label=rand_repair_y19 j=0 lo=1 hi=2 w=1.000000 pred=1.000000 cnt=1 smallsurv_w=1.000000 kill_le_logn=0.000000 kill_logn_sqrtA=0.000000 kill_sqrtA_A=0.000000 kill_A_2A=0.000000 kill_gt_2A=0.000000
+BAND label=rand_repair_y19 j=1 lo=3 hi=4 w=0.000000 pred=0.361111 cnt=0 smallsurv_w=0.000000 kill_le_logn=0.833333 kill_logn_sqrtA=0.000000 kill_sqrtA_A=0.000000 kill_A_2A=0.000000 kill_gt_2A=0.000000
+BAND label=rand_repair_y19 j=2 lo=5 hi=8 w=0.000000 pred=0.213764 cnt=0 smallsurv_w=0.000000 kill_le_logn=0.759524 kill_logn_sqrtA=0.000000 kill_sqrtA_A=0.000000 kill_A_2A=0.000000 kill_gt_2A=0.000000
+BAND label=rand_repair_y19 j=3 lo=9 hi=16 w=0.076923 pred=0.154274 cnt=1 smallsurv_w=0.076923 kill_le_logn=0.648449 kill_logn_sqrtA=0.000000 kill_sqrtA_A=0.000000 kill_A_2A=0.000000 kill_gt_2A=0.000000
+BAND label=rand_repair_y19 j=4 lo=17 hi=32 w=0.066741 pred=0.120414 cnt=2 smallsurv_w=0.162851 kill_le_logn=0.546166 kill_logn_sqrtA=0.000000 kill_sqrtA_A=0.000000 kill_A_2A=0.096110 kill_gt_2A=0.000000
+BAND label=rand_repair_y19 j=5 lo=33 hi=58 w=0.072694 pred=0.089281 cnt=3 smallsurv_w=0.091562 kill_le_logn=0.527448 kill_logn_sqrtA=0.000000 kill_sqrtA_A=0.018868 kill_A_2A=0.000000 kill_gt_2A=0.000000
+
+SUMMARY label=rand_n0_y19 A=62 logn=16.5646 llln=2.8073 W=2.248836 terms=13 pred=1.947621 Wsmall=2.248836 ratio=1.1547
+BAND label=rand_n0_y19 j=0 lo=1 hi=2 w=1.000000 pred=1.000000 cnt=1 smallsurv_w=1.000000 kill_le_logn=0.000000 kill_logn_sqrtA=0.000000 kill_sqrtA_A=0.000000 kill_A_2A=0.000000 kill_gt_2A=0.000000
+BAND label=rand_n0_y19 j=1 lo=3 hi=4 w=0.500000 pred=0.361111 cnt=1 smallsurv_w=0.500000 kill_le_logn=0.333333 kill_logn_sqrtA=0.000000 kill_sqrtA_A=0.000000 kill_A_2A=0.000000 kill_gt_2A=0.000000
+BAND label=rand_n0_y19 j=2 lo=5 hi=8 w=0.416667 pred=0.213764 cnt=2 smallsurv_w=0.416667 kill_le_logn=0.342857 kill_logn_sqrtA=0.000000 kill_sqrtA_A=0.000000 kill_A_2A=0.000000 kill_gt_2A=0.000000
+BAND label=rand_n0_y19 j=3 lo=9 hi=16 w=0.100000 pred=0.154274 cnt=1 smallsurv_w=0.100000 kill_le_logn=0.625372 kill_logn_sqrtA=0.000000 kill_sqrtA_A=0.000000 kill_A_2A=0.000000 kill_gt_2A=0.000000
+BAND label=rand_n0_y19 j=4 lo=17 hi=32 w=0.097222 pred=0.120414 cnt=2 smallsurv_w=0.097222 kill_le_logn=0.611794 kill_logn_sqrtA=0.000000 kill_sqrtA_A=0.000000 kill_A_2A=0.000000 kill_gt_2A=0.000000
+BAND label=rand_n0_y19 j=5 lo=33 hi=62 w=0.134947 pred=0.098058 cnt=6 smallsurv_w=0.134947 kill_le_logn=0.550201 kill_logn_sqrtA=0.000000 kill_sqrtA_A=0.000000 kill_A_2A=0.000000 kill_gt_2A=0.000000
+
+SUMMARY label=rand_n1_y19 A=60 logn=16.3851 llln=2.7964 W=1.918014 terms=13 pred=1.943341 Wsmall=1.942404 ratio=0.9870
+BAND label=rand_n1_y19 j=0 lo=1 hi=2 w=1.000000 pred=1.000000 cnt=1 smallsurv_w=1.000000 kill_le_logn=0.000000 kill_logn_sqrtA=0.000000 kill_sqrtA_A=0.000000 kill_A_2A=0.000000 kill_gt_2A=0.000000
+BAND label=rand_n1_y19 j=1 lo=3 hi=4 w=0.333333 pred=0.361111 cnt=1 smallsurv_w=0.333333 kill_le_logn=0.500000 kill_logn_sqrtA=0.000000 kill_sqrtA_A=0.000000 kill_A_2A=0.000000 kill_gt_2A=0.000000
+BAND label=rand_n1_y19 j=2 lo=5 hi=8 w=0.200000 pred=0.213764 cnt=1 smallsurv_w=0.200000 kill_le_logn=0.559524 kill_logn_sqrtA=0.000000 kill_sqrtA_A=0.000000 kill_A_2A=0.000000 kill_gt_2A=0.000000
+BAND label=rand_n1_y19 j=3 lo=9 hi=16 w=0.090909 pred=0.154274 cnt=1 smallsurv_w=0.090909 kill_le_logn=0.634463 kill_logn_sqrtA=0.000000 kill_sqrtA_A=0.000000 kill_A_2A=0.000000 kill_gt_2A=0.000000
+BAND label=rand_n1_y19 j=4 lo=17 hi=32 w=0.186958 pred=0.120414 cnt=4 smallsurv_w=0.186958 kill_le_logn=0.522058 kill_logn_sqrtA=0.000000 kill_sqrtA_A=0.000000 kill_A_2A=0.000000 kill_gt_2A=0.000000
+BAND label=rand_n1_y19 j=5 lo=33 hi=60 w=0.106813 pred=0.093778 cnt=5 smallsurv_w=0.131204 kill_le_logn=0.521422 kill_logn_sqrtA=0.000000 kill_sqrtA_A=0.024390 kill_A_2A=0.000000 kill_gt_2A=0.000000
+
+SUMMARY label=rand_n2_y19 A=57 logn=16.1912 llln=2.7845 W=2.185065 terms=13 pred=1.936498 Wsmall=2.207792 ratio=1.1284
+BAND label=rand_n2_y19 j=0 lo=1 hi=2 w=1.000000 pred=1.000000 cnt=1 smallsurv_w=1.000000 kill_le_logn=0.000000 kill_logn_sqrtA=0.000000 kill_sqrtA_A=0.000000 kill_A_2A=0.000000 kill_gt_2A=0.000000
+BAND label=rand_n2_y19 j=1 lo=3 hi=4 w=0.500000 pred=0.361111 cnt=1 smallsurv_w=0.500000 kill_le_logn=0.333333 kill_logn_sqrtA=0.000000 kill_sqrtA_A=0.000000 kill_A_2A=0.000000 kill_gt_2A=0.000000
+BAND label=rand_n2_y19 j=2 lo=5 hi=8 w=0.250000 pred=0.213764 cnt=1 smallsurv_w=0.250000 kill_le_logn=0.509524 kill_logn_sqrtA=0.000000 kill_sqrtA_A=0.000000 kill_A_2A=0.000000 kill_gt_2A=0.000000
+BAND label=rand_n2_y19 j=3 lo=9 hi=16 w=0.171429 pred=0.154274 cnt=2 smallsurv_w=0.171429 kill_le_logn=0.553943 kill_logn_sqrtA=0.000000 kill_sqrtA_A=0.000000 kill_A_2A=0.000000 kill_gt_2A=0.000000
+BAND label=rand_n2_y19 j=4 lo=17 hi=32 w=0.146416 pred=0.120414 cnt=3 smallsurv_w=0.146416 kill_le_logn=0.562600 kill_logn_sqrtA=0.000000 kill_sqrtA_A=0.000000 kill_A_2A=0.000000 kill_gt_2A=0.000000
+BAND label=rand_n2_y19 j=5 lo=33 hi=57 w=0.117220 pred=0.086935 cnt=5 smallsurv_w=0.139947 kill_le_logn=0.461821 kill_logn_sqrtA=0.000000 kill_sqrtA_A=0.022727 kill_A_2A=0.000000 kill_gt_2A=0.000000
+
+SUMMARY label=primorial_y23 A=122 logn=19.2231 llln=2.9561 W=1.279610 terms=17 pred=2.030180 Wsmall=1.394319 ratio=0.6303
+BAND label=primorial_y23 j=0 lo=1 hi=2 w=1.000000 pred=1.000000 cnt=1 smallsurv_w=1.000000 kill_le_logn=0.000000 kill_logn_sqrtA=0.000000 kill_sqrtA_A=0.000000 kill_A_2A=0.000000 kill_gt_2A=0.000000
+BAND label=primorial_y23 j=1 lo=3 hi=4 w=0.000000 pred=0.361111 cnt=0 smallsurv_w=0.000000 kill_le_logn=0.833333 kill_logn_sqrtA=0.000000 kill_sqrtA_A=0.000000 kill_A_2A=0.000000 kill_gt_2A=0.000000
+BAND label=primorial_y23 j=2 lo=5 hi=8 w=0.000000 pred=0.213764 cnt=0 smallsurv_w=0.000000 kill_le_logn=0.759524 kill_logn_sqrtA=0.000000 kill_sqrtA_A=0.000000 kill_A_2A=0.000000 kill_gt_2A=0.000000
+BAND label=primorial_y23 j=3 lo=9 hi=16 w=0.000000 pred=0.154274 cnt=0 smallsurv_w=0.000000 kill_le_logn=0.725372 kill_logn_sqrtA=0.000000 kill_sqrtA_A=0.000000 kill_A_2A=0.000000 kill_gt_2A=0.000000
+BAND label=primorial_y23 j=4 lo=17 hi=32 w=0.066741 pred=0.120414 cnt=2 smallsurv_w=0.110219 kill_le_logn=0.598797 kill_logn_sqrtA=0.000000 kill_sqrtA_A=0.000000 kill_A_2A=0.043478 kill_gt_2A=0.000000
+BAND label=primorial_y23 j=5 lo=33 hi=64 w=0.121133 pred=0.100146 cnt=6 smallsurv_w=0.148160 kill_le_logn=0.552861 kill_logn_sqrtA=0.000000 kill_sqrtA_A=0.027027 kill_A_2A=0.000000 kill_gt_2A=0.000000
+BAND label=primorial_y23 j=6 lo=65 hi=122 w=0.091736 pred=0.080470 cnt=8 smallsurv_w=0.135940 kill_le_logn=0.521124 kill_logn_sqrtA=0.000000 kill_sqrtA_A=0.023793 kill_A_2A=0.020410 kill_gt_2A=0.000000
+
+SUMMARY label=greedy_y23 A=127 logn=19.4012 llln=2.9653 W=1.279941 terms=13 pred=2.034764 Wsmall=1.368547 ratio=0.6290
+BAND label=greedy_y23 j=0 lo=1 hi=2 w=1.000000 pred=1.000000 cnt=1 smallsurv_w=1.000000 kill_le_logn=0.000000 kill_logn_sqrtA=0.000000 kill_sqrtA_A=0.000000 kill_A_2A=0.000000 kill_gt_2A=0.000000
+BAND label=greedy_y23 j=1 lo=3 hi=4 w=0.000000 pred=0.361111 cnt=0 smallsurv_w=0.000000 kill_le_logn=0.833333 kill_logn_sqrtA=0.000000 kill_sqrtA_A=0.000000 kill_A_2A=0.000000 kill_gt_2A=0.000000
+BAND label=greedy_y23 j=2 lo=5 hi=8 w=0.000000 pred=0.213764 cnt=0 smallsurv_w=0.000000 kill_le_logn=0.759524 kill_logn_sqrtA=0.000000 kill_sqrtA_A=0.000000 kill_A_2A=0.000000 kill_gt_2A=0.000000
+BAND label=greedy_y23 j=3 lo=9 hi=16 w=0.090909 pred=0.154274 cnt=1 smallsurv_w=0.090909 kill_le_logn=0.634463 kill_logn_sqrtA=0.000000 kill_sqrtA_A=0.000000 kill_A_2A=0.000000 kill_gt_2A=0.000000
+BAND label=greedy_y23 j=4 lo=17 hi=32 w=0.066741 pred=0.120414 cnt=2 smallsurv_w=0.066741 kill_le_logn=0.642275 kill_logn_sqrtA=0.000000 kill_sqrtA_A=0.000000 kill_A_2A=0.000000 kill_gt_2A=0.000000
+BAND label=greedy_y23 j=5 lo=33 hi=64 w=0.045667 pred=0.100146 cnt=2 smallsurv_w=0.089643 kill_le_logn=0.611378 kill_logn_sqrtA=0.000000 kill_sqrtA_A=0.043976 kill_A_2A=0.000000 kill_gt_2A=0.000000
+BAND label=greedy_y23 j=6 lo=65 hi=127 w=0.076624 pred=0.085054 cnt=7 smallsurv_w=0.121254 kill_le_logn=0.575814 kill_logn_sqrtA=0.000000 kill_sqrtA_A=0.034921 kill_A_2A=0.009709 kill_gt_2A=0.000000
+
+SUMMARY label=greedy_desc_y23 A=122 logn=19.2231 llln=2.9561 W=1.279610 terms=17 pred=2.030180 Wsmall=1.394319 ratio=0.6303
+BAND label=greedy_desc_y23 j=0 lo=1 hi=2 w=1.000000 pred=1.000000 cnt=1 smallsurv_w=1.000000 kill_le_logn=0.000000 kill_logn_sqrtA=0.000000 kill_sqrtA_A=0.000000 kill_A_2A=0.000000 kill_gt_2A=0.000000
+BAND label=greedy_desc_y23 j=1 lo=3 hi=4 w=0.000000 pred=0.361111 cnt=0 smallsurv_w=0.000000 kill_le_logn=0.833333 kill_logn_sqrtA=0.000000 kill_sqrtA_A=0.000000 kill_A_2A=0.000000 kill_gt_2A=0.000000
+BAND label=greedy_desc_y23 j=2 lo=5 hi=8 w=0.000000 pred=0.213764 cnt=0 smallsurv_w=0.000000 kill_le_logn=0.759524 kill_logn_sqrtA=0.000000 kill_sqrtA_A=0.000000 kill_A_2A=0.000000 kill_gt_2A=0.000000
+BAND label=greedy_desc_y23 j=3 lo=9 hi=16 w=0.000000 pred=0.154274 cnt=0 smallsurv_w=0.000000 kill_le_logn=0.725372 kill_logn_sqrtA=0.000000 kill_sqrtA_A=0.000000 kill_A_2A=0.000000 kill_gt_2A=0.000000
+BAND label=greedy_desc_y23 j=4 lo=17 hi=32 w=0.066741 pred=0.120414 cnt=2 smallsurv_w=0.110219 kill_le_logn=0.598797 kill_logn_sqrtA=0.000000 kill_sqrtA_A=0.000000 kill_A_2A=0.043478 kill_gt_2A=0.000000
+BAND label=greedy_desc_y23 j=5 lo=33 hi=64 w=0.121133 pred=0.100146 cnt=6 smallsurv_w=0.148160 kill_le_logn=0.552861 kill_logn_sqrtA=0.000000 kill_sqrtA_A=0.027027 kill_A_2A=0.000000 kill_gt_2A=0.000000
+BAND label=greedy_desc_y23 j=6 lo=65 hi=122 w=0.091736 pred=0.080470 cnt=8 smallsurv_w=0.135940 kill_le_logn=0.521124 kill_logn_sqrtA=0.000000 kill_sqrtA_A=0.023793 kill_A_2A=0.020410 kill_gt_2A=0.000000
+
+SUMMARY label=rand_repair_y23 A=127 logn=19.4012 llln=2.9653 W=1.279941 terms=13 pred=2.034764 Wsmall=1.368547 ratio=0.6290
+BAND label=rand_repair_y23 j=0 lo=1 hi=2 w=1.000000 pred=1.000000 cnt=1 smallsurv_w=1.000000 kill_le_logn=0.000000 kill_logn_sqrtA=0.000000 kill_sqrtA_A=0.000000 kill_A_2A=0.000000 kill_gt_2A=0.000000
+BAND label=rand_repair_y23 j=1 lo=3 hi=4 w=0.000000 pred=0.361111 cnt=0 smallsurv_w=0.000000 kill_le_logn=0.833333 kill_logn_sqrtA=0.000000 kill_sqrtA_A=0.000000 kill_A_2A=0.000000 kill_gt_2A=0.000000
+BAND label=rand_repair_y23 j=2 lo=5 hi=8 w=0.000000 pred=0.213764 cnt=0 smallsurv_w=0.000000 kill_le_logn=0.759524 kill_logn_sqrtA=0.000000 kill_sqrtA_A=0.000000 kill_A_2A=0.000000 kill_gt_2A=0.000000
+BAND label=rand_repair_y23 j=3 lo=9 hi=16 w=0.090909 pred=0.154274 cnt=1 smallsurv_w=0.090909 kill_le_logn=0.634463 kill_logn_sqrtA=0.000000 kill_sqrtA_A=0.000000 kill_A_2A=0.000000 kill_gt_2A=0.000000
+BAND label=rand_repair_y23 j=4 lo=17 hi=32 w=0.066741 pred=0.120414 cnt=2 smallsurv_w=0.066741 kill_le_logn=0.642275 kill_logn_sqrtA=0.000000 kill_sqrtA_A=0.000000 kill_A_2A=0.000000 kill_gt_2A=0.000000
+BAND label=rand_repair_y23 j=5 lo=33 hi=64 w=0.045667 pred=0.100146 cnt=2 smallsurv_w=0.089643 kill_le_logn=0.611378 kill_logn_sqrtA=0.000000 kill_sqrtA_A=0.043976 kill_A_2A=0.000000 kill_gt_2A=0.000000
+BAND label=rand_repair_y23 j=6 lo=65 hi=127 w=0.076624 pred=0.085054 cnt=7 smallsurv_w=0.121254 kill_le_logn=0.575814 kill_logn_sqrtA=0.000000 kill_sqrtA_A=0.034921 kill_A_2A=0.009709 kill_gt_2A=0.000000
+
+SUMMARY label=rand_n0_y23 A=132 logn=19.5598 llln=2.9735 W=1.981405 terms=20 pred=2.039131 Wsmall=2.061181 ratio=0.9717
+BAND label=rand_n0_y23 j=0 lo=1 hi=2 w=1.000000 pred=1.000000 cnt=1 smallsurv_w=1.000000 kill_le_logn=0.000000 kill_logn_sqrtA=0.000000 kill_sqrtA_A=0.000000 kill_A_2A=0.000000 kill_gt_2A=0.000000
+BAND label=rand_n0_y23 j=1 lo=3 hi=4 w=0.333333 pred=0.361111 cnt=1 smallsurv_w=0.333333 kill_le_logn=0.500000 kill_logn_sqrtA=0.000000 kill_sqrtA_A=0.000000 kill_A_2A=0.000000 kill_gt_2A=0.000000
+BAND label=rand_n0_y23 j=2 lo=5 hi=8 w=0.200000 pred=0.213764 cnt=1 smallsurv_w=0.200000 kill_le_logn=0.559524 kill_logn_sqrtA=0.000000 kill_sqrtA_A=0.000000 kill_A_2A=0.000000 kill_gt_2A=0.000000
+BAND label=rand_n0_y23 j=3 lo=9 hi=16 w=0.111111 pred=0.154274 cnt=1 smallsurv_w=0.111111 kill_le_logn=0.614261 kill_logn_sqrtA=0.000000 kill_sqrtA_A=0.000000 kill_A_2A=0.000000 kill_gt_2A=0.000000
+BAND label=rand_n0_y23 j=4 lo=17 hi=32 w=0.102302 pred=0.120414 cnt=2 smallsurv_w=0.102302 kill_le_logn=0.606714 kill_logn_sqrtA=0.000000 kill_sqrtA_A=0.000000 kill_A_2A=0.000000 kill_gt_2A=0.000000
+BAND label=rand_n0_y23 j=5 lo=33 hi=64 w=0.151133 pred=0.100146 cnt=7 smallsurv_w=0.179704 kill_le_logn=0.521316 kill_logn_sqrtA=0.000000 kill_sqrtA_A=0.028571 kill_A_2A=0.000000 kill_gt_2A=0.000000
+BAND label=rand_n0_y23 j=6 lo=65 hi=128 w=0.075774 pred=0.085054 cnt=6 smallsurv_w=0.126978 kill_le_logn=0.570090 kill_logn_sqrtA=0.000000 kill_sqrtA_A=0.033859 kill_A_2A=0.017346 kill_gt_2A=0.000000
+BAND label=rand_n0_y23 j=7 lo=129 hi=132 w=0.007752 pred=0.004367 cnt=1 smallsurv_w=0.007752 kill_le_logn=0.030714 kill_logn_sqrtA=0.000000 kill_sqrtA_A=0.000000 kill_A_2A=0.000000 kill_gt_2A=0.000000
+
+SUMMARY label=rand_n1_y23 A=143 logn=19.8688 llln=2.9892 W=2.407616 terms=23 pred=2.048072 Wsmall=2.460381 ratio=1.1756
+BAND label=rand_n1_y23 j=0 lo=1 hi=2 w=1.000000 pred=1.000000 cnt=1 smallsurv_w=1.000000 kill_le_logn=0.000000 kill_logn_sqrtA=0.000000 kill_sqrtA_A=0.000000 kill_A_2A=0.000000 kill_gt_2A=0.000000
+BAND label=rand_n1_y23 j=1 lo=3 hi=4 w=0.500000 pred=0.361111 cnt=1 smallsurv_w=0.500000 kill_le_logn=0.333333 kill_logn_sqrtA=0.000000 kill_sqrtA_A=0.000000 kill_A_2A=0.000000 kill_gt_2A=0.000000
+BAND label=rand_n1_y23 j=2 lo=5 hi=8 w=0.416667 pred=0.213764 cnt=2 smallsurv_w=0.416667 kill_le_logn=0.342857 kill_logn_sqrtA=0.000000 kill_sqrtA_A=0.000000 kill_A_2A=0.000000 kill_gt_2A=0.000000
+BAND label=rand_n1_y23 j=3 lo=9 hi=16 w=0.083333 pred=0.154274 cnt=1 smallsurv_w=0.083333 kill_le_logn=0.642039 kill_logn_sqrtA=0.000000 kill_sqrtA_A=0.000000 kill_A_2A=0.000000 kill_gt_2A=0.000000
+BAND label=rand_n1_y23 j=4 lo=17 hi=32 w=0.205177 pred=0.120414 cnt=4 smallsurv_w=0.205177 kill_le_logn=0.503839 kill_logn_sqrtA=0.000000 kill_sqrtA_A=0.000000 kill_A_2A=0.000000 kill_gt_2A=0.000000
+BAND label=rand_n1_y23 j=5 lo=33 hi=64 w=0.113783 pred=0.100146 cnt=5 smallsurv_w=0.135522 kill_le_logn=0.565499 kill_logn_sqrtA=0.000000 kill_sqrtA_A=0.021739 kill_A_2A=0.000000 kill_gt_2A=0.000000
+BAND label=rand_n1_y23 j=6 lo=65 hi=128 w=0.074261 pred=0.085054 cnt=7 smallsurv_w=0.105287 kill_le_logn=0.591781 kill_logn_sqrtA=0.000000 kill_sqrtA_A=0.022962 kill_A_2A=0.008065 kill_gt_2A=0.000000
+BAND label=rand_n1_y23 j=7 lo=129 hi=143 w=0.014395 pred=0.013309 cnt=2 smallsurv_w=0.014395 kill_le_logn=0.103823 kill_logn_sqrtA=0.000000 kill_sqrtA_A=0.000000 kill_A_2A=0.000000 kill_gt_2A=0.000000
+
+SUMMARY label=rand_n2_y23 A=142 logn=19.8343 llln=2.9874 W=2.033627 terms=24 pred=2.047294 Wsmall=2.060255 ratio=0.9933
+BAND label=rand_n2_y23 j=0 lo=1 hi=2 w=1.000000 pred=1.000000 cnt=1 smallsurv_w=1.000000 kill_le_logn=0.000000 kill_logn_sqrtA=0.000000 kill_sqrtA_A=0.000000 kill_A_2A=0.000000 kill_gt_2A=0.000000
+BAND label=rand_n2_y23 j=1 lo=3 hi=4 w=0.333333 pred=0.361111 cnt=1 smallsurv_w=0.333333 kill_le_logn=0.500000 kill_logn_sqrtA=0.000000 kill_sqrtA_A=0.000000 kill_A_2A=0.000000 kill_gt_2A=0.000000
+BAND label=rand_n2_y23 j=2 lo=5 hi=8 w=0.142857 pred=0.213764 cnt=1 smallsurv_w=0.142857 kill_le_logn=0.616667 kill_logn_sqrtA=0.000000 kill_sqrtA_A=0.000000 kill_A_2A=0.000000 kill_gt_2A=0.000000
+BAND label=rand_n2_y23 j=3 lo=9 hi=16 w=0.177778 pred=0.154274 cnt=2 smallsurv_w=0.177778 kill_le_logn=0.547594 kill_logn_sqrtA=0.000000 kill_sqrtA_A=0.000000 kill_A_2A=0.000000 kill_gt_2A=0.000000
+BAND label=rand_n2_y23 j=4 lo=17 hi=32 w=0.172509 pred=0.120414 cnt=4 smallsurv_w=0.172509 kill_le_logn=0.536508 kill_logn_sqrtA=0.000000 kill_sqrtA_A=0.000000 kill_A_2A=0.000000 kill_gt_2A=0.000000
+BAND label=rand_n2_y23 j=5 lo=33 hi=64 w=0.101408 pred=0.100146 cnt=5 smallsurv_w=0.101408 kill_le_logn=0.599612 kill_logn_sqrtA=0.000000 kill_sqrtA_A=0.000000 kill_A_2A=0.000000 kill_gt_2A=0.000000
+BAND label=rand_n2_y23 j=6 lo=65 hi=128 w=0.090582 pred=0.085054 cnt=8 smallsurv_w=0.110118 kill_le_logn=0.586951 kill_logn_sqrtA=0.000000 kill_sqrtA_A=0.010989 kill_A_2A=0.008547 kill_gt_2A=0.000000
+BAND label=rand_n2_y23 j=7 lo=129 hi=142 w=0.015159 pred=0.012530 cnt=2 smallsurv_w=0.022252 kill_le_logn=0.088974 kill_logn_sqrtA=0.000000 kill_sqrtA_A=0.007092 kill_A_2A=0.000000 kill_gt_2A=0.000000
