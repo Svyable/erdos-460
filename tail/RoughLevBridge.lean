@@ -629,14 +629,14 @@ theorem bandWeight_eq_zero_of_forall_prime_dvd {n k : ℕ} (hk : 1 ≤ k)
   apply Finset.sum_eq_zero
   intro a ha
   rw [mem_filter, mem_Ico] at ha
-  obtain ⟨⟨hlo, hhi⟩, han, hrough⟩ := ha
+  obtain ⟨⟨hlo, hhi⟩, _han, hrough⟩ := ha
   exfalso
   have ha2 : 2 ≤ a := le_trans (by
     calc (2 : ℕ) = 2 ^ 1 := by norm_num
       _ ≤ 2 ^ k := Nat.pow_le_pow_right (by norm_num) hk) hlo
   obtain ⟨p, hp, hpa⟩ := Nat.exists_prime_and_dvd (show a ≠ 1 by omega)
   have hple : p ≤ a := Nat.le_of_dvd (by omega) hpa
-  exact hrough ⟨p, hp, hple, Nat.dvd_sub (h p hp (by omega)) hpa han.le⟩
+  exact hrough ⟨p, hp, hple, Nat.dvd_sub (h p hp (by omega)) hpa⟩
 
 /-- **Shifted primorial band kill (unconditional).** If every prime below
 the band top divides `n - 1` (e.g. `n = k·y# + 1`) and `k ≥ 2`, the band
@@ -661,7 +661,7 @@ theorem bandWeight_eq_zero_of_forall_prime_dvd_pred {n k : ℕ} (hk : 2 ≤ k)
     Nat.exists_prime_and_dvd (show a - 1 ≠ 1 by omega)
   have hple : p ≤ a - 1 := Nat.le_of_dvd (by omega) hpa
   have hdvd : p ∣ n - a := by
-    have hsub := Nat.dvd_sub (h p hp (by omega)) hpa (by omega : a - 1 ≤ n - 1)
+    have hsub := Nat.dvd_sub (h p hp (by omega)) hpa
     rwa [show n - 1 - (a - 1) = n - a by omega] at hsub
   exact hrough ⟨p, hp, by omega, hdvd⟩
 
@@ -754,11 +754,7 @@ theorem mean_ge_not_forall_pos (m : ℕ) :
     | zero => simp
     | succ m ih =>
       rw [Finset.sum_range_succ, ih]
-      by_cases hm : m + 1 = 0
-      · omega
-      · simp [hm]
-        push_cast
-        ring
+      simp
   rw [hsum]
 
 end FCReference.Erdos460.RoughTail
