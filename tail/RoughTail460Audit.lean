@@ -21,3 +21,15 @@ import RoughLevBridge
 #print axioms FCReference.Erdos460.RoughTail.roughSum_tendsto_of_levDeficit
 #print axioms FCReference.Erdos460.RoughTail.levDeficit_c_le
 #print axioms FCReference.Erdos460.RoughTail.scaleSet_two
+#print axioms FCReference.Erdos460.RoughTail.bandWeight_nonneg
+#print axioms FCReference.Erdos460.RoughTail.scaleSet_subset_lowBandScales
+#print axioms FCReference.Erdos460.RoughTail.sum_bandWeight_le_lowRoughSum_of_subset_lowBandScales
+#print axioms FCReference.Erdos460.RoughTail.tendsto_lowBandScales_harmonic
+#print axioms FCReference.Erdos460.RoughTail.bandMassUnbounded_iff_tendsto_lowBandSum
+#print axioms FCReference.Erdos460.RoughTail.roughSum_tendsto_of_bandMassUnbounded
+#print axioms FCReference.Erdos460.RoughTail.bandMassUnbounded_of_goodScaleMassUnbounded
+#print axioms FCReference.Erdos460.RoughTail.goodScaleMassUnbounded_of_levDeficit
+#print axioms FCReference.Erdos460.RoughTail.roughSum_tendsto_of_goodScaleMassUnbounded
+#print axioms FCReference.Erdos460.RoughTail.exists_frequently_lowBandSum_lt_of_not_tendsto
+#print axioms FCReference.Erdos460.RoughTail.exists_frequently_goodScaleMass_lt_of_not_tendsto
+#print axioms FCReference.Erdos460.RoughTail.goodScaleMassUnbounded_of_nonpos

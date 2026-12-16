@@ -31,6 +31,17 @@ sum (`sum_bandWeight_le_lowRoughSum`), each band weight is at most `1`
 (`bandWeight_le_one`, so the hypothesis forces `c ≤ k` on good scales),
 and the harmonic mass of `scaleSet n` tends to infinity
 (`tendsto_scaleSet_harmonic`).
+
+Weakening (this file, second half): the positive harmonic *proportion* in
+`LevDeficit` is far more than the bridge needs. It suffices that the good
+scales (band weight at least `c / k`, `c > 0`) carry *unbounded* harmonic
+mass eventually (`GoodScaleMassUnbounded`), over the wider range
+`lowBandScales n` of all dyadic scales below `n^(1/4)`; and the exact wall
+of the whole dyadic-band route is `BandMassUnbounded`, equivalent to
+divergence of the low-band weight sum. Contrapositives give the falsifier
+shape: a bounded subsequence for (iii) forces bounded low-band mass, and
+bounded good-scale harmonic mass for every `c > 0`, along a subsequence.
+`LevDeficit` itself remains unproved; (i)/(iii) remain open.
 -/
 
 @[expose] public section
@@ -116,6 +127,11 @@ noncomputable def bandWeight (n k : ℕ) : ℝ :=
   ∑ a ∈ (Finset.Ico (2 ^ k) (2 ^ (k + 1))).filter (fun a ↦ a < n ∧ Rough n a),
     (1 : ℝ) / a
 
+/-- Band weights are nonnegative. -/
+theorem bandWeight_nonneg (n k : ℕ) : 0 ≤ bandWeight n k := by
+  unfold bandWeight
+  exact Finset.sum_nonneg fun a _ ↦ one_div_nonneg.mpr (Nat.cast_nonneg a)
+
 /-- **Boundary control.** Every band weight is at most `1`: at most `2^k`
 terms, each at most `1 / 2^k`. Hence `c / k ≤ bandWeight n k` with `k ≥ 1`
 forces `c ≤ k`; the deficit hypothesis is a non-vacuous constraint. -/
@@ -152,10 +168,26 @@ i.e. `(log n)^2 ≲ 2^k` and `2^(k+1) ≤ n^(1/4)` (see `pow_succ_le_rpow`). -/
 def scaleSet (n : ℕ) : Finset ℕ :=
   Finset.Icc (2 * Nat.log 2 (Nat.log 2 n) + 1) (Nat.log 2 n / 4 - 1)
 
-/-- For `k` in the scale range, the whole band lies below `n^(1/4)`. -/
-theorem pow_succ_le_rpow {n k : ℕ} (hk : k ∈ scaleSet n) :
-    (2 : ℝ) ^ (k + 1) ≤ (n : ℝ) ^ ((1 : ℝ) / 4) := by
+/-- All dyadic scales `k ≥ 1` whose band lies below `n^(1/4)`, with no lower
+cutoff: the widest range the band-disjointness comparison supports. The
+`k = 0` band (weight at most `1`) is excluded, a bounded loss. The LEV
+range `scaleSet n` is a subset. -/
+def lowBandScales (n : ℕ) : Finset ℕ :=
+  Finset.Icc 1 (Nat.log 2 n / 4 - 1)
+
+theorem scaleSet_subset_lowBandScales (n : ℕ) :
+    scaleSet n ⊆ lowBandScales n := by
+  intro k hk
   rw [scaleSet, mem_Icc] at hk
+  rw [lowBandScales, mem_Icc]
+  exact ⟨by omega, hk.2⟩
+
+/-- For `k` a low band scale, the whole band lies below `n^(1/4)`. Only the
+upper cutoff is used. -/
+theorem pow_succ_le_rpow_of_mem_lowBandScales {n k : ℕ}
+    (hk : k ∈ lowBandScales n) :
+    (2 : ℝ) ^ (k + 1) ≤ (n : ℝ) ^ ((1 : ℝ) / 4) := by
+  rw [lowBandScales, mem_Icc] at hk
   have hL : 4 * (k + 1) ≤ Nat.log 2 n := by
     have h1 : k + 1 ≤ Nat.log 2 n / 4 := by
       by_cases h : Nat.log 2 n / 4 = 0
@@ -181,12 +213,17 @@ theorem pow_succ_le_rpow {n k : ℕ} (hk : k ∈ scaleSet n) :
     rw [this, Real.rpow_natCast]
   rwa [h2] at h1
 
+/-- For `k` in the LEV scale range, the whole band lies below `n^(1/4)`. -/
+theorem pow_succ_le_rpow {n k : ℕ} (hk : k ∈ scaleSet n) :
+    (2 : ℝ) ^ (k + 1) ≤ (n : ℝ) ^ ((1 : ℝ) / 4) :=
+  pow_succ_le_rpow_of_mem_lowBandScales (scaleSet_subset_lowBandScales n hk)
+
 /-- **Band disjointness / sum comparison (unconditional).** The band weights
 over any set of scales in `scaleSet n` sum to at most the low rough sum at
 `ε = 1/4`: dyadic bands are disjoint, and every rough band element is
 selected and below `n^(1/4)`. -/
-theorem sum_bandWeight_le_lowRoughSum {n : ℕ} {G : Finset ℕ}
-    (hG : G ⊆ scaleSet n) :
+theorem sum_bandWeight_le_lowRoughSum_of_subset_lowBandScales
+    {n : ℕ} {G : Finset ℕ} (hG : G ⊆ lowBandScales n) :
     ∑ k ∈ G, bandWeight n k ≤ lowRoughSum true (1 / 4) n := by
   classical
   have hdisj : (G : Set ℕ).PairwiseDisjoint
@@ -217,9 +254,16 @@ theorem sum_bandWeight_le_lowRoughSum {n : ℕ} {G : Finset ℕ}
     · have hband : (a : ℝ) < (2 : ℝ) ^ (k + 1) := by
         have h : a < 2 ^ (k + 1) := hhi
         exact_mod_cast h
-      exact hband.trans_le (pow_succ_le_rpow (hG hkG))
+      exact hband.trans_le (pow_succ_le_rpow_of_mem_lowBandScales (hG hkG))
   · intro a _ _
     positivity
+
+/-- Band weights over LEV scales sum to at most the low rough sum. -/
+theorem sum_bandWeight_le_lowRoughSum {n : ℕ} {G : Finset ℕ}
+    (hG : G ⊆ scaleSet n) :
+    ∑ k ∈ G, bandWeight n k ≤ lowRoughSum true (1 / 4) n :=
+  sum_bandWeight_le_lowRoughSum_of_subset_lowBandScales
+    (hG.trans (scaleSet_subset_lowBandScales n))
 
 /-- Harmonic block: `M` dyadic doublings contribute at least `M / 2`. -/
 theorem harmonic_block (a M : ℕ) (ha : 1 ≤ a) :
@@ -360,6 +404,157 @@ theorem roughSum_tendsto_of_levDeficit {c ρ : ℝ} (h : LevDeficit c ρ) :
         exact Finset.sum_congr rfl fun k _ ↦ by rw [mul_one_div]
     _ ≤ ∑ k ∈ G, bandWeight n k := Finset.sum_le_sum hGband
     _ ≤ lowRoughSum true (1 / 4) n := sum_bandWeight_le_lowRoughSum hGsub
+
+/-! ### Weakening the deficit hypothesis: unbounded mass, not proportion
+
+The proportion `ρ` in `LevDeficit` is not what the bridge consumes: since
+the harmonic mass of the scale range tends to infinity, a positive
+proportion is one way to get *unbounded* good-scale harmonic mass, but any
+unbounded mass (e.g. the square root of the total mass, a proportion
+tending to `0`) composes identically. The good scales may also range over
+all of `lowBandScales n`, not only the LEV window. Both weakenings are
+proved below; the converse (weak hypothesis ⇒ `LevDeficit`) is *not*
+asserted — for the concrete `bandWeight` both are unproved, and (iii)
+remains open. -/
+
+/-- **Weak deficit hypothesis.** Eventually, good scales (band weight at
+least `c / k`) inside `lowBandScales n` carry harmonic mass at least `M`,
+for every threshold `M`. No proportion of the total scale mass is demanded.
+For `c ≤ 0` this is vacuous (see `goodScaleMassUnbounded_of_nonpos`); the
+content is at `c > 0`. -/
+def GoodScaleMassUnbounded (c : ℝ) : Prop :=
+  ∀ M : ℝ, ∀ᶠ n : ℕ in atTop, ∃ G ⊆ lowBandScales n,
+    (∀ k ∈ G, c / (k : ℝ) ≤ bandWeight n k) ∧
+    M ≤ ∑ k ∈ G, (1 : ℝ) / k
+
+/-- **Exact wall of the dyadic-band route.** Eventually, some set of low
+band scales carries total band weight at least `M`, for every `M`. -/
+def BandMassUnbounded : Prop :=
+  ∀ M : ℝ, ∀ᶠ n : ℕ in atTop, ∃ G ⊆ lowBandScales n,
+    M ≤ ∑ k ∈ G, bandWeight n k
+
+/-- The harmonic mass of all low band scales tends to infinity (it contains
+the LEV window). -/
+theorem tendsto_lowBandScales_harmonic :
+    Tendsto (fun n ↦ ∑ k ∈ lowBandScales n, (1 : ℝ) / k) atTop atTop :=
+  tendsto_atTop_mono
+    (fun n ↦ Finset.sum_le_sum_of_subset_of_nonneg
+      (scaleSet_subset_lowBandScales n) fun k _ _ ↦ by positivity)
+    tendsto_scaleSet_harmonic
+
+/-- **Sharpness of the band route.** `BandMassUnbounded` is exactly
+divergence of the full low-band weight sum: no weaker hypothesis phrased
+in terms of these band weights can drive the comparison with
+`lowRoughSum`. -/
+theorem bandMassUnbounded_iff_tendsto_lowBandSum :
+    BandMassUnbounded ↔
+      Tendsto (fun n ↦ ∑ k ∈ lowBandScales n, bandWeight n k) atTop atTop := by
+  constructor
+  · intro h
+    rw [tendsto_atTop_atTop]
+    intro M
+    obtain ⟨N, hN⟩ := eventually_atTop.mp (h M)
+    refine ⟨N, fun n hn ↦ ?_⟩
+    obtain ⟨G, hG, hM⟩ := hN n hn
+    exact hM.trans (Finset.sum_le_sum_of_subset_of_nonneg hG
+      fun k _ _ ↦ bandWeight_nonneg n k)
+  · intro h M
+    filter_upwards [h.eventually_ge_atTop M] with n hn
+    exact ⟨lowBandScales n, subset_rfl, hn⟩
+
+/-- **Conditional bridge, weakest band form.** Unbounded low-band mass
+implies part (iii)'s rough sum tends to infinity, via the `ε = 1/4` tail
+reduction. `BandMassUnbounded` itself is unproved; (iii) remains open. -/
+theorem roughSum_tendsto_of_bandMassUnbounded (h : BandMassUnbounded) :
+    Tendsto (roughSum true) atTop atTop := by
+  rw [roughSum_tendsto_iff true (by norm_num : (0 : ℝ) < 1 / 4)]
+  refine tendsto_atTop_mono' atTop ?_
+    (bandMassUnbounded_iff_tendsto_lowBandSum.mp h)
+  filter_upwards with n
+  exact sum_bandWeight_le_lowRoughSum_of_subset_lowBandScales subset_rfl
+
+/-- Good scales with unbounded harmonic mass give unbounded band mass
+(each good scale contributes at least `c / k`). -/
+theorem bandMassUnbounded_of_goodScaleMassUnbounded {c : ℝ} (hc : 0 < c)
+    (h : GoodScaleMassUnbounded c) : BandMassUnbounded := by
+  intro M
+  filter_upwards [h (M / c)] with n hn
+  obtain ⟨G, hG, hband, hM⟩ := hn
+  refine ⟨G, hG, ?_⟩
+  calc M = c * (M / c) := by field_simp
+    _ ≤ c * ∑ k ∈ G, (1 : ℝ) / k :=
+        mul_le_mul_of_nonneg_left hM hc.le
+    _ = ∑ k ∈ G, c / (k : ℝ) := by
+        rw [Finset.mul_sum]
+        exact Finset.sum_congr rfl fun k _ ↦ by rw [mul_one_div]
+    _ ≤ ∑ k ∈ G, bandWeight n k := Finset.sum_le_sum hband
+
+/-- **The weakening.** `LevDeficit c ρ` (positive harmonic proportion of
+the LEV window) implies `GoodScaleMassUnbounded c` (unbounded good-scale
+harmonic mass over all low band scales): the proportion times the
+diverging total mass clears every threshold. -/
+theorem goodScaleMassUnbounded_of_levDeficit {c ρ : ℝ}
+    (h : LevDeficit c ρ) : GoodScaleMassUnbounded c := by
+  obtain ⟨-, hρ, -, hev⟩ := h
+  intro M
+  filter_upwards [hev,
+    tendsto_scaleSet_harmonic.eventually_ge_atTop (M / ρ)] with n hn htot
+  obtain ⟨G, hGsub, hband, hprop⟩ := hn
+  refine ⟨G, hGsub.trans (scaleSet_subset_lowBandScales n), hband, ?_⟩
+  calc M = ρ * (M / ρ) := by field_simp
+    _ ≤ ρ * ∑ k ∈ scaleSet n, (1 : ℝ) / k :=
+        mul_le_mul_of_nonneg_left htot hρ.le
+    _ ≤ ∑ k ∈ G, (1 : ℝ) / k := hprop
+
+/-- **Conditional bridge, weak form.** `GoodScaleMassUnbounded c` with
+`c > 0` implies part (iii)'s rough sum tends to infinity. This strictly
+weakens the hypothesis shape of `roughSum_tendsto_of_levDeficit` (no
+proportion, wider scale range); the hypothesis itself is unproved. -/
+theorem roughSum_tendsto_of_goodScaleMassUnbounded {c : ℝ} (hc : 0 < c)
+    (h : GoodScaleMassUnbounded c) :
+    Tendsto (roughSum true) atTop atTop :=
+  roughSum_tendsto_of_bandMassUnbounded
+    (bandMassUnbounded_of_goodScaleMassUnbounded hc h)
+
+/-- **Falsifier shape (band mass).** If (iii)'s rough sum does not tend to
+infinity, the total low-band weight is bounded along a subsequence: a
+bounded-subsequence construction must deplete essentially all low bands
+simultaneously, not merely move weight between them. -/
+theorem exists_frequently_lowBandSum_lt_of_not_tendsto
+    (h : ¬ Tendsto (roughSum true) atTop atTop) :
+    ∃ M : ℝ, ∃ᶠ n : ℕ in atTop,
+      ∑ k ∈ lowBandScales n, bandWeight n k < M := by
+  by_contra hcon
+  simp only [not_exists, not_frequently, not_lt] at hcon
+  exact h (roughSum_tendsto_of_bandMassUnbounded fun M ↦
+    (hcon M).mono fun n hn ↦ ⟨lowBandScales n, subset_rfl, hn⟩)
+
+/-- **Falsifier shape (good scales).** If (iii)'s rough sum does not tend
+to infinity, then for every `c > 0` the good scales (`c / k ≤ bandWeight`)
+carry bounded harmonic mass along a subsequence — while the total
+low-band harmonic mass tends to infinity, so the good proportion tends to
+`0` along that subsequence. This is the exact depletion a refutation of
+(iii) must achieve. -/
+theorem exists_frequently_goodScaleMass_lt_of_not_tendsto {c : ℝ}
+    (hc : 0 < c) (h : ¬ Tendsto (roughSum true) atTop atTop) :
+    ∃ M : ℝ, ∃ᶠ n : ℕ in atTop, ∀ G ⊆ lowBandScales n,
+      (∀ k ∈ G, c / (k : ℝ) ≤ bandWeight n k) →
+      ∑ k ∈ G, (1 : ℝ) / k < M := by
+  by_contra hcon
+  push Not at hcon
+  exact h (roughSum_tendsto_of_goodScaleMassUnbounded hc hcon)
+
+/-- **Boundary control.** For `c ≤ 0` the weak hypothesis is vacuous:
+every scale is "good" and the total harmonic mass already diverges. The
+hypothesis `0 < c` in the bridge is essential. -/
+theorem goodScaleMassUnbounded_of_nonpos {c : ℝ} (hc : c ≤ 0) :
+    GoodScaleMassUnbounded c := by
+  intro M
+  filter_upwards [tendsto_lowBandScales_harmonic.eventually_ge_atTop M]
+    with n hn
+  refine ⟨lowBandScales n, subset_rfl, fun k _ ↦ ?_, hn⟩
+  exact (div_nonpos_of_nonpos_of_nonneg hc (Nat.cast_nonneg k)).trans
+    (bandWeight_nonneg n k)
 
 /-! ### Valuable tests: positive, falsifier/boundary controls -/
 
