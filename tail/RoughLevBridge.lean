@@ -757,4 +757,238 @@ theorem mean_ge_not_forall_pos (m : ℕ) :
       simp
   rw [hsum]
 
+/-! ### Exceptional sets are periodic; second moments alone cannot empty them
+
+At a fixed scale `k`, `bandWeight n k` depends on `n` only through the
+residues `n mod p` for primes `p < 2^(k+1)`: shifting `n` by any common
+multiple `M` of those primes (e.g. the primorial) leaves the band weight
+unchanged, once the band lies below `n`. Hence a single bad `n` at scale
+`k` propagates to the whole arithmetic progression `n + jM`: in a window
+of `J` periods the bad count is at least `J`, i.e. bad density at least
+`1 / M`. Exceptional-set elimination by averaging over `n` therefore
+needs a bad-density bound *below* `1 / M` — with `M` primorial in
+`2^(k+1)`, far beyond what first/second moments over feasible windows
+deliver, and `secondMoment_ge_not_forall_pos` shows moment data alone
+(mean and second moment at the cap, total squared deficit `≤ 1`) is
+compatible with a zero in every window. The finite Paley–Zygmund bound
+below is what the second moment *does* give: a lower bound on the good
+count, never emptiness. The usable elimination criterion is exact:
+`good_of_deficit_lt` — if the total deficit over `J` periods is below
+`(1 - t) * J`, then `n` itself is good at threshold `t`. Proving that
+deficit bound for the concrete `bandWeight` at some `t = c / k`, for
+every large `n` and unboundedly many scales, is the remaining wall;
+(i)/(iii) remain open. -/
+
+/-- **Roughness is periodic in `n`.** If every prime `p ≤ a` divides `M`
+and `a ≤ n`, then `a` is rough for `n + M` iff it is rough for `n`:
+`p ∣ n + M - a = (n - a) + M` iff `p ∣ n - a`. -/
+theorem rough_add_period {n a M : ℕ} (ha : a ≤ n)
+    (hM : ∀ p : ℕ, p.Prime → p ≤ a → p ∣ M) :
+    Rough (n + M) a ↔ Rough n a := by
+  have hsub : n + M - a = (n - a) + M := by omega
+  constructor
+  · intro h ⟨p, hp, hpa, hpdvd⟩
+    exact h ⟨p, hp, hpa, by
+      rw [hsub]
+      exact dvd_add hpdvd (hM p hp hpa)⟩
+  · intro h ⟨p, hp, hpa, hpdvd⟩
+    exact h ⟨p, hp, hpa, by
+      rw [hsub] at hpdvd
+      exact (Nat.dvd_add_iff_left (hM p hp hpa)).mp hpdvd⟩
+
+/-- **Band weight is periodic in `n` (unconditional).** If the band lies
+below `n` and every prime below the band top divides `M`, then
+`bandWeight (n + M) k = bandWeight n k`. -/
+theorem bandWeight_add_period {n k M : ℕ} (hn : 2 ^ (k + 1) ≤ n)
+    (hM : ∀ p : ℕ, p.Prime → p < 2 ^ (k + 1) → p ∣ M) :
+    bandWeight (n + M) k = bandWeight n k := by
+  classical
+  unfold bandWeight
+  congr 1
+  apply Finset.filter_congr
+  intro a ha
+  rw [mem_Ico] at ha
+  have han : a < n := lt_of_lt_of_le ha.2 hn
+  have hrough : Rough (n + M) a ↔ Rough n a :=
+    rough_add_period han.le fun p hp hpa ↦ hM p hp (lt_of_le_of_lt hpa ha.2)
+  constructor
+  · rintro ⟨-, hr⟩
+    exact ⟨han, hrough.mp hr⟩
+  · rintro ⟨-, hr⟩
+    exact ⟨lt_of_lt_of_le han (Nat.le_add_right n M), hrough.mpr hr⟩
+
+/-- Iterated period shift: `bandWeight (n + j * M) k = bandWeight n k`. -/
+theorem bandWeight_add_mul_period {n k M : ℕ} (hn : 2 ^ (k + 1) ≤ n)
+    (hM : ∀ p : ℕ, p.Prime → p < 2 ^ (k + 1) → p ∣ M) (j : ℕ) :
+    bandWeight (n + j * M) k = bandWeight n k := by
+  induction j with
+  | zero => simp
+  | succ j ih =>
+    have h1 : n + (j + 1) * M = (n + j * M) + M := by ring
+    rw [h1, bandWeight_add_period (le_trans hn (Nat.le_add_right n (j * M))) hM, ih]
+
+/-- **Bad `n` propagates: bad count over `J` periods is at least `J`.**
+If `bandWeight n k < t` and `M > 0` is a period as above, the window
+`[n, n + J * M)` contains at least `J` bad values `n + j * M`, `j < J`:
+bad density at scale `k` is at least `1 / M` in every such window
+anchored at a bad `n`. -/
+theorem card_bad_translates_le {n k M J : ℕ} {t : ℝ} (hMpos : 0 < M)
+    (hn : 2 ^ (k + 1) ≤ n)
+    (hM : ∀ p : ℕ, p.Prime → p < 2 ^ (k + 1) → p ∣ M)
+    (hbad : bandWeight n k < t) :
+    J ≤ ((Finset.Ico n (n + J * M)).filter
+      (fun m ↦ bandWeight m k < t)).card := by
+  classical
+  have h := Finset.card_le_card_of_injOn (fun j ↦ n + j * M)
+    (s := Finset.range J)
+    (t := (Finset.Ico n (n + J * M)).filter (fun m ↦ bandWeight m k < t))
+    (by
+      intro j hj
+      rw [mem_range] at hj
+      rw [mem_filter, mem_Ico]
+      refine ⟨⟨Nat.le_add_right n (j * M), ?_⟩, ?_⟩
+      · have : j * M < J * M := Nat.mul_lt_mul_right hMpos hj
+        omega
+      · rw [bandWeight_add_mul_period hn hM j]
+        exact hbad)
+    (by
+      intro i _ j _ hij
+      have hmul : i * M = j * M := by omega
+      exact Nat.eq_of_mul_eq_mul_right hMpos hmul)
+  rwa [Finset.card_range] at h
+
+/-- **Exact elimination criterion (count form).** Contrapositive of
+propagation: if the bad count in `[n, n + J * M)` is below `J`, then `n`
+itself is good at threshold `t`. Averaging must beat bad density
+`1 / M` to eliminate the exceptional set at scale `k`. -/
+theorem good_of_bad_card_lt {n k M J : ℕ} {t : ℝ} (hMpos : 0 < M)
+    (hn : 2 ^ (k + 1) ≤ n)
+    (hM : ∀ p : ℕ, p.Prime → p < 2 ^ (k + 1) → p ∣ M)
+    (hcard : ((Finset.Ico n (n + J * M)).filter
+      (fun m ↦ bandWeight m k < t)).card < J) :
+    t ≤ bandWeight n k := by
+  by_contra h
+  push Not at h
+  exact absurd (card_bad_translates_le hMpos hn hM h) (not_le.mpr hcard)
+
+/-- **Exact elimination criterion (deficit form).** If the total deficit
+`∑ m ∈ [n, n + J * M), (1 - bandWeight m k)` is below `(1 - t) * J`
+(with `t < 1`), then `n` is good at threshold `t`: otherwise reverse
+Markov plus propagation force deficit at least `(1 - t) * J`. In density
+terms the mean deficit over the window must be below `(1 - t) / M`.
+This is the precise input an averaging proof of (iii) would need at
+unboundedly many scales; it is unproved, and (iii) remains open. -/
+theorem good_of_deficit_lt {n k M J : ℕ} {t : ℝ} (hMpos : 0 < M)
+    (hn : 2 ^ (k + 1) ≤ n)
+    (hM : ∀ p : ℕ, p.Prime → p < 2 ^ (k + 1) → p ∣ M)
+    (ht : t < 1)
+    (hdef : ∑ m ∈ Finset.Ico n (n + J * M), (1 - bandWeight m k) <
+      (1 - t) * J) :
+    t ≤ bandWeight n k := by
+  by_contra h
+  push Not at h
+  have hcard := card_bad_translates_le hMpos hn hM h
+  have hrev := one_sub_mul_card_bad_bandWeight_le
+    (W := Finset.Ico n (n + J * M)) (k := k) (t := t)
+  have hJ : (1 - t) * (J : ℝ) ≤
+      (1 - t) * (((Finset.Ico n (n + J * M)).filter
+        (fun m ↦ bandWeight m k < t)).card : ℝ) :=
+    mul_le_mul_of_nonneg_left (by exact_mod_cast hcard) (by linarith)
+  linarith
+
+/-- **Finite Paley–Zygmund (second moment gives good count, not
+emptiness).** For nonnegative `f` on a window `W` and threshold `t ≥ 0`,
+either the total is at most `t * |W|`, or
+`(∑ f - t * |W|)^2 ≤ |{i ∈ W | t ≤ f i}| * ∑ f^2` (Cauchy–Schwarz on
+the good set). A mean lower bound plus a second-moment upper bound thus
+lower-bounds the good count; it never shows the bad set is empty. -/
+theorem paleyZygmund_good_card {ι : Type*} {W : Finset ι} {f : ι → ℝ}
+    {t : ℝ} (ht : 0 ≤ t) (hf : ∀ i ∈ W, 0 ≤ f i) :
+    (∑ i ∈ W, f i) ≤ t * W.card ∨
+      ((∑ i ∈ W, f i) - t * W.card) ^ 2 ≤
+        ((W.filter (fun i ↦ t ≤ f i)).card : ℝ) * ∑ i ∈ W, f i ^ 2 := by
+  classical
+  by_cases hle : (∑ i ∈ W, f i) ≤ t * W.card
+  · exact Or.inl hle
+  · refine Or.inr ?_
+    push Not at hle
+    set G := W.filter (fun i ↦ t ≤ f i) with hG
+    have hsplit : ∑ i ∈ W, f i =
+        (∑ i ∈ G, f i) + ∑ i ∈ W \ G, f i :=
+      (Finset.sum_sdiff (Finset.filter_subset _ _)).symm
+    have hbad : ∑ i ∈ W \ G, f i ≤ t * W.card := by
+      calc ∑ i ∈ W \ G, f i ≤ ∑ _i ∈ W \ G, t := by
+            apply Finset.sum_le_sum
+            intro i hi
+            rw [mem_sdiff, hG, mem_filter] at hi
+            by_contra hlt
+            push Not at hlt
+            exact hi.2 ⟨hi.1, hlt.le⟩
+        _ = t * (W \ G).card := by
+            rw [Finset.sum_const, nsmul_eq_mul, mul_comm]
+        _ ≤ t * W.card :=
+            mul_le_mul_of_nonneg_left
+              (by exact_mod_cast Finset.card_le_card (Finset.sdiff_subset))
+              ht
+    have hgood_nonneg : 0 ≤ ∑ i ∈ G, f i :=
+      Finset.sum_nonneg fun i hi ↦ hf i (Finset.mem_of_mem_filter i hi)
+    have hle_good : (∑ i ∈ W, f i) - t * W.card ≤ ∑ i ∈ G, f i := by
+      linarith [hsplit, hbad]
+    have hcs : (∑ i ∈ G, f i) ^ 2 ≤
+        (G.card : ℝ) * ∑ i ∈ G, f i ^ 2 := by
+      have h := Finset.sum_mul_sq_le_sq_mul_sq G (fun _ ↦ (1 : ℝ)) f
+      simp only [one_mul, one_pow, Finset.sum_const, nsmul_eq_mul,
+        mul_one] at h
+      exact h
+    have hsq_le : ∑ i ∈ G, f i ^ 2 ≤ ∑ i ∈ W, f i ^ 2 :=
+      Finset.sum_le_sum_of_subset_of_nonneg (Finset.filter_subset _ _)
+        fun i _ _ ↦ sq_nonneg (f i)
+    have hcard_nonneg : (0 : ℝ) ≤ G.card := Nat.cast_nonneg _
+    calc ((∑ i ∈ W, f i) - t * W.card) ^ 2
+        ≤ (∑ i ∈ G, f i) ^ 2 :=
+          sq_le_sq' (by linarith) hle_good
+      _ ≤ (G.card : ℝ) * ∑ i ∈ G, f i ^ 2 := hcs
+      _ ≤ (G.card : ℝ) * ∑ i ∈ W, f i ^ 2 :=
+          mul_le_mul_of_nonneg_left hsq_le hcard_nonneg
+
+/-- **Falsifier control: second moment does not imply pointwise.** For
+every `m` there is `f : ℕ → ℝ` with `0 ≤ f ≤ 1`, first moment and
+second moment over `range (m + 1)` both at least `m` (mean and mean
+square within `1 / (m + 1)` of the cap), total squared deficit
+`∑ (1 - f i)^2 ≤ 1`, yet `f 0 = 0`. No first/second-moment data over a
+window can by itself empty the exceptional set; the period structure
+above (bad density `≥ 1 / M`) is the obstruction any elimination must
+beat. -/
+theorem secondMoment_ge_not_forall_pos (m : ℕ) :
+    ∃ f : ℕ → ℝ, (∀ i, 0 ≤ f i ∧ f i ≤ 1) ∧
+      (m : ℝ) ≤ ∑ i ∈ Finset.range (m + 1), f i ∧
+      (m : ℝ) ≤ ∑ i ∈ Finset.range (m + 1), f i ^ 2 ∧
+      ∑ i ∈ Finset.range (m + 1), (1 - f i) ^ 2 ≤ 1 ∧ f 0 = 0 := by
+  refine ⟨fun i ↦ if i = 0 then 0 else 1, fun i ↦ by
+    by_cases hi : i = 0 <;> simp [hi], ?_, ?_, ?_, by simp⟩
+  · have hsum : ∑ i ∈ Finset.range (m + 1), (if i = 0 then (0 : ℝ) else 1)
+        = m := by
+      induction m with
+      | zero => simp
+      | succ m ih =>
+        rw [Finset.sum_range_succ, ih]
+        simp
+    rw [hsum]
+  · have hsum : ∑ i ∈ Finset.range (m + 1),
+        (if i = 0 then (0 : ℝ) else 1) ^ 2 = m := by
+      induction m with
+      | zero => simp
+      | succ m ih =>
+        rw [Finset.sum_range_succ, ih]
+        simp
+    rw [hsum]
+  · have hsum : ∑ i ∈ Finset.range (m + 1),
+        (1 - (if i = 0 then (0 : ℝ) else 1)) ^ 2 = 1 := by
+      induction m with
+      | zero => simp
+      | succ m ih =>
+        rw [Finset.sum_range_succ, ih]
+        simp
+    rw [hsum]
+
 end FCReference.Erdos460.RoughTail
