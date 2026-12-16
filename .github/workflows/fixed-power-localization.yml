@@ -3,6 +3,7 @@ on:
   pull_request:
     paths:
       - 'research/fixed-power-localization/**'
+      - 'research/RoughTailLocalization*.lean'
       - 'ErdosAverageCertificates/**'
       - 'Finite.lean'
       - '.github/workflows/fixed-power-localization.yml'
@@ -11,6 +12,7 @@ on:
   push:
     paths:
       - 'research/fixed-power-localization/**'
+      - 'research/RoughTailLocalization*.lean'
       - 'ErdosAverageCertificates/**'
       - 'Finite.lean'
       - '.github/workflows/fixed-power-localization.yml'
@@ -31,3 +33,25 @@ jobs:
           test: false
       - name: Build exact analytic imports and audit localization
         run: bash research/fixed-power-localization/check.sh
+      - name: Build and audit arbitrary real-power rough localization
+        run: |
+          set -euo pipefail
+          lake build ProblemSpec ErdosAverageCertificates.Certificates.PowerTail
+          tmp="$(mktemp -d)"
+          mkdir -p "$tmp/research"
+          lake env lean -DwarningAsError=true -o "$tmp/research/RoughTailLocalizationCore.olean" research/RoughTailLocalizationCore.lean | tee "$tmp/core.log"
+          LOCALIZATION_TMP="$tmp" lake env bash -c 'export LEAN_PATH="$LOCALIZATION_TMP:$LEAN_PATH"; lean -DwarningAsError=true research/RoughTailLocalization.lean' | tee "$tmp/adapter.log"
+          python3 - "$tmp/core.log" "$tmp/adapter.log" <<'PY'
+          import re, sys
+          from pathlib import Path
+          s = "\n".join(Path(p).read_text() for p in sys.argv[1:])
+          expected = {"split", "longWeight_le_offsetTail", "tendsto_iff_of_longWeight_bounded",
+                      "tendsto_iff_of_offsetTail_bounded", "eventually_longWeight_le",
+                      "tendsto_forcedWeight_iff_shortWeight"}
+          pattern = r"'([^']+)' depends on axioms: \[([^\]]*)\]"
+          rows = re.findall(pattern, s, re.S)
+          assert len(rows) == len(expected) and {n.rsplit(".", 1)[-1] for n, _ in rows} == expected, s
+          assert not re.sub(pattern, "", s).strip(), s
+          for name, axioms in rows:
+              assert {a.strip() for a in axioms.split(",")} <= {"propext", "Classical.choice", "Quot.sound"}, name
+          PY
