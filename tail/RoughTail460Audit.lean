@@ -2,6 +2,7 @@ module
 
 import RoughTail460
 import RoughLevBridge
+import WeightedCapPairUniqueness
 
 #print axioms FCReference.Erdos460.RoughTail.sifted_card_le
 #print axioms FCReference.Erdos460.RoughTail.band_card_le
@@ -48,3 +49,5 @@ import RoughLevBridge
 #print axioms FCReference.Erdos460.RoughTail.good_of_deficit_lt
 #print axioms FCReference.Erdos460.RoughTail.paleyZygmund_good_card
 #print axioms FCReference.Erdos460.RoughTail.secondMoment_ge_not_forall_pos
+#print axioms FCReference.Erdos460.WeightedCap.eq_of_coprime_dvd_sub
+#print axioms FCReference.Erdos460.WeightedCap.pair_unique
