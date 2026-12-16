@@ -86,9 +86,12 @@ numbers near every `n`. Linear sieves cannot give it (sifting limit equal to the
 length, `s = 1 < 2`). Both directions meet at the same wall: rough numbers in
 `[n − 2X, n − X]` for `(log n)^C ≤ X ≤ n^ε`.
 
-## Lean (`PeriodRigidity.lean`)
+## Lean (`Bounded/PeriodRigidity.lean`)
 
-Self-contained, Mathlib only. It proves the elementary half of the obstruction, with no
+A separate Lake project in this folder, Mathlib only (same pinned Mathlib `fc4f59e` and
+Lean v4.36.0 as the root). Compiles with `-DwarningAsError=true`. All six theorems below
+depend only on `propext`, `Classical.choice` and `Quot.sound` (`Bounded/Audit.lean`,
+`audit_axioms.py`). No `sorry`, `native_decide` or custom axioms. It proves the elementary half of the obstruction, with no
 analytic input:
 
 * `card_avoids_range`, `card_avoids_window`: for any finite set `S` of primes with product
@@ -99,6 +102,8 @@ analytic input:
   right and one period left.
 * `residue_choice_gain_le`: two residue choices change the weighted avoider sum over
   `[x + M, x + M + kM)` by at most `(C/M) · ∑_{x ≤ a < x + 2M} w a`, uniformly in `k`.
+* Kernel-checked examples: `n ≡ 12 (mod 30030)` kills `[14, 28)`, and windows of 30 have
+  exactly 8 avoiders for two different residue choices.
 * `rough_avoids`: every rough offset `a ≥ z` (FC's `¬ Proper n a`) avoids the residues of
   `n` modulo the primes up to `z`.
 
@@ -108,6 +113,7 @@ this module.
 ## Reproduce
 
 ```bash
+bash check.sh   # Lean build + axiom audit
 gcc -O2 -o gain gain.c -lm && ./gain 13 20000000
 gcc -O2 -o gainf gainf.c -lm && ./gainf 23 20000000   # ~1 GB RAM
 gcc -O2 -o bands bands.c -lm && ./bands 19 20000000 0 6516510 12
