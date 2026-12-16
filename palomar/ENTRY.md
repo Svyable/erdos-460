@@ -9,10 +9,10 @@ Honest label: **Lean + CI-checked** (exact-head build, named axiom audit, Compar
 - **Title:** Erdős 460(ii): Nondivergence of the proper-only reciprocal sum
 - **Author / responsible maintainer:** Sven Hardy Benson
 - **arXiv subjects:** math.NT (primary)
-- **MSC2020:** 11A05 (multiplicative structure; gcd), 11N37 (asymptotic results on arithmetic functions), 68V15 (theorem proving). 11B83 (special sequences) is a possible extra; decide before submitting.
+- **MSC2020:** 11A05 (multiplicative structure; gcd), 11N37 (asymptotic results on arithmetic functions), 68V15 (theorem proving).
 - **Licence:** MIT AND Apache-2.0 (copied Formal Conjectures definitions keep Apache-2.0)
 - **Repository:** https://github.com/Svyable/erdos-460
-- **Revision to register (proposed):** `cd959ecbb442e22041ac9cf6befbc05fb60f117b` (head of branch `palomar/erdos460-ii`, the isolated snapshot). A branch name is never the registry revision.
+- **Revision to register after preflight:** `77477931779f8a7a23a3d622f44c1c6b3cda27ef` (branch `palomar/erdos460-ii-svyable`, isolated snapshot).
 - **Comparator config:** `comparator-fc460.json`
 - **Challenge module:** `FC460Challenge` (imports Mathlib only; three intentional statement holes)
 - **Solution module:** `FC460Bridge` (does not import the challenge)
@@ -20,7 +20,7 @@ Honest label: **Lean + CI-checked** (exact-head build, named axiom audit, Compar
 - **Toolchain:** leanprover/lean4:v4.36.0, Mathlib pinned in `lake-manifest.json`
 - **Permitted axioms:** `propext`, `Classical.choice`, `Quot.sound` (no `sorryAx`, no `native_decide` axioms)
 
-## Abstract (draft)
+## Abstract
 
 > Fix n and run the greedy scan of Erdős Problem 460 as encoded in Formal Conjectures: 0 is selected (anchored convention), 1 is always selected, and each later a < n is selected when n − a is coprime to n − b for every earlier selected b. Call a selected a with 0 < a < n *proper* if some prime p ≤ a divides n − a. Erdős asked whether the reciprocal sum over the proper selected values tends to infinity as n → ∞. We give a Lean 4 proof that it does not. In every dyadic interval (m, 2m] there is an n whose proper-only sum is at most 84, and for every B > 42 there are arbitrarily large n with proper-only sum at most B. Both bounds hold in the anchored and the unanchored scan conventions. This answers the Formal Conjectures statement `erdos_460.parts.ii` in the negative. It says nothing about the full sum or the complementary rough sum (parts (i) and (iii)) or the Erdős–Graham variant, which remain open, and it is tied to the Formal Conjectures reading of a problem whose original wording is ambiguous.
 
@@ -72,13 +72,11 @@ The definitions `greedyPrefix`, `selected`, `Proper`, `Rough`, `totalSum`, `prop
 
 Each run builds `FC460Bridge` with warnings as errors, asserts that the five audited declarations depend only on the three permitted axioms, then runs Comparator with nanoda and con-ron.
 
-## Still to do before submitting (user decisions)
+## Before submitting
 
-1. **Revision authorship.** `cd959ec` is authored "Claude <noreply@anthropic.com>", which breaks the house rule that commits are authored as Sven Benson. Options: (a) register it as is; (b) make a fresh Sven-authored commit with the same tree on a new branch, re-run the workflow on it, and pin that. Recommend (b). No branch was rewritten.
-2. **Palomar mechanical preflight.** Palomar's agent protocol (https://submit.palomar-registry.org/llms.txt) asks for a `mode: full` run of `PalomarRegistry/PalomarSubmission/.github/workflows/submission.yml` on the exact commit with `comparator_config_path: comparator-fc460.json` before `POST /api/submit`. Not run yet. Our own CI is not equivalent.
-3. **Source preflight.** The snapshot has 12 Lean files, all with `module`, the largest 687 lines; the challenge is 72 lines. Within Palomar's limits as far as checked here.
-4. **Wording.** Approve the title and abstract above. No novelty, priority or "solved the problem" wording is used, by design.
-5. **MSC.** Keep 11A05, 11N37, 68V15, or add 11B83.
+- The revised isolated snapshot is attributed to the Svyable GitHub account and preserves the proof tree, source notices, and AI-assistance credit. The previous snapshot and branch were not rewritten.
+- The [Palomar full preflight workflow](https://github.com/Svyable/erdos-460/actions/workflows/palomar-460ii-full.yml?query=branch%3Apalomar%2Ferdos460-ii-preflight) is pinned in a separate [runner commit](https://github.com/Svyable/erdos-460/commit/2271c3c6b204788217bff719a5cd9a2b19eb3fc0) and targets the exact submission SHA above. Confirm success before intake; prior integration runs are not Palomar preflight.
+- Official registration remains outstanding. Add the issued ID to the FC patch and validate the patch on the upstream toolchain before opening a PR.
 
 ## Credits and background
 
