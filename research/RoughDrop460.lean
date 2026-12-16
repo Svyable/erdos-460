@@ -242,4 +242,127 @@ theorem three_step_falsifier :
 #print axioms prefix_fixed
 #print axioms three_step_falsifier
 
+
+/-- A smaller prime can block a prime offset only if it is missing from the endpoint. -/
+theorem blocker_missing (n p q : ℕ) (hpn : p ≤ n) (hp : p.Prime) (hq : q.Prime)
+    (hqp : q < p) (hblock : q ∣ n - p) : ¬ q ∣ n := by
+  intro hdiv
+  have he : n - (n - p) = p := by omega
+  have h : q ∣ p := he ▸ Nat.dvd_sub hdiv hblock
+  rcases (Nat.dvd_prime hp).mp h with h1 | h2
+  · exact hq.ne_one h1
+  · omega
+
+/-- Once all smaller primes divide the endpoint, a prime offset survives
+exactly when that prime does not divide the endpoint. -/
+theorem prime_survives_iff_missing (n p : ℕ) (hpn : p ≤ n) (hp : p.Prime)
+    (hbelow : ∀ q, q.Prime → q < p → q ∣ n) :
+    survives (n - p) p ↔ ¬ p ∣ n := by
+  constructor
+  · intro h hd
+    exact (Nat.lt_irrefl p) (h p hp (Nat.dvd_sub hd (dvd_refl p)))
+  · intro h q hq hd
+    by_contra! hqp
+    rcases lt_or_eq_of_le hqp with hlt | heq
+    · exact blocker_missing n p q hpn hp hq hlt hd (hbelow q hq hlt)
+    · subst q
+      have he : n - p + p = n := by omega
+      exact h (he ▸ Nat.dvd_add hd (dvd_refl p))
+
+/-- A prefix has no rough offset beyond 1 iff every prime in it divides n.
+The strict cutoff ensures that every offset tested actually exists. -/
+theorem prefix_trap_iff (n D : ℕ) (hDn : D < n) :
+    (∀ d, 2 ≤ d → d ≤ D → ¬ survives (n - d) d) ↔
+    (∀ p, p.Prime → p ≤ D → p ∣ n) := by
+  constructor
+  · intro ht p
+    induction p using Nat.strong_induction_on with
+    | h p ih =>
+      intro hp hpD
+      by_contra hn
+      apply ht p hp.two_le hpD
+      refine (prime_survives_iff_missing n p (by omega) hp ?_).mpr hn
+      intro q hq hqp
+      exact ih q hqp hq (by omega)
+  · intro h d hd hdD hs
+    have hp := Nat.minFac_prime (show d ≠ 1 by omega)
+    have hpd : d.minFac ≤ d := Nat.minFac_le (by omega)
+    have hdiv := Nat.dvd_sub (h _ hp (hpd.trans hdD)) (Nat.minFac_dvd d)
+    exact (not_lt_of_ge hpd) (hs _ hp hdiv)
+
+#print axioms blocker_missing
+#print axioms prime_survives_iff_missing
+#print axioms prefix_trap_iff
+
+
+/-- Below the square of the first missing prime, every nontrivial survivor
+is itself a prime offset. -/
+theorem prime_of_survives_below_square (n q d : ℕ) (hd : 2 ≤ d)
+    (hsq : d < q^2) (hbelow : ∀ p, p.Prime → p < q → p ∣ n)
+    (hs : survives (n - d) d) : d.Prime := by
+  by_contra hcomp
+  have hp := Nat.minFac_prime (show d ≠ 1 by omega)
+  have hle : d.minFac ≤ d := Nat.minFac_le (by omega)
+  have hsmall : d.minFac < q := by
+    by_contra! hge
+    have hm : q ^ 2 ≤ d.minFac ^ 2 := Nat.pow_le_pow_left hge 2
+    exact (not_le_of_gt hsq) (hm.trans (Nat.minFac_sq_le_self (by omega) hcomp))
+  exact (not_lt_of_ge hle)
+    (hs _ hp (Nat.dvd_sub (hbelow _ hp hsmall) (Nat.minFac_dvd d)))
+
+#print axioms prime_of_survives_below_square
+
+/-- Every surviving rough offset clears every earlier translate, including the anchor. -/
+theorem survives_coprime_prior (n d b : ℕ) (hb : b < d) (hd : d < n)
+    (hs : survives (n - d) d) : Nat.Coprime (n - d) (n - b) := by
+  change Nat.gcd (n - d) (n - b) = 1
+  by_contra hneq
+  let p := (Nat.gcd (n - d) (n - b)).minFac
+  have hp : p.Prime := Nat.minFac_prime hneq
+  have hpd : p ∣ Nat.gcd (n - d) (n - b) := Nat.minFac_dvd _
+  have h₁ := hpd.trans (Nat.gcd_dvd_left (n - d) (n - b))
+  have h₂ := hpd.trans (Nat.gcd_dvd_right (n - d) (n - b))
+  have hsub : (n - b) - (n - d) = d - b := by omega
+  have hdvd : p ∣ d - b := hsub ▸ Nat.dvd_sub h₂ h₁
+  have hle := Nat.le_of_dvd (show 0 < d - b by omega) hdvd
+  have hlt := hs p hp h₁
+  omega
+
+/-- A complete prime prefix kills every nontrivial offset by the anchor alone. -/
+theorem prefix_trap_blocks_anchor (n D d : ℕ) (hd : 2 ≤ d) (hdD : d ≤ D)
+    (h : ∀ p, p.Prime → p ≤ D → p ∣ n) : ¬ Nat.Coprime (n - d) n := by
+  intro hc
+  have hp := Nat.minFac_prime (show d ≠ 1 by omega)
+  have hle : d.minFac ≤ d := Nat.minFac_le (by omega)
+  have hn := h _ hp (hle.trans hdD)
+  have hdvd := Nat.dvd_sub hn (Nat.minFac_dvd d)
+  have hg := Nat.dvd_gcd hdvd hn
+  change Nat.gcd (n - d) n = 1 at hc
+  rw [hc] at hg
+  exact hp.ne_one (Nat.dvd_one.mp hg)
+
+#print axioms survives_coprime_prior
+#print axioms prefix_trap_blocks_anchor
+
+/-- The same completely empty prefix characterizes the anchored greedy sum,
+not just its rough part. The recursion includes d=0, so the anchor is selected. -/
+theorem greedy_prefix_trap_iff (n D : ℕ) (hDn : D < n) (chosen : ℕ → Prop)
+    (rule : ∀ d, d < n → (chosen d ↔
+      ∀ b, b < d → chosen b → Nat.Coprime (n - d) (n - b))) :
+    (∀ d, 2 ≤ d → d ≤ D → ¬ chosen d) ↔
+    (∀ p, p.Prime → p ≤ D → p ∣ n) := by
+  constructor
+  · intro ht
+    apply (prefix_trap_iff n D hDn).mp
+    intro d hd hdD hs
+    exact ht d hd hdD ((rule d (by omega)).mpr
+      (fun b hb _ => survives_coprime_prior n d b hb (by omega) hs))
+  · intro ht d hd hdD hchosen
+    have hzero : chosen 0 := (rule 0 (by omega)).mpr
+      (fun b hb _ => by omega)
+    have hc := (rule d (by omega)).mp hchosen 0 (by omega) hzero
+    exact prefix_trap_blocks_anchor n D d hd hdD ht (by simpa using hc)
+
+#print axioms greedy_prefix_trap_iff
+
 end RoughDrop460
