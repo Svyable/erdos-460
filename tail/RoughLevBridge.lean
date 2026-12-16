@@ -794,7 +794,7 @@ theorem rough_add_period {n a M : ℕ} (ha : a ≤ n)
   · intro h ⟨p, hp, hpa, hpdvd⟩
     exact h ⟨p, hp, hpa, by
       rw [hsub] at hpdvd
-      exact (Nat.dvd_add_iff_left (hM p hp hpa)).mp hpdvd⟩
+      exact (Nat.dvd_add_iff_right (hM p hp hpa)).mp hpdvd⟩
 
 /-- **Band weight is periodic in `n` (unconditional).** If the band lies
 below `n` and every prime below the band top divides `M`, then
@@ -839,23 +839,28 @@ theorem card_bad_translates_le {n k M J : ℕ} {t : ℝ} (hMpos : 0 < M)
     J ≤ ((Finset.Ico n (n + J * M)).filter
       (fun m ↦ bandWeight m k < t)).card := by
   classical
-  have h := Finset.card_le_card_of_injOn (fun j ↦ n + j * M)
-    (s := Finset.range J)
-    (t := (Finset.Ico n (n + J * M)).filter (fun m ↦ bandWeight m k < t))
-    (by
-      intro j hj
-      rw [mem_range] at hj
-      rw [mem_filter, mem_Ico]
-      refine ⟨⟨Nat.le_add_right n (j * M), ?_⟩, ?_⟩
-      · have : j * M < J * M := Nat.mul_lt_mul_right hMpos hj
-        omega
-      · rw [bandWeight_add_mul_period hn hM j]
-        exact hbad)
-    (by
-      intro i _ j _ hij
-      have hmul : i * M = j * M := by omega
-      exact Nat.eq_of_mul_eq_mul_right hMpos hmul)
-  rwa [Finset.card_range] at h
+  have hsub : (Finset.range J).image (fun j ↦ n + j * M) ⊆
+      (Finset.Ico n (n + J * M)).filter (fun m ↦ bandWeight m k < t) := by
+    intro m hm
+    rw [mem_image] at hm
+    obtain ⟨j, hj, rfl⟩ := hm
+    rw [mem_range] at hj
+    rw [mem_filter, mem_Ico]
+    refine ⟨⟨Nat.le_add_right n (j * M), ?_⟩, ?_⟩
+    · have : j * M < J * M := Nat.mul_lt_mul_right hMpos hj
+      omega
+    · rw [bandWeight_add_mul_period hn hM j]
+      exact hbad
+  have hinj : Set.InjOn (fun j ↦ n + j * M) (Finset.range J) := by
+    intro i _ j _ hij
+    change n + i * M = n + j * M at hij
+    have hmul : i * M = j * M := by omega
+    exact Nat.eq_of_mul_eq_mul_right hMpos hmul
+  calc J = ((Finset.range J).image (fun j ↦ n + j * M)).card := by
+        rw [Finset.card_image_of_injOn hinj, Finset.card_range]
+    _ ≤ ((Finset.Ico n (n + J * M)).filter
+        (fun m ↦ bandWeight m k < t)).card :=
+        Finset.card_le_card hsub
 
 /-- **Exact elimination criterion (count form).** Contrapositive of
 propagation: if the bad count in `[n, n + J * M)` is below `J`, then `n`
@@ -887,7 +892,9 @@ theorem good_of_deficit_lt {n k M J : ℕ} {t : ℝ} (hMpos : 0 < M)
     t ≤ bandWeight n k := by
   by_contra h
   push Not at h
-  have hcard := card_bad_translates_le hMpos hn hM h
+  have hcard : J ≤ ((Finset.Ico n (n + J * M)).filter
+      (fun m ↦ bandWeight m k < t)).card :=
+    card_bad_translates_le hMpos hn hM h
   have hrev := one_sub_mul_card_bad_bandWeight_le
     (W := Finset.Ico n (n + J * M)) (k := k) (t := t)
   have hJ : (1 - t) * (J : ℝ) ≤
@@ -914,8 +921,9 @@ theorem paleyZygmund_good_card {ι : Type*} {W : Finset ι} {f : ι → ℝ}
     push Not at hle
     set G := W.filter (fun i ↦ t ≤ f i) with hG
     have hsplit : ∑ i ∈ W, f i =
-        (∑ i ∈ G, f i) + ∑ i ∈ W \ G, f i :=
-      (Finset.sum_sdiff (Finset.filter_subset _ _)).symm
+        (∑ i ∈ W \ G, f i) + ∑ i ∈ G, f i :=
+      (Finset.sum_sdiff (s := G) (t := W) (f := f)
+        (Finset.filter_subset _ _)).symm
     have hbad : ∑ i ∈ W \ G, f i ≤ t * W.card := by
       calc ∑ i ∈ W \ G, f i ≤ ∑ _i ∈ W \ G, t := by
             apply Finset.sum_le_sum
