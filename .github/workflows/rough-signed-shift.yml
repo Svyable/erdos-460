@@ -8,6 +8,7 @@ on:
       - 'research/check_rough_shift_memory.py'
       - 'research/RoughWheelReflection.lean'
       - 'research/check_rough_signed_shift.py'
+      - 'research/check_rough_positive_wheel.py'
       - '.github/workflows/rough-signed-shift.yml'
   pull_request:
     paths:
@@ -17,6 +18,7 @@ on:
       - 'research/check_rough_shift_memory.py'
       - 'research/RoughWheelReflection.lean'
       - 'research/check_rough_signed_shift.py'
+      - 'research/check_rough_positive_wheel.py'
       - '.github/workflows/rough-signed-shift.yml'
   workflow_dispatch:
 permissions:
@@ -32,7 +34,7 @@ jobs:
           build: false
           test: false
       - run: lake build Finite
-      - name: Build and audit ten rough transport lemmas
+      - name: Build and audit twelve rough transport lemmas
         run: |
           set -euo pipefail
           for name in RoughShiftTransport RoughWheelReflection; do
@@ -53,7 +55,7 @@ jobs:
               expected.update(re.findall(r"^#print axioms (\S+)$", src, re.M))
               rows += re.findall(r"'([^']+)' depends on axioms: \[([^\]]*)\]",
                                  Path(f"{name}.audit").read_text())
-          assert len(expected) == len(rows) == 10
+          assert len(expected) == len(rows) == 12
           assert {n for n, _ in rows} == expected
           for n, axioms in rows:
               assert {a.strip() for a in axioms.split(",")} <= {
@@ -61,3 +63,4 @@ jobs:
           PY
           python3 research/check_rough_signed_shift.py
           python3 research/check_rough_shift_memory.py
+          python3 -O research/check_rough_positive_wheel.py
