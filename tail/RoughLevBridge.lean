@@ -794,7 +794,8 @@ theorem rough_add_period {n a M : ℕ} (ha : a ≤ n)
   · intro h ⟨p, hp, hpa, hpdvd⟩
     exact h ⟨p, hp, hpa, by
       rw [hsub] at hpdvd
-      exact (Nat.dvd_add_iff_right (hM p hp hpa)).mp hpdvd⟩
+      have hsub' := Nat.dvd_sub' hpdvd (hM p hp hpa)
+      rwa [Nat.add_sub_cancel] at hsub'⟩
 
 /-- **Band weight is periodic in `n` (unconditional).** If the band lies
 below `n` and every prime below the band top divides `M`, then
@@ -847,7 +848,7 @@ theorem card_bad_translates_le {n k M J : ℕ} {t : ℝ} (hMpos : 0 < M)
     rw [mem_range] at hj
     rw [mem_filter, mem_Ico]
     refine ⟨⟨Nat.le_add_right n (j * M), ?_⟩, ?_⟩
-    · have : j * M < J * M := Nat.mul_lt_mul_right hMpos hj
+    · have : j * M < J * M := (Nat.mul_lt_mul_right hMpos).mpr hj
       omega
     · rw [bandWeight_add_mul_period hn hM j]
       exact hbad
@@ -922,13 +923,13 @@ theorem paleyZygmund_good_card {ι : Type*} {W : Finset ι} {f : ι → ℝ}
     set G := W.filter (fun i ↦ t ≤ f i) with hG
     have hsplit : ∑ i ∈ W, f i =
         (∑ i ∈ W \ G, f i) + ∑ i ∈ G, f i :=
-      (Finset.sum_sdiff (s := G) (t := W) (f := f)
+      (Finset.sum_sdiff (s₁ := G) (s₂ := W) (f := f)
         (Finset.filter_subset _ _)).symm
     have hbad : ∑ i ∈ W \ G, f i ≤ t * W.card := by
       calc ∑ i ∈ W \ G, f i ≤ ∑ _i ∈ W \ G, t := by
             apply Finset.sum_le_sum
             intro i hi
-            rw [mem_sdiff, hG, mem_filter] at hi
+            rw [Finset.mem_sdiff, hG, mem_filter] at hi
             by_contra hlt
             push Not at hlt
             exact hi.2 ⟨hi.1, hlt.le⟩
