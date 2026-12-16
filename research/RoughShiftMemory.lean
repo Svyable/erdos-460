@@ -68,8 +68,8 @@ theorem shift_le_births_add_discount (n h A : ℕ) :
         have he : n+h-m = (n-m)+h := by omega
         rw [he]
         by_cases hh : n-m ≤ A
-        · simpa only [f, c, if_pos hh] using (decay (h := h) (by omega : 0 < n-m) hh)
-        · simp only [f, if_neg hh]
+        · simpa only [f, c, hh, ite_true] using (decay (h := h) (by omega : 0 < n-m) hh)
+        · simp only [f, hh, ite_false]
           exact one_div_le_one_div_of_le (by exact_mod_cast (show 0<n-m by omega))
             (by exact_mod_cast (by omega : n-m ≤ n-m+h))
       _ ≤ ∑ m ∈ roughSet n, f m := by
@@ -83,8 +83,8 @@ theorem shift_le_births_add_discount (n h A : ℕ) :
     apply Finset.sum_congr rfl
     intro m _
     by_cases hm : n-m ≤ A
-    · simp only [f, if_pos hm, if_neg (Nat.not_lt.mpr hm), add_zero]
-    · simp only [f, if_neg hm, if_pos (Nat.lt_of_not_ge hm), mul_zero, zero_add]
+    · simp only [f, hm, Nat.not_lt.mpr hm, ite_true, ite_false, add_zero]
+    · simp only [f, hm, Nat.lt_of_not_ge hm, ite_true, ite_false, mul_zero, zero_add]
   rw [hsplit]
   rw [hf] at hbound
   change weight (n+h) old ≤ c * nearMass n A + farMass n A at hbound
