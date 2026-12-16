@@ -794,7 +794,7 @@ theorem rough_add_period {n a M : ℕ} (ha : a ≤ n)
   · intro h ⟨p, hp, hpa, hpdvd⟩
     exact h ⟨p, hp, hpa, by
       rw [hsub] at hpdvd
-      have hsub' := Nat.dvd_sub' hpdvd (hM p hp hpa)
+      have hsub' := Nat.dvd_sub hpdvd (hM p hp hpa)
       rwa [Nat.add_sub_cancel] at hsub'⟩
 
 /-- **Band weight is periodic in `n` (unconditional).** If the band lies
