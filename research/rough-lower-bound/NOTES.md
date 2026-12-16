@@ -182,21 +182,51 @@ in short intervals mod P(2A), only for A ≤ c log N, rate log log log N) is pos
 not written up: Li's result is stronger, and I did not verify the Montgomery–Vaughan /
 Hausman–Shapiro statement it would need.
 
-**Theorem C [CONDITIONAL; PROVED mod the linear-sieve theorem].**
-*Hypothesis LEV(η, ρ, C₀).* For all large n, let 𝒦(n) = {k : (log n)^{C₀} ≤ 2^k ≤ n^ε}.
-For a set of k ∈ 𝒦(n) of logarithmic weight Σ 1/k ≥ ρ Σ_{𝒦(n)} 1/k, put A = 2^k and z = 2A.
-Let λ⁻_d (d | P(z), d ≤ A^{2+η}) be the Rosser–Iwaniec lower-bound linear-sieve weights of
-level A^{2+η}. Their remainders on I_k satisfy
-|Σ_d λ⁻_d (#{m ∈ I_k : d | m} − A/d)| ≤ A/k².
-*Conclusion.* R(n) ≥ c(η) ρ log log n − O(1), with c(η) ≍ f(2+η) > 0.
-*Proof.* The lower-bound inequality holds pointwise, so
-#{m ∈ I_k : P⁻(m) > 2A} ≥ A Σ_d λ⁻_d/d − A/k² ≥ A V(2A)(f(s)−o(1)) − A/k², where
-s = (2+η)k/(k+1) → 2+η > 2. Each such m gives a rough a = n−m ∈ [A,2A), so W_k ≫ f(2+η)/k.
-Sum over the good k: ≫ ρ f(2+η) log(ε log n/(C₀ log log n)). ∎
-Remark: for d ≤ A the remainders are trivially ≤ 1. The content is d ∈ (A, A^{2+η}],
-where 1[∃ m ∈ I_k : d | m] is decided by {(n−A)/d}.
+**Theorem C: see §6C below for the precise statement** (CONDITIONAL; replaces the sketch in the first commit).
 
-## 7. Single most promising next lemma
+## 6C. Theorem C (precise statement, CONDITIONAL)
+
+*Notation.* For k ≥ 1 put A = 2^k, z = 2A, P_k = Π_{p<2A} p, V(t) = Π_{p<t}(1−1/p), and
+I_k(n) = (n−2A, n−A] ∩ ℤ. Fix η ∈ (0,1] and put D_k = A^{2+η}. The **Rosser–Iwaniec lower
+linear-sieve weights** (β = 2) are λ⁻_d = μ(d) if d | P_k and d = p₁ > p₂ > … > p_r satisfies
+p₁⋯p_{m−1}·p_m³ < D_k for every even m ≤ r, and λ⁻_d = 0 otherwise (λ⁻_1 = 1). The remainder is
+
+    ℛ_k(n) = Σ_{d | P_k} λ⁻_d · ( #{m ∈ I_k(n) : d | m} − A/d ).
+
+*Sieve input (S), CITED.* There are k₀(η) and c₁(η) > 0 such that for k ≥ k₀:
+ (S1) Σ_{d | (m, P_k)} λ⁻_d ≤ 1_{(m,P_k)=1} for every integer m. This is the combinatorial property of
+      Rosser's lower weights. COMPUTED check: it held in all 720 + 450 + 285 runs of §8.
+ (S2) Σ_{d|P_k} λ⁻_d/d ≥ c₁(η)·V(2A). This is the linear-sieve lower bound, with main factor
+      f(s) − o(1), s = log D_k/log z = (2+η)k/(k+1) → 2+η, and f(2+η) > 0. Sources: Iwaniec, *Rosser's sieve*,
+      Acta Arith. 36 (1980) 171–202, and Iwaniec–Kowalski, *Analytic Number Theory* (2004), Thm 11.13, as
+      cited by Li in his Lemma 2.2 for the upper form. Neither statement was re-read in the primary
+      source. COMPUTED: Σλ⁻_d/d ÷ V(2A) = 0.61 (η = 1/2) and 0.41–0.42 (η = 1/4) for A = 10³…2·10⁴.
+
+*Hypothesis LEV(η, C₀, ρ, ψ)* with C₀ ≥ 1, 0 < ρ ≤ 1, and ψ : ℕ → (0,∞) with ψ(k) → 0. For every
+sufficiently large n let 𝒦(n) = {k : (log n)^{C₀} ≤ 2^k ≤ n^{1/4}} and
+𝒢(n) = {k ∈ 𝒦(n) : |ℛ_k(n)| ≤ ψ(k)·2^k/k}. Then Σ_{k∈𝒢(n)} 1/k ≥ ρ·Σ_{k∈𝒦(n)} 1/k.
+
+*Conclusion.* Assume (S) and LEV(η, C₀, ρ, ψ). Then there is c = c(η) > 0 such that for all large n
+
+    R(n) ≥ c·ρ·(log log n − log log log n) − O_{η,C₀,ρ,ψ}(1).
+
+In particular R(n) → ∞, i.e. (iii) holds.
+
+*Proof.* Let k ∈ 𝒢(n) with k ≥ k₀. Summing (S1) over m ∈ I_k(n) gives
+#{m ∈ I_k : (m,P_k) = 1} ≥ Σ_d λ⁻_d #{m ∈ I_k : d|m} = A·Σ_d λ⁻_d/d + ℛ_k(n). By (S2) and Mertens'
+bound V(2A) ≥ c₂/k, this is ≥ (c₁c₂ − ψ(k))·A/k ≥ (c₁c₂/2)·A/k once ψ(k) ≤ c₁c₂/2, which excludes
+only finitely many k. Every such m satisfies m ≥ n−2A+1 ≥ 1 (because 2A ≤ 2n^{1/4} < n) and P⁻(m) ≥ 2A > a := n−m,
+where a ∈ [A, 2A). So a is rough, and band k carries weight ≥ (c₁c₂/4)/k. Bands are disjoint, so
+R(n) ≥ (c₁c₂/4)·ρ·Σ_{k∈𝒦(n)} 1/k − O(1). Also Σ_{k∈𝒦(n)} 1/k = log log n − log log log n + O_{C₀}(1). ∎
+
+*Remarks.* (1) For d ≤ A, |r_d| < 1 trivially. The content of LEV is in d ∈ (A, A^{2+η}], where
+#{m ∈ I_k : d|m} ∈ {0,1} is decided by the fractional part {(n−A)/d}. (2) LEV is a **proportion**
+statement: isolated bad scales are allowed. (3) LEV with C₀ < 1 is false for n = P(y) (every
+m ∈ I_k is divisible by a prime < 2A when 2A ≤ y). COMPUTED (RESULTS_LEV.md) shows ℛ_k ≤ −main at
+A ≈ 4–7·log n for greedy-CRT n with 60–100 digits. So the lower cut-off (log n)^{C₀} with C₀ > 1 is
+needed, consistent with H1. (4) The theorem is not known to us in the literature (§9).
+
+## 7. Single most promising next lemma (first commit; see §8 for the numerical test)
 
 **Lemma LEV (Type-I level beyond the interval length, at height n).** There are η > 0 and
 C₀ such that for all large n, on a positive logarithmic proportion of scales
@@ -208,3 +238,68 @@ It cannot hold for CRT-adversarial n at scales A ≲ log n, which is why the ran
 violate it on log-almost-all scales (G1–G4).
 A cheaper first step is to test LEV numerically for the remainders of a well-factorable
 weight family at A ~ 10³–10⁴ and n ~ 10¹², comparing random against adversarial n.
+
+
+## 8. Numerical test of Lemma LEV (second commit; predictions in PREDICTIONS_LEV.md, tables in RESULTS_LEV.md)
+
+COMPUTED. Exact Rosser lower weights (β = 2, level A^{2+η}, z = 2A), exact remainders ℛ_k(n). In Part A,
+n ∈ [10¹², 2·10¹²]: 30 random, 5 primorial multiples k·31#, and 10 greedy-CRT adversarial (primes ≤ 31), with
+A from 10³ to 2·10⁴ and η ∈ {1/4, 1/2}. In Part B, n has 30, 60 or 100 digits, with CRT over all primes ≤ y,
+P(y) ≤ n, so up to 53 free primes. Part C covers small scales A = 4…512.
+* **Random n, every height: remainders look o(A/log A) on every scale tested.** Median |ℛ| ≈ 0.10–0.34·√A.
+  Median |ℛ|/(A/log A) falls from 0.04 (A = 10³) to 0.007–0.008 (A = 2·10⁴). 100% of random runs have
+  |ℛ| < main/2, and no random run with A ≥ 64 is vacuous (main + ℛ ≤ 0). The guess |ℛ| ≍ √A·(0.3–3) was
+  **too pessimistic** (Q2 falsified on the low side).
+  Caveat (structural, PROVED): for any fixed A, ℛ_k(n) depends only on n mod P_k. So "random n at any height"
+  is a statement about uniformly random residue vectors, and it cannot test the pointwise claim.
+* **Where LEV fails.** (i) Primorial multiples at A ≤ 16 when n ≈ 10¹², i.e. 2A ≤ y: S = 0 and ℛ = −main,
+  the CRT-free range. (ii) Greedy-CRT n built to deplete the band [1000,2000): at 60 digits (log n = 138)
+  ℛ = −37 to −48 against main 45.6, and at 100 digits (log n = 230) ℛ = −55 to −66, so main + ℛ < 0
+  and the sieve bound is vacuous there. Survivors S = 16–24 remain (random median 74), so the band is
+  depleted but not killed. A multi-scale greedy adversary at 100 digits depressed A = 1000 and 2000
+  (ℛ down to −57 and −53) but nothing at A ≥ 5000 (≈ 22·log n).
+* **Primorial n at scales y < A < y²** have *excess* survivors (S = 98–106 at A = 10³ for 100 digits, against
+  a random median of 74; ℛ up to +99). That helps the lower bound.
+* **Verdict.** The data support LEV in the form stated: failures are confined to A ≲ 10·log n in every
+  family tried. Our adversaries are weak (greedy, ≤ 53 free primes). A Jacobsthal-optimal covering would
+  push failures to about Y(y) ≍ y log y·(…) ≈ log n·log log n, which is still inside (log n)^{C₀} for any C₀ > 1.
+  **The data cannot test LEV where it matters**: n ≫ A^{K} with K → ∞ and **non-random, non-CRT** n.
+  No computation over a small sample of n can certify a pointwise statement. Status: CONJECTURAL; no
+  counter-evidence found.
+
+## 9. Literature check: is Theorem C or a pointwise result already known? (VERIFIED by reading the sources)
+
+**Eric Li, arXiv:2606.17955v2** (read 2026-12-16 from the arXiv HTML; theorem numbers as in v2):
+* Thm 1.1 average order of 𝓜(n). Display after (1.7): Σ_{n≤N} 𝓛(n) = e^{−γ}N log log N + O(N).
+  Prop 3.2: average lower bound.
+* Thm 1.3: almost-all reduction 𝓜 = 𝓛 + o(log log n).
+* **Thm 1.4, (1.10)–(1.11)**: almost-all normal order, exceptional set O_η(N log log log N/log log N),
+  via **Thm 4.8** (truncated second moment) and Cor 4.9. **This is the almost-all version of (iii) for 𝓛 = R,
+  and it is Li's.**
+* Cor 5.3: two-sided order c log log n ≤ 𝓜(n) ≤ (2+ε) log log n + C_ε on a positive-density set.
+* Prop 5.1: pointwise **upper** bound 𝓜(n) ≤ (2+ε) log log n + C_ε. Lemma 2.2: upper linear sieve in
+  short intervals (cites Iwaniec–Kowalski Thm 11.13). Remark 5.4: the barrier at 2.
+* Hyp 6.2 ⇒ Thm 6.3: conditional pointwise **upper** bound (Hardy–Littlewood window packing). Prop 6.5:
+  prime-interval barrier.
+* Hyp 4.14 / 4.16, Props 4.15 / 4.17, Questions 4.18 / 4.19: conditional full-variance and fixed-power
+  criteria. These are distributional, not pointwise.
+* Prop 10.1, Remark 10.2, **Question 10.3** (far-rough limsup problem): constructions of large far-rough
+  coprime sets by random residues plus CRT, with modulus at least exp(cM). The text just before Question 10.3
+  notes that a bound 𝓜(n) ≤ (e^{−γ}−δ) log log n for all large n would contradict the first moment. This is
+  the only pointwise-flavoured lower statement, and it concerns lim sup 𝓜, not 𝓛.
+* Appendix Thm A.1: the imported beta-sieve fundamental lemma (Iwaniec–Kowalski Thm 6.9; Friedlander–Iwaniec
+  Ch. 6).
+* **No pointwise lower bound for 𝓛(n) = R(n), conditional or unconditional, and nothing like Theorem C**
+  (a lower linear sieve of level > (interval length)² at height n). Li's conditional theorems are on the
+  upper side.
+* Li's bibliography [1]–[19]: Bloom pages #855/#460/#950/#1210; Li's Lean repository; Buchstab 1937;
+  Ahlswede–Khachatrian 1995; Erdős–Sárközy 1993; Hardy–Littlewood 1923; Hensley–Richards 1974;
+  Montgomery–Vaughan 1973 (large sieve); Richards 1974; Erdős 1977 and 1980; Friedlander–Iwaniec 2010;
+  Gallagher 1976; Halberstam–Richert 1974; Iwaniec–Kowalski 2004; Tenenbaum 2015. I checked these **by title
+  and by how Li uses them** only, not by reading them. None is used by Li for a pointwise lower bound.
+**erdosproblems.com/460** (page last edited 14 Jan 2026, read 2026-12-16): records Chojecki's reduction to
+f(n) = Σ_{a<n} 1_{P⁻(n−a)>a}/a, notes divergence on average, and says "it is unclear whether f(n) → ∞ for
+all n". So the pointwise question is open as recorded there.
+Conclusion: Theorem C is not found in Li or in the problem page. It is a routine combination of the
+linear sieve with an explicitly assumed remainder hypothesis. Its value is in isolating LEV, not in any
+depth, so **no novelty claim**.
