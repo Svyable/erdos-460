@@ -95,3 +95,23 @@ One lemma flips everything: uniform pointwise lower bound
 `chojeckiF n ≥ c loglog n` (or `→ ∞`) for all large `n` — equivalently
 no bounded-deficit sequence. Everything above concentrates (i)/(iii)
 onto exactly that, with the proper-rescue wall as the only detour.
+
+## Möbius / both-directions addendum (heuristic + conditional Lean)
+
+- **Inside (force rough survive):** rough indicator is exactly
+  `∑_{d ∣ n-a, p∣d ⇒ p≤a} μ(d)` (finite Möbius inversion over small
+  prime divisors). Truncating at `d ≤ D` gives lower/upper sieve weights
+  by parity of `Ω(d)`; divergence needs signed cancellation uniform in
+  the residue `n mod d` for `d` up to `n^ε` — short-scale Möbius inside
+  the band, both signs. Falsifier: residue class where truncated Möbius
+  sum stays `≤ 0` on every band below `n^ε` (adversarial suppression).
+- **Outside (bounded subsequence):** same identity read backwards:
+  a bounded-deficit sequence needs Möbius mass to cancel the
+  `e^{-γ}loglog n` main term at *every* scale simultaneously, i.e.
+  covering-system coherence across bands; CRT height makes fixed
+  moduli recover (primorial controls above), so suppression must grow.
+- **Band lock (PURE conditional, `bandMass_le_one` +
+  `tendsto_chojeckiF_iff_below_of_tail_bound`):** elementary band mass
+  `≤ 1`; sharp `O(1/log A)` per doubling band would bound the tail
+  above `n^ε` by `O_ε(1)`, locking (iii) iff truncated sum below
+  `n^ε` diverges. Missing input named exactly; not proved here.

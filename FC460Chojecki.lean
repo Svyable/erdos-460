@@ -96,6 +96,7 @@ theorem chojeckiF_three : chojeckiF 3 = 3 / 2 := by
     · rintro (rfl | rfl)
       · refine ⟨by norm_num, by norm_num, Or.inr fun p hp hpd ↦ ?_⟩
         have hple := Nat.le_of_dvd (by norm_num) hpd
+        have hp2 := hp.two_le
         omega
       · exact ⟨by norm_num, by norm_num, ErdosAverageCertificates.one_isRough 2⟩
   rw [this]; norm_num [Finset.sum_insert, Finset.sum_singleton]
@@ -111,6 +112,7 @@ theorem prime_of_rough_of_sq_le {n a : ℕ} (ha : ¬ Proper n a)
   have hp : p.Prime := Nat.minFac_prime (by omega)
   have hpd : p ∣ m := Nat.minFac_dvd m
   obtain ⟨k, hk⟩ := hpd
+  have hpd : p ∣ m := ⟨k, hk⟩
   have hk1 : 1 < k := by
     by_contra hk1
     have hk1 : k ≤ 1 := Nat.le_of_not_lt hk1
@@ -126,7 +128,9 @@ theorem prime_of_rough_of_sq_le {n a : ℕ} (ha : ¬ Proper n a)
   refine ⟨p, hp, ?_, hpd⟩
   by_contra hpa
   have hpa : a < p := Nat.lt_of_not_le hpa
-  nlinarith [hk, hpa, hpk, hsq, hp.two_le, h1]
+  have h2 : a * a < p * k := mul_lt_mul'' hpa (lt_of_lt_of_le hpa hpk)
+  rw [← pow_two] at h2
+  omega
 
 
 open ErdosAverageCertificates in
@@ -144,11 +148,11 @@ theorem coprime_of_rough_of_lt {n a c : ℕ} (han : a ≤ n)
   · subst hc0
     simp only [Nat.sub_zero] at hpc
     have : p ∣ a := by
-      have h := Nat.dvd_sub' hpc hpa
+      have h := Nat.dvd_sub hpc hpa (by omega)
       rwa [Nat.sub_sub_self han] at h
     exact Nat.le_of_dvd (by omega) this
   · have hdiff : p ∣ a - c := by
-      have h := Nat.dvd_sub' hpc hpa
+      have h := Nat.dvd_sub hpc hpa (by omega)
       have he : n - c - (n - a) = a - c := by omega
       rwa [he] at h
     have := Nat.le_of_dvd (by omega : 0 < a - c) hdiff
@@ -174,7 +178,7 @@ theorem mem_greedyPrefix_of_rough {b : Bool} {n a : ℕ}
         have hcle : c ≤ t :=
           (prefix_invariants b n (by omega) t (by omega)).1 c hc
         exact coprime_of_rough_of_lt han.le ha (by omega)
-      rw [if_pos hcond]
+      simp only [hcond, ↓reduceIte]
       exact Finset.mem_insert_self _ _
     · have hat : a ≤ t := by omega
       split_ifs
@@ -189,7 +193,7 @@ theorem selected_filter_rough_eq_fullRoughDistances (b : Bool) (n : ℕ) :
       ErdosAverageCertificates.fullRoughDistances n := by
   classical
   ext a
-  simp only [Finset.mem_filter, selected, Rough,
+  simp only [Finset.mem_filter, selected,
     ErdosAverageCertificates.mem_fullRoughDistances]
   constructor
   · rintro ⟨⟨-, ha0, han⟩, ha⟩
@@ -214,7 +218,7 @@ FC rough subsum equals Chojecki's forced sum `chojeckiF n`. -/
 theorem roughSum_eq_chojeckiF (b : Bool) (n : ℕ) :
     roughSum b n = chojeckiF n := by
   classical
-  unfold roughSum
+  unfold roughSum chojeckiF
   rw [selected_filter_rough_eq_fullRoughDistances]
 
 /-- The rough subsum does not depend on the anchor convention. -/
@@ -267,7 +271,7 @@ theorem not_tendsto_atTop_iff_bounded_deficit (f : ℕ → ℝ) :
   constructor
   · intro h
     by_contra hcon
-    simp only [not_exists, not_forall, not_le] at hcon
+    push Not at hcon
     apply h
     rw [tendsto_atTop]
     intro C
@@ -358,6 +362,78 @@ theorem roughSum_two (b : Bool) : roughSum b 2 = 1 := by
 theorem roughSum_three (b : Bool) : roughSum b 3 = 3 / 2 := by
   rw [roughSum_eq_chojeckiF, chojeckiF_three]
 
+/-- Rough mass in one doubling band `(A, 2A]`. -/
+noncomputable def bandMass (n A : ℕ) : ℝ :=
+  ∑ a ∈ (ErdosAverageCertificates.fullRoughDistances n).filter
+      (fun a => A < a ∧ a ≤ 2 * A), 1 / (a : ℝ)
+
+/-- Weak upper sieve, elementary form: every doubling band carries mass
+at most `1` (at most `A` offsets, each `< 1/A`).  The sharp form needed
+for the `n^ε` lock is `O(1 / log A)` per band; that is the named missing
+input in `tendsto_chojeckiF_iff_below_of_tail_bound`, not proved here. -/
+theorem bandMass_le_one (n A : ℕ) (hA : 0 < A) : bandMass n A ≤ 1 := by
+  classical
+  unfold bandMass
+  calc ∑ a ∈ (ErdosAverageCertificates.fullRoughDistances n).filter
+          (fun a => A < a ∧ a ≤ 2 * A), 1 / (a : ℝ)
+      ≤ ∑ _a ∈ (ErdosAverageCertificates.fullRoughDistances n).filter
+          (fun a => A < a ∧ a ≤ 2 * A), 1 / (A : ℝ) := by
+        apply Finset.sum_le_sum
+        intro a ha
+        have haA : A < a := (Finset.mem_filter.mp ha).2.1
+        apply one_div_le_one_div_of_le (by exact_mod_cast hA)
+        exact_mod_cast haA.le
+    _ = ((ErdosAverageCertificates.fullRoughDistances n).filter
+          (fun a => A < a ∧ a ≤ 2 * A)).card * (1 / (A : ℝ)) := by
+        rw [Finset.sum_const, nsmul_eq_mul]
+    _ ≤ A * (1 / (A : ℝ)) := by
+        apply mul_le_mul_of_nonneg_right _ (by positivity)
+        have hsub : (ErdosAverageCertificates.fullRoughDistances n).filter
+            (fun a => A < a ∧ a ≤ 2 * A) ⊆ Finset.Ioc A (2 * A) := by
+          intro a ha
+          have h := (Finset.mem_filter.mp ha).2
+          exact Finset.mem_Ioc.mpr h
+        have hcard := Finset.card_le_card hsub
+        rw [Nat.card_Ioc] at hcard
+        have : ((ErdosAverageCertificates.fullRoughDistances n).filter
+            (fun a => A < a ∧ a ≤ 2 * A)).card ≤ A := by omega
+        exact_mod_cast this
+    _ = 1 := by field_simp
+
+/-- Truncated Chojecki sum below a cutoff `B n` (e.g. `B n = n^ε`). -/
+noncomputable def chojeckiBelow (B : ℕ → ℕ) (n : ℕ) : ℝ :=
+  ∑ a ∈ (ErdosAverageCertificates.fullRoughDistances n).filter
+      (fun a => a ≤ B n), 1 / (a : ℝ)
+
+theorem chojeckiBelow_le (B : ℕ → ℕ) (n : ℕ) :
+    chojeckiBelow B n ≤ chojeckiF n := by
+  classical
+  unfold chojeckiBelow chojeckiF
+  apply Finset.sum_le_sum_of_subset_of_nonneg (Finset.filter_subset _ _)
+  intro a _ _
+  positivity
+
+/-- **The `n^ε` lock, conditional form.**  If the tail above the cutoff
+is uniformly bounded — which is exactly what a per-band `O(1/log A)`
+weak upper sieve would give, summing `1/log A` over doubling bands
+`A = n^ε, 2n^ε, …, n` to `O_ε(1)` — then 460(iii) is equivalent to
+divergence of the truncated sum below the cutoff.  Adversarial residues
+must therefore suppress *every* band below `n^ε` simultaneously; the
+tail cannot rescue or kill divergence.  The tail bound is a named
+hypothesis here, never an axiom. -/
+theorem tendsto_chojeckiF_iff_below_of_tail_bound (B : ℕ → ℕ) {C : ℝ}
+    (htail : ∀ n, chojeckiF n ≤ chojeckiBelow B n + C) :
+    Tendsto chojeckiF atTop atTop ↔ Tendsto (chojeckiBelow B) atTop atTop := by
+  constructor
+  · intro h
+    rw [tendsto_atTop] at h ⊢
+    intro D
+    filter_upwards [h (D + C)] with n hn
+    have := htail n
+    linarith
+  · intro h
+    exact tendsto_atTop_mono (fun n => chojeckiBelow_le B n) h
+
 end FCReference.Erdos460
 
 #print axioms FCReference.Erdos460.roughSum_eq_chojeckiF
@@ -371,3 +447,5 @@ end FCReference.Erdos460
 #print axioms FCReference.Erdos460.chojeckiF_eq_selfRoughSum
 #print axioms FCReference.Erdos460.prime_of_rough_of_sq_le
 #print axioms FCReference.Erdos460.chojeckiF_three
+#print axioms FCReference.Erdos460.bandMass_le_one
+#print axioms FCReference.Erdos460.tendsto_chojeckiF_iff_below_of_tail_bound
