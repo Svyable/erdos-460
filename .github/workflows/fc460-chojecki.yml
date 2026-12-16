@@ -1,0 +1,44 @@
+name: Erdős 460(i)/(iii) exact Chojecki reduction
+on:
+  pull_request:
+    paths:
+      - 'FC460Chojecki.lean'
+      - 'FC460Bridge.lean'
+      - 'FC460Reference.lean'
+      - 'research/ChojeckiExactReduction.md'
+      - 'research/check_chojecki_exact.py'
+      - '.github/workflows/fc460-chojecki.yml'
+  workflow_dispatch:
+permissions:
+  contents: read
+jobs:
+  verify:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          ref: ${{ github.event.pull_request.head.sha || github.sha }}
+      - name: Verify immutable checkout
+        env:
+          EXPECTED_SHA: ${{ github.event.pull_request.head.sha || github.sha }}
+        run: test "$(git rev-parse HEAD)" = "$EXPECTED_SHA"
+      - uses: leanprover/lean-action@v1
+        with:
+          build: false
+          test: false
+      - name: Finite oracle (positive, falsifier, boundary controls)
+        run: python3 research/check_chojecki_exact.py
+      - name: Build and audit exact declarations
+        shell: bash
+        run: |
+          set -euxo pipefail
+          lake build FC460Chojecki
+          lake env lean -DwarningAsError=true FC460Chojecki.lean | tee fc460-chojecki-axioms.log
+          python3 - <<'PY'
+          import re
+          text = open("fc460-chojecki-axioms.log").read()
+          rows = re.findall(r"depends on axioms: \[([^\]]*)\]", text)
+          assert len(rows) == 13, text
+          for row in rows:
+              assert {x.strip() for x in row.split(",")} <= {"propext", "Classical.choice", "Quot.sound"}, row
+          PY
