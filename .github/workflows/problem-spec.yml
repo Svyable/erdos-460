@@ -31,9 +31,28 @@ jobs:
           for n, a in rows:
               assert {x.strip() for x in a.split(",") if x.strip()} <= {"propext", "Classical.choice", "Quot.sound"}, (n,a)
           PY
+      - name: Audit the pointwise rough shell bridge
+        run: |
+          set -euo pipefail
+          lake env lean -DwarningAsError=true research/RoughDyadicMass.lean | tee rough-shell-audit.log
+          python3 - <<'PY_AUDIT'
+          import re
+          from pathlib import Path
+          src = Path("research/RoughDyadicMass.lean").read_text()
+          expected = set(re.findall(r"^#print axioms (\S+)$", src, re.M))
+          assert len(expected) == 6
+          assert not re.search(r"\b(sorry|admit|native_decide)\b", src)
+          rows = re.findall(r"'([^']+)' depends on axioms: \[([^\]]*)\]",
+                            Path("rough-shell-audit.log").read_text())
+          assert len(rows) == len(expected) and {n for n, _ in rows} == expected
+          for n, a in rows:
+              assert {x.strip() for x in a.split(",")} <= {"propext", "Classical.choice", "Quot.sound"}, (n, a)
+          PY_AUDIT
       - uses: actions/upload-artifact@v4
         if: always()
         with:
           name: problem-spec-audit-${{ github.sha }}
-          path: spec-audit.log
+          path: |
+            spec-audit.log
+            rough-shell-audit.log
           if-no-files-found: warn
