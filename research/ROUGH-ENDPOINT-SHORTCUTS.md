@@ -128,7 +128,7 @@ parent zero. Their weight (H_{floor(L/2)}/2) is split between
 the omitted-edge mass and immediate zero-children, which cost at most
 (DKn^{-1/D}). The displayed certificate is at most
 ((H_L-H_{floor(L/2)})/2≤1/2); the difference sums at most
-(lceil L/2ceil) terms, each at most (1/(lfloor L/2floor+1)).
+`ceil(L/2)` terms, each at most `1/(floor(L/2)+1)`.
 
 The cap is uniform even if (D,K) are chosen separately for every
 endpoint and cutoff. Merely bounding the same omitted-edge term cannot
@@ -138,3 +138,4 @@ a blocked offset has odd least blocker; its parent (r=a-kp) remains
 in that class exactly when (k) is even. Thus a repaired forest must
 account for these exits, and keeping only (k=1) retains no internal
 edges in that class. This rules out the shortcut, not divergence.
+
