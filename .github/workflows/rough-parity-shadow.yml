@@ -1,0 +1,43 @@
+name: Rough parity shadow
+on:
+  pull_request:
+    paths:
+      - 'research/rough-parity/**'
+      - '.github/workflows/rough-parity-shadow.yml'
+  push:
+    branches: [research/rough-parity-shadow]
+permissions:
+  contents: read
+jobs:
+  verify:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          ref: ${{ github.event.pull_request.head.sha || github.sha }}
+      - uses: leanprover/lean-action@v1
+        with:
+          build: false
+          test: false
+      - name: Build Finite and audit all eight declarations
+        shell: bash
+        run: |
+          set -euo pipefail
+          lake build Finite
+          lake env lean -DwarningAsError=true research/rough-parity/ParityShadow.lean | tee /tmp/parity-axioms.txt
+          python3 - <<'PY'
+          import pathlib, re
+          log = pathlib.Path("/tmp/parity-axioms.txt").read_text()
+          rows = re.findall(r"'RoughParityShadow\.([^']+)' depends on axioms: \[([^\]]*)\]", log)
+          expected = {"rough_iff_translated", "forced_prefix_le_two",
+                      "rough_succ_iff_of_even_odd", "rough_odd_of_even",
+                      "rough_even_of_odd", "power_offsets_finite_sum_le_two",
+                      "rough_iff_succ_power_two", "rough_prefix_le_two"}
+          allowed = {"propext", "Classical.choice", "Quot.sound"}
+          if len(rows) != len(expected) or {name for name, _ in rows} != expected:
+              raise SystemExit(f"Missing or duplicate axiom audits: {rows}")
+          for name, axioms in rows:
+              found = {a.strip() for a in axioms.split(",") if a.strip()}
+              if found - allowed:
+                  raise SystemExit(f"Unexpected axioms for {name}: {found - allowed}")
+          PY
