@@ -5,7 +5,7 @@ on:
       - 'research/rough-parity/**'
       - '.github/workflows/rough-parity-shadow.yml'
   push:
-    branches: [research/rough-parity-shadow]
+    branches: [research/rough-parity-shadow, research/parity-trap-growing-offsets]
 permissions:
   contents: read
 jobs:
@@ -19,7 +19,7 @@ jobs:
         with:
           build: false
           test: false
-      - name: Build Finite and audit all eight declarations
+      - name: Build Finite and audit all thirteen declarations
         shell: bash
         run: |
           set -euo pipefail
@@ -32,7 +32,12 @@ jobs:
           expected = {"rough_iff_translated", "forced_prefix_le_two",
                       "rough_succ_iff_of_even_odd", "rough_odd_of_even",
                       "rough_even_of_odd", "power_offsets_finite_sum_le_two",
-                      "rough_iff_succ_power_two", "rough_prefix_le_two"}
+                      "rough_iff_succ_power_two", "rough_prefix_le_two",
+                      "odd_prime_dvd_succ_gt_of_rough",
+                      "rough_lt_two_mul_succ_eq_two_pow",
+                      "nonpower_rough_gt_two_mul",
+                      "rough_prefix_lt_two_mul_le_two",
+                      "forced_prefix_lt_two_mul_le_two"}
           allowed = {"propext", "Classical.choice", "Quot.sound"}
           if len(rows) != len(expected) or {name for name, _ in rows} != expected:
               raise SystemExit(f"Missing or duplicate axiom audits: {rows}")
@@ -41,3 +46,5 @@ jobs:
               if found - allowed:
                   raise SystemExit(f"Unexpected axioms for {name}: {found - allowed}")
           PY
+      - name: Growing-offsets computation controls
+        run: python3 research/rough-parity/growing_offsets.py --check > /tmp/growing.json
