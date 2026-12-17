@@ -3,8 +3,8 @@
 **Status: written proofs and exact finite checks. Not Lean-certified.**
 Neither #460(i) nor #460(iii) is settled here. No novelty claim.
 
-Write (R_X(n)) for the sum of (1/a) over (1\le a<n), (a\le X),
-such that no prime (p\le a) divides (n-a). In particular the translate 1
+Write (R_X(n)) for the sum of (1/a) over (1≤ a<n), (a≤ X),
+such that no prime (p≤ a) divides (n-a). In particular the translate 1
 passes the test. The [tail reduction](https://github.com/Svyable/erdos-460/pull/276)
 allows a fixed polynomial cutoff. Work backward from the negation: find an
 unbounded sequence of **actual** endpoints with uniformly bounded short mass.
@@ -13,8 +13,8 @@ Neither a bounded residue model nor an almost-all estimate supplies that.
 ## 1. Height cost of matching rational residue models
 
 Fix a menu of rationals (m_i/d_i), (d_i>0), and an integer (n)
-with (d_i n-m_i\ne0) for every (i). At primes not dividing (d_i),
-matching template (i) means (d_i n\equiv m_i\pmod p).
+with (d_i n-m_i≠0) for every (i). At primes not dividing (d_i),
+matching template (i) means (d_i n ≡  m_i (mod p)).
 For any set (Q) of distinct primes matching at least one template,
 
 ```text
@@ -25,8 +25,8 @@ Each prime divides at least one factor; distinct primes are coprime. Thus
 for (A>1), the number of matching primes at least (A) is at most
 `sum_i log |d_i*n-m_i| / log A`, and their reciprocal sum is at most
 `sum_i log |d_i*n-m_i| / (A log A)`. For a fixed menu and fixed
-(\alpha>0), these bounds are (O(1)) and (O(n^{-\alpha})), respectively,
-at (A=n^\alpha). Fixed exceptional primes do not affect the conclusion.
+(α>0), these bounds are (O(1)) and (O(n^{-α})), respectively,
+at (A=n^α). Fixed exceptional primes do not affect the conclusion.
 
 This does not constrain a growing menu or rule out a bounded sequence.
 It rules out matching every residue in a growing polynomial-scale prime band
@@ -37,26 +37,26 @@ by lifting a fixed menu.
 For any finite set of prescribed prime residues, CRT realizes it with a
 positive integer (m) and with a negative integer (-h), (h>0).
 Treat each as an infinite residue profile, without requiring (a<n).
-For (m), all (a>m+1) fail because (a-m\ge2) has a prime divisor
+For (m), all (a>m+1) fail because (a-m≥2) has a prime divisor
 at most (a). For (-h), the offsets (a=p-h) from primes (p>h)
 survive, so the reciprocal sum diverges. Thus both finite and infinite
 profile mass occur in every finite residue neighborhood.
 
 A one-coordinate control: the profile (-1) has precisely the surviving
 offsets (p-1) for prime (p). Changing its residue modulo 2 to 0
-leaves exactly the offsets (2^j-1) for (j\ge1): an even offset now fails
+leaves exactly the offsets (2^j-1) for (j≥1): an even offset now fails
 at 2, and for an odd offset (a), any odd prime factor of (a+1) is at most
 (a). This flips divergence to a convergent geometric tail. It is a
 profile statement, not a bounded sequence of positive endpoints.
 
 ## 2. A contracting subforest of least-prime descent
 
-For a blocked offset (a), let (p\le a) be the least prime divisor of
-(n-a), and write (a=kp+r), (0\le r<p). Then (p\mid n-r).
+For a blocked offset (a), let (p≤ a) be the least prime divisor of
+(n-a), and write (a=kp+r), (0≤ r<p). Then (p ∣  n-r).
 If (r>0) is itself blocked, its least blocker is at most (r), hence
 strictly less than (p). Every step also decreases the offset.
 
-Fix positive integers (D,K). Retain the edge (a\to r) only when
+Fix positive integers (D,K). Retain the edge (ato r) only when
 
 ```text
 p^D >= n,       1 <= k <= K,       2*D*K*r <= p.
@@ -65,11 +65,11 @@ p^D >= n,       1 <= k <= K,       2*D*K*r <= p.
 At a fixed parent (r), at most (D) distinct qualifying primes can occur:
 their product divides (n-r), while each is at least (n^{1/D}).
 Each pair ((p,k)) specifies at most one child. At a positive parent,
-each child has (1/a\le1/p\le1/(2DKr)). Hence the immediate children
+each child has (1/a≤1/p≤1/(2DKr)). Hence the immediate children
 have total reciprocal weight at most (1/(2r)). At zero, the immediate
 positive children weigh at most (DKn^{-1/D}) in total.
 
-Restrict the forest to (0\le a<n), (a\le X); every retained parent is
+Restrict the forest to (0≤ a<n), (a≤ X); every retained parent is
 still in range. Iterating the factor (1/2) on levels shows that a
 positive root's strict descendants weigh at most its own weight. All
 positive vertices in the zero-root component weigh at most (2DKn^{-1/D}).
