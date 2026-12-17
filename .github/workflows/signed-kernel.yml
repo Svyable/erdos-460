@@ -1,0 +1,43 @@
+name: Signed divisor-kernel audit
+on:
+  push:
+    paths:
+      - 'research/signed-kernel/**'
+      - '.github/workflows/signed-kernel.yml'
+  pull_request:
+    paths:
+      - 'research/signed-kernel/**'
+      - '.github/workflows/signed-kernel.yml'
+  workflow_dispatch:
+permissions:
+  contents: read
+jobs:
+  verify:
+    runs-on: ubuntu-latest
+    timeout-minutes: 30
+    steps:
+      - uses: actions/checkout@v4
+      - uses: leanprover/lean-action@v1
+        with:
+          lake-package-directory: research/signed-kernel
+          auto-config: false
+          build: false
+          test: false
+          lint: false
+          use-mathlib-cache: true
+      - name: Record exact environment and audit kernel
+        working-directory: research/signed-kernel
+        run: |
+          set -euo pipefail
+          lean --version
+          test "$(git -C .lake/packages/mathlib rev-parse HEAD)" = db584cd6d46c92f209a44c0f1c829460d327499d
+          cat lake-manifest.json
+          lake env lean -DwarningAsError=true SignedKernel.lean | tee axioms.log
+          python3 audit.py
+      - uses: actions/upload-artifact@v4
+        if: always()
+        with:
+          name: signed-kernel-evidence
+          path: |
+            research/signed-kernel/axioms.log
+            research/signed-kernel/lake-manifest.json
