@@ -1,0 +1,68 @@
+name: First-hit triangular sieve (exact head)
+on:
+  pull_request:
+    paths:
+      - 'research/first-hit/**'
+      - 'research/AcquisitionFixedPoint.lean'
+      - '.github/workflows/first-hit-triangle.yml'
+  workflow_dispatch:
+permissions:
+  contents: read
+jobs:
+  verify:
+    runs-on: ubuntu-latest
+    timeout-minutes: 15
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          ref: ${{ github.event.pull_request.head.sha || github.sha }}
+          persist-credentials: false
+      - name: Ensure exact checkout
+        run: test "$(git rev-parse HEAD)" = "${{ github.event.pull_request.head.sha || github.sha }}"
+      - name: Install pinned Lean 4.36.0
+        run: |
+          set -euo pipefail
+          curl -fsSL https://elan.lean-lang.org/elan-init.sh | sh -s -- -y --no-modify-path --default-toolchain leanprover/lean4:v4.36.0
+          echo "$HOME/.elan/bin" >> "$GITHUB_PATH"
+      - name: Compile two source modules and audit all fifteen transitive axiom reports
+        run: |
+          set -euo pipefail
+          mkdir -p "$RUNNER_TEMP/proof"
+          cp research/AcquisitionFixedPoint.lean "$RUNNER_TEMP/proof/"
+          cp research/first-hit/FirstHitTriangle.lean "$RUNNER_TEMP/proof/"
+          cp research/first-hit/FirstHitWeight.lean "$RUNNER_TEMP/proof/"
+          cd "$RUNNER_TEMP/proof"
+          lean -DwarningAsError=true -o AcquisitionFixedPoint.olean AcquisitionFixedPoint.lean
+          LEAN_PATH="$PWD" lean -DwarningAsError=true -o FirstHitTriangle.olean FirstHitTriangle.lean | tee "$RUNNER_TEMP/first-hit-lean.log"
+          LEAN_PATH="$PWD" lean -DwarningAsError=true FirstHitWeight.lean | tee -a "$RUNNER_TEMP/first-hit-lean.log"
+          python3 - <<'PY'
+          import os, pathlib, re
+          src = pathlib.Path("FirstHitTriangle.lean").read_text() + "\n" + pathlib.Path("FirstHitWeight.lean").read_text()
+          code = re.sub(r"/\-![\s\S]*?\-/", "", src)
+          if re.search(r"\b(sorry|admit|axiom)\b", code):
+              raise RuntimeError("Forbidden proof escape in first-hit file")
+          out = pathlib.Path(os.environ["RUNNER_TEMP"], "first-hit-lean.log").read_text()
+          found = re.findall(r"'Erdos460\.Acquisition\.FirstHit\.(\w+)' depends on axioms: \[([^\]]*)\]", out)
+          expected = {
+              "weighted_list_injection", "large_owner_list_nodup",
+              "prime_owner_in_cost_support", "first_hit_scaled_reciprocal_lower",
+              "coprime_distinct_primes", "coowned_prime_product_le",
+              "product_large_prime_owners_injective",
+              "owner_ge_first", "first_hit_or_smaller_blocker",
+              "first_hit_iff_no_smaller_blocker",
+              "first_hit_iff_no_smaller_shadow", "first_residue_triangle",
+              "large_prime_exact_owner", "large_prime_fresh",
+              "large_prime_greedy",
+          }
+          if len(found) != len(expected) or {name for name, _ in found} != expected:
+              raise RuntimeError(("Incomplete axiom audit", found))
+          allowed = {"propext", "Quot.sound", "Classical.choice"}
+          for name, ax in found:
+              if not {item.strip() for item in ax.split(",")} <= allowed:
+                  raise RuntimeError(("Nonstandard axiom", name, ax))
+          PY
+      - name: Independent actual-gcd replay (including -O)
+        run: |
+          set -euo pipefail
+          python3 research/first-hit/check.py
+          python3 -O research/first-hit/check.py

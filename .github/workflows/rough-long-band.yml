@@ -1,0 +1,48 @@
+name: Rough long-band cutoff
+on:
+  push:
+    paths:
+      - 'research/RoughLongBand.lean'
+      - 'research/RoughDyadicMass.lean'
+      - 'lakefile.toml'
+      - 'lake-manifest.json'
+      - '.github/workflows/rough-long-band.yml'
+  pull_request:
+    paths:
+      - 'research/RoughLongBand.lean'
+      - 'research/RoughDyadicMass.lean'
+      - 'lakefile.toml'
+      - 'lake-manifest.json'
+      - '.github/workflows/rough-long-band.yml'
+  workflow_dispatch:
+permissions:
+  contents: read
+jobs:
+  verify:
+    runs-on: ubuntu-latest
+    timeout-minutes: 90
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          persist-credentials: false
+          ref: ${{ github.event.pull_request.head.sha || github.sha }}
+      - uses: leanprover/lean-action@v1
+        with:
+          build: false
+          test: false
+      - name: Build and audit
+        shell: bash
+        run: |
+          set -euo pipefail
+          lake exe cache get
+          lake build RoughLongBand
+          ! grep -nE '\bsorry\b|\badmit\b|^axiom ' research/RoughLongBand.lean
+          lake env lean -DwarningAsError=true research/RoughLongBand.lean | tee rough-long-band-axioms.txt
+          python3 - <<'PY'
+          import re, pathlib
+          s = pathlib.Path("rough-long-band-axioms.txt").read_text()
+          rows = re.findall(r"depends on axioms: \[([^\]]*)\]", s)
+          assert len(rows) + s.count("does not depend on any axioms") == 11, s
+          for row in rows:
+              assert {x.strip() for x in row.split(",")} <= {"propext", "Classical.choice", "Quot.sound"}, row
+          PY

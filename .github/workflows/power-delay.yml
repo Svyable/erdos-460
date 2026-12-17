@@ -1,0 +1,38 @@
+name: Power delay finite core
+on:
+  pull_request:
+    paths: ['research/PowerDelay.md', 'research/PowerDelayCore.lean', 'research/check_power_delay.py', '.github/workflows/power-delay.yml']
+  workflow_dispatch:
+permissions:
+  contents: read
+jobs:
+  replay:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          ref: ${{ github.event.pull_request.head.sha || github.sha }}
+      - uses: leanprover/lean-action@v1
+        with:
+          build: false
+          test: false
+      - name: Kernel and axiom audit
+        run: |
+          set -eo pipefail
+          git rev-parse HEAD
+          lean --version
+          lean -DwarningAsError=true research/PowerDelayCore.lean | tee power-delay.log
+          python3 - <<'PY'
+          import re
+          from pathlib import Path
+          s=Path('PowerDelayCore.lean') if Path('PowerDelayCore.lean').exists() else Path('research/PowerDelayCore.lean')
+          assert not re.search(r'\b(sorry|admit|native_decide)\b',s.read_text())
+          log=Path('power-delay.log').read_text()
+          for t in ['mass_le_card_mul','early_fibre_budget','owner_in_proper_band','half_excess_of_delay','coowner_control']:
+              m=re.search(r"'PowerDelay460\."+t+r"' depends on axioms:\s*\[([^\]]*)\]",log)
+              assert m and {a.strip() for a in m[1].split(',') if a.strip()} <= {'propext','Classical.choice','Quot.sound'}, (t,log)
+          PY
+      - name: Exact controls
+        run: |
+          python3 research/check_power_delay.py
+          python3 -O research/check_power_delay.py

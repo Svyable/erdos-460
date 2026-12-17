@@ -1,0 +1,38 @@
+name: Semiprime LP finite core
+on:
+  push:
+    branches:
+      - research/1210-semiprime-lp-rounding-20261212
+  workflow_dispatch:
+permissions:
+  contents: read
+jobs:
+  finite-core:
+    runs-on: ubuntu-latest
+    timeout-minutes: 30
+    steps:
+      - uses: actions/checkout@v4
+      - uses: leanprover/lean-action@v1
+        with:
+          build: false
+          test: false
+      - name: Compile arithmetic and owner rounding; audit named declarations
+        shell: bash
+        run: |
+          set -euo pipefail
+          PROOF_LEAN_BIN="$(lake env which lean)"
+          PROOF_LEAN_PATH="$(lake env printenv LEAN_PATH)"
+          export PROOF_LEAN_PATH
+          PROOF_ABSOLUTE_PATH="$(python3 -c 'import os; print(os.pathsep.join(os.path.abspath(p) for p in os.environ["PROOF_LEAN_PATH"].split(os.pathsep)))')"
+          cd research/1210-semiprime-lp
+          export LEAN_PATH="$PWD:$PROOF_ABSOLUTE_PATH"
+          "$PROOF_LEAN_BIN" --version
+          : > audit.log
+          for module in FiniteCore OwnerRounding SemiprimeApex; do
+            "$PROOF_LEAN_BIN" -DwarningAsError=true -o "$module.olean" "$module.lean" 2>&1 | tee -a audit.log
+          done
+          python3 audit.py
+      - name: Exact finite regression
+        run: |
+          python3 research/1210-semiprime-lp/check.py
+          python3 research/1210-semiprime-lp/check_rounding.py

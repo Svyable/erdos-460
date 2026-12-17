@@ -18,8 +18,8 @@ theorem harmonic_block (a : ℕ) (ha : 0 < a) :
       · exact_mod_cast ha
       · exact_mod_cast (Finset.mem_Ico.mp hd).1
     _ = 1 := by
-      simp only [Finset.sum_const, Finset.card_Ico, nsmul_eq_mul,
-        show 2*a-a=a by omega]
+      simp only [Finset.sum_const, Nat.card_Ico, nsmul_eq_mul,
+        show 2*a-a=a by omega, show a*2-a=a by omega]
       have haR : (a:ℝ) ≠ 0 := by positivity
       field_simp <;> ring
 
@@ -48,7 +48,8 @@ theorem harmonic_dyadic (a k : ℕ) (ha : 0 < a) :
   | succ k ih =>
     have hpos : 0 < a*2^k := by positivity
     have hmid : a ≤ a*2^k := by
-      have hp : 1 ≤ (2:ℕ)^k := by positivity
+      have hp0 : 0 < (2:ℕ)^k := by positivity
+      have hp : 1 ≤ (2:ℕ)^k := by omega
       simpa using Nat.mul_le_mul_left a hp
     have he : a*2^(k+1) = 2*(a*2^k) := by
       rw [pow_succ]
@@ -81,7 +82,7 @@ theorem bandBase_growth (k : ℕ) : k+2 ≤ bandBase k := by
     rw [bandBase_succ]
     omega
 
-private theorem band_exists (p : ℕ) : ∃ k : ℕ, p < bandBase (k+1) := by
+theorem band_exists (p : ℕ) : ∃ k : ℕ, p < bandBase (k+1) := by
   refine ⟨p,?_⟩
   have h := bandBase_growth (p+1)
   omega
@@ -90,7 +91,9 @@ private theorem band_exists (p : ℕ) : ∃ k : ℕ, p < bandBase (k+1) := by
 noncomputable def bandLevel (p : ℕ) : ℕ := Nat.find (band_exists p)
 
 theorem bandLevel_upper (p : ℕ) : p < bandBase (bandLevel p+1) :=
-  Nat.find_spec (band_exists p)
+  by
+    unfold bandLevel
+    exact Nat.find_spec (band_exists p)
 
 theorem bandLevel_lower {p : ℕ} (hp : 2 ≤ p) : bandBase (bandLevel p) ≤ p := by
   by_cases h0 : bandLevel p = 0
@@ -98,12 +101,14 @@ theorem bandLevel_lower {p : ℕ} (hp : 2 ≤ p) : bandBase (bandLevel p) ≤ p 
   · let k := bandLevel p-1
     have hk : k < bandLevel p := by dsimp [k]; omega
     have he : k+1 = bandLevel p := by dsimp [k]; omega
-    have hnot : ¬ p < bandBase (k+1) := Nat.find_min (band_exists p) hk
+    have hk' : k < Nat.find (band_exists p) := by simpa only [bandLevel] using hk
+    have hnot : ¬ p < bandBase (k+1) := Nat.find_min (band_exists p) hk'
     rw [he] at hnot
     omega
 
 theorem bandLevel_le {p N : ℕ} (hp : p ≤ N) : bandLevel p ≤ N := by
   have h := bandBase_growth (N+1)
+  unfold bandLevel
   exact Nat.find_min' (band_exists p) (show p < bandBase (N+1) by omega)
 
 /-- Cutoff p * 4^k, expressed with natural powers of two. -/

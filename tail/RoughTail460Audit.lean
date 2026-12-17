@@ -1,0 +1,53 @@
+module
+
+import RoughTail460
+import RoughLevBridge
+import WeightedCapPairUniqueness
+
+#print axioms FCReference.Erdos460.RoughTail.sifted_card_le
+#print axioms FCReference.Erdos460.RoughTail.band_card_le
+#print axioms FCReference.Erdos460.RoughTail.band_sum_le
+#print axioms FCReference.Erdos460.RoughTail.dyadic_band_le
+#print axioms FCReference.Erdos460.RoughTail.sum_Icc_inv_le
+#print axioms FCReference.Erdos460.RoughTail.roughTail_le
+#print axioms FCReference.Erdos460.RoughTail.lowRoughSum_le_roughSum
+#print axioms FCReference.Erdos460.RoughTail.roughSum_le_lowRoughSum_add
+#print axioms FCReference.Erdos460.RoughTail.roughSum_tendsto_iff
+#print axioms FCReference.Erdos460.RoughTail.erdos_460_parts_iii_iff_low
+#print axioms FCReference.Erdos460.RoughTail.rough_mem_selected
+#print axioms FCReference.Erdos460.RoughTail.bandWeight_le_one
+#print axioms FCReference.Erdos460.RoughTail.sum_bandWeight_le_lowRoughSum
+#print axioms FCReference.Erdos460.RoughTail.harmonic_block
+#print axioms FCReference.Erdos460.RoughTail.tendsto_scaleSet_harmonic
+#print axioms FCReference.Erdos460.RoughTail.roughSum_tendsto_of_levDeficit
+#print axioms FCReference.Erdos460.RoughTail.levDeficit_c_le
+#print axioms FCReference.Erdos460.RoughTail.scaleSet_two
+#print axioms FCReference.Erdos460.RoughTail.bandWeight_nonneg
+#print axioms FCReference.Erdos460.RoughTail.scaleSet_subset_lowBandScales
+#print axioms FCReference.Erdos460.RoughTail.sum_bandWeight_le_lowRoughSum_of_subset_lowBandScales
+#print axioms FCReference.Erdos460.RoughTail.tendsto_lowBandScales_harmonic
+#print axioms FCReference.Erdos460.RoughTail.bandMassUnbounded_iff_tendsto_lowBandSum
+#print axioms FCReference.Erdos460.RoughTail.roughSum_tendsto_of_bandMassUnbounded
+#print axioms FCReference.Erdos460.RoughTail.bandMassUnbounded_of_goodScaleMassUnbounded
+#print axioms FCReference.Erdos460.RoughTail.goodScaleMassUnbounded_of_levDeficit
+#print axioms FCReference.Erdos460.RoughTail.roughSum_tendsto_of_goodScaleMassUnbounded
+#print axioms FCReference.Erdos460.RoughTail.exists_frequently_lowBandSum_lt_of_not_tendsto
+#print axioms FCReference.Erdos460.RoughTail.exists_frequently_goodScaleMass_lt_of_not_tendsto
+#print axioms FCReference.Erdos460.RoughTail.goodScaleMassUnbounded_of_nonpos
+#print axioms FCReference.Erdos460.RoughTail.bandWeight_eq_zero_of_forall_prime_dvd
+#print axioms FCReference.Erdos460.RoughTail.bandWeight_eq_zero_of_forall_prime_dvd_pred
+#print axioms FCReference.Erdos460.RoughTail.exists_prime_not_dvd_of_goodScale
+#print axioms FCReference.Erdos460.RoughTail.exists_ge_mean
+#print axioms FCReference.Erdos460.RoughTail.one_sub_mul_card_bad_le
+#print axioms FCReference.Erdos460.RoughTail.one_sub_mul_card_bad_bandWeight_le
+#print axioms FCReference.Erdos460.RoughTail.mean_ge_not_forall_pos
+#print axioms FCReference.Erdos460.RoughTail.rough_add_period
+#print axioms FCReference.Erdos460.RoughTail.bandWeight_add_period
+#print axioms FCReference.Erdos460.RoughTail.bandWeight_add_mul_period
+#print axioms FCReference.Erdos460.RoughTail.card_bad_translates_le
+#print axioms FCReference.Erdos460.RoughTail.good_of_bad_card_lt
+#print axioms FCReference.Erdos460.RoughTail.good_of_deficit_lt
+#print axioms FCReference.Erdos460.RoughTail.paleyZygmund_good_card
+#print axioms FCReference.Erdos460.RoughTail.secondMoment_ge_not_forall_pos
+#print axioms FCReference.Erdos460.WeightedCap.eq_of_coprime_dvd_sub
+#print axioms FCReference.Erdos460.WeightedCap.pair_unique

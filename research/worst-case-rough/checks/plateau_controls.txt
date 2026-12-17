@@ -1,0 +1,25 @@
+Plateau controls: P=primorial(y); expect rough weight a<=y equal 1 at n=kP, and a<=y+1 equal 1.5 at n=kP+1
+y=7 k=1 kP n=210 rough_a_le_y=1.000000000 rough_a_le_y1=1.000000000 rough_total=1.556991309
+y=7 k=1 kP+1 n=211 rough_a_le_y=1.500000000 rough_a_le_y1=1.500000000 rough_total=2.032283864
+y=7 k=2 kP n=420 rough_a_le_y=1.000000000 rough_a_le_y1=1.000000000 rough_total=1.530542771
+y=7 k=2 kP+1 n=421 rough_a_le_y=1.500000000 rough_a_le_y1=1.500000000 rough_total=2.013344203
+y=7 k=3 kP n=630 rough_a_le_y=1.000000000 rough_a_le_y1=1.000000000 rough_total=1.672925583
+y=7 k=3 kP+1 n=631 rough_a_le_y=1.500000000 rough_a_le_y1=1.500000000 rough_total=2.148762159
+y=13 k=1 kP n=30030 rough_a_le_y=1.000000000 rough_a_le_y1=1.000000000 rough_total=1.809063045
+y=13 k=1 kP+1 n=30031 rough_a_le_y=1.500000000 rough_a_le_y1=1.500000000 rough_total=2.296640863
+y=13 k=2 kP n=60060 rough_a_le_y=1.000000000 rough_a_le_y1=1.000000000 rough_total=1.927722573
+y=13 k=2 kP+1 n=60061 rough_a_le_y=1.500000000 rough_a_le_y1=1.500000000 rough_total=2.413631599
+y=13 k=3 kP n=90090 rough_a_le_y=1.000000000 rough_a_le_y1=1.000000000 rough_total=1.993420257
+y=13 k=3 kP+1 n=90091 rough_a_le_y=1.500000000 rough_a_le_y1=1.500000000 rough_total=2.478854311
+y=19 k=1 kP n=9699690 rough_a_le_y=1.000000000 rough_a_le_y1=1.000000000 rough_total=2.048932224
+y=19 k=1 kP+1 n=9699691 rough_a_le_y=1.500000000 rough_a_le_y1=1.500000000 rough_total=2.541013007
+y=19 k=2 kP n=19399380 rough_a_le_y=1.000000000 rough_a_le_y1=1.000000000 rough_total=2.120921712
+y=19 k=2 kP+1 n=19399381 rough_a_le_y=1.500000000 rough_a_le_y1=1.500000000 rough_total=2.612189060
+y=19 k=3 kP n=29099070 rough_a_le_y=1.000000000 rough_a_le_y1=1.000000000 rough_total=2.129664522
+y=19 k=3 kP+1 n=29099071 rough_a_le_y=1.500000000 rough_a_le_y1=1.500000000 rough_total=2.620694041
+y=23 k=1 kP n=223092870 rough_a_le_y=1.000000000 rough_a_le_y1=1.000000000 rough_total=2.126273061
+y=23 k=1 kP+1 n=223092871 rough_a_le_y=1.500000000 rough_a_le_y1=1.500000000 rough_total=2.619765605
+y=23 k=2 kP n=446185740 rough_a_le_y=1.000000000 rough_a_le_y1=1.000000000 rough_total=2.167162504
+y=23 k=2 kP+1 n=446185741 rough_a_le_y=1.500000000 rough_a_le_y1=1.500000000 rough_total=2.660380474
+y=23 k=3 kP n=669278610 rough_a_le_y=1.000000000 rough_a_le_y1=1.000000000 rough_total=2.183124612
+y=23 k=3 kP+1 n=669278611 rough_a_le_y=1.500000000 rough_a_le_y1=1.500000000 rough_total=2.676029134

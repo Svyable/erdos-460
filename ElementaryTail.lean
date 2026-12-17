@@ -41,8 +41,8 @@ theorem harmonic_block_lower (a : ℕ) (ha : 0 < a) :
     (1/2:ℝ) ≤ ∑ d ∈ Finset.Ico a (2*a), 1/(d:ℝ) := by
   calc
     _ = ∑ _d ∈ Finset.Ico a (2*a), 1/((2*a:ℕ):ℝ) := by
-      simp only [Finset.sum_const,Finset.card_Ico,nsmul_eq_mul,
-        show 2*a-a=a by omega,Nat.cast_mul,Nat.cast_ofNat]
+      simp only [Finset.sum_const,Nat.card_Ico,nsmul_eq_mul,
+        show 2*a-a=a by omega,show a*2-a=a by omega,Nat.cast_mul,Nat.cast_ofNat]
       have h : (a:ℝ) ≠ 0 := by positivity
       field_simp <;> ring
     _ ≤ _ := by
@@ -53,7 +53,7 @@ theorem harmonic_block_lower (a : ℕ) (ha : 0 < a) :
       · exact_mod_cast (Finset.mem_Ico.mp hd).2.le
 
 theorem harmonic_dyadic_lower (ell : ℕ) :
-    (ell:ℝ)/2 ≤ ∑ d ∈ Finset.Ico 1 (2^ell), 1/(d:ℝ) := by
+    (ell:ℝ)/2 ≤ ∑ d ∈ Finset.Ico 1 ((2:ℕ)^ell), 1/(d:ℝ) := by
   induction ell with
   | zero => norm_num
   | succ ell ih =>
@@ -209,6 +209,7 @@ theorem minFac_level_sum_le (N : ℕ) :
         unfold bandLevel
         apply Nat.eq_zero_of_le_zero
         apply Nat.find_min'
+        change 1 < bandBase (0+1)
         decide
       rw [h1] at h
       change K ≤ 0 at h
@@ -221,7 +222,7 @@ theorem minFac_level_sum_le (N : ℕ) :
     have hKR : (K:ℝ)/(B:ℝ) ≤ 3 := by
       apply (div_le_iff₀ hBR).mpr
       exact_mod_cast hKB
-    have hgeom : (∑ j ∈ Finset.range K, 1/(((2:ℕ)^j):ℝ)) ≤ 2 := by
+    have hgeom : (∑ j ∈ Finset.range K, 1/(↑((2:ℕ)^j):ℝ)) ≤ 2 := by
       calc
         _ = ∑ j ∈ Finset.range K, (1/2:ℝ)^j := by
           apply Finset.sum_congr rfl
@@ -233,9 +234,9 @@ theorem minFac_level_sum_le (N : ℕ) :
           linarith
     have hs : (∑ j ∈ Finset.range K, 1/((min (2^j) B:ℕ):ℝ)) ≤ 5 := by
       calc
-        _ ≤ ∑ j ∈ Finset.range K, (1/(((2:ℕ)^j):ℝ)+1/(B:ℝ)) :=
-          Finset.sum_le_sum (fun j _ ↦ reciprocal_min_le (by positivity) hB)
-        _ = (∑ j ∈ Finset.range K, 1/(((2:ℕ)^j):ℝ)) + (K:ℝ)/(B:ℝ) := by
+        _ ≤ ∑ j ∈ Finset.range K, (1/(↑((2:ℕ)^j):ℝ)+1/(B:ℝ)) :=
+          Finset.sum_le_sum (fun j _ ↦ reciprocal_min_le (a := 2^j) (by positivity) hB)
+        _ = (∑ j ∈ Finset.range K, 1/(↑((2:ℕ)^j):ℝ)) + (K:ℝ)/(B:ℝ) := by
           rw [Finset.sum_add_distrib]
           simp [Finset.sum_const,nsmul_eq_mul,div_eq_mul_inv]
         _ ≤ _ := by linarith
