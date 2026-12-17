@@ -1,0 +1,27 @@
+name: Erdős 460 prime-frontier rigidity
+on:
+  pull_request:
+    paths:
+      - 'research/prime-frontier/**'
+      - 'Finite.lean'
+      - 'lean-toolchain'
+      - 'lakefile.toml'
+      - 'lake-manifest.json'
+      - '.github/workflows/prime-frontier.yml'
+  workflow_dispatch:
+permissions:
+  contents: read
+jobs:
+  prime-frontier:
+    runs-on: ubuntu-latest
+    timeout-minutes: 45
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1
+        with:
+          persist-credentials: false
+      - uses: leanprover/lean-action@38fbc41a8c28c4cbaec22d7f7de508ec2e7c0dd9
+        with:
+          build: false
+          test: false
+      - name: Exact finite Lean theorem and standard-only axiom audit
+        run: bash research/prime-frontier/check.sh
