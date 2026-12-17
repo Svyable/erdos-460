@@ -165,10 +165,10 @@ private theorem log_prime_budget {m A : ℕ} (hm : 0 < m) (hA : 0 < A) :
   have hpow : (A+1)^t.card ≤ m := by
     calc
       _ = ∏ _p ∈ t, (A+1) := by simp
-      _ ≤ ∏ p ∈ t, p := Finset.prod_le_prod' fun p hp =>
+      _ ≤ ∏ p ∈ t, p := Finset.prod_le_prod fun p hp =>
         (mem_filter.mp hp).2
       _ ≤ ∏ p ∈ m.primeFactors, p := by
-        apply Finset.prod_le_prod_of_subset_of_one_le' (filter_subset _ _)
+        apply Finset.prod_le_prod_of_subset_of_one_le (filter_subset _ _)
         exact fun p hp _ => (Nat.mem_primeFactors.mp hp).1.one_le
       _ ≤ m := Nat.le_of_dvd hm (Nat.prod_primeFactors_dvd m)
   have hpow' : ((A : ℝ)+1)^t.card ≤ (m : ℝ) := by exact_mod_cast hpow
