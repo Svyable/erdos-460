@@ -106,3 +106,35 @@ cannot be asserted for this enlarged edge set.
 - Lean target: isolate the coprime product and per-parent weight lemmas
   before the forest sum. Mathematical target: determine how much of
   the omitted-edge mass can actually persist at the same endpoint.
+
+## 3. The raw forest certificate is bounded on every endpoint
+
+Set (L=min(floor(X),n-1)≥1) and write (H_L) for the
+harmonic sum through (L), (H_0=0). The bound above certifies
+at most the lower-bound expression
+
+```text
+H_L/2 - E_X(n) - D K n^(-1/D).
+```
+
+**Odd endpoint.** Every odd offset (a≥3) has least blocker (p=2)
+and parent (r=1). Keeping that edge requires (2DK≤2), hence
+(D=K=1), but then (2^D<n). All such offsets lie in the omitted-edge
+mass. Their weight is (H_L-1-H_{floor(L/2)}/2), so the
+displayed certificate is at most 1.
+
+**Even endpoint.** Every even offset has least blocker (p=2) and
+parent zero. Their weight (H_{floor(L/2)}/2) is split between
+the omitted-edge mass and immediate zero-children, which cost at most
+(DKn^{-1/D}). The displayed certificate is at most
+((H_L-H_{floor(L/2)})/2≤1/2); the difference sums at most
+(lceil L/2ceil) terms, each at most (1/(lfloor L/2floor+1)).
+
+The cap is uniform even if (D,K) are chosen separately for every
+endpoint and cutoff. Merely bounding the same omitted-edge term cannot
+close the problem by this inequality. Pre-sieve the offsets blocked by 2
+before forming the harmonic baseline. In the surviving parity class
+a blocked offset has odd least blocker; its parent (r=a-kp) remains
+in that class exactly when (k) is even. Thus a repaired forest must
+account for these exits, and keeping only (k=1) retains no internal
+edges in that class. This rules out the shortcut, not divergence.
