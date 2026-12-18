@@ -1,0 +1,47 @@
+name: Signed sieve certificate audit
+
+on:
+  push:
+    paths:
+      - 'research/signed-sieve/**'
+      - 'research/exchange/**'
+      - '.github/workflows/signed-sieve.yml'
+  pull_request:
+    paths:
+      - 'research/signed-sieve/**'
+      - 'research/exchange/**'
+      - '.github/workflows/signed-sieve.yml'
+
+permissions:
+  contents: read
+
+concurrency:
+  group: signed-sieve-${{ github.head_ref || github.ref }}
+  cancel-in-progress: true
+
+jobs:
+  certify:
+    runs-on: ubuntu-latest
+    timeout-minutes: 15
+    env:
+      HEAD_SHA: ${{ github.event.pull_request.head.sha || github.sha }}
+    steps:
+      - uses: actions/checkout@v4
+      - name: Install repository-pinned Lean
+        run: |
+          curl -fsSL https://elan.lean-lang.org/elan-init.sh | sh -s -- -y --no-modify-path --default-toolchain "$(cat lean-toolchain)"
+          echo "$HOME/.elan/bin" >> "$GITHUB_PATH"
+      - name: Compile exact sources and audit transitive axioms
+        run: python3 research/signed-sieve/audit.py
+      - name: Independent exact arithmetic and hypothesis falsifiers
+        run: |
+          python3 research/signed-sieve/check.py
+          python3 -O research/signed-sieve/check.py
+          node research/exchange/check.mjs
+      - name: Preserve compiler logs and source fingerprints
+        if: always()
+        uses: actions/upload-artifact@v4
+        with:
+          name: signed-sieve-certificate-audit
+          path: /tmp/erdos460-certificate-audit
+          retention-days: 14
