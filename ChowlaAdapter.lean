@@ -482,6 +482,43 @@ theorem gap_sensitive_lower (r : ℕ) (h : r ≠ 1) :
     have hr : (2 : ℝ) ≤ r := by exact_mod_cast (show 2 ≤ r by omega)
     linarith
 
+/-- Least-prime-factor interval geometry, with the minimum certificate
+explicit. The same integer contributes on one contiguous endpoint interval. -/
+theorem least_factor_interval (m p n : ℕ)
+    (hm : 0 < m) (hmn : m < n)
+    (hp : p.Prime) (hd : p ∣ m)
+    (hmin : ∀ q : ℕ, q.Prime → q ∣ m → p ≤ q) :
+    m ∈ Erdos460.roughSet n ↔ n < m + p := by
+  have he : n - (n - m) = m := by omega
+  have hh := rough_offset_iff n (n - m) (by omega) (by omega)
+  rw [he] at hh
+  constructor
+  · intro hr
+    have h := hh.mp hr p hp hd
+    omega
+  · intro hn
+    apply hh.mpr
+    intro q hq hqd
+    have h := hmin q hq hqd
+    omega
+
+/-- Interval persistence: if a translated integer survives at a later
+endpoint, it survives at every intermediate admissible endpoint. -/
+theorem rough_endpoint_persistence (m n N : ℕ)
+    (hm : 0 < m) (hmn : m < n) (hnN : n ≤ N)
+    (h : m ∈ Erdos460.roughSet N) :
+    m ∈ Erdos460.roughSet n := by
+  have heN : N - (N - m) = m := by omega
+  have hen : n - (n - m) = m := by omega
+  have hN := rough_offset_iff N (N - m) (by omega) (by omega)
+  rw [heN] at hN
+  have hh := rough_offset_iff n (n - m) (by omega) (by omega)
+  rw [hen] at hh
+  apply hh.mpr
+  intro p hp hd
+  have hlt := hN.mp h p hp hd
+  omega
+
 end ChowlaAdapter
 
 #print axioms ChowlaAdapter.abel
@@ -526,3 +563,6 @@ end ChowlaAdapter
 
 #print axioms ChowlaAdapter.second_moment_shadow_collision
 #print axioms ChowlaAdapter.gap_sensitive_lower
+
+#print axioms ChowlaAdapter.least_factor_interval
+#print axioms ChowlaAdapter.rough_endpoint_persistence
