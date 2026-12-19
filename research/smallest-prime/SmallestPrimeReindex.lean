@@ -156,18 +156,14 @@ theorem forced_weight_eq_owner_sum (n : ℕ) :
   · symm
     refine Finset.sum_nbij' (fun p ↦ own n p) (fun m ↦ m.minFac) ?_ ?_ ?_ ?_ ?_
     · intro p hp
-      try simp only [Finset.mem_coe] at hp ⊢
       obtain ⟨h1, h2, _⟩ := own_spec hp
       exact Finset.mem_filter.mpr ⟨h1, h2⟩
     · intro m hm
-      try simp only [Finset.mem_coe] at hm ⊢
       obtain ⟨h1, h2⟩ := Finset.mem_filter.mp hm
       exact (minFac_spec h1 h2).1
     · intro p hp
-      try simp only [Finset.mem_coe] at hp
       exact (own_spec hp).2.2
     · intro m hm
-      try simp only [Finset.mem_coe] at hm
       obtain ⟨h1, h2⟩ := Finset.mem_filter.mp hm
       exact (minFac_spec h1 h2).2
     · intro p _
