@@ -1,4 +1,5 @@
 import Mathlib
+import Finite
 
 namespace ChowlaAdapter
 
@@ -217,6 +218,50 @@ theorem bounded_subsequence_obstruction (M : ℕ → ℝ) (C : ℝ)
   obtain ⟨n, hn, hc⟩ := h N
   exact (not_lt_of_ge hc) (hN n hn)
 
+/-- Exact offset-dependent roughness shadow. The cutoff is the offset,
+not a fixed prime set. -/
+theorem rough_offset_iff (n a : ℕ) (ha : 0 < a) (han : a < n) :
+    n - a ∈ Erdos460.roughSet n ↔
+      ∀ p : ℕ, p.Prime → p ∣ n - a → a < p := by
+  classical
+  unfold Erdos460.roughSet
+  rw [Finset.mem_filter]
+  have hi : n - a ∈ Finset.Ico 1 n := Finset.mem_Ico.mpr (by omega)
+  have he : n - (n - a) = a := by omega
+  rw [he]
+  simp only [hi, true_and, Erdos460.Rough]
+  constructor
+  · rintro (hone | h)
+    · intro p hp hd
+      rw [hone] at hd
+      have h1 := Nat.dvd_one.mp hd
+      exact (hp.ne_one h1).elim
+    · exact h
+  · exact Or.inr
+
+/-- A fixed cutoff is a valid sufficient certificate only when it
+dominates the actual offset. -/
+theorem fixed_cutoff_lifts (n a z : ℕ) (ha : 0 < a) (han : a < n)
+    (haz : a ≤ z)
+    (h : ∀ p : ℕ, p.Prime → p ∣ n - a → z < p) :
+    n - a ∈ Erdos460.roughSet n := by
+  apply (rough_offset_iff n a ha han).2
+  intro p hp hd
+  exact lt_of_le_of_lt haz (h p hp hd)
+
+/-- Smallest positive cutoff already admits a false positive:
+offset 2, endpoint 4, translated integer 2. -/
+theorem fixed_cutoff_false_positive :
+    (∀ p : ℕ, p.Prime → p ∣ 4 - 2 → 1 < p) ∧
+      ¬ (4 - 2 ∈ Erdos460.roughSet 4) := by
+  constructor
+  · intro p hp _
+    exact hp.one_lt
+  · intro h
+    have hh := (rough_offset_iff 4 2 (by decide) (by decide)).1 h
+    have hbad := hh 2 Nat.prime_two (by decide)
+    omega
+
 end ChowlaAdapter
 
 #print axioms ChowlaAdapter.abel
@@ -237,3 +282,7 @@ end ChowlaAdapter
 
 #print axioms ChowlaAdapter.endpoint_mass_diverges
 #print axioms ChowlaAdapter.bounded_subsequence_obstruction
+
+#print axioms ChowlaAdapter.rough_offset_iff
+#print axioms ChowlaAdapter.fixed_cutoff_lifts
+#print axioms ChowlaAdapter.fixed_cutoff_false_positive
