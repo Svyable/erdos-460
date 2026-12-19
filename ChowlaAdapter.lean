@@ -7,34 +7,34 @@ namespace ChowlaAdapter
 open Finset
 
 /-- Prefix of a correlation sequence, indexed from offset one. -/
-def prefix (c : ℕ → ℝ) (N : ℕ) : ℝ :=
+def corrPrefix (c : ℕ → ℝ) (N : ℕ) : ℝ :=
   ∑ i ∈ range N, c (i + 1)
 
 /-- Finite summation by parts, with arbitrary real weights. -/
 theorem abel (c w : ℕ → ℝ) (N : ℕ) :
     (∑ i ∈ range N, c (i + 1) * w (i + 1)) =
-      prefix c N * w (N + 1) +
-        ∑ i ∈ range N, prefix c (i + 1) * (w (i + 1) - w (i + 2)) := by
+      corrPrefix c N * w (N + 1) +
+        ∑ i ∈ range N, corrPrefix c (i + 1) * (w (i + 1) - w (i + 2)) := by
   induction N with
-  | zero => simp [prefix]
+  | zero => simp [corrPrefix]
   | succ N ih =>
     rw [Finset.sum_range_succ, Finset.sum_range_succ, ih]
-    have hp : prefix c (N + 1) = prefix c N + c (N + 1) := by
-      simp only [prefix, Finset.sum_range_succ]
+    have hp : corrPrefix c (N + 1) = corrPrefix c N + c (N + 1) := by
+      simp only [corrPrefix, Finset.sum_range_succ]
     rw [hp]
     ring
 
 /-- Exact endpoint-local reciprocal transfer. No correlation conjecture is assumed. -/
 theorem reciprocal_abel (c : ℕ → ℝ) (N : ℕ) :
     (∑ i ∈ range N, c (i + 1) * ((i + 1 : ℕ) : ℝ)⁻¹) =
-      prefix c N * ((N + 1 : ℕ) : ℝ)⁻¹ +
-        ∑ i ∈ range N, prefix c (i + 1) *
+      corrPrefix c N * ((N + 1 : ℕ) : ℝ)⁻¹ +
+        ∑ i ∈ range N, corrPrefix c (i + 1) *
           (((i + 1 : ℕ) : ℝ)⁻¹ - ((i + 2 : ℕ) : ℝ)⁻¹) := by
   exact abel c (fun j => (j : ℝ)⁻¹) N
 
-/-- Uniform prefix control transfers to any nonnegative decreasing weight. -/
+/-- Uniform corrPrefix control transfers to any nonnegative decreasing weight. -/
 theorem weighted_bound (c w : ℕ → ℝ) (N : ℕ) (B : ℕ → ℝ)
-    (h : ∀ j, j ≤ N → |prefix c j| ≤ B j)
+    (h : ∀ j, j ≤ N → |corrPrefix c j| ≤ B j)
     (hw : 0 ≤ w (N + 1))
     (hd : ∀ i ∈ range N, w (i + 2) ≤ w (i + 1)) :
     |∑ i ∈ range N, c (i + 1) * w (i + 1)| ≤
@@ -42,8 +42,8 @@ theorem weighted_bound (c w : ℕ → ℝ) (N : ℕ) (B : ℕ → ℝ)
         ∑ i ∈ range N, B (i + 1) * (w (i + 1) - w (i + 2)) := by
   rw [abel]
   calc
-    _ ≤ |prefix c N * w (N + 1)| +
-        |∑ i ∈ range N, prefix c (i + 1) * (w (i + 1) - w (i + 2))| :=
+    _ ≤ |corrPrefix c N * w (N + 1)| +
+        |∑ i ∈ range N, corrPrefix c (i + 1) * (w (i + 1) - w (i + 2))| :=
       abs_add_le _ _
     _ ≤ _ := by
       apply add_le_add
@@ -66,15 +66,15 @@ def correlation (f : ℕ → ℝ) (shifts : Finset ℕ) (n a : ℕ) : ℝ :=
 
 theorem correlation_abel (f : ℕ → ℝ) (shifts : Finset ℕ) (n N : ℕ) :
     (∑ i ∈ range N, correlation f shifts n (i + 1) * ((i + 1 : ℕ) : ℝ)⁻¹) =
-      prefix (correlation f shifts n) N * ((N + 1 : ℕ) : ℝ)⁻¹ +
-        ∑ i ∈ range N, prefix (correlation f shifts n) (i + 1) *
+      corrPrefix (correlation f shifts n) N * ((N + 1 : ℕ) : ℝ)⁻¹ +
+        ∑ i ∈ range N, corrPrefix (correlation f shifts n) (i + 1) *
           (((i + 1 : ℕ) : ℝ)⁻¹ - ((i + 2 : ℕ) : ℝ)⁻¹) :=
   reciprocal_abel _ _
 
 /-- Centered pattern mass: the same Abel engine applies to sieve indicators. -/
 theorem centered_pattern_bound (I : ℕ → ℝ) (density : ℝ)
     (w : ℕ → ℝ) (N : ℕ) (B : ℕ → ℝ)
-    (h : ∀ j, j ≤ N → |prefix (fun a => I a - density) j| ≤ B j)
+    (h : ∀ j, j ≤ N → |corrPrefix (fun a => I a - density) j| ≤ B j)
     (hw : 0 ≤ w (N + 1))
     (hd : ∀ i ∈ range N, w (i + 2) ≤ w (i + 1)) :
     |∑ i ∈ range N, (I (i + 1) - density) * w (i + 1)| ≤
@@ -96,7 +96,7 @@ def avoidance (P : Finset ℕ) (n a : ℕ) : ℝ :=
 theorem avoidance_weighted_bound (P : Finset ℕ) (n N : ℕ)
     (density : ℝ) (w B : ℕ → ℝ)
     (h : ∀ j, j ≤ N →
-      |prefix (fun a => avoidance P n a - density) j| ≤ B j)
+      |corrPrefix (fun a => avoidance P n a - density) j| ≤ B j)
     (hw : 0 ≤ w (N + 1))
     (hd : ∀ i ∈ range N, w (i + 2) ≤ w (i + 1)) :
     |∑ i ∈ range N, (avoidance P n (i + 1) - density) * w (i + 1)| ≤
@@ -108,7 +108,7 @@ theorem avoidance_weighted_bound (P : Finset ℕ) (n N : ℕ)
 theorem avoidance_mass_lower (P : Finset ℕ) (n N : ℕ)
     (density : ℝ) (w B : ℕ → ℝ)
     (h : ∀ j, j ≤ N →
-      |prefix (fun a => avoidance P n a - density) j| ≤ B j)
+      |corrPrefix (fun a => avoidance P n a - density) j| ≤ B j)
     (hw : 0 ≤ w (N + 1))
     (hd : ∀ i ∈ range N, w (i + 2) ≤ w (i + 1)) :
     density * (∑ i ∈ range N, w (i + 1)) -
@@ -193,7 +193,7 @@ theorem endpoint_mass_diverges
     (P : ℕ → Finset ℕ) (A : ℕ → ℕ) (d : ℕ → ℝ)
     (w B : ℕ → ℕ → ℝ)
     (h : ∀ n j, j ≤ A n →
-      |prefix (fun a => avoidance (P n) n a - d n) j| ≤ B n j)
+      |corrPrefix (fun a => avoidance (P n) n a - d n) j| ≤ B n j)
     (hw : ∀ n, 0 ≤ w n (A n + 1))
     (hd : ∀ n i, i ∈ range (A n) → w n (i + 2) ≤ w n (i + 1))
     (hg : ∀ K : ℝ, ∃ N : ℕ, ∀ n ≥ N,
@@ -470,7 +470,10 @@ theorem second_moment_shadow_collision :
       (∑ i, A i * (i.val : ℚ)^2) = (∑ i, B i * (i.val : ℚ)^2) ∧
       A 0 = 1/4 ∧ B 0 = 0 := by
   refine ⟨![1/4, 0, 3/4, 0], ![0, 3/4, 0, 1/4], ?_⟩
-  decide
+  constructor
+  · intro i
+    fin_cases i <;> norm_num
+  · norm_num [Fin.sum_univ_succ]
 
 /-- A stronger certificate than raw moments: if all positive blocker
 counts are at least two, the first moment bounds the covered mass. -/
