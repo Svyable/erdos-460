@@ -459,6 +459,29 @@ theorem weighted_blocker_sandwich (S : Finset ℕ) (r : ℕ → ℕ) (w : ℕ �
     intro a ha
     exact mul_le_mul_of_nonneg_left (blocker_count_sandwich (r a)).2 (hw a ha)
 
+/-- Two probability laws with equal moments through degree two but
+different zero-blocker mass. This falsifies unrestricted moment recovery. -/
+theorem second_moment_shadow_collision :
+    ∃ A B : Fin 4 → ℚ,
+      (∀ i, 0 ≤ A i ∧ 0 ≤ B i) ∧
+      (∑ i, A i) = 1 ∧ (∑ i, B i) = 1 ∧
+      (∑ i, A i * (i.val : ℚ)) = (∑ i, B i * (i.val : ℚ)) ∧
+      (∑ i, A i * (i.val : ℚ)^2) = (∑ i, B i * (i.val : ℚ)^2) ∧
+      A 0 = 1/4 ∧ B 0 = 0 := by
+  refine ⟨![1/4, 0, 3/4, 0], ![0, 3/4, 0, 1/4], ?_⟩
+  decide
+
+/-- A stronger certificate than raw moments: if all positive blocker
+counts are at least two, the first moment bounds the covered mass. -/
+theorem gap_sensitive_lower (r : ℕ) (h : r ≠ 1) :
+    1 - (r : ℝ) / 2 ≤ (if r = 0 then (1 : ℝ) else 0) := by
+  by_cases hz : r = 0
+  · subst r
+    norm_num
+  · simp only [hz, if_false]
+    have hr : (2 : ℝ) ≤ r := by exact_mod_cast (show 2 ≤ r by omega)
+    linarith
+
 end ChowlaAdapter
 
 #print axioms ChowlaAdapter.abel
@@ -500,3 +523,6 @@ end ChowlaAdapter
 #print axioms ChowlaAdapter.common_blocker_spacing
 
 #print axioms ChowlaAdapter.weighted_blocker_sandwich
+
+#print axioms ChowlaAdapter.second_moment_shadow_collision
+#print axioms ChowlaAdapter.gap_sensitive_lower
