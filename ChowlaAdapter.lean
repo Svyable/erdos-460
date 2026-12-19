@@ -569,6 +569,48 @@ theorem rough_target_of_mass (b : Bool)
   obtain ⟨K, hK⟩ := h C
   exact ⟨K, fun n hn _ _ => hK n hn⟩
 
+/-- Actual survivor set at the next endpoint, excluding the newborn. -/
+noncomputable def survivors (n : ℕ) : Finset ℕ :=
+  (Erdos460.roughSet (n + 1)).erase n
+
+theorem survivors_subset (n : ℕ) :
+    survivors n ⊆ Erdos460.roughSet n := by
+  classical
+  intro m hm
+  obtain ⟨hne, hr⟩ := Finset.mem_erase.mp hm
+  have hi := (Finset.mem_filter.mp hr).1
+  have hb := Finset.mem_Ico.mp hi
+  exact rough_endpoint_persistence m n (n + 1) (by omega)
+    (by omega) (by omega) hr
+
+/-- The newborn has age one and is always rough at a positive endpoint. -/
+theorem newborn_rough (n : ℕ) (hn : 0 < n) :
+    n ∈ Erdos460.roughSet (n + 1) := by
+  have h := (rough_offset_iff (n + 1) 1 (by omega) (by omega)).2
+    (fun p hp _ => hp.one_lt)
+  have he : n + 1 - 1 = n := by omega
+  simpa only [he] using h
+
+/-- Exact recurrence on the original rough sets, without a probabilistic
+or independent-expiration hypothesis. -/
+theorem actual_interval_balance (n : ℕ) (hn : 0 < n) :
+    Erdos460.weight (n + 1) (Erdos460.roughSet (n + 1)) -
+      Erdos460.weight n (Erdos460.roughSet n) =
+    1 - (∑ m ∈ Erdos460.roughSet n \ survivors n, 1 / ((n-m : ℕ) : ℝ)) -
+      ∑ m ∈ survivors n,
+        (1 / ((n-m : ℕ) : ℝ) - 1 / ((n+1-m : ℕ) : ℝ)) := by
+  classical
+  have he : insert n (survivors n) = Erdos460.roughSet (n+1) :=
+    Finset.insert_erase (newborn_rough n hn)
+  have hnot : n ∉ survivors n := by simp [survivors]
+  have hb := interval_step_balance (Erdos460.roughSet n) (survivors n)
+    (survivors_subset n) (fun m => 1 / ((n-m : ℕ) : ℝ))
+    (fun m => 1 / ((n+1-m : ℕ) : ℝ)) 1
+  unfold Erdos460.weight
+  rw [← he, Finset.sum_insert hnot]
+  have hage : n+1-n = 1 := by omega
+  simpa [hage] using hb
+
 end ChowlaAdapter
 
 #print axioms ChowlaAdapter.abel
@@ -621,3 +663,5 @@ end ChowlaAdapter
 
 #print axioms ChowlaAdapter.interval_step_balance
 #print axioms ChowlaAdapter.rough_target_of_mass
+
+#print axioms ChowlaAdapter.actual_interval_balance
