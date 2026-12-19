@@ -678,6 +678,18 @@ theorem old_interval_mass_le (n h : ℕ) :
       exact one_div_le_one_div_of_le hp hle
     _ ≤ _ := certified_subset_mass n S (old_intervals_subset n h)
 
+/-- Zero newborn penalty: a later old-interval certificate lifts directly
+to the earlier exact rough mass. -/
+theorem old_certificate_lifts (n h : ℕ) (S : Finset ℕ)
+    (hs : S ⊆ (Erdos460.roughSet (n+h)).filter (fun m => m < n)) :
+    Erdos460.weight (n+h) S ≤ Erdos460.weight n (Erdos460.roughSet n) := by
+  calc
+    Erdos460.weight (n+h) S ≤ Erdos460.weight (n+h)
+        ((Erdos460.roughSet (n+h)).filter (fun m => m < n)) := by
+      unfold Erdos460.weight
+      exact Finset.sum_le_sum_of_subset_of_nonneg hs (fun _ _ _ => by positivity)
+    _ ≤ _ := old_interval_mass_le n h
+
 end ChowlaAdapter
 
 #print axioms ChowlaAdapter.abel
@@ -736,3 +748,5 @@ end ChowlaAdapter
 #print axioms ChowlaAdapter.local_peak_closure
 
 #print axioms ChowlaAdapter.old_interval_mass_le
+
+#print axioms ChowlaAdapter.old_certificate_lifts
