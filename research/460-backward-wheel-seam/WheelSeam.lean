@@ -71,11 +71,15 @@ theorem right_iff {P D h a : Nat} (hw : Wheel P D) (hP : D < P)
       · exact Or.inr (Or.inl he)
       by_cases hsame : a = h
       · have hau : a = 1 := by
-          by_contra hne
-          have htwo : 2 ≤ a := by omega
-          have hp : a ∣ P := hw a htwo hcut
-          have heq : P + h - a = P := by omega
-          exact hs.2.2 a htwo (Nat.le_refl a) (by simpa only [heq] using hp)
+          by_cases hEq : a = 1
+          · exact hEq
+          · have htwo : 2 ≤ a := by omega
+            have hp : a ∣ P := hw a htwo hcut
+            have heq : P + h - a = P := by omega
+            have hbad : a ∣ P + h - a := by
+              rw [heq]
+              exact hp
+            exact False.elim (hs.2.2 a htwo (Nat.le_refl a) hbad)
         exact Or.inr (Or.inr ⟨by omega, hau⟩)
       · have htwo : 2 ≤ a - h := by omega
         have hle : a - h ≤ a := by omega
