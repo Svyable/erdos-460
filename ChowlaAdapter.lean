@@ -118,6 +118,26 @@ theorem avoidance_mass_lower (P : Finset ℕ) (n N : ℕ)
   simp only [sub_mul, Finset.sum_sub_distrib, ← Finset.mul_sum] at hl
   linarith
 
+/-- Adversarial primorial endpoints: any offset having a divisor in the
+sieving set is excluded if that divisor also divides the endpoint. -/
+theorem avoidance_zero_of_common_divisor (P : Finset ℕ) (n a p : ℕ)
+    (hp : p ∈ P) (hn : p ∣ n) (ha : p ∣ a) :
+    avoidance P n a = 0 := by
+  classical
+  unfold avoidance
+  apply Finset.prod_eq_zero hp
+  simp [Nat.dvd_sub hn ha]
+
+/-- A whole interval of covered offsets contributes zero weighted mass. -/
+theorem covered_interval_mass_zero (P : Finset ℕ) (n : ℕ)
+    (S : Finset ℕ) (w : ℕ → ℝ)
+    (h : ∀ a ∈ S, ∃ p ∈ P, p ∣ n ∧ p ∣ a) :
+    (∑ a ∈ S, avoidance P n a * w a) = 0 := by
+  apply Finset.sum_eq_zero
+  intro a ha
+  obtain ⟨p, hp, hn, hpa⟩ := h a ha
+  rw [avoidance_zero_of_common_divisor P n a p hp hn hpa, zero_mul]
+
 end ChowlaAdapter
 
 #print axioms ChowlaAdapter.abel
@@ -127,3 +147,5 @@ end ChowlaAdapter
 #print axioms ChowlaAdapter.avoidance_weighted_bound
 
 #print axioms ChowlaAdapter.avoidance_mass_lower
+
+#print axioms ChowlaAdapter.covered_interval_mass_zero
