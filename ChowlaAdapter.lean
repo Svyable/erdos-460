@@ -350,6 +350,39 @@ theorem rank_excludes (n a : ℕ) (L : List ℕ)
   intro hr
   exact (not_lt_of_ge (rough_rank_cut n a L ha han hprod hp hd hr)) hbad
 
+/-- Sharp integer rank cut: equality at the offset is forbidden. -/
+theorem rough_rank_cut_sharp (n a : ℕ) (L : List ℕ)
+    (ha : 0 < a) (han : a < n)
+    (hprod : L.prod = n - a)
+    (hp : ∀ p ∈ L, p.Prime)
+    (hd : ∀ p ∈ L, p ∣ n - a)
+    (hr : n - a ∈ Erdos460.roughSet n) :
+    (a + 1) ^ L.length ≤ n - a := by
+  have aux : ∀ T : List ℕ, (∀ p ∈ T, a + 1 ≤ p) →
+      (a + 1) ^ T.length ≤ T.prod := by
+    intro T
+    induction T with
+    | nil => simp
+    | cons p T ih =>
+      intro h
+      simp only [List.length_cons, List.prod_cons, pow_succ]
+      rw [Nat.mul_comm ((a + 1) ^ T.length) (a + 1)]
+      exact Nat.mul_le_mul (h p (by simp)) (ih
+        (by intro q hq; exact h q (by simp [hq])))
+  rw [← hprod]
+  apply aux
+  intro p hm
+  exact (rough_offset_iff n a ha han).1 hr p (hp p hm) (hd p hm)
+
+/-- The upper half is empty except for the terminal translate 1,
+provided a prime divisor exists. -/
+theorem upper_half_excludes (n a p : ℕ)
+    (ha : 0 < a) (han : a < n) (hhalf : n - a ≤ a)
+    (hp : p.Prime) (hd : p ∣ n - a) :
+    n - a ∉ Erdos460.roughSet n := by
+  apply small_factor_excludes n a p ha han hp hd
+  exact le_trans (Nat.le_of_dvd (by omega) hd) hhalf
+
 end ChowlaAdapter
 
 #print axioms ChowlaAdapter.abel
@@ -381,3 +414,6 @@ end ChowlaAdapter
 
 #print axioms ChowlaAdapter.rough_rank_cut
 #print axioms ChowlaAdapter.rank_excludes
+
+#print axioms ChowlaAdapter.rough_rank_cut_sharp
+#print axioms ChowlaAdapter.upper_half_excludes
