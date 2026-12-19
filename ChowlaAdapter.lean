@@ -69,8 +69,43 @@ theorem correlation_abel (f : ℕ → ℝ) (shifts : Finset ℕ) (n N : ℕ) :
           (((i + 1 : ℕ) : ℝ)⁻¹ - ((i + 2 : ℕ) : ℝ)⁻¹) :=
   reciprocal_abel _ _
 
+/-- Centered pattern mass: the same Abel engine applies to sieve indicators. -/
+theorem centered_pattern_bound (I : ℕ → ℝ) (density : ℝ)
+    (w : ℕ → ℝ) (N : ℕ) (B : ℕ → ℝ)
+    (h : ∀ j, j ≤ N → |prefix (fun a => I a - density) j| ≤ B j)
+    (hw : 0 ≤ w (N + 1))
+    (hd : ∀ i ∈ range N, w (i + 2) ≤ w (i + 1)) :
+    |∑ i ∈ range N, (I (i + 1) - density) * w (i + 1)| ≤
+      B N * w (N + 1) +
+        ∑ i ∈ range N, B (i + 1) * (w (i + 1) - w (i + 2)) :=
+  weighted_bound _ w N B h hw hd
+
+/-- Exact two-sign Walsh identity, the elementary pattern bridge. -/
+theorem two_sign_walsh (x y s t : ℝ) :
+    (1 + s * x) * (1 + t * y) / 4 =
+      (1 + s * x + t * y + s * t * (x * y)) / 4 := by
+  ring
+
+/-- Finite prime avoidance indicator, without any probabilistic assumption. -/
+def avoidance (P : Finset ℕ) (n a : ℕ) : ℝ :=
+  ∏ p ∈ P, (if p ∣ n - a then (0 : ℝ) else 1)
+
+/-- The precise local discrepancy input needed by the sieve adapter. -/
+theorem avoidance_weighted_bound (P : Finset ℕ) (n N : ℕ)
+    (density : ℝ) (w B : ℕ → ℝ)
+    (h : ∀ j, j ≤ N →
+      |prefix (fun a => avoidance P n a - density) j| ≤ B j)
+    (hw : 0 ≤ w (N + 1))
+    (hd : ∀ i ∈ range N, w (i + 2) ≤ w (i + 1)) :
+    |∑ i ∈ range N, (avoidance P n (i + 1) - density) * w (i + 1)| ≤
+      B N * w (N + 1) +
+        ∑ i ∈ range N, B (i + 1) * (w (i + 1) - w (i + 2)) :=
+  centered_pattern_bound _ density w N B h hw hd
+
 end ChowlaAdapter
 
 #print axioms ChowlaAdapter.abel
 #print axioms ChowlaAdapter.weighted_bound
 #print axioms ChowlaAdapter.correlation_abel
+
+#print axioms ChowlaAdapter.avoidance_weighted_bound
