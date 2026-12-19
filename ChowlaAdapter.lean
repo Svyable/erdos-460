@@ -647,6 +647,37 @@ theorem balance_growth_cap (M D E : ℕ → ℝ)
   have h2 := he n
   linarith
 
+/-- Old intervals at a later endpoint form a subset of the earlier
+rough set; this is the arithmetic no-leakage condition for propagation. -/
+theorem old_intervals_subset (n h : ℕ) :
+    (Erdos460.roughSet (n+h)).filter (fun m => m < n) ⊆
+      Erdos460.roughSet n := by
+  classical
+  intro m hm
+  obtain ⟨hr, hmn⟩ := Finset.mem_filter.mp hm
+  have hi := Finset.mem_Ico.mp (Finset.mem_filter.mp hr).1
+  exact rough_endpoint_persistence m n (n+h) (by omega) hmn (by omega) hr
+
+/-- Old mass cannot increase when the endpoint advances. -/
+theorem old_interval_mass_le (n h : ℕ) :
+    Erdos460.weight (n+h)
+      ((Erdos460.roughSet (n+h)).filter (fun m => m < n)) ≤
+        Erdos460.weight n (Erdos460.roughSet n) := by
+  classical
+  let S := (Erdos460.roughSet (n+h)).filter (fun m => m < n)
+  calc
+    Erdos460.weight (n+h) S ≤ Erdos460.weight n S := by
+      unfold Erdos460.weight
+      apply Finset.sum_le_sum
+      intro m hm
+      have hmn := (Finset.mem_filter.mp hm).2
+      have hp : (0 : ℝ) < ((n-m : ℕ) : ℝ) := by
+        exact_mod_cast (show 0 < n-m by omega)
+      have hle : ((n-m : ℕ) : ℝ) ≤ ((n+h-m : ℕ) : ℝ) := by
+        exact_mod_cast (show n-m ≤ n+h-m by omega)
+      exact one_div_le_one_div_of_le hp hle
+    _ ≤ _ := certified_subset_mass n S (old_intervals_subset n h)
+
 end ChowlaAdapter
 
 #print axioms ChowlaAdapter.abel
@@ -703,3 +734,5 @@ end ChowlaAdapter
 #print axioms ChowlaAdapter.actual_interval_balance
 
 #print axioms ChowlaAdapter.local_peak_closure
+
+#print axioms ChowlaAdapter.old_interval_mass_le
