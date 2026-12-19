@@ -1,0 +1,27 @@
+name: Recursive endpoint coverage audit
+on:
+  pull_request:
+    paths:
+      - 'research/recursive-endpoints/**'
+      - '.github/workflows/recursive-endpoints.yml'
+  workflow_dispatch:
+permissions:
+  contents: read
+jobs:
+  verify:
+    runs-on: ubuntu-latest
+    timeout-minutes: 15
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          ref: ${{ github.event.pull_request.head.sha || github.sha }}
+      - name: Install the pinned standalone Lean toolchain
+        run: |
+          curl --fail --silent --show-error --location --retry 3 \
+            https://github.com/leanprover/lean4/releases/download/v4.36.0/lean-4.36.0-linux.tar.zst \
+            -o "$RUNNER_TEMP/lean.tar.zst"
+          mkdir "$RUNNER_TEMP/lean"
+          tar --zstd -xf "$RUNNER_TEMP/lean.tar.zst" -C "$RUNNER_TEMP/lean" --strip-components=1
+          echo "$RUNNER_TEMP/lean/bin" >> "$GITHUB_PATH"
+      - name: Check recursive coverage, gap theorem and seam mutation
+        run: bash research/recursive-endpoints/check.sh
