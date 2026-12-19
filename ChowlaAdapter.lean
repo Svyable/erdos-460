@@ -425,6 +425,40 @@ theorem common_blocker_spacing (n a b p : ℕ)
     p ≤ b - a := by
   exact Nat.le_of_dvd (by omega) (common_blocker_gap n a b p hab.le hbn ha hb)
 
+/-- First and second Bonferroni bounds in blocker-count coordinates.
+The quadratic expression is twice the second truncation. -/
+theorem blocker_count_sandwich (r : ℕ) :
+    1 - (r : ℝ) ≤ (if r = 0 then (1 : ℝ) else 0) ∧
+    (if r = 0 then (1 : ℝ) else 0) ≤
+      ((r : ℝ) - 1) * ((r : ℝ) - 2) / 2 := by
+  by_cases h0 : r = 0
+  · subst r
+    norm_num
+  · simp only [h0, if_false]
+    have h1 : (1 : ℝ) ≤ r := by exact_mod_cast (show 1 ≤ r by omega)
+    constructor
+    · linarith
+    · by_cases he : r = 1
+      · subst r
+        norm_num
+      · have h2 : (2 : ℝ) ≤ r := by exact_mod_cast (show 2 ≤ r by omega)
+        exact div_nonneg (mul_nonneg (sub_nonneg.mpr h1) (sub_nonneg.mpr h2)) (by norm_num)
+
+/-- Both directions survive summation against arbitrary nonnegative weights. -/
+theorem weighted_blocker_sandwich (S : Finset ℕ) (r : ℕ → ℕ) (w : ℕ → ℝ)
+    (hw : ∀ a ∈ S, 0 ≤ w a) :
+    (∑ a ∈ S, w a * (1 - (r a : ℝ))) ≤
+      (∑ a ∈ S, w a * (if r a = 0 then (1 : ℝ) else 0)) ∧
+    (∑ a ∈ S, w a * (if r a = 0 then (1 : ℝ) else 0)) ≤
+      ∑ a ∈ S, w a * (((r a : ℝ) - 1) * ((r a : ℝ) - 2) / 2) := by
+  constructor
+  · apply Finset.sum_le_sum
+    intro a ha
+    exact mul_le_mul_of_nonneg_left (blocker_count_sandwich (r a)).1 (hw a ha)
+  · apply Finset.sum_le_sum
+    intro a ha
+    exact mul_le_mul_of_nonneg_left (blocker_count_sandwich (r a)).2 (hw a ha)
+
 end ChowlaAdapter
 
 #print axioms ChowlaAdapter.abel
@@ -464,3 +498,5 @@ end ChowlaAdapter
 
 #print axioms ChowlaAdapter.nonrough_iff_blocker
 #print axioms ChowlaAdapter.common_blocker_spacing
+
+#print axioms ChowlaAdapter.weighted_blocker_sandwich
