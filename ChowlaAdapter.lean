@@ -310,6 +310,46 @@ theorem rough_factor_pair_cut (n a u v : ℕ)
   rw [he]
   exact Nat.mul_lt_mul_of_lt_of_lt h1 h2
 
+/-- General rank pruning, including repeated prime factors. -/
+theorem prime_list_rank_cut (a : ℕ) (L : List ℕ)
+    (h : ∀ p ∈ L, a < p) :
+    a ^ L.length ≤ L.prod := by
+  induction L with
+  | nil => simp
+  | cons p L ih =>
+    have hp : a ≤ p := (h p (by simp)).le
+    have ht : ∀ q ∈ L, a < q := by
+      intro q hq
+      exact h q (by simp [hq])
+    simp only [List.length_cons, List.prod_cons, pow_succ]
+    rw [Nat.mul_comm (a ^ L.length) a]
+    exact Nat.mul_le_mul hp (ih ht)
+
+/-- Rank pruning lifts to the exact rough set for any supplied prime
+factorization. The factor list may contain repetitions. -/
+theorem rough_rank_cut (n a : ℕ) (L : List ℕ)
+    (ha : 0 < a) (han : a < n)
+    (hprod : L.prod = n - a)
+    (hp : ∀ p ∈ L, p.Prime)
+    (hd : ∀ p ∈ L, p ∣ n - a)
+    (hr : n - a ∈ Erdos460.roughSet n) :
+    a ^ L.length ≤ n - a := by
+  rw [← hprod]
+  apply prime_list_rank_cut
+  intro p hm
+  exact (rough_offset_iff n a ha han).1 hr p (hp p hm) (hd p hm)
+
+/-- The inverse rank test rejects an entire factorization class. -/
+theorem rank_excludes (n a : ℕ) (L : List ℕ)
+    (ha : 0 < a) (han : a < n)
+    (hprod : L.prod = n - a)
+    (hp : ∀ p ∈ L, p.Prime)
+    (hd : ∀ p ∈ L, p ∣ n - a)
+    (hbad : n - a < a ^ L.length) :
+    n - a ∉ Erdos460.roughSet n := by
+  intro hr
+  exact (not_lt_of_ge (rough_rank_cut n a L ha han hprod hp hd hr)) hbad
+
 end ChowlaAdapter
 
 #print axioms ChowlaAdapter.abel
@@ -338,3 +378,6 @@ end ChowlaAdapter
 #print axioms ChowlaAdapter.certified_cutoff_mass
 
 #print axioms ChowlaAdapter.rough_factor_pair_cut
+
+#print axioms ChowlaAdapter.rough_rank_cut
+#print axioms ChowlaAdapter.rank_excludes
