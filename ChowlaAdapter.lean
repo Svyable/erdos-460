@@ -383,6 +383,21 @@ theorem upper_half_excludes (n a p : ℕ)
   apply small_factor_excludes n a p ha han hp hd
   exact le_trans (Nat.le_of_dvd (by omega) hd) hhalf
 
+/-- Exact upper-half classification, including the terminal boundary. -/
+theorem upper_half_iff_terminal (n a : ℕ)
+    (ha : 0 < a) (han : a < n) (hhalf : n - a ≤ a) :
+    n - a ∈ Erdos460.roughSet n ↔ n - a = 1 := by
+  constructor
+  · intro hr
+    by_contra hne
+    obtain ⟨p, hp, hd⟩ := Nat.exists_prime_and_dvd hne
+    exact upper_half_excludes n a p ha han hhalf hp hd hr
+  · intro he
+    apply (rough_offset_iff n a ha han).2
+    intro p hp hd
+    rw [he] at hd
+    exact (hp.ne_one (Nat.dvd_one.mp hd)).elim
+
 end ChowlaAdapter
 
 #print axioms ChowlaAdapter.abel
@@ -417,3 +432,5 @@ end ChowlaAdapter
 
 #print axioms ChowlaAdapter.rough_rank_cut_sharp
 #print axioms ChowlaAdapter.upper_half_excludes
+
+#print axioms ChowlaAdapter.upper_half_iff_terminal
