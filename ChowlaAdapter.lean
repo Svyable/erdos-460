@@ -185,6 +185,38 @@ theorem escape_mass_transfer {X : Type*} (M E : ℕ → X → ℝ)
   obtain ⟨N, hN⟩ := hE K
   exact ⟨N, fun n hn x => lt_of_lt_of_le (hN n hn x) (hME n x)⟩
 
+/-- Chain the local Abel lower bound to a uniform threshold on the actual
+endpoint sequence. The prime set, cutoff, density and error may all vary. -/
+theorem endpoint_mass_diverges
+    (P : ℕ → Finset ℕ) (A : ℕ → ℕ) (d : ℕ → ℝ)
+    (w B : ℕ → ℕ → ℝ)
+    (h : ∀ n j, j ≤ A n →
+      |prefix (fun a => avoidance (P n) n a - d n) j| ≤ B n j)
+    (hw : ∀ n, 0 ≤ w n (A n + 1))
+    (hd : ∀ n i, i ∈ range (A n) → w n (i + 2) ≤ w n (i + 1))
+    (hg : ∀ K : ℝ, ∃ N : ℕ, ∀ n ≥ N,
+      K < d n * (∑ i ∈ range (A n), w n (i + 1)) -
+        (B n (A n) * w n (A n + 1) +
+          ∑ i ∈ range (A n), B n (i + 1) * (w n (i + 1) - w n (i + 2)))) :
+    ∀ K : ℝ, ∃ N : ℕ, ∀ n ≥ N,
+      K < ∑ i ∈ range (A n), avoidance (P n) n (i + 1) * w n (i + 1) := by
+  intro K
+  obtain ⟨N, hN⟩ := hg K
+  refine ⟨N, ?_⟩
+  intro n hn
+  exact lt_of_lt_of_le (hN n hn)
+    (avoidance_mass_lower (P n) n (A n) (d n) (w n) (B n)
+      (h n) (hw n) (hd n))
+
+/-- A bad endpoint sequence defeats any proposed diverging lower certificate. -/
+theorem bounded_subsequence_obstruction (M : ℕ → ℝ) (C : ℝ)
+    (h : ∀ N : ℕ, ∃ n ≥ N, M n ≤ C) :
+    ¬ (∀ K : ℝ, ∃ N : ℕ, ∀ n ≥ N, K < M n) := by
+  intro hg
+  obtain ⟨N, hN⟩ := hg C
+  obtain ⟨n, hn, hc⟩ := h N
+  exact (not_lt_of_ge hc) (hN n hn)
+
 end ChowlaAdapter
 
 #print axioms ChowlaAdapter.abel
@@ -202,3 +234,6 @@ end ChowlaAdapter
 #print axioms ChowlaAdapter.uniform_mass_of_finite_cover
 #print axioms ChowlaAdapter.bounded_fiber_obstruction
 #print axioms ChowlaAdapter.escape_mass_transfer
+
+#print axioms ChowlaAdapter.endpoint_mass_diverges
+#print axioms ChowlaAdapter.bounded_subsequence_obstruction
