@@ -1,6 +1,6 @@
 name = "Erdos460"
 version = "0.2.0"
-defaultTargets = ["Solution"]
+defaultTargets = ["Solution", "ChowlaAdapter"]
 
 [[require]]
 name = "mathlib"
@@ -162,3 +162,7 @@ roots = ["PeriodVariance"]
 [[lean_lib]]
 name = "DensityOneUnconditional"
 roots = ["DensityOneUnconditional"]
+
+[[lean_lib]]
+name = "ChowlaAdapter"
+roots = ["ChowlaAdapter"]
