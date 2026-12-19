@@ -162,3 +162,9 @@ roots = ["PeriodVariance"]
 [[lean_lib]]
 name = "DensityOneUnconditional"
 roots = ["DensityOneUnconditional"]
+
+[[lean_lib]]
+name = "EndpointPacketAudit"
+srcDir = "research/actual-endpoint-packet"
+roots = ["EndpointPacket", "EndpointPacketFinite"]
+leanOptions = { warningAsError = true }
