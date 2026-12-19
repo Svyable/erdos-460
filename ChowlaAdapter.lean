@@ -519,6 +519,24 @@ theorem rough_endpoint_persistence (m n N : ℕ)
   have hlt := hN.mp h p hp hd
   omega
 
+/-- At expiration the least prime factor divides the endpoint itself.
+This couples all simultaneous deaths to the same integer. -/
+theorem expiration_prime_divides_endpoint (m p n : ℕ)
+    (hd : p ∣ m) (he : n = m + p) : p ∣ n := by
+  rw [he]
+  exact dvd_add hd (dvd_refl p)
+
+/-- A death at age p has the unique translated integer n-p. -/
+theorem expiration_unique (m m' p n : ℕ)
+    (h : n = m + p) (h' : n = m' + p) : m = m' := by
+  omega
+
+/-- No expiration at a prime age unless that prime divides the new endpoint. -/
+theorem expiration_excluded (m p n : ℕ)
+    (hd : p ∣ m) (hn : ¬ p ∣ n) : n ≠ m + p := by
+  intro he
+  exact hn (expiration_prime_divides_endpoint m p n hd he)
+
 end ChowlaAdapter
 
 #print axioms ChowlaAdapter.abel
@@ -566,3 +584,5 @@ end ChowlaAdapter
 
 #print axioms ChowlaAdapter.least_factor_interval
 #print axioms ChowlaAdapter.rough_endpoint_persistence
+
+#print axioms ChowlaAdapter.expiration_prime_divides_endpoint
