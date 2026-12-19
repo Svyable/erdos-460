@@ -690,6 +690,23 @@ theorem old_certificate_lifts (n h : ℕ) (S : Finset ℕ)
       exact Finset.sum_le_sum_of_subset_of_nonneg hs (fun _ _ _ => by positivity)
     _ ≤ _ := old_interval_mass_le n h
 
+/-- Aggregate certificate: disjointness is not assumed implicitly.
+The supplied finite set is the union of all certified contributions,
+so each translated integer is counted exactly once. -/
+theorem aggregate_escape_closure (b : Bool)
+    (S : ℕ → Finset ℕ) (h : ℕ → ℕ)
+    (hs : ∀ n, S n ⊆
+      (Erdos460.roughSet (n + h n)).filter (fun m => m < n))
+    (hg : ∀ C : ℝ, ∃ K : ℕ, ∀ n ≥ K,
+      C < Erdos460.weight (n + h n) (S n)) :
+    Erdos460.ProblemSpec.RoughDiverges b := by
+  apply rough_target_of_mass
+  intro C
+  obtain ⟨K, hK⟩ := hg C
+  refine ⟨K, ?_⟩
+  intro n hn
+  exact lt_of_lt_of_le (hK n hn) (old_certificate_lifts n (h n) (S n) (hs n))
+
 end ChowlaAdapter
 
 #print axioms ChowlaAdapter.abel
@@ -750,3 +767,5 @@ end ChowlaAdapter
 #print axioms ChowlaAdapter.old_interval_mass_le
 
 #print axioms ChowlaAdapter.old_certificate_lifts
+
+#print axioms ChowlaAdapter.aggregate_escape_closure
