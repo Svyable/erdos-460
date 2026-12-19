@@ -102,6 +102,22 @@ theorem avoidance_weighted_bound (P : Finset ℕ) (n N : ℕ)
         ∑ i ∈ range N, B (i + 1) * (w (i + 1) - w (i + 2)) :=
   centered_pattern_bound _ density w N B h hw hd
 
+/-- A one-sided mass transfer: expected weighted mass minus the Abel error. -/
+theorem avoidance_mass_lower (P : Finset ℕ) (n N : ℕ)
+    (density : ℝ) (w B : ℕ → ℝ)
+    (h : ∀ j, j ≤ N →
+      |prefix (fun a => avoidance P n a - density) j| ≤ B j)
+    (hw : 0 ≤ w (N + 1))
+    (hd : ∀ i ∈ range N, w (i + 2) ≤ w (i + 1)) :
+    density * (∑ i ∈ range N, w (i + 1)) -
+      (B N * w (N + 1) +
+        ∑ i ∈ range N, B (i + 1) * (w (i + 1) - w (i + 2))) ≤
+      ∑ i ∈ range N, avoidance P n (i + 1) * w (i + 1) := by
+  have hb := avoidance_weighted_bound P n N density w B h hw hd
+  have hl := (abs_le.mp hb).1
+  simp only [sub_mul, Finset.sum_sub_distrib, ← Finset.mul_sum] at hl
+  linarith
+
 end ChowlaAdapter
 
 #print axioms ChowlaAdapter.abel
@@ -109,3 +125,5 @@ end ChowlaAdapter
 #print axioms ChowlaAdapter.correlation_abel
 
 #print axioms ChowlaAdapter.avoidance_weighted_bound
+
+#print axioms ChowlaAdapter.avoidance_mass_lower
