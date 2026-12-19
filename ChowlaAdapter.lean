@@ -398,6 +398,33 @@ theorem upper_half_iff_terminal (n a : ℕ)
     rw [he] at hd
     exact (hp.ne_one (Nat.dvd_one.mp hd)).elim
 
+/-- Exact inverse certificate: a nonrough admissible offset has a
+prime blocker no larger than the offset. -/
+theorem nonrough_iff_blocker (n a : ℕ) (ha : 0 < a) (han : a < n) :
+    n - a ∉ Erdos460.roughSet n ↔
+      ∃ p : ℕ, p.Prime ∧ p ∣ n - a ∧ p ≤ a := by
+  classical
+  rw [rough_offset_iff n a ha han]
+  push_neg
+  tauto
+
+/-- Two offsets blocked by the same prime have a divisible gap.
+The common endpoint is retained, rather than relaxed independently. -/
+theorem common_blocker_gap (n a b p : ℕ)
+    (hab : a ≤ b) (hbn : b ≤ n)
+    (ha : p ∣ n - a) (hb : p ∣ n - b) :
+    p ∣ b - a := by
+  have he : (n - a) - (n - b) = b - a := by omega
+  rw [← he]
+  exact Nat.dvd_sub ha hb
+
+/-- A prime cannot block two distinct offsets closer than itself. -/
+theorem common_blocker_spacing (n a b p : ℕ)
+    (hab : a < b) (hbn : b ≤ n)
+    (ha : p ∣ n - a) (hb : p ∣ n - b) :
+    p ≤ b - a := by
+  exact Nat.le_of_dvd (by omega) (common_blocker_gap n a b p hab.le hbn ha hb)
+
 end ChowlaAdapter
 
 #print axioms ChowlaAdapter.abel
@@ -434,3 +461,6 @@ end ChowlaAdapter
 #print axioms ChowlaAdapter.upper_half_excludes
 
 #print axioms ChowlaAdapter.upper_half_iff_terminal
+
+#print axioms ChowlaAdapter.nonrough_iff_blocker
+#print axioms ChowlaAdapter.common_blocker_spacing
