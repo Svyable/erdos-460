@@ -286,6 +286,30 @@ theorem certified_cutoff_mass (n : ℕ) (S : Finset ℕ) (z : ℕ → ℕ)
     (by rw [he]; exact hp m hm)
   simpa only [he] using hh
 
+/-- A composite witness with a small prime factor kills the rough
+certificate, without searching any other prime. -/
+theorem small_factor_excludes (n a p : ℕ) (ha : 0 < a) (han : a < n)
+    (hp : p.Prime) (hd : p ∣ n - a) (hle : p ≤ a) :
+    n - a ∉ Erdos460.roughSet n := by
+  intro h
+  exact (not_lt_of_ge hle) ((rough_offset_iff n a ha han).1 h p hp hd)
+
+/-- Factor-pair pruning: two nontrivial factors both exceeding the
+offset force the translated integer beyond the square of the offset. -/
+theorem rough_factor_pair_cut (n a u v : ℕ)
+    (ha : 0 < a) (han : a < n)
+    (hu : u.Prime) (hv : v.Prime)
+    (he : n - a = u * v)
+    (h : n - a ∈ Erdos460.roughSet n) :
+    a * a < n - a := by
+  have hr := (rough_offset_iff n a ha han).1 h
+  have hdu : u ∣ n - a := ⟨v, he⟩
+  have hdv : v ∣ n - a := ⟨u, by rw [he, Nat.mul_comm]⟩
+  have h1 := hr u hu hdu
+  have h2 := hr v hv hdv
+  rw [he]
+  exact Nat.mul_lt_mul_of_lt_of_lt h1 h2
+
 end ChowlaAdapter
 
 #print axioms ChowlaAdapter.abel
@@ -312,3 +336,5 @@ end ChowlaAdapter
 #print axioms ChowlaAdapter.fixed_cutoff_false_positive
 
 #print axioms ChowlaAdapter.certified_cutoff_mass
+
+#print axioms ChowlaAdapter.rough_factor_pair_cut
