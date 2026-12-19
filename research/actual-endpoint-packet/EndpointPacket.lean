@@ -1,4 +1,7 @@
-import Lean
+module
+public import Lean
+
+@[expose] public section
 namespace Erdos460.EndpointPacket
 
 def wheel : Nat → Nat

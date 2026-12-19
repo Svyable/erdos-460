@@ -1,0 +1,26 @@
+name: Actual-endpoint rough certificate
+on:
+  pull_request:
+    paths:
+      - 'research/actual-endpoint-packet/**'
+      - 'Finite.lean'
+      - 'ProblemSpec.lean'
+      - 'lean-toolchain'
+      - 'lakefile.toml'
+      - 'lake-manifest.json'
+      - '.github/workflows/endpoint-packet.yml'
+permissions:
+  contents: read
+jobs:
+  replay:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          ref: ${{ github.event.pull_request.head.sha }}
+      - uses: leanprover/lean-action@v1
+        with:
+          build: false
+          test: false
+      - name: Kernel replay and named axiom audit
+        run: bash research/actual-endpoint-packet/check.sh
