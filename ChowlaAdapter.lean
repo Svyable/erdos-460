@@ -707,6 +707,38 @@ theorem aggregate_escape_closure (b : Bool)
   intro n hn
   exact lt_of_lt_of_le (hK n hn) (old_certificate_lifts n (h n) (S n) (hs n))
 
+/-- Aggregate different attack lanes at different future endpoints.
+Each lane must lift to the same original endpoint. Pairwise disjointness
+is enforced by the union certificate, not assumed from the lane labels. -/
+theorem aggregate_union_sound (n : ℕ) (I : Finset ℕ)
+    (S : ℕ → Finset ℕ) (h : ℕ → ℕ)
+    (hs : ∀ i ∈ I, S i ⊆
+      (Erdos460.roughSet (n + h i)).filter (fun m => m < n)) :
+    Erdos460.weight n (I.biUnion S) ≤
+      Erdos460.weight n (Erdos460.roughSet n) := by
+  classical
+  apply certified_subset_mass
+  intro m hm
+  obtain ⟨i, hi, hmi⟩ := Finset.mem_biUnion.mp hm
+  exact old_intervals_subset n (h i) (hs i hi hmi)
+
+/-- The aggregate union certificate closes the original target if its
+mass diverges. The remaining arithmetic input is deliberately explicit. -/
+theorem aggregate_union_closure (b : Bool) (I : ℕ → Finset ℕ)
+    (S : ℕ → ℕ → Finset ℕ) (h : ℕ → ℕ → ℕ)
+    (hs : ∀ n i, i ∈ I n → S n i ⊆
+      (Erdos460.roughSet (n + h n i)).filter (fun m => m < n))
+    (hg : ∀ C : ℝ, ∃ K : ℕ, ∀ n ≥ K,
+      C < Erdos460.weight n ((I n).biUnion (S n))) :
+    Erdos460.ProblemSpec.RoughDiverges b := by
+  apply rough_target_of_mass
+  intro C
+  obtain ⟨K, hK⟩ := hg C
+  refine ⟨K, ?_⟩
+  intro n hn
+  exact lt_of_lt_of_le (hK n hn)
+    (aggregate_union_sound n (I n) (S n) (h n) (hs n))
+
 end ChowlaAdapter
 
 #print axioms ChowlaAdapter.abel
@@ -769,3 +801,6 @@ end ChowlaAdapter
 #print axioms ChowlaAdapter.old_certificate_lifts
 
 #print axioms ChowlaAdapter.aggregate_escape_closure
+
+#print axioms ChowlaAdapter.aggregate_union_sound
+#print axioms ChowlaAdapter.aggregate_union_closure
