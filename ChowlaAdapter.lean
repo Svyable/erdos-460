@@ -159,6 +159,32 @@ theorem mass_threshold_monotone {X : Type*} (M : ℕ → X → ℝ)
   intro i j hij x hx
   exact lt_of_lt_of_le hx (hM x hij)
 
+/-- Finite-stage compactness reduction for monotone mass. -/
+theorem uniform_mass_of_finite_cover {X : Type*} (M : ℕ → X → ℝ)
+    (hM : ∀ x, Monotone (fun j => M j x))
+    (hcover : ∀ K : ℝ, ∃ F : Finset ℕ,
+      ∀ x : X, ∃ j ∈ F, K < M j x) :
+    ∀ K : ℝ, ∃ N : ℕ, ∀ x : X, K < M N x := by
+  intro K
+  exact finite_stage_uniform (fun j => {x : X | K < M j x})
+    (mass_threshold_monotone M hM K) (hcover K)
+
+/-- A bounded limiting fiber obstructs a global uniform threshold theorem. -/
+theorem bounded_fiber_obstruction {X : Type*} (M : ℕ → X → ℝ)
+    (x : X) (C : ℝ) (h : ∀ j, M j x ≤ C) :
+    ¬ (∃ N : ℕ, ∀ y : X, C < M N y) := by
+  rintro ⟨N, hN⟩
+  exact (not_lt_of_ge (h N)) (hN x)
+
+/-- Escape mass suffices even when the bounded-scale contribution vanishes. -/
+theorem escape_mass_transfer {X : Type*} (M E : ℕ → X → ℝ)
+    (hME : ∀ n x, E n x ≤ M n x)
+    (hE : ∀ K : ℝ, ∃ N : ℕ, ∀ n ≥ N, ∀ x : X, K < E n x) :
+    ∀ K : ℝ, ∃ N : ℕ, ∀ n ≥ N, ∀ x : X, K < M n x := by
+  intro K
+  obtain ⟨N, hN⟩ := hE K
+  exact ⟨N, fun n hn x => lt_of_lt_of_le (hN n hn x) (hME n x)⟩
+
 end ChowlaAdapter
 
 #print axioms ChowlaAdapter.abel
@@ -172,3 +198,7 @@ end ChowlaAdapter
 #print axioms ChowlaAdapter.covered_interval_mass_zero
 
 #print axioms ChowlaAdapter.finite_stage_uniform
+
+#print axioms ChowlaAdapter.uniform_mass_of_finite_cover
+#print axioms ChowlaAdapter.bounded_fiber_obstruction
+#print axioms ChowlaAdapter.escape_mass_transfer
