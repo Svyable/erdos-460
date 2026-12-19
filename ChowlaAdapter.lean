@@ -1,5 +1,6 @@
 import Mathlib
 import Finite
+import ProblemSpec
 
 namespace ChowlaAdapter
 
@@ -537,6 +538,37 @@ theorem expiration_excluded (m p n : ℕ)
   intro he
   exact hn (expiration_prime_divides_endpoint m p n hd he)
 
+/-- Exact scalar decay for a surviving interval of positive age. -/
+theorem reciprocal_decay (a : ℝ) (ha : 0 < a) :
+    1 / a - 1 / (a + 1) = 1 / (a * (a + 1)) := by
+  have h1 : a ≠ 0 := ne_of_gt ha
+  have h2 : a + 1 ≠ 0 := by positivity
+  field_simp
+  <;> ring
+
+/-- Finite birth/death bookkeeping, with the partition encoded by a
+survivor subset. No independence assumption on deaths and survivors. -/
+theorem interval_step_balance (S T : Finset ℕ) (hTS : T ⊆ S)
+    (w v : ℕ → ℝ) (birth : ℝ) :
+    birth + (∑ m ∈ T, v m) - (∑ m ∈ S, w m) =
+      birth - (∑ m ∈ S \ T, w m) -
+        ∑ m ∈ T, (w m - v m) := by
+  classical
+  have hs : (∑ m ∈ S \ T, w m) + (∑ m ∈ T, w m) =
+      ∑ m ∈ S, w m := Finset.sum_sdiff hTS
+  rw [Finset.sum_sub_distrib]
+  linarith
+
+/-- A uniform lower bound on the actual rough mass closes the exact
+repository target, for either initial-zero convention. -/
+theorem rough_target_of_mass (b : Bool)
+    (h : ∀ C : ℝ, ∃ K : ℕ, ∀ n ≥ K,
+      C < Erdos460.weight n (Erdos460.roughSet n)) :
+    Erdos460.ProblemSpec.RoughDiverges b := by
+  intro C
+  obtain ⟨K, hK⟩ := h C
+  exact ⟨K, fun n hn _ _ => hK n hn⟩
+
 end ChowlaAdapter
 
 #print axioms ChowlaAdapter.abel
@@ -586,3 +618,6 @@ end ChowlaAdapter
 #print axioms ChowlaAdapter.rough_endpoint_persistence
 
 #print axioms ChowlaAdapter.expiration_prime_divides_endpoint
+
+#print axioms ChowlaAdapter.interval_step_balance
+#print axioms ChowlaAdapter.rough_target_of_mass
