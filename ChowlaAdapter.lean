@@ -611,6 +611,42 @@ theorem actual_interval_balance (n : ℕ) (hn : 0 < n) :
   have hage : n+1-n = 1 := by omega
   simpa [hage] using hb
 
+/-- A one-sided growth cap converts uniform local peaks into pointwise
+divergence. The window length must be paid for in the peak threshold. -/
+theorem local_peak_closure (M : ℕ → ℝ)
+    (hg : ∀ n, M (n+1) ≤ M n + 1)
+    (hpeak : ∀ C : ℝ, ∃ K : ℕ, ∀ n ≥ K,
+      ∃ h : ℕ, C + (h : ℝ) < M (n+h)) :
+    ∀ C : ℝ, ∃ K : ℕ, ∀ n ≥ K, C < M n := by
+  have cap : ∀ n h : ℕ, M (n+h) ≤ M n + (h : ℝ) := by
+    intro n h
+    induction h with
+    | zero => simp
+    | succ h ih =>
+      have hs := hg (n+h)
+      rw [Nat.add_succ]
+      push_cast
+      linarith
+  intro C
+  obtain ⟨K, hK⟩ := hpeak C
+  refine ⟨K, ?_⟩
+  intro n hn
+  obtain ⟨h, hh⟩ := hK n hn
+  have hc := cap n h
+  linarith
+
+/-- The exact arithmetic recurrence yields the unit growth cap once
+the two loss terms are shown nonnegative. -/
+theorem balance_growth_cap (M D E : ℕ → ℝ)
+    (hb : ∀ n, M (n+1) - M n = 1 - D n - E n)
+    (hd : ∀ n, 0 ≤ D n) (he : ∀ n, 0 ≤ E n) :
+    ∀ n, M (n+1) ≤ M n + 1 := by
+  intro n
+  have h := hb n
+  have h1 := hd n
+  have h2 := he n
+  linarith
+
 end ChowlaAdapter
 
 #print axioms ChowlaAdapter.abel
@@ -665,3 +701,5 @@ end ChowlaAdapter
 #print axioms ChowlaAdapter.rough_target_of_mass
 
 #print axioms ChowlaAdapter.actual_interval_balance
+
+#print axioms ChowlaAdapter.local_peak_closure
