@@ -138,6 +138,27 @@ theorem covered_interval_mass_zero (P : Finset ℕ) (n : ℕ)
   obtain ⟨p, hp, hn, hpa⟩ := h a ha
   rw [avoidance_zero_of_common_divisor P n a p hp hn hpa, zero_mul]
 
+/-- Abstract compactness upgrade: increasing open threshold sets that
+cover a compact space eventually cover it at a single finite stage.
+The finite-subcover input is explicit to keep the arithmetic interface separate. -/
+theorem finite_stage_uniform {X : Type*} (U : ℕ → Set X)
+    (hm : Monotone U)
+    (hcover : ∃ F : Finset ℕ, ∀ x : X, ∃ j ∈ F, x ∈ U j) :
+    ∃ N : ℕ, ∀ x : X, x ∈ U N := by
+  obtain ⟨F, hF⟩ := hcover
+  refine ⟨F.sup id, ?_⟩
+  intro x
+  obtain ⟨j, hj, hx⟩ := hF x
+  have hjN : j ≤ F.sup id := Finset.le_sup (f := id) hj
+  exact hm hjN hx
+
+/-- Monotone mass threshold sets, ready for a compactness argument. -/
+theorem mass_threshold_monotone {X : Type*} (M : ℕ → X → ℝ)
+    (hM : ∀ x, Monotone (fun j => M j x)) (K : ℝ) :
+    Monotone (fun j => {x : X | K < M j x}) := by
+  intro i j hij x hx
+  exact lt_of_lt_of_le hx (hM x hij)
+
 end ChowlaAdapter
 
 #print axioms ChowlaAdapter.abel
@@ -149,3 +170,5 @@ end ChowlaAdapter
 #print axioms ChowlaAdapter.avoidance_mass_lower
 
 #print axioms ChowlaAdapter.covered_interval_mass_zero
+
+#print axioms ChowlaAdapter.finite_stage_uniform
