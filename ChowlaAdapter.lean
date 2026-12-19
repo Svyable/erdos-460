@@ -262,6 +262,30 @@ theorem fixed_cutoff_false_positive :
     have hbad := hh 2 Nat.prime_two (by decide)
     omega
 
+/-- Any certified translated subset contributes at most the exact rough mass.
+This is the no-leakage interface for disjoint shell certificates. -/
+theorem certified_subset_mass (n : ℕ) (S : Finset ℕ)
+    (h : ∀ m ∈ S, m ∈ Erdos460.roughSet n) :
+    Erdos460.weight n S ≤ Erdos460.weight n (Erdos460.roughSet n) := by
+  unfold Erdos460.weight
+  exact Finset.sum_le_sum_of_subset_of_nonneg h (fun _ _ _ => by positivity)
+
+/-- A certificate indexed by translated integers lifts without any
+fixed-cutoff approximation in the final statement. -/
+theorem certified_cutoff_mass (n : ℕ) (S : Finset ℕ) (z : ℕ → ℕ)
+    (hi : ∀ m ∈ S, 0 < m ∧ m < n)
+    (hz : ∀ m ∈ S, n - m ≤ z m)
+    (hp : ∀ m ∈ S, ∀ p : ℕ, p.Prime → p ∣ m → z m < p) :
+    Erdos460.weight n S ≤ Erdos460.weight n (Erdos460.roughSet n) := by
+  apply certified_subset_mass
+  intro m hm
+  obtain ⟨hm0, hmn⟩ := hi m hm
+  have he : n - (n - m) = m := by omega
+  have hh := fixed_cutoff_lifts n (n - m) (z m)
+    (by omega) (by omega) (hz m hm)
+    (by rw [he]; exact hp m hm)
+  simpa only [he] using hh
+
 end ChowlaAdapter
 
 #print axioms ChowlaAdapter.abel
@@ -286,3 +310,5 @@ end ChowlaAdapter
 #print axioms ChowlaAdapter.rough_offset_iff
 #print axioms ChowlaAdapter.fixed_cutoff_lifts
 #print axioms ChowlaAdapter.fixed_cutoff_false_positive
+
+#print axioms ChowlaAdapter.certified_cutoff_mass
