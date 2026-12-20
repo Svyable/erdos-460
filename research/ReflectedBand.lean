@@ -329,7 +329,11 @@ private theorem code {D : ℕ} {A : ℕ → ℕ → Bool → Prop} (hD : 2 ≤ D
     have op := oddBand hD hp
     refine ⟨fun j => if j = i then p-q else q-(p-q), ?_, ?_, ?_⟩
     · intro j
-      split <;> omega
+      by_cases same : j = i
+      · simp only [ite_eq_left same]
+        omega
+      · simp only [ite_eq_right same]
+        omega
     · cases i <;> simp <;> omega
     · intro r hr hqr j
       have orr := oddBand hD hr
@@ -338,13 +342,14 @@ private theorem code {D : ℕ} {A : ℕ → ℕ → Bool → Prop} (hD : 2 ≤ D
         obtain ⟨rfl,rfl⟩ := h q hq p hp lt r hr hqr i j hi hj
         simp
       · intro eq
-        split at eq
-        · rename_i same
+        by_cases same : j = i
+        · simp only [ite_eq_left same] at eq
           have pr : p = r := by omega
           subst r
           subst j
           exact hi
-        · omega
+        · simp only [ite_eq_right same] at eq
+          omega
   · obtain ⟨d,hd,hlt,avoid⟩ := idle hD hq
     refine ⟨fun i => if i then d else q-d, ?_, by simp <;> omega, ?_⟩
     · intro i
@@ -420,6 +425,85 @@ theorem loss_iff_incoming {D : ℕ} {A : ℕ → ℕ → Bool → Prop} {x : Boo
       exact (info hq).2.2.ne_one (Nat.eq_one_of_dvd_one div)
     · exact (not_lt_of_ge lt.le) (rough q (info hq).2.2 div)
 
+
+/-- Each lost (prime,colour) requires a different, strictly earlier prime.
+At the kth prime this says at most k-1 losses among the first 2k slots. -/
+def PrefixBudget (D : ℕ) (E : Finset (ℕ × Bool)) : Prop :=
+  ∀ p ∈ band D, (univ.filter fun t : ↥E => t.val.1 ≤ p).card ≤
+    ((band D).filter (· < p)).card
+
+private theorem budget_iff_matching {D : ℕ} {E : Finset (ℕ × Bool)}
+    (valid : ∀ t ∈ E, t.1 ∈ band D) :
+    PrefixBudget D E ↔ ∃ f : ↥E → ℕ, Function.Injective f ∧
+      ∀ t, f t ∈ band D ∧ f t < t.val.1 := by
+  let pool := fun t : ↥E => (band D).filter (· < t.val.1)
+  have hall := all_card_le_biUnion_card_iff_existsInjective' pool
+  constructor
+  · intro h
+    suffices ∀ s : Finset ↥E, s.card ≤ (s.biUnion pool).card by
+      obtain ⟨f,inj,mem⟩ := hall.mp this
+      exact ⟨f,inj,fun t => mem_filter.mp (mem t)⟩
+    intro s
+    rcases s.eq_empty_or_nonempty with he | hs
+    · simp [he]
+    obtain ⟨u,hu,top⟩ := exists_max_image s (fun t => t.val.1) hs
+    refine le_trans (card_le_card ?_) ((h _ (valid _ u.property)).trans (card_le_card ?_))
+    · intro t ht
+      exact mem_filter.mpr ⟨mem_univ _,top t ht⟩
+    · intro q hq
+      exact mem_biUnion.mpr ⟨u,hu,hq⟩
+  · rintro ⟨f,inj,mem⟩ p hp
+    have h := hall.mpr ⟨f,inj,fun t => mem_filter.mpr (mem t)⟩
+    refine le_trans (h _) (card_le_card ?_)
+    intro q hq
+    obtain ⟨t,ht,hqt⟩ := mem_biUnion.mp hq
+    have hq' := mem_filter.mp (show q ∈ (band D).filter (· < t.val.1) from hqt)
+    exact mem_filter.mpr ⟨hq'.1,lt_of_lt_of_le hq'.2 (mem_filter.mp ht).2⟩
+
+/-- Complete classification after forgetting the blocker identities.
+A binary loss pattern is realizable arbitrarily late iff every prefix
+has strictly more surviving slots than lost slots. -/
+theorem prefix_iff_realizable {D : ℕ} (hD : 2 ≤ D) (E : Finset (ℕ × Bool))
+    (valid : ∀ t ∈ E, t.1 ∈ band D) :
+    PrefixBudget D E ↔ ∀ K : ℕ, ∃ x : Bool → ℕ,
+      (∀ i, K ≤ x i) ∧ (∀ i, Clean D (x i)) ∧ (∀ q ∈ band D, q ∣ x true + x false) ∧
+      ∀ p ∈ band D, ∀ i, (p,i) ∈ E ↔ ¬ Rough (x i-p) p := by
+  rw [budget_iff_matching valid]
+  constructor
+  · rintro ⟨f,inj,mem⟩ K
+    let A := fun (q p : ℕ) (i : Bool) => ∃ t : ↥E, f t = q ∧ t.val = (p,i)
+    have sparse : Sparse D A := by
+      rintro q _ p _ _ r _ _ i j ⟨t,ht,et⟩ ⟨u,hu,eu⟩
+      have eq : t = u := inj (ht.trans hu.symm)
+      exact Prod.mk.inj (et.symm.trans ((congrArg Subtype.val eq).trans eu))
+    obtain ⟨x,large,hx⟩ := (sparse_iff_realizable hD A).mp sparse K
+    refine ⟨x,large,hx.1,hx.2.1,?_⟩
+    intro p hp i
+    rw [loss_iff_incoming hx hp i]
+    constructor
+    · intro h
+      let t : ↥E := ⟨(p,i),h⟩
+      exact ⟨f t,(mem t).1,(mem t).2,t,rfl,rfl⟩
+    · rintro ⟨q,_,_,t,_,et⟩
+      rw [← et]
+      exact t.property
+  · intro h
+    obtain ⟨x,_,clean,mirror,pattern⟩ := h 0
+    let A := fun (q p : ℕ) (i : Bool) => q ∣ x i-p
+    have hx : Realizes D A x := ⟨clean,mirror,fun _ _ _ _ _ _ => Iff.rfl⟩
+    have sparse := sparse_of_realizes hD hx
+    have incoming (t : ↥E) : ∃ q ∈ band D, q < t.val.1 ∧ A q t.val.1 t.val.2 := by
+      have hp := valid _ t.property
+      exact (loss_iff_incoming hx hp t.val.2).mp ((pattern _ hp t.val.2).mp t.property)
+    choose f hf lt edge using incoming
+    refine ⟨f,?_,fun t => ⟨hf t,lt t⟩⟩
+    intro t u eq
+    have et := edge t
+    rw [eq] at et
+    have both := sparse _ (hf u) _ (valid _ t.property) (lt_of_eq_of_lt eq.symm (lt t))
+      _ (valid _ u.property) (lt u) _ _ et (edge u)
+    exact Subtype.ext (Prod.ext both.1 both.2)
+
 end
 end Erdos460.ReflectedBand
 #print axioms Erdos460.ReflectedBand.disjoint_blockers
@@ -428,3 +512,4 @@ end Erdos460.ReflectedBand
 #print axioms Erdos460.ReflectedBand.arbitrarily_late_partner
 #print axioms Erdos460.ReflectedBand.sparse_iff_realizable
 #print axioms Erdos460.ReflectedBand.loss_iff_incoming
+#print axioms Erdos460.ReflectedBand.prefix_iff_realizable

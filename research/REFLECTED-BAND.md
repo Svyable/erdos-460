@@ -46,3 +46,61 @@ mass can depend on the band. Neither a lower bound of half the band at
 each endpoint nor pointwise divergence follows. The adversarial chain
 of PR #303 is compatible with this result because its reflected endpoint
 must then retain the entire band.
+
+## Exact structure of the band
+
+Order the band primes p₁ < … < pₖ. Use two colours, one per endpoint.
+Draw q → p in colour i exactly when q < p and q divides xᵢ − p.
+These are all eligible prime blockers. Cleanliness excludes primes
+through D and p itself. There are two distinct levels of description.
+
+1. **Graph.** Each prime sends at most one arrow across both colours.
+   This is the only restriction on the upper triangle. Several arrows
+   can land at one target, even in the same colour. The graph without
+   colours is a forest, since the smallest vertex of an undirected cycle
+   would need two outgoing arrows.
+2. **Loss pattern.** Cross out (p,i) if it has an incoming arrow of
+   colour i. Among the first j primes there can be at most j−1 crosses.
+   Conversely every pattern obeying all these inequalities occurs at
+   arbitrarily large clean mirror pairs. Match each cross to a distinct
+   earlier source. Hall's inequalities reduce to prefixes because the
+   sets of earlier sources are nested. Assign the matched edges and
+   leave every other source idle.
+
+For the graph converse, a source q sees a target p only through the
+gap p−q, strictly between 0 and q. To select a colour give that endpoint
+residue p−q and the other endpoint the complementary residue. The first
+gap is even and its complement is odd, so it cannot hit a second prime.
+To leave q ≥ 5 idle, choose the even gap 2 or 4 making the target a
+multiple of 3. The case q = 3 has no larger prime in its band. The
+Chinese remainder theorem realizes all choices at once.
+
+### Reading the shape
+
+Read the slots in prime order, one endpoint then the other. Write +1 for
+a survivor and −1 for a loss. Prefix j ends at height 2j−2Lⱼ, where Lⱼ
+counts losses. Its minimum is 2, so intermediate odd positions also
+stay positive. Conversely strict positivity implies every prefix budget.
+
+The following counting consequences are written arguments. Each source
+has one idle option and two choices per later target. Thus there are
+(2k−1)!! graphs. There are binom(2k−1,k−1) distinct patterns. Delete the
+initial up step and reflect paths through their first visit to −1 to
+count nonnegative walks of length 2k−1 by telescoping the endpoint counts.
+
+More precisely, write sⱼ for the number of surviving slots at pⱼ.
+Put Hⱼ = sum over i ≤ j of (sᵢ−1), minus 1. Every Hⱼ is nonnegative.
+The excess over the sharp harmonic lower bound is exactly
+
+    Hₖ / pₖ + sum over j < k of Hⱼ (1/pⱼ − 1/pⱼ₊₁).
+
+This follows by summation by parts. Equality forces Hⱼ = 0 everywhere.
+Both slots survive at p₁ and exactly one survives at each later prime.
+Inductively the only free earlier source for pⱼ is pⱼ₋₁. Hence the
+extremal graph is the consecutive chain with completely arbitrary
+edge colours. All 2^(k−1) colourings occur.
+
+This freedom concerns clean mirror pairs for one band. It gives no
+freedom to prescribe a specific primorial, nor to choose unrelated
+residues at the same prime in different bands. A pointwise proof needs
+information outside this graph.
