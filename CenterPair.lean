@@ -599,7 +599,7 @@ private theorem charge_by {Q n : ℕ} {A D U : Finset ℕ} (g : Greedy true n A)
     refine mem_sigma.mpr ⟨hu,?_⟩
     unfold unused
     refine mem_filter.mpr ⟨Nat.mem_primeFactors.mpr
-      ⟨pr,pb,by omega⟩,?_,?_⟩
+      ⟨pr,pb,(lt_of_le_of_lt (Nat.zero_le m) mb).ne'⟩,?_,?_⟩
     · exact fun pn => (Nat.Prime.not_coprime_iff_dvd.mpr ⟨_,pr,pm,pn⟩)
         (g.2.1 _ (sub hm) rfl)
     · intro c hc bc pc
