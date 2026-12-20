@@ -59,7 +59,7 @@ private theorem decode {m n B : ℕ} (h : m ∈ sifted n B \ live n B) :
   rw [Nat.mul_comm p,show n/p = m/p+1 by omega,add_mul,eq,one_mul] at a
   refine ⟨low,le,?_,show n-m = n%p+p by omega⟩
   change m = (n/p-1)*p
-  rw [show n/p-1 = m/p by omega,eq]
+  rw [show n/p = m/p+1 by omega,Nat.add_sub_cancel,eq]
 
 theorem occupied_iff {n B p : ℕ} :
     p ∈ occupied n B ↔ B < p ∧ p.Prime ∧
@@ -152,7 +152,7 @@ theorem eligible_bound (n B : ℕ) :
 
 def aligned (n W : ℕ) : Prop := ∀ p : ℕ, p.Prime → p ≤ W → p ∣ n
 
-theorem aligned_empty {n W B : ℕ} (h : aligned n W) (hb : 1 ≤ B) (hw : 2*B ≤ W)
+theorem aligned_empty {n W B : ℕ} (h : aligned n W) (_hb : 1 ≤ B) (hw : 2*B ≤ W)
     (hn : W+1 < n) : live n B = ∅ := by
   apply eq_empty_of_forall_notMem
   intro m hm
@@ -200,7 +200,7 @@ theorem simultaneous_equality (W K : ℕ) :
       live n B = ∅ ∧ occupied n B = (Ioc B (2*B)).filter Nat.Prime ∧
       weight n (sifted n B) = ∑ p ∈ (Ioc B (2*B)).filter Nat.Prime, 1/(p:ℝ) := by
   let n := W.factorial*(K+W+2)
-  have lo := Nat.mul_le_mul_right (K+W+2) (Nat.factorial_pos W)
+  have lo := Nat.mul_le_mul_right (K+W+2) (show 1 ≤ W.factorial from Nat.factorial_pos W)
   rw [one_mul] at lo
   have hn : W+1 < n := by unfold n; omega
   have h : aligned n W := fun p pr le =>
@@ -219,6 +219,78 @@ theorem simultaneous_equality (W K : ℕ) :
   have := (mem_Ioc.mp hi).2
   rw [Nat.mod_eq_zero_of_dvd (h p pr (by omega)),Nat.cast_zero,zero_add]
 
+/-- In the shortest shell containing an odd prime, its remainder is
+at most one. Excluding the quotient residue one modulo two fixes it. -/
+theorem tight_divisor {n p : ℕ} (even : 2 ∣ n) (big : 2 < p)
+    (h : p ∈ occupied n ((p+1)/2)) : p ∣ n := by
+  have excl := quotient_exclusion h Nat.prime_two big
+  have two : 2 ∣ n/p := by omega
+  have twice := dvd_mul_of_dvd_right two p
+  have a := Nat.mod_add_div n p
+  have rem : n%p+p ≤ 2*((p+1)/2) := by
+    obtain ⟨m,hm,rfl⟩ := mem_image.mp h
+    rw [← (decode hm).2.2.2]
+    exact (shell_iff.mp (mem_filter.mp (mem_sdiff.mp hm).1).1).2.2.2
+  exact Nat.dvd_of_mod_eq_zero (by omega)
+
+theorem full_iff_aligned {n T : ℕ} (even : 2 ∣ n) (hn : 2*T+1 < n) :
+    (∀ B : ℕ, 1 ≤ B → B ≤ T →
+      occupied n B = (Ioc B (2*B)).filter Nat.Prime) ↔ aligned n (2*T) := by
+  constructor
+  · intro all p hp le
+    by_cases eq : p = 2
+    · exact eq.symm ▸ even
+    have big : 2 < p := lt_of_le_of_ne hp.two_le (Ne.symm eq)
+    have odd : p % 2 = 1 := by
+      by_contra bad
+      rcases (Nat.dvd_prime hp).mp (by omega : 2 ∣ p) with h | h <;> omega
+    apply tight_divisor even big
+    rw [all _ (by omega) (by omega)]
+    exact mem_filter.mpr ⟨mem_Ioc.mpr (by constructor <;> omega),hp⟩
+  · intro h B _ le
+    exact aligned_full h (by omega) hn
+
+/-- The first prime missing from n supplies actual surviving mass. -/
+theorem first_missing {n p : ℕ} (hp : p.Prime) (ne : ¬ p ∣ n)
+    (small : aligned n (p-1)) (hn : p < n) :
+    n-p ∈ live n ((p+1)/2) := by
+  have big := hp.two_le
+  have hi : n-p ∈ shell n ((p+1)/2) := shell_iff.mpr (by omega)
+  refine mem_filter.mpr ⟨hi,mem_filter.mpr ⟨mem_Ico.mpr (by constructor <;> omega),
+    Or.inr ?_⟩⟩
+  intro q hq d
+  by_contra! le
+  by_cases eq : q = p
+  · subst q
+    have := dvd_add d (dvd_refl p)
+    rw [Nat.sub_add_cancel hn.le] at this
+    exact ne this
+  have dv := Nat.dvd_sub (small q hq (by omega)) d
+  rw [show n-(n-p) = p by omega] at dv
+  exact eq (((Nat.dvd_prime hp).mp dv).resolve_left hq.ne_one)
+
+theorem void_iff_aligned {n T : ℕ} (hn : 2*T+1 < n) :
+    (∀ B : ℕ, 1 ≤ B → B ≤ T → live n B = ∅) ↔ aligned n (2*T) := by
+  constructor
+  · intro all
+    have aux : ∀ p : ℕ, p ≤ 2*T → p.Prime → p ∣ n := by
+      intro p
+      induction p using Nat.strong_induction_on with
+      | h p ih =>
+        intro le hp
+        by_contra ne
+        have small : aligned n (p-1) := by
+          intro q hq lq
+          have := hp.two_le
+          exact ih q (by omega) (by omega) hq
+        have hit := first_missing hp ne small (by omega)
+        have := hp.two_le
+        rw [all _ (by omega) (by omega)] at hit
+        exact notMem_empty _ hit
+    exact fun p hp le => aux p le hp
+  · intro h B hb le
+    exact aligned_empty h hb (by omega) hn
+
 end
 end Erdos460.Quotient
 #print axioms Erdos460.Quotient.occupied_iff
@@ -229,3 +301,7 @@ end Erdos460.Quotient
 #print axioms Erdos460.Quotient.aligned_empty
 #print axioms Erdos460.Quotient.aligned_full
 #print axioms Erdos460.Quotient.simultaneous_equality
+#print axioms Erdos460.Quotient.tight_divisor
+#print axioms Erdos460.Quotient.full_iff_aligned
+#print axioms Erdos460.Quotient.first_missing
+#print axioms Erdos460.Quotient.void_iff_aligned
