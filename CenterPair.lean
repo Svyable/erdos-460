@@ -498,6 +498,221 @@ theorem successor_mass {Y t : ℕ} {A B S : Finset ℕ}
     (fun _ h => (mem_Ico.mp (g.1.1 (sub (mem_inter.mp h).1))).2) inter_subset_right hq
   linarith [common_mass g g' hy ht scale sub cut]
 
+
+/-- Primes of a missing translate still unused at its turn in the
+opposite scan. This uses only the prefix above b and its anchor. -/
+noncomputable def unused (n : ℕ) (A : Finset ℕ) (b : ℕ) : Finset ℕ := by
+  classical
+  exact b.primeFactors.filter fun p => ¬ p ∣ n ∧ ∀ c ∈ A, b < c → ¬ p ∣ c
+
+/-- The incoming conflict has already spent at least one prime. -/
+theorem spent {n b : ℕ} {A : Finset ℕ} (g : Greedy true n A)
+    (pos : 0 < b) (lt : b < n) (miss : b ∉ A) :
+    (unused n A b).card < b.primeFactors.card := by
+  classical
+  unfold unused
+  apply card_lt_card
+  refine ⟨filter_subset _ _, ?_⟩
+  intro all
+  apply miss
+  apply g.2.2 _ (mem_Ico.mpr ⟨pos,lt⟩)
+  · intro _
+    by_contra bad
+    obtain ⟨p,hp,pb,pn⟩ := Nat.Prime.not_coprime_iff_dvd.mp bad
+    exact (mem_filter.mp (all (Nat.mem_primeFactors.mpr ⟨hp,pb,pos.ne'⟩))).2.1 pn
+  · intro c hc bc
+    by_contra bad
+    obtain ⟨p,hp,pb,pc⟩ := Nat.Prime.not_coprime_iff_dvd.mp bad
+    exact (mem_filter.mp (all (Nat.mem_primeFactors.mpr ⟨hp,pb,pos.ne'⟩))).2.2 c hc bc pc
+
+def stride (Q p : ℕ) := if 2 ∣ Q then 2*p else p
+
+private theorem spacing {Q m b p : ℕ} (cm : m.Coprime Q) (cb : b.Coprime Q)
+    (mb : m < b) (pm : p ∣ m) (pb : p ∣ b) : stride Q p ≤ b-m := by
+  have d := Nat.dvd_sub pb pm
+  have := Nat.le_of_dvd (show 0 < b-m by omega) d
+  unfold stride
+  split
+  · rename_i two
+    have om : ¬ 2 ∣ m := fun t =>
+      (Nat.Prime.not_coprime_iff_dvd.mpr ⟨2,Nat.prime_two,t,two⟩) cm
+    have ob : ¬ 2 ∣ b := fun t =>
+      (Nat.Prime.not_coprime_iff_dvd.mpr ⟨2,Nat.prime_two,t,two⟩) cb
+    have op : ¬ 2 ∣ p := fun t => om (dvd_trans t pm)
+    have := Nat.le_of_dvd (show 0 < b-m-p by omega) (Nat.dvd_sub d (dvd_refl p))
+    omega
+  · assumption
+
+noncomputable def capacity (Q n : ℕ) (A : Finset ℕ) (b : ℕ) : ℝ :=
+  ∑ p ∈ unused n A b, 1 / ((Q-b + stride Q p : ℕ) : ℝ)
+
+/-- Only the part exceeding the replacing term is charged. -/
+noncomputable def excess (Q n : ℕ) (A : Finset ℕ) (b : ℕ) : ℝ :=
+  max 0 (capacity Q n A b - 1 / ((Q-b : ℕ) : ℝ))
+
+theorem no_branch {Q n b : ℕ} {A : Finset ℕ} (g : Greedy true n A)
+    (pos : 0 < b) (lt : b < n) (miss : b ∉ A) (cut : b < Q)
+    (small : b.primeFactors.card ≤ 2) : excess Q n A b = 0 := by
+  have := spent g pos lt miss
+  have size : (unused n A b).card ≤ 1 := by omega
+  have le : capacity Q n A b ≤ 1 / ((Q-b : ℕ) : ℝ) := by
+    calc
+      _ ≤ ∑ _p ∈ unused n A b, (1:ℝ) / ((Q-b : ℕ) : ℝ) := by
+        apply sum_le_sum
+        intro p _
+        have h : 0 < Q-b := by omega
+        apply one_div_le_one_div_of_le (by positivity)
+        exact_mod_cast Nat.le_add_right (Q-b) (stride Q p)
+      _ ≤ _ := by
+        rw [sum_const, nsmul_eq_mul]
+        exact mul_le_of_le_one_left (by positivity) (by exact_mod_cast size)
+  exact max_eq_left (sub_nonpos.mpr le)
+
+/-- Simultaneous charge for arbitrary subsets of losses across all
+depths. Different children cannot use the same outgoing prime. -/
+theorem chain_charge {Q n : ℕ} {A D U : Finset ℕ} (g : Greedy true n A)
+    (sub : D ⊆ A) (clean : ∀ m ∈ D, m.Coprime Q)
+    (valid : ∀ b ∈ U, b < Q ∧ b.Coprime Q)
+    (hit : ∀ m ∈ D, ∃ b ∈ U, m < b ∧ ¬ m.Coprime b) :
+    weight Q D ≤ ∑ b ∈ U, capacity Q n A b := by
+  classical
+  choose! b hb using hit
+  have wit : ∀ m ∈ D, ∃ p : ℕ, p.Prime ∧ p ∣ m ∧ p ∣ b m :=
+    fun m hm => Nat.Prime.not_coprime_iff_dvd.mp (hb m hm).2.2
+  choose! p hp using wit
+  let e : ℕ → (Σ _ : ℕ, ℕ) := fun m => ⟨b m,p m⟩
+  have inj : Set.InjOn e (D : Set ℕ) := by
+    intro x hx y hy eq
+    have same : p x = p y := congrArg (fun z : (Σ _ : ℕ, ℕ) => z.2) eq
+    by_contra ne
+    have py : p x ∣ y := by rw [same]; exact (hp y hy).2.1
+    exact (Nat.Prime.not_coprime_iff_dvd.mpr ⟨p x,(hp x hx).1,(hp x hx).2.1,py⟩)
+      (g.1.2 (sub hx) (sub hy) ne)
+  unfold weight capacity
+  rw [sum_sigma']
+  refine sum_le_sum_of_injOn e inj ?_ ?_ (by intros; positivity)
+  · intro z hz
+    obtain ⟨m,hm,rfl⟩ := mem_image.mp hz
+    obtain ⟨hu,mb,_⟩ := hb m hm
+    obtain ⟨pr,pm,pb⟩ := hp m hm
+    change (⟨b m,p m⟩ : Σ _ : ℕ, ℕ) ∈ U.sigma (unused n A)
+    refine mem_sigma.mpr ⟨hu,?_⟩
+    unfold unused
+    refine mem_filter.mpr ⟨Nat.mem_primeFactors.mpr
+      ⟨pr,pb,by omega⟩,?_,?_⟩
+    · exact fun pn => (Nat.Prime.not_coprime_iff_dvd.mpr ⟨_,pr,pm,pn⟩)
+        (g.2.1 _ (sub hm) rfl)
+    · intro c hc bc pc
+      exact (Nat.Prime.not_coprime_iff_dvd.mpr ⟨_,pr,pm,pc⟩)
+        (g.1.2 (sub hm) hc (ne_of_lt (lt_trans mb bc)))
+  · intro m hm
+    obtain ⟨hu,mb,_⟩ := hb m hm
+    obtain ⟨lt,cb⟩ := valid _ hu
+    have := spacing (clean m hm) cb mb (hp m hm).2.1 (hp m hm).2.2
+    have pos : 0 < Q-b m + stride Q (p m) := by omega
+    change (1:ℝ) / ((Q-m:ℕ):ℝ) ≤ 1 / ((Q-b m + stride Q (p m):ℕ):ℝ)
+    apply one_div_le_one_div_of_le (by positivity)
+    exact_mod_cast (show Q-b m + stride Q (p m) ≤ Q-m by omega)
+
+/-- New selections below the shared center. -/
+def gains (Q : ℕ) (A B : Finset ℕ) := (B.erase Q) \ A
+
+def indirect (Q : ℕ) (A B : Finset ℕ) :=
+  (A \ B).filter fun m => m.Coprime (Q+1)
+
+/-- The two directions use the same translates and the same weights.
+The reverse direction charges releases to all losses, including roots. -/
+theorem both_charges {Q : ℕ} {A B : Finset ℕ}
+    (g : Greedy true Q A) (g' : Greedy true (Q+1) B) :
+    weight Q (indirect Q A B) ≤ ∑ b ∈ gains Q A B, capacity Q Q A b ∧
+    weight Q (gains Q A B) ≤ ∑ b ∈ A \ B, capacity Q (Q+1) B b := by
+  have old : ∀ b ∈ A, b < Q ∧ b.Coprime Q :=
+    fun b h => ⟨(mem_Ico.mp (g.1.1 h)).2,g.2.1 b h rfl⟩
+  have fresh : ∀ b ∈ gains Q A B, b ∈ B ∧ b < Q ∧ b.Coprime Q := by
+    intro b h
+    obtain ⟨ne,hb⟩ := mem_erase.mp (mem_sdiff.mp h).1
+    have := (mem_Ico.mp (g'.1.1 hb)).2
+    have lt : b < Q := by omega
+    exact ⟨hb,lt,avoid (Q := Q) g' (by omega) le_rfl hb lt⟩
+  constructor
+  · have sub : indirect Q A B ⊆ A := fun _ h => (mem_sdiff.mp (mem_filter.mp h).1).1
+    apply chain_charge g sub (fun _ h => (old _ (sub h)).2) (fun _ h => (fresh _ h).2)
+    intro m hm
+    obtain ⟨diff,cp⟩ := mem_filter.mp hm
+    obtain ⟨ha,miss⟩ := mem_sdiff.mp diff
+    obtain ⟨pos,lt⟩ := mem_Ico.mp (g.1.1 ha)
+    obtain ⟨b,hb,mb,bad⟩ := earlier g' pos (by omega) cp miss
+    have ne : b ≠ Q := by rintro rfl; exact bad (g.2.1 _ ha rfl)
+    exact ⟨b,mem_sdiff.mpr ⟨mem_erase.mpr ⟨ne,hb⟩,
+      fun h => bad (g.1.2 ha h mb.ne)⟩,mb,bad⟩
+  · apply chain_charge g' (fun _ h => (fresh _ h).1) (fun _ h => (fresh _ h).2.2)
+      (fun _ h => old _ (mem_sdiff.mp h).1)
+    intro m hm
+    obtain ⟨hb,lt,cm⟩ := fresh _ hm
+    obtain ⟨b,ha,mb,bad⟩ := earlier g (mem_Ico.mp (g'.1.1 hb)).1 lt cm (mem_sdiff.mp hm).2
+    exact ⟨b,mem_sdiff.mpr ⟨ha,fun h => bad (g'.1.2 hb h mb.ne)⟩,mb,bad⟩
+
+/-- No age cutoff. The sole extra cost beyond direct losses is
+positive excess at newly released translates with at least three primes. -/
+theorem global_transfer {Y t : ℕ} {A B : Finset ℕ}
+    (g : Greedy true (primorial Y) A) (g' : Greedy true (primorial Y+1) B)
+    (hy : 2 ≤ Y) (ht : 0 < t) (scale : 4^t ≤ Y+1) :
+    weight (primorial Y) A + 1 / ((primorial Y+1:ℕ):ℝ) ≤
+      weight (primorial Y+1) B + 1 / (2 * (t:ℝ)) +
+        ∑ b ∈ (gains (primorial Y) A B).filter (fun b => 3 ≤ b.primeFactors.card),
+          excess (primorial Y) (primorial Y) A b := by
+  let Q := primorial Y
+  let U := gains Q A B
+  let D := indirect Q A B
+  let T := B.erase Q
+  have inc : D ⊆ A \ B := filter_subset _ _
+  have cost := (direct_cost g hy ht scale (D := (A \ B) \ D)
+    (fun _ h => (mem_sdiff.mp (mem_sdiff.mp h).1).1) (by
+      intro m hm cp
+      exact (mem_sdiff.mp hm).2 (mem_filter.mpr ⟨(mem_sdiff.mp hm).1,cp⟩))).2
+  have split : weight Q ((A \ B) \ D) + weight Q D = weight Q (A \ B) := sum_sdiff inc
+  have charge : weight Q D ≤ weight Q U +
+      ∑ b ∈ U.filter (fun b => 3 ≤ b.primeFactors.card), excess Q Q A b := by
+    refine le_trans (both_charges g g').1 ?_
+    unfold weight
+    rw [sum_filter, ← sum_add_distrib]
+    apply sum_le_sum
+    intro b hb
+    obtain ⟨inT,miss⟩ := mem_sdiff.mp hb
+    obtain ⟨ne,inB⟩ := mem_erase.mp inT
+    obtain ⟨pos,lt⟩ := mem_Ico.mp (g'.1.1 inB)
+    have cut : b < Q := by unfold Q; omega
+    have pay : capacity Q Q A b - 1 / ((Q-b:ℕ):ℝ) ≤ excess Q Q A b := le_max_right _ _
+    split
+    · linarith
+    · rename_i small
+      have z := no_branch g pos cut miss cut (by omega)
+      change excess Q Q A b = 0 at z
+      linarith
+  have hq : Q ∈ B := (center g' (Nat.le_succ _) le_rfl (primorial_pos Y)).resolve_left (by omega)
+  have below : ∀ b ∈ T, b < Q := by
+    intro b hb
+    obtain ⟨ne,h⟩ := mem_erase.mp hb
+    have := (mem_Ico.mp (g'.1.1 h)).2
+    change b < Q+1 at this
+    omega
+  have credit := shift_credit below (erase_subset Q B) hq
+  have eq : A \ B = A \ T := by
+    ext m
+    by_cases ha : m ∈ A
+    · have ne : m ≠ Q := (mem_Ico.mp (g.1.1 ha)).2.ne
+      simp [T,ha,ne]
+    · simp [ha]
+  have balance : weight Q (A \ B) + weight Q T = weight Q U + weight Q A := by
+    rw [eq]
+    unfold weight U gains T
+    rw [← sum_union disjoint_sdiff_self_left, ← sum_union disjoint_sdiff_self_left,
+      sdiff_union_self_eq_union, sdiff_union_self_eq_union, union_comm]
+  change weight Q A + 1 / ((Q+1:ℕ):ℝ) ≤ weight (Q+1) B + 1 / (2 * (t:ℝ)) +
+    ∑ b ∈ U.filter (fun b => 3 ≤ b.primeFactors.card), excess Q Q A b
+  change weight Q ((A \ B) \ D) ≤ 1 / (2 * (t:ℝ)) at cost
+  linarith
+
 end Erdos460.CenterPair
 #print axioms Erdos460.CenterPair.force
 #print axioms Erdos460.CenterPair.common
@@ -513,3 +728,8 @@ end Erdos460.CenterPair
 #print axioms Erdos460.CenterPair.common_mass
 #print axioms Erdos460.CenterPair.shift_credit
 #print axioms Erdos460.CenterPair.successor_mass
+#print axioms Erdos460.CenterPair.spent
+#print axioms Erdos460.CenterPair.no_branch
+#print axioms Erdos460.CenterPair.chain_charge
+#print axioms Erdos460.CenterPair.both_charges
+#print axioms Erdos460.CenterPair.global_transfer
