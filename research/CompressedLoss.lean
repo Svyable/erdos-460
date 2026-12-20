@@ -17,7 +17,11 @@ def units (D : ℕ) := (range D).filter fun r => Nat.Coprime r D
 def pooled (D L : ℕ) : ℝ := ((units D).card : ℝ) * budget D L
 def initialCost (D : ℕ) : ℝ := ∑ q ∈ Icc 1 D, 1/(q:ℝ)
 
-private theorem apart {x y D : ℕ} (hd : 0 < D) (lt : x < y)
+private theorem mod_unit {m D : ℕ} : Nat.Coprime (m%D) D ↔ Nat.Coprime m D := by
+  unfold Nat.Coprime
+  rw [← Nat.gcd_rec D m,Nat.gcd_comm D m]
+
+private theorem apart {x y D : ℕ} (_hd : 0 < D) (lt : x < y)
     (eq : x % D = y % D) : x+D ≤ y := by
   have a := Nat.mod_add_div x D
   have b := Nat.mod_add_div y D
@@ -80,7 +84,7 @@ theorem pooled_lower {n D L : ℕ} (hd : 0 < D) (hn : L*D < n) :
       exact mem_product.mpr ⟨h1,(mem_filter.mp h2).1⟩
     obtain ⟨m,hm,rfl⟩ := mem_image.mp h
     exact mem_image.mpr ⟨m,mem_filter.mpr ⟨hm,
-      Nat.coprime_mod_left_iff.mp (mem_filter.mp h2).2⟩,rfl⟩
+      mod_unit.mp (mem_filter.mp h2).2⟩,rfl⟩
   let f := fun z : ℕ × ℕ => 1/(((z.1+1:ℕ):ℝ)*D)
   have b := sum_le_sum_of_subset_of_nonneg (f := f) inc
     (fun _ _ _ => by unfold f; positivity)
@@ -115,27 +119,45 @@ theorem pooled_lower {n D L : ℕ} (hd : 0 < D) (hn : L*D < n) :
     · dsimp [c]
       exact_mod_cast le
 
-theorem pooled_upper {N D L : ℕ} (hd : 0 < D) (S : Finset ℕ)
-    (hs : ∀ m ∈ S, m < N ∧ N-m ≤ L*D ∧ Nat.Coprime m D) :
-    weight N S ≤ initialCost D + pooled D L := by
-  let T := S.filter fun m => N-m < D
-  let A := S.filter fun m => ¬ N-m < D
+/-- The early quotient offsets share the residue of the actual quotient. -/
+def headCost (N D : ℕ) : ℝ := weight N (window N D (D-1))
+
+theorem head_le (N D : ℕ) : headCost N D ≤ initialCost D := by
+  let T := window N D (D-1)
+  have hs : ∀ m ∈ T, m < N ∧ N-m ≤ D := by
+    intro m hm
+    obtain ⟨lo,lt⟩ := mem_Ico.mp (mem_filter.mp hm).1
+    exact ⟨lt,by omega⟩
   have near : weight N T ≤ initialCost D := by
     have inc : T.image (fun m => N-m) ⊆ Icc 1 D := by
       intro x hx
       obtain ⟨m,hm,rfl⟩ := mem_image.mp hx
-      obtain ⟨h,k⟩ := mem_filter.mp hm
-      have := (hs m h).1
+      have := hs m hm
       exact mem_Icc.mpr (by constructor <;> omega)
     have b := sum_le_sum_of_subset_of_nonneg (f := fun q : ℕ => 1/(q:ℝ)) inc
       (fun _ _ _ => by positivity)
     rw [sum_image (by
       intro i hi j hj eq
-      have := (hs i (mem_filter.mp hi).1).1
-      have := (hs j (mem_filter.mp hj).1).1
+      have := (hs i hi).1
+      have := (hs j hj).1
       dsimp at eq
       omega)] at b
     exact b
+  exact near
+
+theorem pooled_upper {N D L : ℕ} (hd : 0 < D) (S : Finset ℕ)
+    (hs : ∀ m ∈ S, m < N ∧ N-m ≤ L*D ∧ Nat.Coprime m D) :
+    weight N S ≤ headCost N D + pooled D L := by
+  let T := S.filter fun m => N-m < D
+  let A := S.filter fun m => ¬ N-m < D
+  have near : weight N T ≤ headCost N D := by
+    apply sum_le_sum_of_subset_of_nonneg
+    · intro m hm
+      obtain ⟨h,k⟩ := mem_filter.mp hm
+      obtain ⟨lt,_,cp⟩ := hs m h
+      exact mem_filter.mpr ⟨mem_Ico.mpr ⟨by omega,lt⟩,cp⟩
+    · intro i _ _
+      positivity
   have far : weight N A ≤ pooled D L := by
     let c := fun m : ℕ => ((N-m)/D,m%D)
     have inj : Set.InjOn c ↑A := code_inj (N := N) (t := 0) hd A
@@ -147,7 +169,7 @@ theorem pooled_upper {N D L : ℕ} (hd : 0 < D) (S : Finset ℕ)
       obtain ⟨_,le,cp⟩ := hs m h
       have b := Nat.div_mul_le_self (N-m) D
       refine mem_product.mpr ⟨mem_Icc.mpr ⟨?_,?_⟩,mem_filter.mpr
-        ⟨mem_range.mpr (Nat.mod_lt _ hd),Nat.coprime_mod_left_iff.mpr cp⟩⟩
+        ⟨mem_range.mpr (Nat.mod_lt _ hd),mod_unit.mpr cp⟩⟩
       · exact (Nat.le_div_iff_mul_le hd).mpr (by rw [one_mul]; omega)
       · exact Nat.le_of_mul_le_mul_right (b.trans le) hd
     let f := fun z : ℕ × ℕ => 1/((z.1:ℝ)*D)
@@ -178,9 +200,9 @@ def band (n B W : ℕ) := (Ioc B W).filter fun p =>
 
 def loadBand (n B W : ℕ) : ℝ := ∑ p ∈ band n B W, 1/(p:ℝ)
 
-theorem compressed_bound {n B D L : ℕ} (hb : 2 ≤ B) (hd : 0 < D)
+theorem joint_bound {n B D L : ℕ} (hb : 2 ≤ B) (hd : 0 < D)
     (wheel : ∀ p : ℕ, p.Prime → p ≤ B → p ∣ D) (hn : L*D < n) :
-    pooled D L ≤ forcedWeight n + (initialCost D + pooled D L) * loadBand n B (L*D) := by
+    pooled D L ≤ forcedWeight n + ∑ p ∈ band n B (L*D), (headCost (n/p) D + pooled D L) * (1/(p:ℝ)) := by
   let I := window n D (L*D)
   let P := band n B (L*D)
   let hit := fun p m : ℕ => p ∣ m ∧ p ≤ n-m
@@ -218,7 +240,7 @@ theorem compressed_bound {n B D L : ℕ} (hb : 2 ≤ B) (hd : 0 < D)
 
   let w := fun m : ℕ => 1/((n-m:ℕ):ℝ)
   have per : ∀ p ∈ P, (∑ m ∈ I.filter (hit p), w m) ≤
-      (initialCost D + pooled D L) * (1/(p:ℝ)) := by
+      (headCost (n/p) D + pooled D L) * (1/(p:ℝ)) := by
     intro p hp
     have pl := (mem_Ioc.mp (mem_filter.mp hp).1).1
     have pp : 0 < p := by omega
@@ -258,7 +280,6 @@ theorem compressed_bound {n B D L : ℕ} (hb : 2 ≤ B) (hd : 0 < D)
     apply one_div_le_one_div_of_le (by positivity)
     exact_mod_cast b
   have pay := sum_le_sum per
-  rw [← mul_sum] at pay
   have good : (∑ m ∈ I.filter (fun m => m ∈ roughSet n), w m) ≤ forcedWeight n :=
     sum_le_sum_of_subset_of_nonneg (f := w) (fun _ h => (mem_filter.mp h).2)
       (fun _ _ _ => by unfold w; positivity)
@@ -279,6 +300,16 @@ theorem compressed_bound {n B D L : ℕ} (hb : 2 ≤ B) (hd : 0 < D)
     exact le_trans (by simp [h])
       (single_le_sum (f := fun q => if hit q j then w j else 0) (fun q _ => nn q) hp)
 
+theorem compressed_bound {n B D L : ℕ} (hb : 2 ≤ B) (hd : 0 < D)
+    (wheel : ∀ p : ℕ, p.Prime → p ≤ B → p ∣ D) (hn : L*D < n) :
+    pooled D L ≤ forcedWeight n + (initialCost D + pooled D L) * loadBand n B (L*D) := by
+  refine le_trans (joint_bound hb hd wheel hn) (add_le_add le_rfl ?_)
+  unfold loadBand
+  rw [mul_sum]
+  apply sum_le_sum
+  intro p _
+  exact mul_le_mul_of_nonneg_right (add_le_add (head_le _ _) le_rfl) (by positivity)
+
 theorem compressed_pressure {n B D L : ℕ} {C ε : ℝ} (hb : 2 ≤ B) (hd : 0 < D)
     (wheel : ∀ p : ℕ, p.Prime → p ≤ B → p ∣ D) (hn : L*D < n)
     (low : forcedWeight n ≤ C)
@@ -296,9 +327,51 @@ theorem compressed_pressure {n B D L : ℕ} {C ε : ℝ} (hb : 2 ≤ B) (hd : 0 
   apply le_of_mul_le_mul_left _ pos
   linarith only [compressed_bound hb hd wheel hn,low,scale]
 
+/-- No single dyadic window can support near-unit pressure, even
+without using the extra restrictions on which primes can die. -/
+theorem dyadic_cap (n B : ℕ) (hb : 2 ≤ B) : loadBand n B (2*B) ≤ 1/2 := by
+  let P := band n B (2*B)
+  have odd : ∀ p ∈ P, p % 2 = 1 := by
+    intro p hp
+    have lt := (mem_Ioc.mp (mem_filter.mp hp).1).1
+    obtain ⟨m,_,_,d⟩ := (mem_filter.mp hp).2
+    have pr := (mem_filter.mp d).2.1
+    by_contra h
+    rcases (Nat.dvd_prime pr).mp (by omega : 2 ∣ p) with a | a <;> omega
+  have inj : Set.InjOn (fun p => p/2) ↑P := by
+    intro p hp q hq e
+    have := odd p hp
+    have := odd q hq
+    dsimp at e
+    omega
+  have inc : P.image (fun p => p/2) ⊆ Ico (B/2) B := by
+    intro x hx
+    obtain ⟨p,hp,rfl⟩ := mem_image.mp hx
+    obtain ⟨lo,hi⟩ := mem_Ioc.mp (mem_filter.mp hp).1
+    have := odd p hp
+    exact mem_Ico.mpr (by constructor <;> omega)
+  have card := card_le_card inc
+  rw [card_image_of_injOn inj,Nat.card_Ico] at card
+  have cap : 2*(P.card:ℝ) ≤ (B:ℝ)+1 := by
+    exact_mod_cast (show 2*P.card ≤ B+1 by omega)
+  calc
+    loadBand n B (2*B) ≤ ∑ _p ∈ P, 1/((B:ℝ)+1) := by
+      apply sum_le_sum
+      intro p hp
+      have lt := (mem_Ioc.mp (mem_filter.mp hp).1).1
+      exact one_div_le_one_div_of_le (by positivity)
+        (by exact_mod_cast (show B+1 ≤ p by omega))
+    _ ≤ 1/2 := by
+      rw [sum_const,nsmul_eq_mul,← mul_div_assoc,mul_one,div_le_div_iff₀
+        (by positivity) (by norm_num)]
+      linarith
+
 end
 end Erdos460.Quotient
 #print axioms Erdos460.Quotient.pooled_lower
 #print axioms Erdos460.Quotient.pooled_upper
 #print axioms Erdos460.Quotient.compressed_bound
 #print axioms Erdos460.Quotient.compressed_pressure
+#print axioms Erdos460.Quotient.joint_bound
+#print axioms Erdos460.Quotient.head_le
+#print axioms Erdos460.Quotient.dyadic_cap
