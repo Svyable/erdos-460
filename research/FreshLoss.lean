@@ -228,14 +228,14 @@ theorem budget_large {D : ℕ} (hd : 0 < D) (C : ℝ) :
   obtain ⟨L,hL⟩ := (grow.eventually (eventually_ge_atTop (C*D))).exists
   have b := log_add_one_le_harmonic L
   rw [harmonic_eq_sum_Icc,Rat.cast_sum] at b
-  simp only [Rat.cast_inv,Rat.cast_natCast] at b
+  simp only [Rat.cast_inv,Rat.cast_natCast,Nat.cast_add,Nat.cast_one] at b
   refine ⟨L,?_⟩
   have eq : budget D L = (∑ i ∈ Icc 1 L, (i:ℝ)⁻¹) / D := by
     unfold budget
     rw [sum_div]
     apply sum_congr rfl
     intro i _
-    simp only [one_div,mul_inv_rev,div_eq_mul_inv,mul_comm]
+    rw [div_eq_mul_inv,one_mul,mul_inv_rev,div_eq_mul_inv,mul_comm]
   rw [eq,le_div_iff₀ (by positivity)]
   change C*D ≤ Real.log (L:ℝ) at hL
   by_cases h : L = 0
@@ -287,9 +287,84 @@ theorem simultaneous_stack (C : ℝ) {ε : ℝ} (he : 0 < ε) (k : ℕ) :
     exact ⟨W,lt,by omega,fresh_pressure (L := L) hb (by change W < n; omega) low scale,
       hN n (by omega) low⟩
 
+/-- Failure requires both kinds of saturation on the very same integers.
+The mass bound is uniform in the requested depth, cutoff and tolerance. -/
+theorem failure_iff_stacks :
+    ¬ RoughDiverges true ↔ ∃ C : ℝ, ∀ ε : ℝ, 0 < ε → ∀ k B : ℕ, 2 ≤ B →
+      ∀ K : ℕ, ∃ n ≥ K, n % 2 = 0 ∧ Saturated ε n ∧ Stack n ε B k ∧
+        forcedWeight n ≤ C := by
+  constructor
+  · intro fail
+    have base : ∃ C : ℝ, ∀ K : ℕ, ∃ n ≥ K, forcedWeight n ≤ C := by
+      by_contra! h
+      apply fail
+      intro C
+      obtain ⟨K,hK⟩ := h C
+      exact ⟨K,fun n hn _ _ => hK n hn⟩
+    obtain ⟨C,hC⟩ := base
+    have nn : 0 ≤ C := by
+      obtain ⟨n,_,hn⟩ := hC 0
+      refine le_trans ?_ hn
+      unfold forcedWeight weight
+      exact sum_nonneg fun _ _ => by positivity
+    refine ⟨2*C+1,?_⟩
+    intro ε he k B hb K
+    obtain ⟨N,hN⟩ := simultaneous_stack (2*C+1) he k B hb
+    obtain ⟨J,hJ⟩ := exists_nat_gt ((2*C+1)/ε)
+    have big := (div_lt_iff₀ he).mp hJ
+    by_contra bad
+    have drift : ∀ j : ℕ, j ≤ J → ∃ M : ℕ, ∀ n ≥ M, n % 2 = 0 →
+        min (2*C+1) ((j:ℝ)*ε) ≤ forcedWeight n := by
+      intro j
+      induction j with
+      | zero =>
+        intro _
+        refine ⟨0,?_⟩
+        intro n _ _
+        refine le_trans (min_le_right _ _) ?_
+        simp only [Nat.cast_zero,zero_mul]
+        unfold forcedWeight weight
+        exact sum_nonneg fun _ _ => by positivity
+      | succ j ih =>
+        intro hj
+        obtain ⟨M,hM⟩ := ih (by omega)
+        refine ⟨K+N+20+2*M,?_⟩
+        intro n hn e
+        by_cases low : forcedWeight n ≤ 2*C+1
+        · have ns : ¬ Saturated ε n := fun sat =>
+            bad ⟨n,by omega,e,sat,hN n (by omega) low,low⟩
+          unfold Saturated at ns
+          push Not at ns
+          obtain ⟨i,hi,deficit⟩ := ns
+          have prev := hM (n-2*i) (by omega) (by omega)
+          have step := cumulative (k := i) e (by omega)
+          rw [Nat.cast_succ]
+          rcases le_total (2*C+1) ((j:ℝ)*ε) with left | right
+          · rw [min_eq_left left] at prev
+            exact le_trans (min_le_left _ _) (by linarith only [prev,step,deficit,he])
+          · rw [min_eq_right right] at prev
+            exact le_trans (min_le_right _ _) (by linarith only [prev,step,deficit])
+        · exact le_trans (min_le_left _ _) (le_of_not_ge low)
+    obtain ⟨M,hM⟩ := drift J le_rfl
+    obtain ⟨n,hn,low⟩ := hC (M+1)
+    have high : ∀ t ≥ M, t % 2 = 0 → 2*C+1 ≤ forcedWeight t := by
+      intro t ht e
+      simpa only [min_eq_left big.le] using hM t ht e
+    by_cases e : n % 2 = 0
+    · linarith only [high n (by omega) e,low,nn]
+    · have step := odd_transfer (by omega : (n-1) % 2 = 0)
+      rw [show n-1+1 = n by omega] at step
+      linarith only [high (n-1) (by omega) (by omega),step,low]
+  · rintro ⟨C,hC⟩ h
+    obtain ⟨K,hK⟩ := h C
+    obtain ⟨n,hn,_,_,_,low⟩ := hC 1 one_pos 0 2 le_rfl K
+    obtain ⟨A,hA⟩ := greedy_exists true n
+    exact (hK n hn A hA).not_ge low
+
 end
 end Erdos460.Quotient
 #print axioms Erdos460.Quotient.fresh_bound
 #print axioms Erdos460.Quotient.fresh_pressure
 #print axioms Erdos460.Quotient.budget_large
 #print axioms Erdos460.Quotient.simultaneous_stack
+#print axioms Erdos460.Quotient.failure_iff_stacks
