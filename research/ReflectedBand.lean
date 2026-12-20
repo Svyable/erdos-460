@@ -351,7 +351,7 @@ private theorem code {D : ℕ} {A : ℕ → ℕ → Bool → Prop} (hD : 2 ≤ D
         · simp only [ite_eq_right same] at eq
           omega
   · obtain ⟨d,hd,hlt,avoid⟩ := idle hD hq
-    refine ⟨fun i => if i then d else q-d, ?_, by simp <;> omega, ?_⟩
+    refine ⟨fun i => if i then d else q-d, ?_, by simp; omega, ?_⟩
     · intro i
       cases i <;> simp <;> omega
     · intro p hp lt i
