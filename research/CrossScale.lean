@@ -260,7 +260,6 @@ theorem path_height {n k Q b : ℕ} (v : ℕ → ℕ) (inc : StrictMono v)
         | succ t ih =>
           rw [sum_range_succ]
           have h : v t < v (t+1) := inc (Nat.lt_succ_self t)
-          rw [Nat.succ_eq_add_one]
           unfold gap at *
           omega
       omega
@@ -312,6 +311,87 @@ theorem path_height {n k Q b : ℕ} (v : ℕ → ℕ) (inc : StrictMono v)
     _ ≤ ∏ _j ∈ Icc 1 b, n := prod_le_prod (fun _ _ => Nat.sub_le _ _)
     _ = n ^ b := by rw [prod_const, Nat.card_Icc]; simp
 
+/-- For any forest of distinct-source edges on a finite prime set V,
+charge all of its paths at once. The loss in the exponent is paid per
+root, even if the paths interlace or cross several dyadic boundaries. -/
+theorem forest_height {n Q H b : ℕ} (V T : Finset ℕ) (f : ℕ → ℕ)
+    (base : 2 < Q) (top : H ≤ n) (hb : 2*b < n)
+    (verts : ∀ p ∈ V, Q ≤ p ∧ p ≤ H ∧ p.Prime)
+    (targets : T ⊆ V) (inj : Set.InjOn f (T : Set ℕ))
+    (edges : ∀ p ∈ T, f p ∈ V ∧ f p < p ∧ f p ∣ n-p) :
+    Q ^ (T.card - ((V.card-T.card)*(H-Q)) / (2*b+2)) ≤ n ^ b := by
+  have sources : T.image f ⊆ V := by
+    intro q hq
+    obtain ⟨p,hp,rfl⟩ := mem_image.mp hq
+    exact (edges p hp).1
+  have span : (∑ p ∈ T, (p-f p)) ≤ (V.card-T.card)*(H-Q) := by
+    have lo : (V.card-T.card)*Q ≤ ∑ p ∈ V \ T, p := by
+      calc
+        _ = ∑ _p ∈ V \ T, Q := by rw [sum_const, smul_eq_mul, card_sdiff_of_subset targets]
+        _ ≤ _ := sum_le_sum fun p hp => (verts p (mem_sdiff.mp hp).1).1
+    have hi : (∑ q ∈ V \ T.image f, q) ≤ (V.card-T.card)*H := by
+      calc
+        _ ≤ ∑ _q ∈ V \ T.image f, H :=
+          sum_le_sum fun q hq => (verts q (mem_sdiff.mp hq).1).2.1
+        _ = _ := by rw [sum_const, smul_eq_mul, card_sdiff_of_subset sources, card_image_of_injOn inj]
+    have a : (∑ p ∈ V \ T, p) + (∑ p ∈ T, p) = ∑ p ∈ V, p := sum_sdiff targets
+    have c : (∑ p ∈ V \ T.image f, p) + (∑ p ∈ T.image f, p) = ∑ p ∈ V, p := sum_sdiff sources
+    rw [sum_image inj] at c
+    have eq : (∑ p ∈ T, (p-f p)) + (∑ p ∈ T, f p) = ∑ p ∈ T, p := by
+      rw [← sum_add_distrib]
+      exact sum_congr rfl fun p hp => Nat.sub_add_cancel (edges p hp).2.1.le
+    rw [Nat.mul_sub]
+    omega
+  let S := T.filter fun p => p-f p ≤ 2*b
+  have sub : S ⊆ T := filter_subset _ _
+  have ev (p : ℕ) (hp : p ∈ T) : (p-f p) % 2 = 0 := by
+    have a := verts p (targets hp)
+    have c := verts _ (edges p hp).1
+    have op := a.2.2.eq_two_or_odd
+    have oq := c.2.2.eq_two_or_odd
+    have := (edges p hp).2.1
+    omega
+  have low : (T.card-S.card)*(2*b+2) ≤ (V.card-T.card)*(H-Q) := by
+    calc
+      _ = ∑ _p ∈ T \ S, (2*b+2) := by rw [sum_const, smul_eq_mul, card_sdiff_of_subset sub]
+      _ ≤ ∑ p ∈ T \ S, (p-f p) := by
+        apply sum_le_sum
+        intro p hp
+        obtain ⟨h1,h2⟩ := mem_sdiff.mp hp
+        have even := ev p h1
+        have big : ¬ p-f p ≤ 2*b := fun e => h2 (mem_filter.mpr ⟨h1,e⟩)
+        omega
+      _ ≤ ∑ p ∈ T, (p-f p) := sum_le_sum_of_subset sdiff_subset
+      _ ≤ _ := span
+  have count := (Nat.le_div_iff_mul_le (by omega : 0 < 2*b+2)).mpr low
+  have inside (q : ℕ) (hq : q ∈ S.image f) := verts q
+    (sources (image_subset_image sub hq))
+  have div : (∏ q ∈ S.image f, q) ∣ ∏ j ∈ Icc 1 b, (n-2*j) := by
+    apply short_edge_product _ (fun q hq => (inside q hq).2.2)
+    intro q hq
+    obtain ⟨p,hp,rfl⟩ := mem_image.mp hq
+    obtain ⟨ht,gap⟩ := mem_filter.mp hp
+    have even := ev p ht
+    have lt := (edges p ht).2.1
+    have eg : f p + 2*((p-f p)/2) = p := by omega
+    refine ⟨(p-f p)/2, mem_Icc.mpr ⟨by omega, by omega⟩, ?_⟩
+    rw [eg]
+    exact ⟨(verts p (targets ht)).2.1.trans top, (edges p ht).2.2⟩
+  have pos : 0 < ∏ j ∈ Icc 1 b, (n-2*j) := by
+    apply prod_pos
+    intro j hj
+    have := (mem_Icc.mp hj).2
+    omega
+  have sinj : Set.InjOn f (S : Set ℕ) := fun _ hx _ hy e => inj (sub hx) (sub hy) e
+  calc
+    _ ≤ Q ^ (S.image f).card := Nat.pow_le_pow_right (by omega)
+      (by rw [card_image_of_injOn sinj]; omega)
+    _ = ∏ _q ∈ S.image f, Q := by rw [prod_const]
+    _ ≤ ∏ q ∈ S.image f, q := prod_le_prod (fun q hq => (inside q hq).1)
+    _ ≤ ∏ j ∈ Icc 1 b, (n-2*j) := Nat.le_of_dvd pos div
+    _ ≤ ∏ _j ∈ Icc 1 b, n := prod_le_prod (fun _ _ => Nat.sub_le _ _)
+    _ = n ^ b := by rw [prod_const, Nat.card_Icc]; simp
+
 end
 end Erdos460.ReflectedBand
 #print axioms Erdos460.ReflectedBand.clean_incompatible
@@ -322,3 +402,4 @@ end Erdos460.ReflectedBand
 #print axioms Erdos460.ReflectedBand.short_edge_product
 #print axioms Erdos460.ReflectedBand.path_height
 #print axioms Erdos460.ReflectedBand.simultaneous_void
+#print axioms Erdos460.ReflectedBand.forest_height
