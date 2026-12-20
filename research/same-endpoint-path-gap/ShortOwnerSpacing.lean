@@ -50,4 +50,81 @@ theorem repeats_below_cutoff :
 #print axioms short_edge_owner_unique
 #print axioms repeats_below_cutoff
 
+
+/-- For distinct targets, the local spacing theorem supplies the missing
+owner distinctness. Only different owners need to be checked for coprimality. -/
+theorem short_owner_pairwise_of_targets {n H : Nat} (es : List Edge)
+    (hn : 2 * H ≤ n)
+    (h : ∀ e ∈ es, e.owner.Coprime 2 ∧ H ≤ e.owner ∧
+      e.owner < e.target ∧ e.target ≤ n ∧ e.owner ∣ n - e.target ∧
+      e.gap % 2 = 0 ∧ e.gap ≤ 2 * H)
+    (ht : es.Pairwise (fun e f => e.target ≠ f.target))
+    (hc : ∀ e ∈ es, ∀ f ∈ es, e.owner ≠ f.owner → e.owner.Coprime f.owner) :
+    (es.map Edge.owner).Pairwise Nat.Coprime := by
+  induction es with
+  | nil => simp
+  | cons e rest ih =>
+    obtain ⟨het, hrt⟩ := List.pairwise_cons.mp ht
+    simp only [List.map_cons, List.pairwise_cons]
+    constructor
+    · intro a ha
+      obtain ⟨f, hf, rfl⟩ := List.mem_map.mp ha
+      apply hc e (by simp) f (by simp [hf])
+      intro heq
+      obtain ⟨hp, hl, he, hen, hd, hev, hgap⟩ := h e (by simp)
+      obtain ⟨_, _, hft, hfn, hfd, hfv, hfg⟩ := h f (by simp [hf])
+      have h1 : f.gap = f.target - e.owner := by simp [Edge.gap, heq]
+      rw [h1] at hfv hfg
+      have h2 : e.owner < f.target := heq.symm ▸ hft
+      have h3 : e.owner ∣ n - f.target := heq.symm ▸ hfd
+      exact het f hf (short_edge_owner_unique hp hl hn he h2 hen hfn
+        hgap hfg hev hfv hd h3)
+    · exact ih (fun f hf => h f (by simp [hf])) hrt
+        (fun f hf g hg => hc f (by simp [hf]) g (by simp [hg]))
+
+/-- Every owner at a fixed gap spends the SAME factor n - g, rather than
+the full product over all gaps. The list may pool edges from different bands. -/
+theorem gap_bucket_product_dvd {n g : Nat} (es : List Edge)
+    (h : ∀ e ∈ es, e.owner ≤ e.target ∧ e.target ≤ n ∧
+      e.owner ∣ n - e.target ∧ e.gap = g)
+    (hc : (es.map Edge.owner).Pairwise Nat.Coprime) :
+    (es.map Edge.owner).prod ∣ n - g := by
+  apply prod_dvd_of_pairwise _ _ hc
+  intro a ha
+  obtain ⟨e, he, rfl⟩ := List.mem_map.mp ha
+  obtain ⟨hto, htn, hd, hg⟩ := h e he
+  have hd' : e.owner ∣ n - e.gap := gap_dvd hto htn hd
+  rwa [hg] at hd'
+
+/-- All short edges in one gap bucket share the exact local size budget.
+Distinct-target and odd-owner assumptions are applied before charging. -/
+theorem short_gap_bucket_capacity {n g H L : Nat} (es : List Edge)
+    (hn : 2 * H < n) (hg : g ≤ 2 * H)
+    (h : ∀ e ∈ es, e.owner.Coprime 2 ∧ H ≤ e.owner ∧
+      e.owner < e.target ∧ e.target ≤ n ∧ e.owner ∣ n - e.target ∧
+      e.gap % 2 = 0 ∧ e.gap = g ∧ L ≤ e.owner)
+    (ht : es.Pairwise (fun e f => e.target ≠ f.target))
+    (hc : ∀ e ∈ es, ∀ f ∈ es, e.owner ≠ f.owner → e.owner.Coprime f.owner) :
+    L ^ es.length ≤ n - g := by
+  have ho := short_owner_pairwise_of_targets es (n := n) (H := H) (by omega)
+    (fun e he => by
+      obtain ⟨hp, hH, hea, heb, hed, hee, heg, _⟩ := h e he
+      exact ⟨hp, hH, hea, heb, hed, hee, by simpa only [heg] using hg⟩) ht hc
+  have hd := gap_bucket_product_dvd es (n := n) (g := g) (fun e he => by
+    obtain ⟨_, _, hea, heb, hed, _, heg, _⟩ := h e he
+    exact ⟨Nat.le_of_lt hea, heb, hed, heg⟩) ho
+  have hl := pow_length_le_prod L (es.map Edge.owner) (fun a ha => by
+    obtain ⟨e, he, rfl⟩ := List.mem_map.mp ha
+    exact (h e he).2.2.2.2.2.2.2)
+  simpa only [List.length_map] using Nat.le_trans hl (Nat.le_of_dvd (by omega) hd)
+
+-- Two distinct owners actually exhaust a single bucket at n = 17, g = 2.
+example : (([⟨3, 5⟩, ⟨5, 7⟩] : List Edge).map Edge.owner).prod = 17 - 2 := by decide
+-- A global divisor need not be available in the chosen local bucket.
+example : 13 ∣ parityBudget 17 2 ∧ ¬ 13 ∣ (17 - 2 : Nat) := by decide
+
+#print axioms short_owner_pairwise_of_targets
+#print axioms gap_bucket_product_dvd
+#print axioms short_gap_bucket_capacity
+
 end Erdos460.PathGapBudget
