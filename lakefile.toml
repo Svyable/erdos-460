@@ -162,3 +162,8 @@ roots = ["PeriodVariance"]
 [[lean_lib]]
 name = "DensityOneUnconditional"
 roots = ["DensityOneUnconditional"]
+
+[[lean_lib]]
+name = "RoughDensityOne"
+srcDir = "roughdensity"
+roots = ["RoughDensityOne"]
