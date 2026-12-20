@@ -1,0 +1,40 @@
+# One offset per odd prime
+
+For every natural endpoint n, use 1 ≤ m < n and a = n − m. The forced
+sum counts 1/a exactly when m = 1 or every prime dividing m exceeds a.
+The target asks for this sum to exceed every real C at every sufficiently
+large n with a valid greedy set. The sum itself is independent of that set.
+
+## The finite identity
+
+Fix 2 ≤ L and U ≤ 3L. Take any set S of such m with a ≤ U and no prime
+factor ≤ L. A lost m has least prime p with L < p ≤ a. Both m and p are
+odd, so m = p(2k+1). Consequently
+
+    n = 2p(k+1) + (a−p),     0 ≤ a−p < 2p.
+
+Thus a = p + (n mod 2p). In particular p determines m. Conversely,
+keep p only when this offset is ≤ U, its translate belongs to S, and the
+least factor of that translate is p. Then it witnesses a loss. This proves
+a bijection, including ties at a = p. The terminal m = 1 never loses.
+
+In Erdos460.OddBlocker.balance the exact loss is the sum of 1/a over
+these primes. Dropping the translate and least-factor tests yields lower.
+The resulting bound only uses the fixed-cutoff mass and residues of n.
+
+For example n = 30, L = 3, U = 9 gives p = 5 and a = 5, hence m = 25.
+Prime 7 also gives a = 9, but its translate 21 fails the cutoff.
+Counting both primes gives a valid upper bound on loss with slack 1/9.
+
+## What remains
+
+Erdos460.OddBlocker.aggregate adds lower bounds for disjoint candidate
+sets at one n. Erdos460.OddBlocker.divergence requires these differences
+to exceed any prescribed C eventually, uniformly in n. The proof supplies
+no such estimate. A concrete route is to use the disjoint bands
+L < a ≤ 3L with L = 2·3^i and retain only positive differences. Proving
+unbounded growth of their sum at every sufficiently large endpoint would
+suffice. Failure for those bands would leave the original question open.
+
+Replay with `lake build ProblemSpec` followed by
+`lake env lean -DwarningAsError=true OddBlocker.lean`.

@@ -1,0 +1,47 @@
+name: Odd blocker proof
+on:
+  push:
+    paths: &proof
+      - 'OddBlocker.lean'
+      - 'Finite.lean'
+      - 'ProblemSpec.lean'
+      - 'lean-toolchain'
+      - '.github/workflows/odd-blocker.yml'
+  pull_request:
+    paths: *proof
+  workflow_dispatch:
+permissions:
+  contents: read
+jobs:
+  odd-blocker:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          ref: ${{ github.event.pull_request.head.sha || github.sha }}
+      - name: Verify revision
+        env:
+          HEAD_SHA: ${{ github.event.pull_request.head.sha || github.sha }}
+        run: test "$(git rev-parse HEAD)" = "$HEAD_SHA"
+      - uses: leanprover/lean-action@v1
+        with:
+          build: false
+          test: false
+      - name: Replay and audit
+        shell: bash
+        run: |
+          set -euo pipefail
+          lake build ProblemSpec
+          /usr/bin/time -v lake env lean -DwarningAsError=true OddBlocker.lean | tee audit.log
+          python3 - <<'PY'
+          import pathlib, re
+          log = pathlib.Path('audit.log').read_text()
+          names = {'Erdos460.OddBlocker.' + x for x in ('recover', 'balance', 'aggregate', 'divergence')}
+          rows = re.findall(r"'([^']+)' depends on axioms: \[([^\]]*)\]", log)
+          assert {n for n, _ in rows} == names, log
+          for name, deps in rows:
+              assert set(map(str.strip, deps.split(','))) <= {'propext', 'Classical.choice', 'Quot.sound'}, name
+          PY
+          sed '/^public import ProblemSpec$/d' OddBlocker.lean > NegativeControl.lean
+          if lake env lean NegativeControl.lean > negative.log 2>&1; then exit 1; fi
+          grep -m1 'error:' negative.log
