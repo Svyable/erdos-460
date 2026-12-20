@@ -1,0 +1,33 @@
+Y0=100 mode=0 log10(n)=38.53 lift k=145 mass(<=Y2)=1.648036
+total mass up to Y1=1073741824: 1.875648
+band 2^0: 1.00000  k*band=0.0000  cum=1.0000
+band 2^1: 0.00000  k*band=0.0000  cum=1.0000
+band 2^2: 0.00000  k*band=0.0000  cum=1.0000
+band 2^3: 0.07692  k*band=0.2308  cum=1.0769
+band 2^4: 0.03448  k*band=0.1379  cum=1.1114
+band 2^5: 0.00000  k*band=0.0000  cum=1.1114
+band 2^6: 0.00000  k*band=0.0000  cum=1.1114
+band 2^7: 0.04262  k*band=0.2983  cum=1.1540
+band 2^8: 0.06005  k*band=0.4804  cum=1.2141
+band 2^9: 0.05069  k*band=0.4562  cum=1.2648
+band 2^10: 0.04932  k*band=0.4932  cum=1.3141
+band 2^11: 0.04870  k*band=0.5357  cum=1.3628
+band 2^12: 0.04260  k*band=0.5112  cum=1.4054
+band 2^13: 0.04377  k*band=0.5690  cum=1.4491
+band 2^14: 0.03696  k*band=0.5175  cum=1.4861
+band 2^15: 0.03630  k*band=0.5445  cum=1.5224
+band 2^16: 0.03386  k*band=0.5417  cum=1.5563
+band 2^17: 0.03240  k*band=0.5508  cum=1.5887
+band 2^18: 0.03054  k*band=0.5498  cum=1.6192
+band 2^19: 0.02883  k*band=0.5477  cum=1.6480
+band 2^20: 0.02732  k*band=0.5465  cum=1.6754
+band 2^21: 0.02609  k*band=0.5478  cum=1.7014
+band 2^22: 0.02489  k*band=0.5476  cum=1.7263
+band 2^23: 0.02398  k*band=0.5516  cum=1.7503
+band 2^24: 0.02293  k*band=0.5503  cum=1.7732
+band 2^25: 0.02204  k*band=0.5510  cum=1.7953
+band 2^26: 0.02120  k*band=0.5511  cum=1.8165
+band 2^27: 0.02042  k*band=0.5513  cum=1.8369
+band 2^28: 0.01971  k*band=0.5518  cum=1.8566
+band 2^29: 0.01904  k*band=0.5521  cum=1.8756
+band 2^30: 0.00000  k*band=0.0000  cum=1.8756

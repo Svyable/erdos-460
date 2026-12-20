@@ -166,3 +166,12 @@ roots = ["DensityOneUnconditional"]
 [[lean_lib]]
 name = "ChowlaAdapter"
 roots = ["ChowlaAdapter"]
+
+[[lean_lib]]
+name = "RoughDensityOne"
+srcDir = "roughdensity"
+roots = ["RoughDensityOne"]
+
+[[lean_lib]]
+name = "OddBlocker"
+roots = ["OddBlocker"]

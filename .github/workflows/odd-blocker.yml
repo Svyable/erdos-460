@@ -6,6 +6,8 @@ on:
       - 'Finite.lean'
       - 'ProblemSpec.lean'
       - 'lean-toolchain'
+      - 'lakefile.toml'
+      - 'lake-manifest.json'
       - '.github/workflows/odd-blocker.yml'
   pull_request:
     paths: *proof

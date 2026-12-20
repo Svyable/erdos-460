@@ -1,0 +1,59 @@
+name: Erdős 460(iii) density-one divergence of the FC rough sum
+on:
+  pull_request:
+    paths:
+      - 'roughdensity/**'
+      - 'lakefile.toml'
+      - '.github/workflows/rough-density-one.yml'
+  workflow_dispatch:
+permissions:
+  contents: read
+jobs:
+  verify:
+    runs-on: ubuntu-latest
+    timeout-minutes: 180
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          persist-credentials: false
+          ref: ${{ github.event.pull_request.head.sha || github.sha }}
+      - uses: leanprover/lean-action@v1
+        with:
+          build: false
+          test: false
+      - name: Check toolchain
+        run: test "$(cat lean-toolchain)" = "leanprover/lean4:v4.36.0"
+      - name: Reject sorry, admit and custom axioms
+        run: |
+          if grep -nE '\bsorry\b|\badmit\b|^\s*axiom\b' roughdensity/*.lean; then exit 1; fi
+      - name: Build
+        shell: bash
+        run: |
+          set -o pipefail
+          lake exe cache get
+          lake build RoughDensityOne 2>&1 | tee rough-density-build.log
+      - name: Audit transitive axioms
+        shell: bash
+        run: |
+          set -euo pipefail
+          lake env lean -DwarningAsError=true roughdensity/RoughDensityOneAudit.lean | tee rough-density-audit.log
+          python3 - <<'PY'
+          import pathlib, re
+          s = pathlib.Path("rough-density-audit.log").read_text()
+          rows = re.findall(r"'([^']+)' (?:depends on axioms: \[([^\]]*)\]|does not depend on any axioms)", s)
+          names = {n for n, _ in rows}
+          want = {f"RoughDensityOne460.{x}" for x in ["roughOffset_rough", "roughTrunc_le_roughSum",
+                  "roughSum_lowCount_density_zero", "falsifier_density_zero", "exists_density_one_tendsto"]}
+          assert names == want, (names, s)
+          for name, axioms in rows:
+              actual = {x.strip() for x in axioms.split(",") if x.strip()}
+              assert actual <= {"propext", "Classical.choice", "Quot.sound"}, (name, actual)
+          print("axiom audit OK:", len(rows), "declarations")
+          PY
+      - uses: actions/upload-artifact@v4
+        if: always()
+        with:
+          name: rough-density-logs
+          path: |
+            rough-density-build.log
+            rough-density-audit.log
