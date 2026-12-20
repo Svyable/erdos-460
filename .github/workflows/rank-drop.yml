@@ -1,0 +1,29 @@
+name: Rank drop proof
+on:
+  push:
+    branches: [chowla-abel-adapter]
+    paths: [RankDrop.lean, Oscillation.lean, Finite.lean, research/check_rank_drop.py, .github/workflows/rank-drop.yml]
+permissions:
+  contents: read
+jobs:
+  proof:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          persist-credentials: false
+      - uses: leanprover/lean-action@v1
+        with:
+          build: false
+          test: false
+          lint: false
+          use-mathlib-cache: true
+      - run: |
+          set -euo pipefail
+          python3 -O research/check_rank_drop.py
+          lake build Oscillation
+          /usr/bin/time -v lake env lean -DwarningAsError=true -o RankDrop.olean RankDrop.lean | tee rank.log
+          for t in simultaneous_drop rough_drop; do
+            grep -F "'Erdos460.RankDrop.$t' depends on axioms: [propext, Classical.choice, Quot.sound]" rank.log
+          done
+          lake env bash -c 'export LEAN_PATH="$PWD:$LEAN_PATH"; leanchecker RankDrop'
