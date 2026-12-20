@@ -13,6 +13,7 @@ jobs:
         with:
           ref: ${{ github.sha }}
           persist-credentials: false
+      - run: python3 research/exact-reuse/check.py
       - name: Replay pinned Lean
         shell: bash
         run: |
