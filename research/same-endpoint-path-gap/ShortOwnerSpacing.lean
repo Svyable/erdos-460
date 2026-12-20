@@ -33,8 +33,8 @@ theorem short_edge_owner_unique {n H p t u : Nat}
     (htH : t - p ≤ 2 * H) (huH : u - p ≤ 2 * H)
     (hte : (t - p) % 2 = 0) (hue : (u - p) % 2 = 0)
     (hdt : p ∣ n - t) (hdu : p ∣ n - u) : t = u := by
-  have ht' := gap_dvd ht.le htn hdt
-  have hu' := gap_dvd hu.le hun hdu
+  have ht' := gap_dvd (Nat.le_of_lt ht) htn hdt
+  have hu' := gap_dvd (Nat.le_of_lt hu) hun hdu
   rw [show t - p = 2 * ((t - p) / 2) by omega] at ht'
   rw [show u - p = 2 * ((u - p) / 2) by omega] at hu'
   have h := short_half_gap_unique hp hlarge hn
