@@ -41,6 +41,8 @@ jobs:
             lean --version
             lean -DwarningAsError=true -o Recovery.olean Recovery.lean | tee audit.log
             leanchecker -v Recovery
+            lean -DwarningAsError=true -o LocalSieve.olean LocalSieve.lean | tee sieve.log
+            leanchecker -v LocalSieve
           '
           cd research/cross-scale
           python3 - <<'PY'
@@ -54,4 +56,9 @@ jobs:
           for n,axs in rows:
               assert {a.strip() for a in axs.split(',') if a.strip()} <= {'propext','Classical.choice','Quot.sound'}, (n,axs)
           print("RECOVERY_AUDIT_OK", len(want))
+          sieve = re.findall(r"'Erdos460.LocalSieve\.(\w+)' (?:depends on axioms: \[([^\]]*)\]|does not depend on any axioms)", Path("sieve.log").read_text())
+          assert {n for n,_ in sieve} == {"residue","row_covariance","signed_variance"}
+          for n,axs in sieve:
+              assert {a.strip() for a in axs.split(',') if a.strip()} <= {'propext','Classical.choice','Quot.sound'}, (n,axs)
+          print("LOCAL_SIEVE_AUDIT_OK", len(sieve))
           PY
