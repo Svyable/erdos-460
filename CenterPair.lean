@@ -439,6 +439,65 @@ theorem common_mass {Y t : ℕ} {A B S : Finset ℕ}
       weight (primorial Y) S := sum_sdiff inc
   linarith
 
+/-- The new unit term pays for all denominator changes, even for a
+sparse subset. Keep the unused endpoint term from the telescope. -/
+theorem shift_credit {Q : ℕ} {S B : Finset ℕ}
+    (below : ∀ m ∈ S, m < Q) (sub : S ⊆ B) (hq : Q ∈ B) :
+    weight Q S + 1 / ((Q+1:ℕ):ℝ) ≤ weight (Q+1) B := by
+  let f := fun d : ℕ => (1:ℝ) / ((d+1:ℕ):ℝ)
+  let T := S.image fun m => Q-1-m
+  have inj : Set.InjOn (fun m => Q-1-m) (S : Set ℕ) := by
+    intro x hx y hy eq
+    have := below x hx
+    have := below y hy
+    change Q-1-x = Q-1-y at eq
+    omega
+  have inc : T ⊆ range Q := by
+    intro d hd
+    obtain ⟨m,hm,rfl⟩ := mem_image.mp hd
+    have := below m hm
+    exact mem_range.mpr (by omega)
+  have loss : weight Q S - weight (Q+1) S ≤ 1 - 1 / ((Q+1:ℕ):ℝ) := by
+    calc
+      _ = ∑ d ∈ T, (f d - f (d+1)) := by
+        unfold weight T
+        rw [sum_image inj, ← sum_sub_distrib]
+        apply sum_congr rfl
+        intro m hm
+        have := below m hm
+        unfold f
+        rw [show Q-1-m+1 = Q-m by omega, show Q-m+1 = Q+1-m by omega]
+      _ ≤ ∑ d ∈ range Q, (f d - f (d+1)) := by
+        apply sum_le_sum_of_subset_of_nonneg inc
+        intro d _ _
+        apply sub_nonneg.mpr
+        unfold f
+        apply one_div_le_one_div_of_le (by positivity)
+        exact_mod_cast Nat.le_succ (d+1)
+      _ = _ := by rw [sum_range_sub']; simp [f]
+  have ne : Q ∉ S := fun h => (lt_irrefl Q) (below Q h)
+  have pay : 1 + weight (Q+1) S ≤ weight (Q+1) B := by
+    refine le_trans (b := weight (Q+1) (insert Q S)) ?_
+      (sum_le_sum_of_subset_of_nonneg (insert_subset hq sub) (by intros; positivity))
+    unfold weight
+    rw [sum_insert ne]
+    simp
+  linarith
+
+/-- Transfer to the actual successor weight. Only indirect losses
+require a cutoff, so the same inequality holds globally if none occur. -/
+theorem successor_mass {Y t : ℕ} {A B S : Finset ℕ}
+    (g : Greedy true (primorial Y) A) (g' : Greedy true (primorial Y+1) B)
+    (hy : 2 ≤ Y) (ht : 0 < t) (scale : 4^t ≤ Y+1) (sub : S ⊆ A)
+    (cut : ∀ m ∈ S, primorial Y+1-m < 6*(Y+1)) :
+    weight (primorial Y) S + 1 / ((primorial Y+1:ℕ):ℝ) ≤
+      weight (primorial Y+1) B + 1 / (2 * (t:ℝ)) := by
+  have hq : primorial Y ∈ B :=
+    (center g' (Nat.le_succ _) le_rfl (primorial_pos Y)).resolve_left (by omega)
+  have credit := shift_credit (Q := primorial Y) (S := S ∩ B)
+    (fun _ h => (mem_Ico.mp (g.1.1 (sub (mem_inter.mp h).1))).2) inter_subset_right hq
+  linarith [common_mass g g' hy ht scale sub cut]
+
 end Erdos460.CenterPair
 #print axioms Erdos460.CenterPair.force
 #print axioms Erdos460.CenterPair.common
@@ -452,3 +511,5 @@ end Erdos460.CenterPair
 #print axioms Erdos460.CenterPair.retained
 #print axioms Erdos460.CenterPair.direct_cost
 #print axioms Erdos460.CenterPair.common_mass
+#print axioms Erdos460.CenterPair.shift_credit
+#print axioms Erdos460.CenterPair.successor_mass
