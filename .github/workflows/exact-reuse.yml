@@ -30,7 +30,7 @@ jobs:
           leanchecker --fresh Reuse
           python3 - "$RUNNER_TEMP/audit.log" <<'PY'
           import pathlib, re, sys
-          expected = {'detect','row','exact_load','cumulative','band_split','anchor_saturation'}
+          expected = {'detect','row','exact_load','cumulative','band_split','anchor_saturation','witness_budget'}
           allowed = {'propext','Classical.choice','Quot.sound'}
           rows = re.findall(r"'Erdos460\.Reuse\.(\w+)' depends on axioms: \[([^\]]*)\]", pathlib.Path(sys.argv[1]).read_text())
           assert len(rows) == len(expected) and {n for n, _ in rows} == expected, rows

@@ -19,7 +19,7 @@ can supply unrelated factors, as in the 29 and 59 test.
 
 For an owner b take M = n−b. For a pool of selected translated values
 take their product. A chosen witness dividing M and n−a divides d(a).
-The load counts all such factors, including factors that might be too
+The witness_budget theorem also works directly with any chosen w(a) dividing both M and n−a, replacing d(a) by w(a) in every charge and giving divisibility instead of equality. The full load counts all such factors, including factors that might be too
 large to be actual blockers.
 
 ## Reverse test

@@ -152,7 +152,9 @@ theorem anchor_saturation {n : Nat} (hn : 0 < n) (xs : List Nat)
     · exact Nat.dvd_gcd (hd a ha) (Nat.dvd_sub (hd a ha) (Nat.dvd_refl _))
   have j : join (hit n n) (xs ++ [0]) = n := by
     apply Nat.dvd_antisymm (join_dvd fun _ _ => Nat.gcd_dvd_left _ _)
-    simpa [hit] using dvd_join (hit n n) (xs := xs ++ [0]) (a := 0) (by simp)
+    have h0 := dvd_join (hit n n) (xs := xs ++ [0]) (a := 0) (by simp)
+    rw [show hit n n 0 = n by simp [hit]] at h0
+    exact h0
   have h := exact_load (n := n) hn (xs ++ [0]) ord (by
     intro a ha
     rcases List.mem_append.mp ha with hx|hx
@@ -164,6 +166,44 @@ theorem anchor_saturation {n : Nat} (hn : 0 < n) (xs : List Nat)
   apply Nat.eq_of_mul_eq_mul_left hn
   rw [← h, Nat.mul_comm n]
   simp [hit]
+
+/-- Actual witnesses can be smaller than full hits. Only the chosen
+factor is charged, even for overlapping, composite witnesses. -/
+def witnessCharge (w : Nat → Nat) : List Nat → Nat
+  | [] => 1
+  | a :: as => Nat.gcd (w a) (join (fun b => a-b) as) * witnessCharge w as
+
+theorem witness_budget {n M : Nat} (hm : 0 < M) (xs : List Nat)
+    (ord : xs.Pairwise (· > ·)) (bd : ∀ a ∈ xs, a ≤ n)
+    (w : Nat → Nat) (hw : ∀ a ∈ xs, w a ∣ M ∧ w a ∣ n-a) :
+    (xs.map w).prod ∣ M * witnessCharge w xs := by
+  suffices h : (xs.map w).prod ∣ join w xs * witnessCharge w xs from
+    Nat.dvd_trans h (Nat.mul_dvd_mul_right (join_dvd fun a ha => (hw a ha).1) _)
+  induction xs with
+  | nil => simp [join, witnessCharge]
+  | cons a as ih =>
+    obtain ⟨hs,ho⟩ := List.pairwise_cons.mp ord
+    have ht : ∀ b ∈ as, w b ∣ M ∧ w b ∣ n-b := fun b hb => hw b (by simp [hb])
+    have ha := (hw a (by simp)).2
+    have hab := bd a (by simp)
+    have hp : 0 < join w as := Nat.pos_of_dvd_of_pos (join_dvd fun b hb => (ht b hb).1) hm
+    have hd : Nat.gcd (w a) (join w as) ∣ Nat.gcd (w a) (join (fun b => a-b) as) := by
+      apply Nat.dvd_gcd (Nat.gcd_dvd_left _ _)
+      rw [Nat.gcd_comm]
+      apply detect hp
+      intro b hb
+      apply Nat.dvd_trans _ (dvd_join (fun c => a-c) hb)
+      change _ ∣ a-b
+      rw [show a-b = (n-b)-(n-a) by specialize hs b hb; omega]
+      exact Nat.dvd_sub (Nat.dvd_trans (Nat.gcd_dvd_left _ _) (ht b hb).2)
+        (Nat.dvd_trans (Nat.gcd_dvd_right _ _) ha)
+    simp only [List.map_cons, List.prod_cons, join, witnessCharge]
+    apply Nat.dvd_trans (Nat.mul_dvd_mul_left (w a) (ih ho (fun b hb => bd b (by simp [hb])) ht))
+    rw [← Nat.mul_assoc, ← Nat.lcm_mul_gcd (w a) (join w as),
+      Nat.mul_assoc (Nat.lcm _ _)]
+    exact Nat.mul_dvd_mul_left _ (Nat.mul_dvd_mul_right hd _)
+
+#print axioms witness_budget
 
 example : charge 60 60 [] = 1 := by decide
 example : charge 60 60 [2] = 1 := by decide
