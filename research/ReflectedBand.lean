@@ -213,7 +213,8 @@ theorem arbitrarily_late_partner {D n : ℕ} (hD : 2 ≤ D) (hn : Clean D n)
         mass D n + mass D m := by
   let T := (2*D).factorial * (n+K+2*D+1)
   have ht : n+K+2*D+1 ≤ T := by
-    have := Nat.mul_le_mul_right (n+K+2*D+1) (Nat.factorial_pos (2*D))
+    have hfac : 1 ≤ (2*D).factorial := Nat.factorial_pos _
+    have := Nat.mul_le_mul_right (n+K+2*D+1) hfac
     simpa only [one_mul] using this
   have div (q : ℕ) (hq : q.Prime) (hs : q ≤ 2*D) : q ∣ T :=
     dvd_mul_of_dvd_left (Nat.dvd_factorial hq.pos hs) _
@@ -225,7 +226,7 @@ theorem arbitrarily_late_partner {D n : ℕ} (hD : 2 ≤ D) (hn : Clean D n)
     · intro q hq hs
       exact Nat.dvd_sub (div q hq (by omega)) (hn.2.1 q hq hs)
     · intro q hq hd
-      exact hn.2.2 q hq ((Nat.dvd_add_iff_left hd).mp (mirror q hq))
+      exact hn.2.2 q hq ((Nat.dvd_add_iff_left hd).mpr (mirror q hq))
   exact ⟨T-n, by omega, hm, mirror, mirror_mass hD hn hm mirror hne⟩
 
 end
