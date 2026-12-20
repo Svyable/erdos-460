@@ -64,7 +64,7 @@ jobs:
           names.update('Erdos460.CofactorSieve.' + x for x in ('exact_loss', 'exact_remaining', 'squeeze', 'uniform', 'local_expansion', 'inverse', 'free_neighbors', 'bad_endpoint', 'divergence_of_packing', 'pattern'))
           names.update('Erdos460.Saturation.' + x for x in ('empty_band', 'prefix_iff', 'perfect', 'progression', 'prefix_cost', 'escape', 'dyadic_iff'))
           names.update('Erdos460.ShiftDefect.' + x for x in ('blocker', 'cost', 'shared', 'transfer', 'window'))
-          names.update('Erdos460.CenterPair.' + x for x in ('force', 'common', 'primorial_prefix', 'primorial_mass', 'joint_blocks', 'paired_iff', 'repeated_centers'))
+          names.update('Erdos460.CenterPair.' + x for x in ('force', 'common', 'primorial_prefix', 'primorial_mass', 'joint_blocks', 'paired_iff', 'repeated_centers', 'basic_delay', 'release_delay', 'retained', 'direct_cost', 'common_mass'))
           rows = re.findall(r"'([^']+)' depends on axioms: \[([^\]]*)\]", log)
           assert {n for n, _ in rows} == names, log
           for name, deps in rows:

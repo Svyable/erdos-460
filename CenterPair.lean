@@ -284,6 +284,161 @@ theorem repeated_centers (Y K : ℕ) (C : ℝ) :
   obtain ⟨Q,hq,eq,rest⟩ := run X (by omega) (dvd_mul_right _ _)
   exact ⟨Q,by omega,Nat.modEq_zero_iff_dvd.mp hq,rest⟩
 
+
+/-- If a translate is directly deleted, its age at the new endpoint is
+at least R. The hypothesis can be improved by testing the actual anchor. -/
+def Delay (Q R : ℕ) (A : Finset ℕ) : Prop :=
+  ∀ m ∈ A, ¬ m.Coprime (Q+1) → R ≤ Q+1-m
+
+theorem basic_delay {Q Y : ℕ} {A : Finset ℕ} (g : Greedy true Q A)
+    (hy : 2 ≤ Y) (fr : Saturation.Frozen Q Y) : Delay Q (2*(Y+1)) A := by
+  intro m hm bad
+  have h := (mem_Ico.mp (g.1.1 hm)).2
+  have cop := g.2.1 m hm rfl
+  have cp : (Q+1).Coprime Q :=
+    (Nat.coprime_self_add_right.mpr (Nat.coprime_one_right Q)).symm
+  have high : 2*Y < Q+1-m := by
+    by_contra! low
+    exact bad (gap hy fr cop cp (by omega) low)
+  have two := fr 2 Nat.prime_two hy
+  have odd : ¬ 2 ∣ m := selected_avoids_prime_of_dvd_n g hm Nat.prime_two two
+  omega
+
+private theorem apart {Q Y m b : ℕ} (hy : 2 ≤ Y) (fr : Saturation.Frozen Q Y)
+    (hm : m.Coprime Q) (hb : b.Coprime Q) (lt : m < b) (bad : ¬ m.Coprime b) :
+    2*(Y+1) ≤ b-m := by
+  have high : 2*Y < b-m := by
+    by_contra! low
+    exact bad (gap hy fr hm hb lt low)
+  have two := fr 2 Nat.prime_two hy
+  have oddm : ¬ 2 ∣ m := fun d =>
+    (Nat.Prime.not_coprime_iff_dvd.mpr ⟨2,Nat.prime_two,d,two⟩) hm
+  have oddb : ¬ 2 ∣ b := fun d =>
+    (Nat.Prime.not_coprime_iff_dvd.mpr ⟨2,Nat.prime_two,d,two⟩) hb
+  omega
+
+private theorem earlier {n m : ℕ} {A : Finset ℕ} (g : Greedy true n A)
+    (pos : 0 < m) (lt : m < n) (hc : m.Coprime n) (miss : m ∉ A) :
+    ∃ b ∈ A, m < b ∧ ¬ m.Coprime b := by
+  by_contra! h
+  exact miss (g.2.2 _ (mem_Ico.mpr ⟨pos,lt⟩) (fun _ => hc) h)
+
+/-- A new selection requires an earlier lost selection. -/
+theorem release_delay {Q Y R m : ℕ} {A B : Finset ℕ}
+    (g : Greedy true Q A) (g' : Greedy true (Q+1) B)
+    (hy : 2 ≤ Y) (fr : Saturation.Frozen Q Y) (wait : Delay Q R A)
+    (hm : m ∈ B) (lt : m < Q) (miss : m ∉ A) : R + 2*(Y+1) ≤ Q+1-m := by
+  have cm := avoid (Q := Q) g' (by omega) le_rfl hm lt
+  obtain ⟨b,hb,mb,bad⟩ := earlier g (mem_Ico.mp (g'.1.1 hm)).1 lt cm miss
+  have dist := apart hy fr cm (g.2.1 _ hb rfl) mb bad
+  have bl := (mem_Ico.mp (g.1.1 hb)).2
+  have bn : b ∉ B := fun h => bad (g'.1.2 hm h (by omega))
+  by_cases cp : b.Coprime (Q+1)
+  · obtain ⟨c,hc,bc,conf⟩ := earlier g' (mem_Ico.mp (g.1.1 hb)).1 (by omega) cp bn
+    have cl := (mem_Ico.mp (g'.1.1 hc)).2
+    have cn : c ≠ Q := by
+      intro e
+      subst c
+      exact conf (g.2.1 _ hb rfl)
+    have ca : c ∉ A := fun h => conf (g.1.2 hb h (by omega))
+    have recBound := release_delay g g' hy fr wait hc (by omega) ca
+    omega
+  · have := wait b hb cp
+    omega
+termination_by Q-m
+decreasing_by omega
+
+/-- Two alternating changes must occur before an indirect loss. -/
+theorem retained {Q Y R m : ℕ} {A B : Finset ℕ}
+    (g : Greedy true Q A) (g' : Greedy true (Q+1) B)
+    (hy : 2 ≤ Y) (fr : Saturation.Frozen Q Y) (wait : Delay Q R A)
+    (hm : m ∈ A) (cut : Q+1-m < R + 4*(Y+1)) :
+    m ∈ B ↔ m.Coprime (Q+1) := by
+  refine ⟨fun h => g'.2.1 _ h rfl, ?_⟩
+  intro cp
+  by_contra miss
+  obtain ⟨pos,lt⟩ := mem_Ico.mp (g.1.1 hm)
+  obtain ⟨b,hb,mb,bad⟩ := earlier g' pos (by omega) cp miss
+  have bl := (mem_Ico.mp (g'.1.1 hb)).2
+  have cm := g.2.1 _ hm rfl
+  have ne : b ≠ Q := by rintro rfl; exact bad cm
+  have cb := avoid (Q := Q) g' (by omega) le_rfl hb (by omega)
+  have dist := apart hy fr cm cb mb bad
+  have bn : b ∉ A := fun h => bad (g.1.2 hm h (by omega))
+  have := release_delay g g' hy fr wait hb (by omega) bn
+  omega
+
+/-- Direct losses, over the entire scan, have vanishing harmonic cost.
+Each consumes a different large prime of the new anchor. -/
+theorem direct_cost {Y t : ℕ} {A D : Finset ℕ}
+    (g : Greedy true (primorial Y) A) (hy : 2 ≤ Y)
+    (ht : 0 < t) (scale : 4^t ≤ Y+1)
+    (sub : D ⊆ A) (bad : ∀ m ∈ D, ¬ m.Coprime (primorial Y+1)) :
+    t * D.card ≤ Y ∧ weight (primorial Y) D ≤ 1 / (2 * (t:ℝ)) := by
+  let Q := primorial Y
+  have fr : Saturation.Frozen Q Y :=
+    fun _ hp h => (Nat.Prime.dvd_primorial_iff hp).mpr h
+  have wit : ∀ m ∈ D, ∃ p : ℕ, p.Prime ∧ p ∣ m ∧ p ∣ Q+1 :=
+    fun m hm => Nat.Prime.not_coprime_iff_dvd.mp (bad m hm)
+  choose! p hp using wit
+  have size : D.card ≤ (Q+1).primeFactors.card := by
+    apply card_le_card_of_injOn p
+    · intro m hm
+      exact Nat.mem_primeFactors.mpr ⟨(hp m hm).1,(hp m hm).2.2,by omega⟩
+    · intro m hm b hb eq
+      by_contra ne
+      have pb : p m ∣ b := by rw [eq]; exact (hp b hb).2.1
+      exact (Nat.Prime.not_coprime_iff_dvd.mpr
+        ⟨p m,(hp m hm).1,(hp m hm).2.1,pb⟩) (g.1.2 (sub hm) (sub hb) ne)
+  have large : ∀ r ∈ (Q+1).primeFactors, 4^t ≤ r := by
+    intro r hr
+    obtain ⟨pr,dv,_⟩ := Nat.mem_primeFactors.mp hr
+    by_contra! h
+    have d := Nat.dvd_sub dv (fr r pr (by omega))
+    exact pr.not_dvd_one (by simpa using d)
+  have count : t * D.card ≤ Y := by
+    apply (Nat.pow_le_pow_iff_right (by decide : 1 < (4:ℕ))).mp
+    calc
+      4^(t * D.card) = (4^t)^D.card := pow_mul _ _ _
+      _ ≤ (4^t)^((Q+1).primeFactors.card) := Nat.pow_le_pow_right (by positivity) size
+      _ = ∏ _r ∈ (Q+1).primeFactors, (4:ℕ)^t := by rw [prod_const]
+      _ ≤ ∏ r ∈ (Q+1).primeFactors, r := Finset.prod_le_prod large
+      _ ≤ Q+1 := Nat.le_of_dvd (by omega) (Nat.prod_primeFactors_dvd _)
+      _ ≤ 4^Y := primorial_lt_four_pow Y (by omega)
+  refine ⟨count, ?_⟩
+  calc
+    weight (primorial Y) D ≤ ∑ _m ∈ D, (1:ℝ) / (2 * Y) := by
+      apply sum_le_sum
+      intro m hm
+      have := basic_delay g hy fr m (sub hm) (bad m hm)
+      apply one_div_le_one_div_of_le (by positivity)
+      exact_mod_cast (show 2 * Y ≤ primorial Y - m by omega)
+    _ ≤ 1 / (2 * (t:ℝ)) := by
+      rw [sum_const, nsmul_eq_mul, ← mul_div_assoc, mul_one,
+        div_le_div_iff₀ (by positivity) (by positivity)]
+      nlinarith [show (t:ℝ) * (D.card:ℝ) ≤ Y by exact_mod_cast count]
+
+/-- At the original weights, every subset of the stable window survives
+at the next endpoint up to the global direct-loss budget. -/
+theorem common_mass {Y t : ℕ} {A B S : Finset ℕ}
+    (g : Greedy true (primorial Y) A) (g' : Greedy true (primorial Y+1) B)
+    (hy : 2 ≤ Y) (ht : 0 < t) (scale : 4^t ≤ Y+1) (sub : S ⊆ A)
+    (cut : ∀ m ∈ S, primorial Y+1-m < 6*(Y+1)) :
+    weight (primorial Y) S ≤ weight (primorial Y) (S ∩ B) + 1 / (2 * (t:ℝ)) := by
+  have fr : Saturation.Frozen (primorial Y) Y :=
+    fun _ hp h => (Nat.Prime.dvd_primorial_iff hp).mpr h
+  have inc : S ∩ B ⊆ S := inter_subset_left
+  have cost := (direct_cost g hy ht scale (D := S \ (S ∩ B))
+    (fun _ h => sub (mem_sdiff.mp h).1) (by
+      intro m hm cp
+      obtain ⟨hs,hn⟩ := mem_sdiff.mp hm
+      have := cut m hs
+      exact hn (mem_inter.mpr ⟨hs,(retained g g' hy fr (basic_delay g hy fr)
+        (sub hs) (by omega)).mpr cp⟩))).2
+  have split : weight (primorial Y) (S \ (S ∩ B)) + weight (primorial Y) (S ∩ B) =
+      weight (primorial Y) S := sum_sdiff inc
+  linarith
+
 end Erdos460.CenterPair
 #print axioms Erdos460.CenterPair.force
 #print axioms Erdos460.CenterPair.common
@@ -292,3 +447,8 @@ end Erdos460.CenterPair
 #print axioms Erdos460.CenterPair.joint_blocks
 #print axioms Erdos460.CenterPair.paired_iff
 #print axioms Erdos460.CenterPair.repeated_centers
+#print axioms Erdos460.CenterPair.basic_delay
+#print axioms Erdos460.CenterPair.release_delay
+#print axioms Erdos460.CenterPair.retained
+#print axioms Erdos460.CenterPair.direct_cost
+#print axioms Erdos460.CenterPair.common_mass
