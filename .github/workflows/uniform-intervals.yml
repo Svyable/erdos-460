@@ -22,7 +22,7 @@ jobs:
           set -euo pipefail
           lake build DensityOneUnconditional ProblemSpec
           /usr/bin/time -v lake env lean -DwarningAsError=true -o UniformIntervals.olean UniformIntervals.lean | tee uniform.log
-          for t in interval_bound uniform_low old_witness uniform_survival fresh_bound fresh_uniform sandwich count_squeeze propagation_iff transport_bound lost_prime tested_one many_shifts low_obstruction transport_fails missing_exists missing_ages missing_bound first_missing_iff missing_growth harmonic_packing primorial_power_bound missing_power_bound power_tail_iff window_variance cubic_mean cubic_recovery paid_mass rough_of_many_paid simultaneous_cubic; do
+          for t in interval_bound uniform_low old_witness uniform_survival fresh_bound fresh_uniform sandwich count_squeeze propagation_iff transport_bound lost_prime tested_one many_shifts low_obstruction transport_fails missing_exists missing_ages missing_bound first_missing_iff missing_growth harmonic_packing primorial_power_bound missing_power_bound power_tail_iff window_variance cubic_mean cubic_recovery paid_mass rough_of_many_paid simultaneous_cubic window_back staggered_mass rough_of_staggered dead_interval simultaneous_intervals; do
             grep -F "'Erdos460.UniformIntervals.$t' depends on axioms: [propext, Classical.choice, Quot.sound]" uniform.log
           done
           lake env bash -c 'export LEAN_PATH="$PWD:$LEAN_PATH"; leanchecker UniformIntervals'

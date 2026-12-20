@@ -1102,6 +1102,160 @@ theorem simultaneous_cubic : ∃ c : ℝ, 0 < c ∧ ∀ (S : Finset ℕ) (b N : 
     exact le_of_not_gt fun hl => hn (mem_biUnion.mpr
       ⟨x,hx,mem_filter.mpr ⟨mem_range.mpr hi,hl.le⟩⟩)
 
+/-- Move the age back with the endpoint. A surviving translate keeps
+its integer value and its reciprocal weight can only increase. -/
+theorem window_back (n x D h : ℕ) :
+    window (x+h) D (n+h) ≤ window x D n := by
+  classical
+  let f := fun a : ℕ => if RoughOffset a n then 1 / (a : ℝ) else 0
+  let S := Ioc (x+h) D
+  have hi : Set.InjOn (fun a => a-h) (S : Set ℕ) := by
+    intro a ha b hb he
+    have ha' := (mem_Ioc.mp ha).1
+    have hb' := (mem_Ioc.mp hb).1
+    simp only at he
+    omega
+  have hs : S.image (fun a => a-h) ⊆ Ioc x D := by
+    intro b hb
+    obtain ⟨a,ha,rfl⟩ := mem_image.mp hb
+    obtain ⟨hl,hu⟩ := mem_Ioc.mp ha
+    exact mem_Ioc.mpr ⟨by omega,by omega⟩
+  refine le_trans (b := ∑ a ∈ S.image (fun a => a-h), f a) ?_ ?_
+  · rw [sum_image hi]
+    unfold window
+    apply sum_le_sum
+    intro a ha
+    have hl := (mem_Ioc.mp ha).1
+    unfold f
+    by_cases hr : RoughOffset a (n+h)
+    · have ht : RoughOffset (a-h) n := by
+        intro p hp hle hd
+        apply hr p hp (by omega)
+        rw [show ((n+h : ℕ) : ℤ) - a = (n : ℤ) - ((a-h : ℕ) : ℤ) by omega]
+        exact hd
+      rw [if_pos hr,if_pos ht]
+      apply one_div_le_one_div_of_le
+      · exact_mod_cast (show 0 < a-h by omega)
+      · exact_mod_cast Nat.sub_le a h
+    · rw [if_neg hr]
+      split <;> positivity
+  · change _ ≤ ∑ a ∈ Ioc x D, f a
+    apply sum_le_sum_of_subset_of_nonneg hs
+    intro a _ _
+    unfold f
+    split <;> positivity
+
+/-- Each scale can choose its own future endpoint. Disjointness is
+checked on the receiving bands, so the sum cannot count a witness twice. -/
+theorem staggered_mass {n : ℕ} (hn : 0 < n) (S : Finset ℕ) (D h : ℕ → ℕ)
+    (hb : ∀ x ∈ S, D x < n)
+    (hd : (S : Set ℕ).Pairwise (fun x y => Disjoint (Ioc x (D x)) (Ioc y (D y)))) :
+    (∑ x ∈ S, window (x+h x) (D x) (n+h x)) ≤ weight n (roughSet n) := by
+  classical
+  let f := fun a : ℕ => if RoughOffset a n then 1 / (a : ℝ) else 0
+  have hs : S.biUnion (fun x => Ioc x (D x)) ⊆ Icc 1 (n-1) := by
+    intro a ha
+    obtain ⟨x,hx,ha⟩ := mem_biUnion.mp ha
+    obtain ⟨hl,hu⟩ := mem_Ioc.mp ha
+    have := hu.trans_lt (hb x hx)
+    exact mem_Icc.mpr ⟨by omega,by omega⟩
+  have ht := trunc_le (D := n-1) (n := n) (b := 0) (by omega) (by omega)
+  have hf : ((roughSet n).filter fun m => 0 ≤ m) = roughSet n := by simp
+  rw [hf] at ht
+  calc
+    _ ≤ ∑ x ∈ S, ∑ a ∈ Ioc x (D x), f a := sum_le_sum fun x _ => window_back n x (D x) (h x)
+    _ = ∑ a ∈ S.biUnion (fun x => Ioc x (D x)), f a := (sum_biUnion hd).symm
+    _ ≤ roughTrunc (n-1) n := by
+      change _ ≤ ∑ a ∈ Icc 1 (n-1), f a
+      apply sum_le_sum_of_subset_of_nonneg hs
+      intro a _ _
+      unfold f
+      split <;> positivity
+    _ ≤ _ := ht
+
+/-- A future witness need only occur once per scale, at any shift up to x. -/
+theorem rough_of_staggered (c : ℝ) (hc : 0 < c)
+    (h : ∀ k : ℕ, ∃ B : ℕ, ∀ n ≥ B, ∃ S : Finset ℕ, k ≤ S.card ∧
+      (∀ x ∈ S, (2*x)^3 < n ∧ ∃ j ≤ x, c ≤ window (2*x) ((2*x)^3) (n+j)) ∧
+      (S : Set ℕ).Pairwise (fun x y => Disjoint (Ioc x ((2*x)^3)) (Ioc y ((2*y)^3)))) :
+    ProblemSpec.RoughDiverges true := by
+  classical
+  intro C
+  obtain ⟨k,hk⟩ := exists_nat_gt (C / c)
+  obtain ⟨B,hB⟩ := h k
+  refine ⟨B+1,?_⟩
+  intro n hn _ _
+  obtain ⟨S,hs,hw,hd⟩ := hB n (by omega)
+  have hj : ∀ x : ℕ, ∃ j : ℕ, x ∈ S → c ≤ window (x+j) ((2*x)^3) (n+j) := by
+    intro x
+    by_cases hx : x ∈ S
+    · obtain ⟨j,hj,hp⟩ := (hw x hx).2
+      refine ⟨j,fun _ => hp.trans ?_⟩
+      unfold window
+      apply sum_le_sum_of_subset_of_nonneg
+      · intro a ha
+        obtain ⟨hl,hu⟩ := mem_Ioc.mp ha
+        exact mem_Ioc.mpr ⟨by omega,hu⟩
+      · intro a _ _
+        split <;> positivity
+    · exact ⟨0,fun h' => (hx h').elim⟩
+  choose j hj using hj
+  have ht := staggered_mass (show 0 < n by omega) S (fun x => (2*x)^3) j
+    (fun x hx => (hw x hx).1) hd
+  refine lt_of_lt_of_le ((div_lt_iff₀ hc).mp hk) ?_
+  refine le_trans (mul_le_mul_of_nonneg_right (Nat.cast_le.mpr hs) hc.le) ?_
+  rw [show (S.card : ℝ) * c = ∑ _x ∈ S, c by rw [sum_const,nsmul_eq_mul]]
+  exact (sum_le_sum fun x hx => hj x hx).trans ht
+
+/-- A complete dead interval immediately after every primorial multiple.
+No uniform positive local mean is possible on this unrestricted scale. -/
+theorem dead_interval {b x D i : ℕ} (hb : primorial D ∣ b) (hi : i < x) :
+    window x D (b+i) = 0 := by
+  classical
+  unfold window
+  apply sum_eq_zero
+  intro a ha
+  obtain ⟨hl,hu⟩ := mem_Ioc.mp ha
+  apply if_neg
+  intro hr
+  obtain ⟨p,hp,hd⟩ := Nat.exists_prime_and_dvd (show a-i ≠ 1 by omega)
+  have hle := Nat.le_of_dvd (show 0 < a-i by omega) hd
+  have hpb : p ∣ b := dvd_trans ((Nat.Prime.dvd_primorial_iff hp).mpr (by omega)) hb
+  apply hr p hp (by omega)
+  rw [show ((b+i : ℕ) : ℤ) - a = (b : ℤ) - ((a-i : ℕ) : ℤ) by omega]
+  exact dvd_sub (Int.natCast_dvd_natCast.mpr hpb) (Int.natCast_dvd_natCast.mpr hd)
+
+/-- Uniform recovery throughout each scale's own forward interval.
+Only the terminal endpoint of each interval is charged. -/
+theorem simultaneous_intervals : ∃ c : ℝ, 0 < c ∧ ∀ (S : Finset ℕ) (b N : ℕ),
+    (∀ x ∈ S, 1 ≤ x ∧ (2*x)^3 < b) →
+    ∃ E : Finset ℕ,
+      (E.card : ℝ) ≤ ∑ x ∈ S, ((N : ℝ) * (1 / ((2*x : ℕ) : ℝ)) / c^2 +
+        (primorial ((2*x)^3) : ℝ)) ∧
+      ∀ i < N, i ∉ E → ∀ x ∈ S, ∀ j ≤ x,
+        c < window (x+j) ((2*x)^3) (b+i+j) := by
+  classical
+  obtain ⟨c,hc,h⟩ := cubic_recovery
+  refine ⟨c,hc,?_⟩
+  intro S b N hs
+  let bad := fun x : ℕ => (range N).filter fun i =>
+    window (2*x) ((2*x)^3) (b+x+i) ≤ c
+  refine ⟨S.biUnion bad, ?_, ?_⟩
+  · have hu : (S.biUnion bad).card ≤ ∑ x ∈ S, (bad x).card := card_biUnion_le
+    refine le_trans (Nat.cast_le.mpr hu) ?_
+    rw [Nat.cast_sum]
+    apply sum_le_sum
+    intro x hx
+    have := (hs x hx).1
+    exact h (2*x) (by omega) (b+x) N
+  · intro i hi hn x hx j hj
+    have ht : c < window (2*x) ((2*x)^3) (b+x+i) :=
+      lt_of_not_ge fun hl => hn (mem_biUnion.mpr
+        ⟨x,hx,mem_filter.mpr ⟨mem_range.mpr hi,hl⟩⟩)
+    have hw := window_back (b+i+j) (x+j) ((2*x)^3) (x-j)
+    rw [show x+j+(x-j) = 2*x by omega, show b+i+j+(x-j) = b+x+i by omega] at hw
+    exact ht.trans_le hw
+
 end Erdos460.UniformIntervals
 #print axioms Erdos460.UniformIntervals.interval_bound
 #print axioms Erdos460.UniformIntervals.uniform_low
@@ -1133,3 +1287,8 @@ end Erdos460.UniformIntervals
 #print axioms Erdos460.UniformIntervals.paid_mass
 #print axioms Erdos460.UniformIntervals.rough_of_many_paid
 #print axioms Erdos460.UniformIntervals.simultaneous_cubic
+#print axioms Erdos460.UniformIntervals.window_back
+#print axioms Erdos460.UniformIntervals.staggered_mass
+#print axioms Erdos460.UniformIntervals.rough_of_staggered
+#print axioms Erdos460.UniformIntervals.dead_interval
+#print axioms Erdos460.UniformIntervals.simultaneous_intervals
