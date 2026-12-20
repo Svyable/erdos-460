@@ -1,0 +1,57 @@
+name: Cross-scale recovery for Erdos 460
+on:
+  push:
+    branches: ['research/460-cross-scale-recovery']
+    paths: ['research/cross-scale/**', '.github/workflows/cross-scale.yml']
+  pull_request:
+    paths: ['research/cross-scale/**', '.github/workflows/cross-scale.yml', 'ProblemSpec.lean', 'Finite.lean']
+  workflow_dispatch:
+permissions:
+  contents: read
+jobs:
+  kernel:
+    runs-on: ubuntu-latest
+    timeout-minutes: 40
+    env:
+      EXPECTED_SHA: ${{ github.event.pull_request.head.sha || github.sha }}
+    steps:
+      - uses: actions/checkout@11bd71901bbe5b1630ceea73d27597364c9af683
+        with:
+          ref: ${{ env.EXPECTED_SHA }}
+          persist-credentials: false
+      - name: Verify sources
+        run: |
+          set -euo pipefail
+          test "$(git rev-parse HEAD)" = "$EXPECTED_SHA"
+          test "$(cat lean-toolchain)" = "leanprover/lean4:v4.36.0"
+          if grep -nE '\b(sorry|admit|axiom|native_decide)\b' research/cross-scale/*.lean; then exit 1; fi
+      - uses: leanprover/lean-action@v1
+        with:
+          build: false
+          test: false
+          use-mathlib-cache: true
+      - name: Compile and replay
+        run: |
+          set -euo pipefail
+          lake build ProblemSpec
+          lake env bash -c '
+            set -euo pipefail
+            cd research/cross-scale
+            export LEAN_PATH="$PWD:$LEAN_PATH"
+            lean --version
+            lean -DwarningAsError=true -o Recovery.olean Recovery.lean | tee audit.log
+            leanchecker -v Recovery
+          '
+          cd research/cross-scale
+          python3 - <<'PY'
+          from pathlib import Path
+          import re
+          src = Path("Recovery.lean").read_text()
+          log = Path("audit.log").read_text()
+          want = set(re.findall(r"^theorem (\w+)", src, re.M))
+          rows = re.findall(r"'Erdos460.Recovery\.(\w+)' (?:depends on axioms: \[([^\]]*)\]|does not depend on any axioms)", log)
+          assert want and want == {n for n,_ in rows}, (want,rows)
+          for n,axs in rows:
+              assert {a.strip() for a in axs.split(',') if a.strip()} <= {'propext','Classical.choice','Quot.sound'}, (n,axs)
+          print("RECOVERY_AUDIT_OK", len(want))
+          PY
