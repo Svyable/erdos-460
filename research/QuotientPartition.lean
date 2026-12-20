@@ -132,6 +132,21 @@ theorem unique_split (n m : ℕ) (hm : m ∈ Ico 1 n) :
         apply Nat.eq_of_mul_eq_mul_left qp
         rw [← mul_assoc,Nat.mul_div_cancel' qd,back,hdu]
       rw [← ed,Nat.mul_div_cancel' qd]
+private theorem project_inj (n : ℕ) (D : Finset ℕ) :
+    Set.InjOn (fun t : (Σ _ : ℕ, ℕ) => t.1*t.2)
+      ((D.sigma (fun d => fiber n d)) : Set (Σ _ : ℕ, ℕ)) := by
+  rintro ⟨d,u⟩ ht ⟨e,v⟩ hs he
+  change d*u = e*v at he
+  have hu : u ∈ fiber n d := (mem_sigma.mp ht).2
+  have hv : v ∈ fiber n e := (mem_sigma.mp hs).2
+  obtain ⟨a,b,c⟩ := limits hu
+  have mem : d*u ∈ Ico 1 n := mem_Ico.mpr ⟨Nat.mul_pos a b,by omega⟩
+  have eq : d = e := (unique_split n (d*u) mem).unique ⟨u,hu,rfl⟩ ⟨v,hv,he.symm⟩
+  subst e
+  have uv := Nat.eq_of_mul_eq_mul_left a he
+  subst v
+  rfl
+
 
 /-- The partition transports any weight, including a restricted window. -/
 theorem disintegrate (n : ℕ) (w : ℕ → ℝ) :
@@ -141,17 +156,7 @@ theorem disintegrate (n : ℕ) (w : ℕ → ℝ) :
   · intro t ht
     obtain ⟨a,b,c⟩ := limits (mem_sigma.mp ht).2
     exact mem_Ico.mpr ⟨Nat.mul_pos a b,by omega⟩
-  · rintro ⟨d,u⟩ ht ⟨e,v⟩ hs he
-    change d*u = e*v at he
-    have hu : u ∈ fiber n d := (mem_sigma.mp ht).2
-    have hv : v ∈ fiber n e := (mem_sigma.mp hs).2
-    obtain ⟨a,b,c⟩ := limits hu
-    have mem : d*u ∈ Ico 1 n := mem_Ico.mpr ⟨Nat.mul_pos a b,by omega⟩
-    have eq : d = e := (unique_split n (d*u) mem).unique ⟨u,hu,rfl⟩ ⟨v,hv,he.symm⟩
-    subst e
-    have uv := Nat.eq_of_mul_eq_mul_left a he
-    subst v
-    rfl
+  · exact project_inj n (Icc 1 n)
   · intro m hm
     obtain ⟨d,⟨u,hu,e⟩,_⟩ := unique_split n m hm
     obtain ⟨a,_,c⟩ := limits hu
@@ -301,6 +306,61 @@ theorem roughDiverges_iff_surplus (b : Bool) :
     intro n hn A _
     exact (hK n (by omega)).trans_le (surplus_bounds (by omega : 1 ≤ n)).1
 
+/-- Any family of translated integers covered by a list of allowed
+prefix products pays just once per product, regardless of multiplicity. -/
+theorem cover_cap (n : ℕ) (S D : Finset ℕ)
+    (cover : ∀ m ∈ S, ∃ d ∈ D, ∃ u ∈ fiber n d, d*u = m) :
+    weight n S ≤ ∑ d ∈ D, (1/(d : ℝ)) * forcedWeight (n/d) := by
+  have step : (∑ d ∈ D, ∑ u ∈ fiber n d, exactCost n d u) ≤
+      ∑ d ∈ D, (1/(d : ℝ)) * forcedWeight (n/d) :=
+    sum_le_sum fun d _ => fiber_cap n d
+  apply le_trans _ step
+  let B := D.sigma (fun d => fiber n d)
+  let project : (Σ _ : ℕ, ℕ) → ℕ := fun t => t.1*t.2
+  have sub : S ⊆ B.image project := by
+    intro m hm
+    obtain ⟨d,hd,u,hu,e⟩ := cover m hm
+    exact mem_image.mpr ⟨⟨d,u⟩,mem_sigma.mpr ⟨hd,hu⟩,e⟩
+  have inj : Set.InjOn project (B : Set (Σ _ : ℕ, ℕ)) := project_inj n D
+  unfold weight
+  refine le_trans (sum_le_sum_of_subset_of_nonneg sub (by intros; positivity)) ?_
+  rw [sum_image inj]
+  exact le_of_eq (sum_sigma D (fun d => fiber n d) (fun t => exactCost n t.1 t.2))
+
+/-- In the square range a < q² a failed offset must use exactly the
+one-factor prefix q. This is a same-endpoint bound even for arbitrary
+overlapping bands. Q may be the image of the actual blocking primes. -/
+theorem repeated_prime_cap (n : ℕ) (S Q : Finset ℕ) (hs : S ⊆ Ico 1 n)
+    (blocked : ∀ m ∈ S, ¬ Rough m (n-m) →
+      n-m < m.minFac^2 ∧ m.minFac ∈ Q) (hQ : 1 ∉ Q) :
+    weight n S ≤ forcedWeight n + ∑ q ∈ Q, (1/(q : ℝ)) * forcedWeight (n/q) := by
+  have cover : ∀ m ∈ S, ∃ d ∈ insert 1 Q, ∃ u ∈ fiber n d, d*u = m := by
+    intro m hm
+    obtain ⟨d,⟨u,hu,eq⟩,_⟩ := unique_split n m (hs hm)
+    refine ⟨d,?_,u,hu,eq⟩
+    by_cases hd : d = 1
+    · exact mem_insert.mpr (Or.inl hd)
+    obtain ⟨div,bad⟩ := first hu hd
+    rw [eq] at div bad
+    have cut := blocked m hm bad
+    have bound := (limits hu).2.2
+    rw [eq] at bound
+    have dp := (limits hu).1
+    have prime : d.Prime := by
+      by_contra np
+      have dm : d ∣ m := ⟨u,eq.symm⟩
+      have fac := Nat.minFac_prime hd
+      have le := Nat.minFac_le_of_dvd fac.two_le ((Nat.minFac_dvd d).trans dm)
+      have sq := (Nat.pow_le_pow_left le 2).trans (Nat.minFac_sq_le_self dp np)
+      omega
+    have ne : m ≠ 1 := fun h => bad (Or.inl h)
+    have firstEq := (Nat.prime_dvd_prime_iff_eq (Nat.minFac_prime ne) prime).mp div
+    rw [← firstEq]
+    exact mem_insert_of_mem cut.2
+  have cap := cover_cap n S (insert 1 Q) cover
+  rw [sum_insert hQ] at cap
+  simpa only [Nat.cast_one, div_one, one_mul, Nat.div_one] using cap
+
 end
 end Erdos460.Quotient
 #print axioms Erdos460.Quotient.unique_split
@@ -310,3 +370,5 @@ end Erdos460.Quotient
 #print axioms Erdos460.Quotient.debit_sandwich
 #print axioms Erdos460.Quotient.surplus_bounds
 #print axioms Erdos460.Quotient.roughDiverges_iff_surplus
+#print axioms Erdos460.Quotient.cover_cap
+#print axioms Erdos460.Quotient.repeated_prime_cap
