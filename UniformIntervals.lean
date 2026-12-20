@@ -471,6 +471,187 @@ theorem transport_fails (D : ℕ) (T ε : ℝ) (he : 0 < ε) :
   refine ⟨ht,?_⟩
   linarith [transport_bound b _ (hh.trans hu), hw i hi hn]
 
+/-- All primes through H except q divide n. -/
+def Missing (q H n : ℕ) : Prop :=
+  ¬ q ∣ n ∧ ∀ p : ℕ, p.Prime → p ≤ H → p ≠ q → p ∣ n
+
+theorem missing_exists {q H : ℕ} (hq : q.Prime) (B : ℕ) :
+    ∃ n ≥ B, H < n ∧ Missing q H n := by
+  let S := (Nat.primesLE H).erase q
+  let M := ∏ p ∈ S, p
+  have hp (p : ℕ) (h : p ∈ S) := (Nat.mem_primesLE.mp (mem_erase.mp h).2).2
+  have hm : 0 < M := prod_pos fun p h => (hp p h).pos
+  have hc : q.Coprime M := Nat.Coprime.prod_right fun p h =>
+    (Nat.coprime_primes hq (hp p h)).mpr (Ne.symm (mem_erase.mp h).1)
+  let L := q * (B+H+1) + 1
+  have hl : B+H+1 ≤ q * (B+H+1) := Nat.le_mul_of_pos_left _ hq.pos
+  have hml : L ≤ M * L := Nat.le_mul_of_pos_left _ hm
+  refine ⟨M*L, by unfold L at hml ⊢; omega, by unfold L at hml ⊢; omega, ?_, ?_⟩
+  · intro hd
+    rcases hq.dvd_mul.mp hd with h | h
+    · exact hq.coprime_iff_not_dvd.mp hc h
+    · exact hq.not_dvd_one ((Nat.dvd_add_right (dvd_mul_right q (B+H+1))).mp h)
+  · intro p hp' hle hne
+    have hx : p ∈ S := mem_erase.mpr ⟨hne, Nat.mem_primesLE.mpr ⟨hle,hp'⟩⟩
+    exact dvd_mul_of_dvd_left (dvd_prod_of_mem (fun x : ℕ => x) hx) _
+
+theorem missing_ages {q H n a : ℕ} (hq : q.Prime) (hm : Missing q H n)
+    (hn : H < n) (ha : 0 < a) (haH : a ≤ H) :
+    n-a ∈ roughSet n ↔ ∃ k : ℕ, a = q^k := by
+  classical
+  have hsub : n-(n-a) = a := by omega
+  constructor
+  · intro h
+    have hr := (mem_filter.mp h).2
+    rw [hsub] at hr
+    refine ⟨_, Nat.eq_prime_pow_of_unique_prime_dvd ha.ne' ?_⟩
+    intro p hp hd
+    by_contra he
+    have hl := Nat.le_of_dvd ha hd
+    have hx := Nat.dvd_sub (hm.2 p hp (hl.trans haH) he) hd
+    rcases hr with h1 | h1
+    · rw [h1] at hx
+      exact hp.not_dvd_one hx
+    · exact (not_lt_of_ge hl) (h1 p hp hx)
+  · rintro ⟨k,hk⟩
+    refine mem_filter.mpr ⟨mem_Ico.mpr ⟨by omega,by omega⟩, Or.inr ?_⟩
+    rw [hsub]
+    intro p hp hd
+    by_contra! hl
+    by_cases he : p = q
+    · subst p
+      have hk0 : k ≠ 0 := by
+        intro h
+        rw [h,pow_zero] at hk
+        have := hq.two_le
+        omega
+      have hqa : q ∣ a := hk.symm ▸ dvd_pow_self q hk0
+      exact hm.1 (by simpa only [Nat.sub_add_cancel (show a ≤ n by omega)] using dvd_add hd hqa)
+    · have hpa : p ∣ a := by
+        simpa only [hsub] using Nat.dvd_sub (hm.2 p hp (hl.trans haH) he) hd
+      rw [hk] at hpa
+      exact he ((Nat.prime_dvd_prime_iff_eq hp hq).mp (hp.dvd_of_dvd_pow hpa))
+
+/-- The entire recovery after age one costs at most 1/(q-1). -/
+theorem missing_bound {q H n : ℕ} (hq : q.Prime) (hm : Missing q H n) (hn : H < n) :
+    weight n (tested n H) ≤ 1 + 1 / ((q : ℝ)-1) := by
+  classical
+  let S := tested n H
+  let f := fun x : ℕ => (n-x).primeFactorsList.length
+  have hf (x : ℕ) (hx : x ∈ S) : n-x = q ^ f x := by
+    obtain ⟨hr,ha⟩ := mem_filter.mp hx
+    have hl := (mem_Ico.mp (mem_filter.mp hr).1).2
+    obtain ⟨k,hk⟩ := (missing_ages hq hm hn (show 0 < n-x by omega) ha).mp
+      (by rwa [Nat.sub_sub_self hl.le])
+    apply Nat.eq_prime_pow_of_unique_prime_dvd (by omega)
+    intro p hp hd
+    rw [hk] at hd
+    exact (Nat.prime_dvd_prime_iff_eq hp hq).mp (hp.dvd_of_dvd_pow hd)
+  have hi : Set.InjOn f (S : Set ℕ) := by
+    intro x hx y hy he
+    have hx' := (mem_Ico.mp (mem_filter.mp (mem_filter.mp hx).1).1).2
+    have hy' := (mem_Ico.mp (mem_filter.mp (mem_filter.mp hy).1).1).2
+    have he' := hf x hx
+    rw [he, ← hf y hy] at he'
+    omega
+  have hs : S.image f ⊆ range H := by
+    intro k hk
+    obtain ⟨x,hx,rfl⟩ := mem_image.mp hk
+    apply mem_range.mpr
+    have ht := (mem_filter.mp hx).2
+    rw [hf x hx] at ht
+    exact lt_of_lt_of_le (Nat.lt_pow_self hq.one_lt) ht
+  have he : weight n S = ∑ k ∈ S.image f, ((q : ℝ)⁻¹)^k := by
+    unfold weight
+    rw [sum_image hi]
+    apply sum_congr rfl
+    intro x hx
+    rw [hf x hx, Nat.cast_pow, one_div, inv_pow]
+  rw [show tested n H = S from rfl, he]
+  refine le_trans (sum_le_sum_of_subset_of_nonneg hs (fun _ _ _ => by positivity)) ?_
+  have hq' : (1 : ℝ) < q := by exact_mod_cast hq.one_lt
+  have hg := geom_sum_mul ((q : ℝ)⁻¹) H
+  have hh : (∑ i ∈ range H, ((q : ℝ)⁻¹)^i) * ((q : ℝ)-1) ≤ q := by
+    have hh := congrArg (fun z : ℝ => z * q) hg
+    rw [mul_assoc, sub_mul, inv_mul_cancel₀ (by positivity)] at hh
+    nlinarith [show 0 ≤ ((q : ℝ)⁻¹)^H * q by positivity]
+  rw [← sub_le_iff_le_add', le_div_iff₀ (by linarith : 0 < (q : ℝ)-1)]
+  linarith
+
+/-- Exact inverse. The first surviving age after one is precisely
+the least prime missing from the endpoint. -/
+theorem first_missing_iff {n q : ℕ} (hq : q.Prime) (hn : q < n) :
+    Missing q q n ↔ n-q ∈ roughSet n ∧
+      ∀ a : ℕ, 1 < a → a < q → n-a ∉ roughSet n := by
+  classical
+  constructor
+  · intro hm
+    refine ⟨(missing_ages hq hm hn hq.pos le_rfl).mpr ⟨1,by simp⟩, ?_⟩
+    intro a ha hl hr
+    obtain ⟨k,hk⟩ := (missing_ages hq hm hn (by omega : 0 < a) hl.le).mp hr
+    have hk0 : k ≠ 0 := by
+      intro h
+      rw [h,pow_zero] at hk
+      omega
+    have hd : q ∣ a := by rw [hk]; exact dvd_pow_self q hk0
+    exact (not_le_of_gt hl) (Nat.le_of_dvd (by omega) hd)
+  · rintro ⟨hr,hsmall⟩
+    constructor
+    · intro hd
+      have hx := Nat.dvd_sub hd (dvd_refl q)
+      rcases (mem_filter.mp hr).2 with h | h
+      · rw [h] at hx
+        exact hq.not_dvd_one hx
+      · have := h q hq hx
+        omega
+    · intro p hp hle he
+      have hl : p < q := lt_of_le_of_ne hle he
+      clear hle he
+      induction p using Nat.strong_induction_on with
+      | h p ih =>
+        by_contra hnd
+        have hm : Missing p p n := by
+          refine ⟨hnd, ?_⟩
+          intro r hr hle hne
+          have hlt := lt_of_le_of_ne hle hne
+          exact ih r hlt hr (hlt.trans hl)
+        exact hsmall p hp.one_lt hl ((missing_ages hp hm (hl.trans hn) hp.pos le_rfl).mpr
+          ⟨1, by simp⟩)
+
+/-- Uniform compensation on the same progression, with the length
+threshold allowed to depend on H. The starting residue is arbitrary
+subject to the one missing prime condition. -/
+theorem missing_growth {q H : ℕ} (hq : q.Prime) (hH : q ≤ H)
+    (T ε : ℝ) (he : 0 < ε) :
+    ∃ K : ℕ, ∀ N ≥ K, ∀ b > H, Missing q H b →
+      ∃ E : Finset ℕ, (E.card : ℝ) < N * ε ∧
+        ∀ i < N, i ∉ E →
+          let n := b + primorial H * i
+          Missing q H n ∧ T < weight n (roughSet n \ tested n H) := by
+  classical
+  obtain ⟨K,hK⟩ := many_shifts (primorial H) (primorial_pos H)
+    (T + (1 + 1 / ((q : ℝ)-1))) ε he
+  refine ⟨K, ?_⟩
+  intro N hN b hb hm
+  obtain ⟨E,hE,hw⟩ := hK N hN b
+  refine ⟨E,hE,?_⟩
+  intro i hi hn
+  let n := b + primorial H * i
+  have hd (p : ℕ) (hp : p.Prime) (hl : p ≤ H) : p ∣ primorial H * i :=
+    dvd_mul_of_dvd_left ((Nat.Prime.dvd_primorial_iff hp).mpr hl) _
+  have hm' : Missing q H n := by
+    refine ⟨fun hh => hm.1 ((Nat.dvd_add_left (hd q hq hH)).mp hh), ?_⟩
+    exact fun p hp hl hne => dvd_add (hm.2 p hp hl hne) (hd p hp hl)
+  refine ⟨hm',?_⟩
+  have hu := missing_bound hq hm' (show H < n by unfold n; omega)
+  have hs : tested n H ⊆ roughSet n := filter_subset _ _
+  have hx : weight n (roughSet n \ tested n H) + weight n (tested n H) =
+      weight n (roughSet n) := sum_sdiff hs
+  have ht : T + (1 + 1 / ((q : ℝ)-1)) < weight n (roughSet n) :=
+    (hw i hi hn).trans_le (sandwich b _).1
+  change T < weight n (roughSet n \ tested n H)
+  linarith
+
 end Erdos460.UniformIntervals
 #print axioms Erdos460.UniformIntervals.interval_bound
 #print axioms Erdos460.UniformIntervals.uniform_low
@@ -487,3 +668,8 @@ end Erdos460.UniformIntervals
 #print axioms Erdos460.UniformIntervals.many_shifts
 #print axioms Erdos460.UniformIntervals.low_obstruction
 #print axioms Erdos460.UniformIntervals.transport_fails
+#print axioms Erdos460.UniformIntervals.missing_exists
+#print axioms Erdos460.UniformIntervals.missing_ages
+#print axioms Erdos460.UniformIntervals.missing_bound
+#print axioms Erdos460.UniformIntervals.first_missing_iff
+#print axioms Erdos460.UniformIntervals.missing_growth
