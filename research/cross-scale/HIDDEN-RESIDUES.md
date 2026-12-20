@@ -7,6 +7,23 @@ $p\le a$ dividing $n-a$, or zero if there is none. The zero entries give the
 rough offsets. We ask whether seeing these labels together on every scale up
 to $K$ determines the endpoint or the prime residues. We use $\log$ for the natural logarithm.
 
+## A four-way collision
+
+Here are four endpoints with the same word through 39.
+
+| Endpoint | mod 11 | mod 17 |
+|---:|---:|---:|
+| 5476266644940 | 3 | 5 |
+| 5912780652870 | 3 | 7 |
+| 3452428971810 | 5 | 5 |
+| 3888942979740 | 5 | 7 |
+
+All other primes through 39 divide every endpoint. For 11 the possible hits
+are 14, 25, 36 or 16, 27, 38. For 17 they are 22, 39 or 24. Each is
+already blocked by 2, 3 or 5. The rough offsets are exactly 1, 11 and 17.
+Thus the ambiguity concerns the actual residues even with all least
+labels and all rough indicators available together.
+
 ## A common word beyond logarithmic length
 
 For all sufficiently large integers $K$, put

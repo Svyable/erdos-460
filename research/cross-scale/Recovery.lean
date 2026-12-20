@@ -467,6 +467,7 @@ private theorem Packet.support {n : ℕ} (i : Packet n) : i.S ⊆ roughSet n := 
 
 private theorem Packet.bound {n : ℕ} (i : Packet n) :
     score i.k (2*i.Y) i.W i.H ≤ weight n i.S := by
+  classical
   refine score_le_weight i.probes ?_ ?_ i.decode
   · obtain ⟨j, _, hj⟩ := i.scale
     rw [hj]
@@ -478,7 +479,7 @@ private theorem Packet.bound {n : ℕ} (i : Packet n) :
     exact ⟨(mem_Ico.mp (mem_filter.mp hs).1).2, (mem_filter.mp hm).2.2.le⟩
 
 theorem packet_bound {n : ℕ} (F : Finset (Packet n))
-    (hd : Set.Pairwise (↑F) (fun i j => Disjoint i.S j.S)) :
+    (hd : Set.PairwiseDisjoint (F : Set (Packet n)) Packet.S) :
     ∑ i ∈ F, score i.k (2*i.Y) i.W i.H ≤ ProblemSpec.forcedWeight n := by
   classical
   calc
@@ -497,7 +498,7 @@ theorem packet_bound {n : ℕ} (F : Finset (Packet n))
 
 /-- Explicit remaining premise at the repository's pointwise quantifiers. -/
 theorem rough_of_decoding (h : ∀ C : ℝ, ∃ K : ℕ, ∀ n ≥ K,
-    ∃ F : Finset (Packet n), Set.Pairwise (↑F) (fun i j => Disjoint i.S j.S) ∧
+    ∃ F : Finset (Packet n), Set.PairwiseDisjoint (F : Set (Packet n)) Packet.S ∧
       C < ∑ i ∈ F, score i.k (2*i.Y) i.W i.H) : ProblemSpec.RoughDiverges true := by
   intro C
   obtain ⟨K,hK⟩ := h C
