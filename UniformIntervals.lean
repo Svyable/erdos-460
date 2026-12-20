@@ -1133,11 +1133,11 @@ theorem window_back (n x D h : ℕ) :
         apply hr p hp (by omega)
         rw [show ((n+h : ℕ) : ℤ) - a = (n : ℤ) - ((a-h : ℕ) : ℤ) by omega]
         exact hd
-      rw [if_pos hr,if_pos ht]
+      rw [ite_eq_left hr,ite_eq_left ht]
       apply one_div_le_one_div_of_le
       · exact_mod_cast (show 0 < a-h by omega)
       · exact_mod_cast Nat.sub_le a h
-    · rw [if_neg hr]
+    · rw [ite_eq_right hr]
       split <;> positivity
   · change _ ≤ ∑ a ∈ Ioc x D, f a
     apply sum_le_sum_of_subset_of_nonneg hs
@@ -1216,7 +1216,7 @@ theorem dead_interval {b x D i : ℕ} (hb : primorial D ∣ b) (hi : i < x) :
   apply sum_eq_zero
   intro a ha
   obtain ⟨hl,hu⟩ := mem_Ioc.mp ha
-  apply if_neg
+  apply ite_eq_right
   intro hr
   obtain ⟨p,hp,hd⟩ := Nat.exists_prime_and_dvd (show a-i ≠ 1 by omega)
   have hle := Nat.le_of_dvd (show 0 < a-i by omega) hd
