@@ -124,3 +124,33 @@ a positive supply of candidates or a small percentage loss among them.
 The unresolved task is to force enough shortages at every sufficiently
 large endpoint. The implication from such a packing to RoughDiverges
 is CofactorSieve.divergence_of_packing.
+
+## Exact simultaneous saturation and its limit
+
+For 2 ≤ K and 2K < n, every band (L,2L] for 2 ≤ L ≤ K has no
+survivors if and only if the product of the primes through 2K divides
+x = n − (n mod 2). For K a power of two it suffices to check dyadic
+bands. This is equivalent to zero shortage for every candidate subset
+by local_expansion and free_neighbors.
+
+Indeed, if p is the first prime missing from x then p is odd, and
+m = x−p has offset p or p+1. No smaller prime divides m, and p does
+not divide m. The possible extra offset p+1 is even and greater than 2.
+Conversely, if every prime through 2K divides x, a prime divisor of
+x−m blocks any offset n−m between 3 and 2K. This is a rough-set
+counterpart of the earlier greedy work in research/ParityFrozenPrimorial.lean.
+
+A stronger counterexample to a finite-pattern exclusion is progression.
+Fix M and any real C. Take t = M! and a sufficiently divisible Q, and
+put n = Q−t. Every band through M has nonempty candidates and every
+subset has exactly as many neighboring primes as members. Yet the rough
+weight from offsets greater than M exceeds C. For p prime above M+t
+and within the divisibility range of Q, the translate Q−p has offset
+p−t, and no prime through that offset divides Q−p. The prime harmonic
+sum supplies C via Oscillation.lean.
+
+Thus arbitrarily many simultaneous perfect bands are realizable. These
+constructions do not give bounded total rough mass. The primorial bound
+forces a first escape, without a uniform lower bound on the cumulative
+weight of later escapes. Replay with `lake build CofactorSieve Oscillation`
+and `lake env lean -DwarningAsError=true Saturation.lean`.

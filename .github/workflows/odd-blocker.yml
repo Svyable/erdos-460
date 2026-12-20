@@ -5,6 +5,9 @@ on:
       - 'OddBlocker.lean'
       - 'ResidueBands.lean'
       - 'CofactorSieve.lean'
+      - 'Saturation.lean'
+      - 'Oscillation.lean'
+      - 'research/check_saturation.py'
       - 'research/check_cofactor_sieve.py'
       - 'research/check_residue_bands.py'
       - 'lakefile.toml'
@@ -37,10 +40,12 @@ jobs:
         shell: bash
         run: |
           set -euo pipefail
-          lake build ResidueBands
+          lake build CofactorSieve Oscillation
           /usr/bin/time -v lake env lean -DwarningAsError=true OddBlocker.lean | tee audit.log
           /usr/bin/time -v lake env lean -DwarningAsError=true ResidueBands.lean | tee -a audit.log
           /usr/bin/time -v lake env lean -DwarningAsError=true CofactorSieve.lean | tee -a audit.log
+          /usr/bin/time -v lake env lean -DwarningAsError=true Saturation.lean | tee -a audit.log
+          python3 research/check_saturation.py
           python3 research/check_cofactor_sieve.py
           python3 research/check_residue_bands.py
           python3 - <<'PY'
@@ -49,6 +54,7 @@ jobs:
           names = {'Erdos460.OddBlocker.' + x for x in ('recover', 'balance', 'aggregate', 'divergence')}
           names.update('Erdos460.ResidueBands.' + x for x in ('excluded', 'exact_band', 'sandwich', 'divergence_iff'))
           names.update('Erdos460.CofactorSieve.' + x for x in ('exact_loss', 'exact_remaining', 'squeeze', 'uniform', 'local_expansion', 'inverse', 'free_neighbors', 'bad_endpoint', 'divergence_of_packing', 'pattern'))
+          names.update('Erdos460.Saturation.' + x for x in ('empty_band', 'prefix_iff', 'perfect', 'progression', 'prefix_cost', 'escape', 'dyadic_iff'))
           rows = re.findall(r"'([^']+)' depends on axioms: \[([^\]]*)\]", log)
           assert {n for n, _ in rows} == names, log
           for name, deps in rows:
@@ -63,3 +69,6 @@ jobs:
           sed '/^public import ResidueBands$/d' CofactorSieve.lean > NegativeSieve.lean
           if lake env lean NegativeSieve.lean > negative-sieve.log 2>&1; then exit 1; fi
           grep -m1 'error:' negative-sieve.log
+          sed '/^public import CofactorSieve$/d' Saturation.lean > NegativeSaturation.lean
+          if lake env lean NegativeSaturation.lean > negative-saturation.log 2>&1; then exit 1; fi
+          grep -m1 'error:' negative-saturation.log

@@ -183,3 +183,7 @@ roots = ["ResidueBands"]
 [[lean_lib]]
 name = "CofactorSieve"
 roots = ["CofactorSieve"]
+
+[[lean_lib]]
+name = "Saturation"
+roots = ["Saturation"]
