@@ -887,6 +887,194 @@ theorem power_tail_iff (k : ℕ) :
     unfold weight
     exact sum_le_sum_of_subset_of_nonneg sdiff_subset (fun _ _ _ => by positivity)
 
+open Classical in
+/-- Periodic extension of the harmonic mass on the half-open age band (x,D]. -/
+noncomputable def window (x D n : ℕ) : ℝ :=
+  ∑ a ∈ Ioc x D, if RoughOffset a n then 1 / (a : ℝ) else 0
+
+private theorem window_periodic (x D : ℕ) :
+    Function.Periodic (window x D) (primorial D) := by
+  classical
+  intro n
+  unfold window
+  apply sum_congr rfl
+  intro a ha
+  exact if_congr (roughOffset_add_primorial (mem_Ioc.mp ha).2) rfl rfl
+
+private theorem window_mean (x D : ℕ) :
+    periodMean (window x D) (primorial D) =
+      ∑ a ∈ Ioc x D, ((Nat.totient (primorial a) : ℝ) / primorial a) / a := by
+  classical
+  unfold periodMean window
+  rw [Finset.sum_comm, Finset.sum_div]
+  apply Finset.sum_congr rfl
+  intro a ha
+  have haD := (mem_Ioc.mp ha).2
+  rw [← Finset.sum_filter, Finset.sum_const, nsmul_eq_mul, card_roughOffset haD]
+  obtain ⟨k, hk⟩ := primorial_dvd_primorial haD
+  have hk' : primorial D / primorial a = k := by
+    rw [hk, Nat.mul_div_cancel_left _ (primorial_pos a)]
+  rw [hk', hk]
+  have hPa : (primorial a : ℝ) ≠ 0 := by exact_mod_cast primorial_ne_zero a
+  have hk0 : (k : ℝ) ≠ 0 := by
+    have : 0 < primorial a * k := hk ▸ primorial_pos D
+    exact_mod_cast (Nat.pos_of_mul_pos_left this).ne'
+  push_cast
+  field_simp
+
+private theorem diag_tail {x D : ℕ} (hx : 0 < x) (hd : x ≤ D) :
+    (∑ a ∈ Ioc x D, ((a : ℝ)^2)⁻¹) + 1 / (D : ℝ) ≤ 1 / (x : ℝ) := by
+  induction D, hd using Nat.le_induction with
+  | base => simp
+  | succ d h ih =>
+    rw [sum_Ioc_succ_top h, Nat.cast_succ]
+    have hd' : (0 : ℝ) < d := by exact_mod_cast (hx.trans_le h)
+    have hstep : (((d : ℝ)+1)^2)⁻¹ + 1 / ((d : ℝ)+1) ≤ 1 / (d : ℝ) := by
+      field_simp
+      nlinarith
+    linarith
+
+/-- The later covariance row of every retained age is unchanged.
+This gives a decaying bound independent of the upper endpoint. -/
+theorem window_variance {x D : ℕ} (hx : 0 < x) (hd : x ≤ D) :
+    periodVar (window x D) (primorial D) ≤ 1 / (x : ℝ) := by
+  classical
+  have he : window x D = fun r => ∑ a ∈ Ioc x D, ind a r / a := by
+    funext r
+    unfold window ind
+    refine sum_congr rfl fun a _ => ?_
+    have := roughOffset_iff_roughAt a r
+    split_ifs with h1 h2 h2 <;> simp_all
+  rw [he, periodVar_sum_eq (primorial_pos D)]
+  rw [sum_sum_symm _ _ (fun a b => by
+    have := Cv_symm D a b; unfold Cv at this; exact this)]
+  have hdiag : ∑ a ∈ Ioc x D, Cv D a a ≤ 1 / (x : ℝ) := by
+    refine le_trans (sum_le_sum fun a _ => Cv_diag_le D a) ?_
+    linarith [diag_tail hx hd, show (0 : ℝ) ≤ 1 / (D : ℝ) by positivity]
+  have hrow : ∑ a ∈ Ioc x D, ∑ b ∈ Ioc x D with a < b, Cv D a b ≤ 0 := by
+    apply sum_nonpos
+    intro a ha
+    obtain ⟨hl,hu⟩ := mem_Ioc.mp ha
+    have hs : (Ioc x D).filter (a < ·) = (Icc 1 D).filter (a < ·) := by
+      ext b
+      simp only [mem_filter,mem_Ioc,mem_Icc]
+      omega
+    rw [hs]
+    exact row_nonpos (by omega) hu
+  unfold Cv at hdiag hrow
+  linarith
+
+private theorem log_window {x D : ℕ} (hd : x ≤ D) :
+    Real.log ((D : ℝ)+1) - Real.log ((x : ℝ)+1) ≤ ∑ a ∈ Ioc x D, 1 / (a : ℝ) := by
+  induction D, hd using Nat.le_induction with
+  | base => simp
+  | succ d h ih =>
+    rw [sum_Ioc_succ_top h, Nat.cast_succ]
+    let y := (d : ℝ)+1
+    have hy : 0 < y := by unfold y; positivity
+    have hl := Real.log_le_sub_one_of_pos (show 0 < (y+1)/y by positivity)
+    rw [Real.log_div (by positivity) hy.ne', show (y+1)/y - 1 = 1/y by field_simp <;> ring] at hl
+    unfold y at hl
+    linarith
+
+/-- One absolute positive threshold for every cubic band. -/
+theorem cubic_mean : ∃ c : ℝ, 0 < c ∧ ∀ x : ℕ, 2 ≤ x →
+    2*c ≤ periodMean (window x (x^3)) (primorial (x^3)) := by
+  obtain ⟨δ,hδ,hM⟩ := mertensLower_holds
+  refine ⟨δ/6,by positivity,?_⟩
+  intro x hx
+  have hx' : (2 : ℝ) ≤ x := by exact_mod_cast hx
+  have hp : 0 < Real.log x := Real.log_pos (by linarith)
+  have hd : x ≤ x^3 := by nlinarith [Nat.mul_le_mul_left x (show 1 ≤ x^2 by nlinarith)]
+  have ha : Real.log x ≤ ∑ a ∈ Ioc x (x^3), 1 / (a : ℝ) := by
+    have hh := log_window hd
+    rw [Nat.cast_pow] at hh
+    have he : (x : ℝ) * (x+1) ≤ (x : ℝ)^3 + 1 := by
+      nlinarith [mul_nonneg (show 0 ≤ (x : ℝ)-2 by linarith) (sq_nonneg (x : ℝ))]
+    have hl := Real.log_le_log (by positivity) he
+    rw [Real.log_mul (by positivity) (by positivity)] at hl
+    linarith
+  rw [window_mean]
+  calc
+    _ = δ / (3 * Real.log x) * Real.log x := by field_simp <;> ring
+    _ ≤ δ / (3 * Real.log x) * (∑ a ∈ Ioc x (x^3), 1 / (a : ℝ)) :=
+      mul_le_mul_of_nonneg_left ha (by positivity)
+    _ ≤ _ := by
+      rw [mul_sum]
+      apply sum_le_sum
+      intro a h
+      obtain ⟨hl,hu⟩ := mem_Ioc.mp h
+      have hp' : 0 < Real.log a := Real.log_pos (by exact_mod_cast (show 1 < a by omega))
+      have hlog := Real.log_le_log (show 0 < (a : ℝ) by positivity)
+        (show (a : ℝ) ≤ (x : ℝ)^3 by exact_mod_cast hu)
+      rw [Real.log_pow, Nat.cast_ofNat] at hlog
+      rw [one_div, ← div_eq_mul_inv]
+      exact div_le_div_of_nonneg_right
+        ((div_le_div_of_nonneg_left hδ.le hp' hlog).trans (hM a (by omega))) (by positivity)
+
+/-- The exceptional fraction is at most 1/(x c²) plus the incomplete
+period cost. The shift b is unrestricted. -/
+theorem cubic_recovery : ∃ c : ℝ, 0 < c ∧ ∀ x : ℕ, 2 ≤ x → ∀ b N : ℕ,
+    (lowCount (fun i => window x (x^3) (b+i)) c N : ℝ) ≤
+      N * (1 / (x : ℝ)) / c^2 + (primorial (x^3) : ℝ) := by
+  obtain ⟨c,hc,hm⟩ := cubic_mean
+  refine ⟨c,hc,?_⟩
+  intro x hx b N
+  have hd : x ≤ x^3 := by nlinarith [Nat.mul_le_mul_left x (show 1 ≤ x^2 by nlinarith)]
+  have h := hm x hx
+  have ht : c < periodMean (window x (x^3)) (primorial (x^3)) := by linarith
+  refine (shifted_bound (primorial_pos _) (window_periodic x (x^3)) b N ht).trans ?_
+  refine add_le_add ?_ le_rfl
+  have hv := window_variance (by omega : 0 < x) hd
+  have hs : c^2 ≤ (periodMean (window x (x^3)) (primorial (x^3)) - c)^2 :=
+    pow_le_pow_left₀ hc.le (by linarith) 2
+  exact (div_le_div_of_nonneg_right
+    (mul_le_mul_of_nonneg_left hv (Nat.cast_nonneg (α := ℝ) N)) (sq_nonneg _)).trans
+    (div_le_div_of_nonneg_left (by positivity) (by positivity) hs)
+
+/-- Count only separated good bands at one endpoint. Touching at the
+cut is permitted because the left boundary is open. -/
+def Pays (n : ℕ) (c : ℝ) (S : Finset ℕ) : Prop :=
+  (∀ x ∈ S, x^3 < n ∧ c ≤ window x (x^3) n) ∧
+    (S : Set ℕ).Pairwise (fun x y => Disjoint (Ioc x (x^3)) (Ioc y (y^3)))
+
+theorem paid_mass {n : ℕ} {c : ℝ} {S : Finset ℕ} (hn : 0 < n) (h : Pays n c S) :
+    (S.card : ℝ)*c ≤ weight n (roughSet n) := by
+  classical
+  let f := fun a : ℕ => if RoughOffset a n then 1 / (a : ℝ) else 0
+  have hs : S.biUnion (fun x => Ioc x (x^3)) ⊆ Icc 1 (n-1) := by
+    intro a ha
+    obtain ⟨x,hx,ha⟩ := mem_biUnion.mp ha
+    obtain ⟨hl,hu⟩ := mem_Ioc.mp ha
+    have := (h.1 x hx).1
+    exact mem_Icc.mpr ⟨by omega,by omega⟩
+  have ht := trunc_le (D := n-1) (n := n) (b := 0) (by omega) (by omega)
+  have hf : ((roughSet n).filter fun m => 0 ≤ m) = roughSet n := by simp
+  rw [hf] at ht
+  calc
+    _ = ∑ _x ∈ S, c := by rw [sum_const,nsmul_eq_mul]
+    _ ≤ ∑ x ∈ S, ∑ a ∈ Ioc x (x^3), f a := sum_le_sum fun x hx => (h.1 x hx).2
+    _ = ∑ a ∈ S.biUnion (fun x => Ioc x (x^3)), f a := (sum_biUnion h.2).symm
+    _ ≤ roughTrunc (n-1) n := by
+      change _ ≤ ∑ a ∈ Icc 1 (n-1), f a
+      apply sum_le_sum_of_subset_of_nonneg hs
+      intro a _ _
+      unfold f
+      split <;> positivity
+    _ ≤ _ := ht
+
+theorem rough_of_many_paid (c : ℝ) (hc : 0 < c)
+    (h : ∀ k : ℕ, ∃ B : ℕ, ∀ n ≥ B, ∃ S : Finset ℕ, k ≤ S.card ∧ Pays n c S) :
+    ProblemSpec.RoughDiverges true := by
+  intro C
+  obtain ⟨k,hk⟩ := exists_nat_gt (C / c)
+  obtain ⟨B,hB⟩ := h k
+  refine ⟨B+1,?_⟩
+  intro n hn _ _
+  obtain ⟨S,hs,hp⟩ := hB n (by omega)
+  exact ((div_lt_iff₀ hc).mp hk).trans_le
+    ((mul_le_mul_of_nonneg_right (Nat.cast_le.mpr hs) hc.le).trans (paid_mass (by omega) hp))
+
 end Erdos460.UniformIntervals
 #print axioms Erdos460.UniformIntervals.interval_bound
 #print axioms Erdos460.UniformIntervals.uniform_low
@@ -912,3 +1100,8 @@ end Erdos460.UniformIntervals
 #print axioms Erdos460.UniformIntervals.primorial_power_bound
 #print axioms Erdos460.UniformIntervals.missing_power_bound
 #print axioms Erdos460.UniformIntervals.power_tail_iff
+#print axioms Erdos460.UniformIntervals.window_variance
+#print axioms Erdos460.UniformIntervals.cubic_mean
+#print axioms Erdos460.UniformIntervals.cubic_recovery
+#print axioms Erdos460.UniformIntervals.paid_mass
+#print axioms Erdos460.UniformIntervals.rough_of_many_paid
