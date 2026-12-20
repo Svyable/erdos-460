@@ -91,6 +91,7 @@ than C simultaneously. In particular j = 0 gives the full rough mass. -/
 theorem simultaneous_drop (C : ℝ) (k B : ℕ) :
     ∃ n ≥ B, ∀ j ≤ k,
       C + weight (n+1) (band j (n+1)) < weight n (band j n) := by
+  classical
   obtain ⟨y, hy⟩ := oddPrimeSum_unbounded (C+1)
   obtain ⟨N, hN, hdiv⟩ := simultaneous y k (B+y+2)
   let P := (Icc 3 y).filter Nat.Prime
