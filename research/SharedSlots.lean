@@ -324,11 +324,34 @@ theorem relative_recovery (ε : ℝ) (he : 0 < ε) :
     change firstGap n - later n ≤ 1/(n:ℝ) + (70/L)*(1+Real.log (Real.log n/L)) at r
     have eq : (70/L)*((Real.log n/L)/B) = (ε/48)*Real.log n := by
       unfold B
-      field_simp <;> ring
+      field_simp
+      ring
     have s := mul_le_mul_of_nonneg_left (log_control hn) (by positivity : 0 ≤ ε/48)
     have c := le_abs_self C
     change 1 + (70/L)*Real.log B + (ε/48)*(Real.log 24+2) ≤ |C| at c
     linarith only [p,r,inv,eq,s,c,cap]
+
+/-- Relative recovery is unconditional. The additive remainder is the
+exact divergence problem, including the original greedy quantifiers. -/
+theorem roughDiverges_iff_additive (b : Bool) :
+    RoughDiverges b ↔ ∀ C : ℝ, ∃ K : ℕ, ∀ n ≥ K, later n + C < firstGap n := by
+  constructor
+  · intro h C
+    obtain ⟨K,hK⟩ := h (C+1)
+    refine ⟨max K 1,?_⟩
+    intro n hn
+    obtain ⟨A,hA⟩ := greedy_exists b n
+    have high : C+1 < forcedWeight n := hK n (by omega) A hA
+    linarith only [slot_balance (by omega : 1 ≤ n),high,
+      (by positivity : 0 ≤ 1/(n:ℝ))]
+  · intro h C
+    obtain ⟨K,hK⟩ := h C
+    refine ⟨max K 1,?_⟩
+    intro n hn A _
+    have np : (1:ℝ) ≤ n := by exact_mod_cast (show 1 ≤ n by omega)
+    have inv : 1/(n:ℝ) ≤ 1 := (div_le_iff₀ (by linarith : (0:ℝ) < n)).mpr (by linarith)
+    change C < forcedWeight n
+    linarith only [slot_balance (by omega : 1 ≤ n),hK n (by omega),inv]
 
 end
 end Erdos460.Quotient
@@ -343,3 +366,4 @@ end Erdos460.Quotient
 #print axioms Erdos460.Quotient.recovery_bound
 #print axioms Erdos460.Quotient.gap_grows
 #print axioms Erdos460.Quotient.relative_recovery
+#print axioms Erdos460.Quotient.roughDiverges_iff_additive
