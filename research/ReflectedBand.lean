@@ -229,9 +229,202 @@ theorem arbitrarily_late_partner {D n : ℕ} (hD : 2 ≤ D) (hn : Clean D n)
       exact hn.2.2 q hq ((Nat.dvd_add_iff_left hd).mpr (mirror q hq))
   exact ⟨T-n, by omega, hm, mirror, mirror_mass hD hn hm mirror hne⟩
 
+
+/-! ### Which two-colour graphs occur?
+
+Only the upper triangle q < p of the prime band is observable. Each arrow
+is coloured by the endpoint at which its source blocks its target.
+We record *all* eligible blockers, before taking a least prime factor.
+-/
+
+/-- At most one outgoing arrow per source, counting both colours together. -/
+def Sparse (D : ℕ) (A : ℕ → ℕ → Bool → Prop) : Prop :=
+  ∀ q ∈ band D, ∀ p ∈ band D, q < p → ∀ r ∈ band D, q < r →
+    ∀ i j, A q p i → A q r j → p = r ∧ i = j
+
+def Realizes (D : ℕ) (A : ℕ → ℕ → Bool → Prop) (x : Bool → ℕ) : Prop :=
+  (∀ i, Clean D (x i)) ∧ (∀ q ∈ band D, q ∣ x true + x false) ∧
+    ∀ q ∈ band D, ∀ p ∈ band D, q < p → ∀ i, A q p i ↔ q ∣ x i - p
+
+private theorem oddBand {D p : ℕ} (hD : 2 ≤ D) (hp : p ∈ band D) : p % 2 = 1 :=
+  (info hp).2.2.eq_two_or_odd.resolve_left (hD.trans_lt (info hp).1).ne'
+
+private theorem hits {D n p q : ℕ} (hn : Clean D n) (hq : q ∈ band D)
+    (hp : p ∈ band D) (lt : q < p) :
+    q ∣ n-p ↔ p-q = n % q := by
+  have a := (info hq).1
+  have b := (info hp).2.1
+  have c := hn.1
+  rw [← Nat.modEq_iff_dvd' (by omega : p ≤ n)]
+  change p % q = n % q ↔ _
+  rw [Nat.mod_eq_sub_mod lt.le, Nat.mod_eq_of_lt (by omega : p-q < q)]
+
+private theorem sparse_of_realizes {D : ℕ} {A : ℕ → ℕ → Bool → Prop} {x : Bool → ℕ}
+    (hD : 2 ≤ D) (h : Realizes D A x) : Sparse D A := by
+  intro q hq p hp hqp r hr hqr i j u v
+  have e := (hits (h.1 i) hq hp hqp).mp ((h.2.2 q hq p hp hqp i).mp u)
+  have f := (hits (h.1 j) hq hr hqr).mp ((h.2.2 q hq r hr hqr j).mp v)
+  have a := info hq
+  have b := info hp
+  have c := info hr
+  have oq := oddBand hD hq
+  have op := oddBand hD hp
+  have orr := oddBand hD hr
+  have hd := h.2.1 q hq
+  rw [Nat.dvd_iff_mod_eq_zero, Nat.add_mod] at hd
+  have same : i = j := by
+    by_contra hne
+    have z : ((p-q)+(r-q)) % q = 0 := by
+      rw [e,f]
+      cases i <;> cases j
+      · exact False.elim (hne rfl)
+      · rw [Nat.add_comm]
+        exact hd
+      · exact hd
+      · exact False.elim (hne rfl)
+    by_cases ht : (p-q)+(r-q) < q
+    · rw [Nat.mod_eq_of_lt ht] at z
+      omega
+    · rw [Nat.mod_eq_sub_mod (by omega : q ≤ (p-q)+(r-q)),
+        Nat.mod_eq_of_lt (by omega : (p-q)+(r-q)-q < q)] at z
+      omega
+  subst j
+  exact ⟨by omega, rfl⟩
+
+/-- A residue that hits neither side. For q ≥ 5 take the even gap to an
+odd multiple of 3. Its complementary gap is odd. -/
+private theorem idle {D q : ℕ} (hD : 2 ≤ D) (hq : q ∈ band D) :
+    ∃ d : ℕ, 0 < d ∧ d < q ∧ ∀ p ∈ band D, q < p → p-q ≠ d ∧ p-q ≠ q-d := by
+  have a := (info hq).1
+  have oq := oddBand hD hq
+  by_cases h3 : q = 3
+  · refine ⟨1, by omega, by omega, ?_⟩
+    intro p hp lt
+    have := oddBand hD hp
+    have := (info hp).2.1
+    omega
+  have hn3 : q % 3 ≠ 0 := by
+    intro h
+    exact h3 ((Nat.prime_dvd_prime_iff_eq Nat.prime_three (info hq).2.2).mp
+      (Nat.dvd_iff_mod_eq_zero.mpr h)).symm
+  refine ⟨if q % 3 = 1 then 2 else 4, by split <;> omega, by split <;> omega, ?_⟩
+  intro p hp lt
+  have op := oddBand hD hp
+  have hnp : p % 3 ≠ 0 := by
+    intro h
+    have := (Nat.prime_dvd_prime_iff_eq Nat.prime_three (info hp).2.2).mp
+      (Nat.dvd_iff_mod_eq_zero.mpr h)
+    omega
+  split <;> omega
+
+private theorem code {D : ℕ} {A : ℕ → ℕ → Bool → Prop} (hD : 2 ≤ D)
+    (h : Sparse D A) (q : ℕ) (hq : q ∈ band D) :
+    ∃ d : Bool → ℕ, (∀ i, 0 < d i ∧ d i < q) ∧ d true + d false = q ∧
+      ∀ p ∈ band D, q < p → ∀ i, A q p i ↔ p-q = d i := by
+  have a := (info hq).1
+  have oq := oddBand hD hq
+  by_cases e : ∃ p ∈ band D, q < p ∧ ∃ i, A q p i
+  · obtain ⟨p,hp,lt,i,hi⟩ := e
+    have b := (info hp).2.1
+    have op := oddBand hD hp
+    refine ⟨fun j => if j = i then p-q else q-(p-q), ?_, ?_, ?_⟩
+    · intro j
+      split <;> omega
+    · cases i <;> simp <;> omega
+    · intro r hr hqr j
+      have orr := oddBand hD hr
+      constructor
+      · intro hj
+        obtain ⟨rfl,rfl⟩ := h q hq p hp lt r hr hqr i j hi hj
+        simp
+      · intro eq
+        split at eq
+        · rename_i same
+          have pr : p = r := by omega
+          subst r
+          subst j
+          exact hi
+        · omega
+  · obtain ⟨d,hd,hlt,avoid⟩ := idle hD hq
+    refine ⟨fun i => if i then d else q-d, ?_, by simp <;> omega, ?_⟩
+    · intro i
+      cases i <;> simp <;> omega
+    · intro p hp lt i
+      have no : ¬ A q p i := fun hi => e ⟨p,hp,lt,i,hi⟩
+      have avo := avoid p hp lt
+      cases i <;> simp [no, avo.1, avo.2]
+
+private theorem liftDigits {D : ℕ} (K : ℕ) (d : ℕ → ℕ)
+    (hd : ∀ q ∈ band D, 0 < d q ∧ d q < q) :
+    ∃ n ≥ K, Clean D n ∧ ∀ q ∈ band D, n % q = d q := by
+  let P := (Icc 2 (2*D)).filter Nat.Prime
+  let f := fun q => if q ≤ D then 0 else d q
+  have prime (q : ℕ) (hq : q ∈ P) : q.Prime := (mem_filter.mp hq).2
+  obtain ⟨z,hz⟩ := Nat.chineseRemainderOfFinset f (fun q => q) P
+    (fun q hq => (prime q hq).ne_zero) (by
+      intro p hp q hq ne
+      exact (prime p hp).coprime_iff_not_dvd.mpr
+        (fun dvd => ne ((Nat.prime_dvd_prime_iff_eq (prime p hp) (prime q hq)).mp dvd)))
+  let T := (2*D).factorial * (K+2*D+1)
+  have ht : K+2*D+1 ≤ T := by
+    have hfac : 1 ≤ (2*D).factorial := Nat.factorial_pos _
+    simpa only [one_mul] using Nat.mul_le_mul_right (K+2*D+1) hfac
+  have residues (q : ℕ) (hq : q.Prime) (le : q ≤ 2*D) :
+      (z+T) % q = f q % q := by
+    have div : q ∣ T := dvd_mul_of_dvd_left (Nat.dvd_factorial hq.pos le) _
+    rw [Nat.add_mod, Nat.dvd_iff_mod_eq_zero.mp div, Nat.add_zero, Nat.mod_mod]
+    exact hz q (mem_filter.mpr ⟨mem_Icc.mpr ⟨hq.two_le,le⟩,hq⟩)
+  have big (q : ℕ) (hq : q ∈ band D) : (z+T) % q = d q := by
+    rw [residues q (info hq).2.2 (info hq).2.1]
+    simp only [f, ite_eq_right (not_le.mpr (info hq).1), Nat.mod_eq_of_lt (hd q hq).2]
+  refine ⟨z+T, by omega, ⟨by omega, ?_, ?_⟩,big⟩
+  · intro q hq le
+    rw [Nat.dvd_iff_mod_eq_zero, residues q hq (by omega)]
+    simp [f,le]
+  · intro q hq
+    rw [Nat.dvd_iff_mod_eq_zero, big q hq]
+    exact (hd q hq).1.ne'
+
+/-- Exact realization of the full two-colour blocker graph above any threshold.
+No independence assumption is made about the survival of distinct targets. -/
+theorem sparse_iff_realizable {D : ℕ} (hD : 2 ≤ D) (A : ℕ → ℕ → Bool → Prop) :
+    Sparse D A ↔ ∀ K : ℕ, ∃ x : Bool → ℕ, (∀ i, K ≤ x i) ∧ Realizes D A x := by
+  constructor
+  · intro h K
+    choose! d pos pair edges using code hD h
+    have lifts (i : Bool) := liftDigits (D := D) K (fun q => d q i) (fun q hq => pos q hq i)
+    choose x large clean digits using lifts
+    refine ⟨x, large, clean, ?_, ?_⟩
+    · intro q hq
+      rw [Nat.dvd_iff_mod_eq_zero, Nat.add_mod, digits true q hq, digits false q hq,
+        pair q hq, Nat.mod_self]
+    · intro q hq p hp lt i
+      rw [hits (clean i) hq hp lt, digits i q hq]
+      exact edges q hq p hp lt i
+  · intro h
+    obtain ⟨x, _, hx⟩ := h 0
+    exact sparse_of_realizes hD hx
+
+/-- Losing an offset is precisely having an incoming edge of its colour. -/
+theorem loss_iff_incoming {D : ℕ} {A : ℕ → ℕ → Bool → Prop} {x : Bool → ℕ}
+    (h : Realizes D A x) {p : ℕ} (hp : p ∈ band D) (i : Bool) :
+    ¬ Rough (x i-p) p ↔ ∃ q ∈ band D, q < p ∧ A q p i := by
+  constructor
+  · intro bad
+    have b := blocker (h.1 i) (show p ∈ lost D (x i) from mem_filter.mpr ⟨hp,bad⟩)
+    exact ⟨_,b.1,b.2,(h.2.2 _ b.1 p hp b.2 i).mpr (Nat.minFac_dvd _)⟩
+  · rintro ⟨q,hq,lt,edge⟩ rough
+    have div := (h.2.2 q hq p hp lt i).mp edge
+    rcases rough with one | rough
+    · rw [one] at div
+      exact (info hq).2.2.ne_one (Nat.eq_one_of_dvd_one div)
+    · exact (not_lt_of_ge lt.le) (rough q (info hq).2.2 div)
+
 end
 end Erdos460.ReflectedBand
 #print axioms Erdos460.ReflectedBand.disjoint_blockers
 #print axioms Erdos460.ReflectedBand.mirror_mass
 #print axioms Erdos460.ReflectedBand.mass_le_weight
 #print axioms Erdos460.ReflectedBand.arbitrarily_late_partner
+#print axioms Erdos460.ReflectedBand.sparse_iff_realizable
+#print axioms Erdos460.ReflectedBand.loss_iff_incoming
