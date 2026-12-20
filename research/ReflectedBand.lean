@@ -101,7 +101,7 @@ theorem disjoint_blockers {D n m : ℕ} (hD : 2 ≤ D) (hn : Clean D n) (hm : Cl
   rw [hk3] at hk
   have op := ip.2.2.eq_two_or_odd
   have orr := ir.2.2.eq_two_or_odd
-  have oq := iq.2.2.eq_two_or_odd
+  have oq := iq.2.2.eq_two_or_odd.resolve_left (hD.trans_lt iq.1).ne'
   omega
 
 private def succPrime (D q : ℕ) : ℕ :=
@@ -112,7 +112,7 @@ private theorem step {D q p : ℕ} (hp : p ∈ band D) (h : q < p) :
     succPrime D q ∈ band D ∧ q < succPrime D q ∧ succPrime D q ≤ p := by
   have hmem : p ∈ (band D).filter (q < ·) := mem_filter.mpr ⟨hp,h⟩
   have hne : ((band D).filter (q < ·)).Nonempty := ⟨p,hmem⟩
-  rw [succPrime, dif_pos hne]
+  rw [succPrime, dite_eq_left hne]
   have z := mem_filter.mp (min'_mem _ hne)
   exact ⟨z.1,z.2,min'_le _ _ hmem⟩
 
@@ -129,7 +129,7 @@ private theorem charge {D n : ℕ} (hn : Clean D n) :
   intro p hp
   by_cases h : Rough (n-p) p
   · simp [h]
-  · rw [if_neg h, if_pos h, zero_add]
+  · rw [ite_eq_right h, ite_eq_left h, zero_add]
     have b := blocker hn (show p ∈ lost D n from mem_filter.mpr ⟨hp,h⟩)
     have t := step hp b.2
     exact one_div_le_one_div_of_le (by exact_mod_cast (show 0 < succPrime D (n-p).minFac by omega))
@@ -173,7 +173,64 @@ theorem mirror_mass {D n m : ℕ} (hD : 2 ≤ D) (hn : Clean D n) (hm : Clean D 
   have split := add_sum_erase (band D) (fun p : ℕ => 1/(p : ℝ)) (min'_mem _ hne)
   linarith only [charge hn, charge hm, budget, split]
 
+/-- Every surviving prime offset contributes to the actual forced sum. -/
+theorem mass_le_weight {D n : ℕ} (hn : Clean D n) :
+    mass D n ≤ weight n (roughSet n) := by
+  let S := (band D).filter fun p => Rough (n-p) p
+  have bounds (p : ℕ) (hp : p ∈ S) : 0 < p ∧ p < n := by
+    have h := info (mem_filter.mp hp).1
+    have := hn.1
+    omega
+  have sub : S.image (fun p => n-p) ⊆ roughSet n := by
+    intro x hx
+    obtain ⟨p,hp,rfl⟩ := mem_image.mp hx
+    have h := bounds p hp
+    refine mem_filter.mpr ⟨mem_Ico.mpr ⟨by omega, by omega⟩, ?_⟩
+    rw [show n-(n-p) = p by omega]
+    exact (mem_filter.mp hp).2
+  have inj : Set.InjOn (fun p => n-p) (S : Set ℕ) := by
+    intro p hp q hq e
+    have h := bounds p hp
+    have h' := bounds q hq
+    change n-p = n-q at e
+    omega
+  unfold weight
+  refine le_trans ?_ (sum_le_sum_of_subset_of_nonneg sub (by intros; positivity))
+  rw [sum_image inj]
+  unfold mass
+  rw [← sum_filter]
+  apply le_of_eq
+  apply sum_congr rfl
+  intro p hp
+  have h := bounds p hp
+  rw [show n-(n-p) = p by omega]
+
+/-- A reflected partner always exists. It may be arbitrarily far out. -/
+theorem arbitrarily_late_partner {D n : ℕ} (hD : 2 ≤ D) (hn : Clean D n)
+    (hne : (band D).Nonempty) (K : ℕ) :
+    ∃ m ≥ K, Clean D m ∧ (∀ q ∈ band D, q ∣ n+m) ∧
+      (∑ p ∈ band D, 1/(p : ℝ)) + 1/((band D).min' hne : ℝ) ≤
+        mass D n + mass D m := by
+  let T := (2*D).factorial * (n+K+2*D+1)
+  have ht : n+K+2*D+1 ≤ T := by
+    have := Nat.mul_le_mul_right (n+K+2*D+1) (Nat.factorial_pos (2*D))
+    simpa only [one_mul] using this
+  have div (q : ℕ) (hq : q.Prime) (hs : q ≤ 2*D) : q ∣ T :=
+    dvd_mul_of_dvd_left (Nat.dvd_factorial hq.pos hs) _
+  have mirror (q : ℕ) (hq : q ∈ band D) : q ∣ n+(T-n) := by
+    rw [Nat.add_sub_of_le (by omega : n ≤ T)]
+    exact div q (info hq).2.2 (info hq).2.1
+  have hm : Clean D (T-n) := by
+    refine ⟨by omega, ?_, ?_⟩
+    · intro q hq hs
+      exact Nat.dvd_sub (div q hq (by omega)) (hn.2.1 q hq hs)
+    · intro q hq hd
+      exact hn.2.2 q hq ((Nat.dvd_add_iff_left hd).mp (mirror q hq))
+  exact ⟨T-n, by omega, hm, mirror, mirror_mass hD hn hm mirror hne⟩
+
 end
 end Erdos460.ReflectedBand
 #print axioms Erdos460.ReflectedBand.disjoint_blockers
 #print axioms Erdos460.ReflectedBand.mirror_mass
+#print axioms Erdos460.ReflectedBand.mass_le_weight
+#print axioms Erdos460.ReflectedBand.arbitrarily_late_partner
