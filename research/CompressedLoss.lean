@@ -151,6 +151,7 @@ theorem pooled_upper {N D L : ℕ} (hd : 0 < D) (S : Finset ℕ)
   let T := S.filter fun m => N-m < D
   let A := S.filter fun m => ¬ N-m < D
   have near : weight N T ≤ headCost N D := by
+    unfold headCost weight
     apply sum_le_sum_of_subset_of_nonneg
     · intro m hm
       obtain ⟨h,k⟩ := mem_filter.mp hm
@@ -366,6 +367,34 @@ theorem dyadic_cap (n B : ℕ) (hb : 2 ≤ B) : loadBand n B (2*B) ≤ 1/2 := by
         (by positivity) (by norm_num)]
       linarith
 
+/-- An explicit logarithmic threshold. D can be the product of the
+primes through B. The count of units is the full Euler totient. -/
+theorem logarithmic_window {n B D L : ℕ} {C ε : ℝ} (hb : 2 ≤ B) (hd : 0 < D)
+    (wheel : ∀ p : ℕ, p.Prime → p ≤ B → p ∣ D) (hn : L*D < n)
+    (low : forcedWeight n ≤ C) (he : 0 ≤ ε)
+    (scale : (C + initialCost D)*D ≤ ε*((units D).card * Real.log ((L:ℝ)+1))) :
+    1-ε ≤ loadBand n B (L*D) := by
+  have b := log_add_one_le_harmonic L
+  rw [harmonic_eq_sum_Icc,Rat.cast_sum] at b
+  simp only [Rat.cast_inv,Rat.cast_natCast,Nat.cast_add,Nat.cast_one] at b
+  have eq : budget D L = (∑ i ∈ Icc 1 L, (i:ℝ)⁻¹) / D := by
+    unfold budget
+    rw [sum_div]
+    apply sum_congr rfl
+    intro i _
+    rw [div_eq_mul_inv,one_mul,mul_inv_rev,div_eq_mul_inv,mul_comm]
+  have x : (units D).card * Real.log ((L:ℝ)+1) ≤ pooled D L * D := by
+    unfold pooled
+    rw [eq,mul_assoc,div_mul_cancel₀ _ (by positivity : (D:ℝ) ≠ 0)]
+    exact mul_le_mul_of_nonneg_left b (by positivity)
+  apply compressed_pressure hb hd wheel hn low
+  have cost : 0 ≤ initialCost D := by unfold initialCost; positivity
+  have base : C + initialCost D ≤ ε * pooled D L := by
+    apply le_of_mul_le_mul_right _ (by positivity : (0:ℝ) < D)
+    rw [mul_assoc]
+    exact scale.trans (mul_le_mul_of_nonneg_left x he)
+  exact base.trans (mul_le_mul_of_nonneg_left (le_add_of_nonneg_left cost) he)
+
 end
 end Erdos460.Quotient
 #print axioms Erdos460.Quotient.pooled_lower
@@ -375,3 +404,4 @@ end Erdos460.Quotient
 #print axioms Erdos460.Quotient.joint_bound
 #print axioms Erdos460.Quotient.head_le
 #print axioms Erdos460.Quotient.dyadic_cap
+#print axioms Erdos460.Quotient.logarithmic_window
