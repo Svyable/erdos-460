@@ -270,7 +270,7 @@ theorem edge_sound {P n a r : ℕ} (ha : a < n) (he : Edge P n a r) :
 
 /-- A short interval of *unlabelled* edges rules out a different endpoint.
 Here p is the first prime separating the endpoints. -/
-theorem separate_band {n x L U p : ℕ} (hlu : p ≤ L) (hun : U < n) (hux : U < x)
+theorem separate_band {n x L U p : ℕ} (hlu : p ≤ L) (hux : U < x)
     (hp : p.Prime) (hne : ¬ n ≡ x [MOD p])
     (hsmall : ∀ q < p, q.Prime → n ≡ x [MOD q])
     (hlen : L + p * 2 ^ ((n - x + (x - n)) * (x - n % p)).primeFactors.card ≤ U + 1) :
@@ -333,6 +333,179 @@ theorem separate_band {n x L U p : ℕ} (hlu : p ≤ L) (hun : U < n) (hux : U <
   exact (hprime.coprime_iff_not_dvd.mp (Nat.Coprime.of_dvd_left hx co))
     (dvd_mul_of_dvd_left hd _)
 
+/-! Charge information to surviving offsets, with the endpoint held fixed. -/
+
+private def light (W : Finset ℕ) (k : ℕ) :=
+  W.powerset.filter fun t => t.card ≤ k
+
+private theorem light_bound (W : Finset ℕ) (k : ℕ) :
+    (light W k).card ≤ (W.card + 1) ^ k := by
+  induction k with
+  | zero =>
+    have h : light W 0 ⊆ {∅} := by
+      intro t ht
+      exact mem_singleton.mpr (card_eq_zero.mp
+        (Nat.eq_zero_of_le_zero (mem_filter.mp ht).2))
+    simpa using card_le_card h
+  | succ k ih =>
+    let A := (W ×ˢ light W k).image fun x => insert x.1 x.2
+    have sub : light W (k+1) ⊆ A ∪ light W k := by
+      intro t ht
+      obtain ⟨hs,hc⟩ := mem_filter.mp ht
+      have htw := mem_powerset.mp hs
+      by_cases he : t = ∅
+      · exact mem_union_right _ (mem_filter.mpr ⟨hs, by simp [he]⟩)
+      obtain ⟨a,ha⟩ := nonempty_iff_ne_empty.mpr he
+      have htk : t.erase a ∈ light W k := mem_filter.mpr
+        ⟨mem_powerset.mpr ((erase_subset _ _).trans htw), by
+          rw [card_erase_of_mem ha]; omega⟩
+      exact mem_union_left _ (mem_image.mpr ⟨(a, t.erase a),
+        mem_product.mpr ⟨htw ha, htk⟩, insert_erase ha⟩)
+    have hA : A.card ≤ W.card * (light W k).card :=
+      card_image_le.trans (le_of_eq (card_product _ _))
+    calc
+      _ ≤ A.card + (light W k).card := (card_le_card sub).trans (card_union_le _ _)
+      _ ≤ W.card * (light W k).card + (light W k).card := Nat.add_le_add_right hA _
+      _ = (light W k).card * (W.card+1) := by ring
+      _ ≤ _ := by rw [pow_succ]; exact Nat.mul_le_mul_right _ ih
+
+/-- S consists of translates m, as in roughSet. The probed support is
+{n-m : m ∈ S} + h, with no recomputation of roughness at n+h. -/
+def word (n : ℕ) (S W : Finset ℕ) (h : ℕ) : Finset ℕ :=
+  W.filter fun a => h ≤ a ∧ a - h ≤ n ∧ n - (a - h) ∈ S
+
+/-- No assumptions on the structure of the bitmap. H is any set of
+shifts the same nonadaptive probe set W can distinguish. -/
+theorem sparse_charge (n k : ℕ) (S W H : Finset ℕ)
+    (hinj : Set.InjOn (word n S W) H) :
+    (k+1) * (H.card - (W.card+1)^k) ≤ W.card * S.card := by
+  classical
+  let J := H.filter fun h => (word n S W h).card ≤ k
+  have hJ : J.card ≤ (W.card+1)^k := by
+    apply le_trans _ (light_bound W k)
+    apply card_le_card_of_injOn (word n S W)
+    · intro h hh
+      exact mem_filter.mpr ⟨mem_powerset.mpr (filter_subset _ _), (mem_filter.mp hh).2⟩
+    · exact hinj.mono (show (J : Set ℕ) ⊆ H from filter_subset _ _)
+  have hc : H.card - (W.card+1)^k ≤ (H \ J).card := by
+    have hx := card_sdiff_add_card_eq_card (show J ⊆ H from filter_subset _ _)
+    omega
+  let test (a h : ℕ) := h ≤ a ∧ a - h ≤ n ∧ n - (a - h) ∈ S
+  have hcol (a : ℕ) : ((H \ J).filter (test a)).card ≤ S.card := by
+    apply card_le_card_of_injOn (fun h => n - (a - h))
+    · exact fun _ hh => (mem_filter.mp hh).2.2.2
+    · intro i hi j hj he
+      have hi' : test a i := (mem_filter.mp hi).2
+      have hj' : test a j := (mem_filter.mp hj).2
+      unfold test at hi' hj'
+      change n - (a - i) = n - (a - j) at he
+      omega
+  calc
+    _ ≤ (k+1) * (H \ J).card := Nat.mul_le_mul_left _ hc
+    _ = ∑ _h ∈ H \ J, (k+1) := by rw [sum_const, smul_eq_mul, mul_comm]
+    _ ≤ ∑ h ∈ H \ J, (word n S W h).card := by
+      apply sum_le_sum
+      intro h hh
+      obtain ⟨hm,hnot⟩ := mem_sdiff.mp hh
+      exact Nat.lt_of_not_ge fun he => hnot (mem_filter.mpr ⟨hm, he⟩)
+    _ = ∑ h ∈ H \ J, ∑ a ∈ W, if test a h then 1 else 0 := by
+      apply sum_congr rfl
+      intro h _
+      rw [← sum_filter]
+      simp [test, word]
+    _ = ∑ a ∈ W, ((H \ J).filter (test a)).card := by
+      rw [sum_comm]
+      apply sum_congr rfl
+      intro a _
+      rw [← sum_filter]
+      simp
+    _ ≤ ∑ _a ∈ W, S.card := sum_le_sum fun a _ => hcol a
+    _ = _ := by simp
+
+/-- The information lower bound in units of reciprocal mass. -/
+noncomputable def score (k T : ℕ) (W H : Finset ℕ) : ℝ :=
+  (((k+1) * (H.card - (W.card+1)^k) : ℕ) : ℝ) / ((W.card : ℝ) * T)
+
+theorem score_le_weight {n k T : ℕ} {S W H : Finset ℕ}
+    (hw : W.Nonempty) (ht : 0 < T) (hs : ∀ m ∈ S, m < n ∧ n-m ≤ T)
+    (hinj : Set.InjOn (word n S W) H) :
+    score k T W H ≤ weight n S := by
+  have hw' := card_pos.mpr hw
+  calc
+    _ ≤ (S.card : ℝ) / T := by
+      unfold score
+      apply (div_le_div_iff₀ (by positivity) (by positivity)).mpr
+      have h : (((k+1) * (H.card - (W.card+1)^k) : ℕ) : ℝ) ≤
+          (W.card : ℝ) * S.card := by exact_mod_cast sparse_charge n k S W H hinj
+      exact (mul_le_mul_of_nonneg_right h (by positivity : (0:ℝ) ≤ T)).trans_eq (by ring)
+    _ = ∑ _m ∈ S, (1:ℝ) / T := by rw [sum_const, nsmul_eq_mul, ← mul_div_assoc, mul_one]
+    _ ≤ weight n S := by
+      apply sum_le_sum
+      intro m hm
+      obtain ⟨h1,h2⟩ := hs m hm
+      exact one_div_le_one_div_of_le (by exact_mod_cast Nat.sub_pos_of_lt h1)
+        (by exact_mod_cast h2)
+
+structure Packet (n : ℕ) where
+  S : Finset ℕ
+  W : Finset ℕ
+  H : Finset ℕ
+  k : ℕ
+  Y : ℕ
+  scale : ∃ j : ℕ, 2 ≤ j ∧ Y = 2 ^ j
+  complete : 2 * Y ≤ n
+  bitmap : S = (roughSet n).filter (fun m => Y ≤ n - m ∧ n - m < 2 * Y)
+  columns : W ⊆ Ico Y (3 * Y)
+  shifts : H ⊆ range Y
+  many : Y ≤ 2 * H.card
+  probes : W.Nonempty
+  decode : Set.InjOn (word n S W) H
+
+private theorem Packet.support {n : ℕ} (i : Packet n) : i.S ⊆ roughSet n := by
+  rw [i.bitmap]
+  exact filter_subset _ _
+
+private theorem Packet.bound {n : ℕ} (i : Packet n) :
+    score i.k (2*i.Y) i.W i.H ≤ weight n i.S := by
+  refine score_le_weight i.probes ?_ ?_ i.decode
+  · obtain ⟨j, _, hj⟩ := i.scale
+    rw [hj]
+    positivity
+  · intro m hm
+    have hs : m ∈ roughSet n := i.support hm
+    rw [i.bitmap] at hm
+    unfold roughSet at hs
+    exact ⟨(mem_Ico.mp (mem_filter.mp hs).1).2, (mem_filter.mp hm).2.2.le⟩
+
+theorem packet_bound {n : ℕ} (F : Finset (Packet n))
+    (hd : Set.Pairwise (↑F) (fun i j => Disjoint i.S j.S)) :
+    ∑ i ∈ F, score i.k (2*i.Y) i.W i.H ≤ ProblemSpec.forcedWeight n := by
+  classical
+  calc
+    _ ≤ ∑ i ∈ F, weight n i.S :=
+      sum_le_sum fun i _ => i.bound
+    _ = weight n (F.biUnion Packet.S) := by
+      unfold weight
+      rw [sum_biUnion hd]
+    _ ≤ ProblemSpec.forcedWeight n := by
+      unfold ProblemSpec.forcedWeight weight
+      apply sum_le_sum_of_subset_of_nonneg
+      · intro m hm
+        obtain ⟨i, _, hi⟩ := mem_biUnion.mp hm
+        exact i.support hi
+      · intros; positivity
+
+/-- Explicit remaining premise at the repository's pointwise quantifiers. -/
+theorem rough_of_decoding (h : ∀ C : ℝ, ∃ K : ℕ, ∀ n ≥ K,
+    ∃ F : Finset (Packet n), Set.Pairwise (↑F) (fun i j => Disjoint i.S j.S) ∧
+      C < ∑ i ∈ F, score i.k (2*i.Y) i.W i.H) : ProblemSpec.RoughDiverges true := by
+  intro C
+  obtain ⟨K,hK⟩ := h C
+  refine ⟨K, ?_⟩
+  intro n hn _ _
+  obtain ⟨F, hd, hF⟩ := hK n hn
+  exact hF.trans_le (packet_bound F hd)
+
 #print axioms clear_iff_rough
 #print axioms sameWord_iff
 #print axioms realize_word
@@ -342,5 +515,9 @@ theorem separate_band {n x L U p : ℕ} (hlu : p ≤ L) (hun : U < n) (hux : U <
 #print axioms unit_progression
 #print axioms edge_sound
 #print axioms separate_band
+#print axioms sparse_charge
+#print axioms score_le_weight
+#print axioms packet_bound
+#print axioms rough_of_decoding
 
 end Erdos460.Recovery
