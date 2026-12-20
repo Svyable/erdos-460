@@ -1,0 +1,46 @@
+name: Short owner spacing
+on:
+  pull_request:
+    paths:
+      - 'research/same-endpoint-path-gap/**'
+      - '.github/workflows/short-owner-spacing.yml'
+  push:
+    branches: [research/short-owner-spacing]
+permissions:
+  contents: read
+jobs:
+  replay:
+    runs-on: ubuntu-latest
+    timeout-minutes: 15
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          ref: ${{ github.event.pull_request.head.sha || github.sha }}
+          persist-credentials: false
+      - name: Replay pinned Lean
+        shell: bash
+        env:
+          TARGET: ${{ github.event.pull_request.head.sha || github.sha }}
+        run: |
+          set -euo pipefail
+          test "$(git rev-parse HEAD)" = "$TARGET"
+          curl --proto '=https' -fsSL --retry 3 https://github.com/leanprover/lean4/releases/download/v4.36.0/lean-4.36.0-linux.tar.zst -o "$RUNNER_TEMP/lean.tar.zst"
+          mkdir "$RUNNER_TEMP/lean" "$RUNNER_TEMP/proofs"
+          tar --zstd -xf "$RUNNER_TEMP/lean.tar.zst" -C "$RUNNER_TEMP/lean" --strip-components=1
+          export PATH="$RUNNER_TEMP/lean/bin:$PATH"
+          export LEAN_PATH="$RUNNER_TEMP/proofs"
+          src=research/same-endpoint-path-gap/PathGapBudget.lean
+          if grep -En '\b(sorry|admit|native_decide|sorryAx)\b|^[[:space:]]*(axiom|constant)[[:space:]]' "$src"; then exit 1; fi
+          lean -DwarningAsError=true -o "$LEAN_PATH/PathGapBudget.olean" "$src" | tee "$RUNNER_TEMP/audit.log"
+          test -s "$LEAN_PATH/PathGapBudget.olean"
+          lean -DwarningAsError=true -o "$LEAN_PATH/ShortOwnerSpacing.olean" research/same-endpoint-path-gap/ShortOwnerSpacing.lean | tee "$RUNNER_TEMP/owner.log"
+          leanchecker -v ShortOwnerSpacing
+          python3 - "$RUNNER_TEMP/owner.log" <<'PY'
+          import pathlib, re, sys
+          s = pathlib.Path(sys.argv[1]).read_text()
+          for name in ("short_edge_owner_unique", "repeats_below_cutoff"):
+              hit = re.search(r"'" + re.escape("Erdos460.PathGapBudget." + name) + r"' depends on axioms: \[([^\]]*)\]", s)
+              assert hit or ("'" + "Erdos460.PathGapBudget." + name + "' does not depend on any axioms") in s, s
+              if hit:
+                  assert set(filter(None, map(str.strip, hit.group(1).split(",")))) <= {"propext","Classical.choice","Quot.sound"}, hit.group()
+          PY
