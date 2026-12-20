@@ -62,7 +62,7 @@ theorem tracks_bounded (D H K : ℕ) :
     have e : b%W + r = z + W := by dsimp [r]; omega
     change (b+r%W)%W = z%W
     calc
-      _ = (b%W + r)%W := by rw [Nat.add_mod b, Nat.mod_mod, Nat.add_mod (b%W), Nat.mod_mod]
+      _ = (b%W + r)%W := by rw [Nat.add_mod b, Nat.mod_mod, Nat.add_mod (b%W) r W, Nat.mod_mod]
       _ = z%W := by rw [e, Nat.add_mod_right]
   exact (eq.of_dvd hd).trans (hz q hmem)
 
@@ -150,6 +150,56 @@ theorem exact_prefix {D H n a : ℕ} (h : Tracks D H n)
       have dn := (Nat.dvd_sub_iff_left (le.trans h.1.le) (dvd_refl _)).mp hd
       exact (not_le_of_gt (afterSpec D).1) ((support_iff h pq le).mp dn)
 
+private theorem period_le (H : ℕ) : period H ≤ 4 ^ H := by
+  have eq : primesThrough H = (range (H+1)).filter Nat.Prime := by
+    ext q
+    simp only [primesThrough, mem_filter, mem_Icc, mem_range]
+    constructor
+    · rintro ⟨⟨_,le⟩,pr⟩
+      exact ⟨by omega,pr⟩
+    · rintro ⟨lt,pr⟩
+      exact ⟨⟨pr.two_le,by omega⟩,pr⟩
+  unfold period
+  rw [eq]
+  exact primorial_le_four_pow H
+
+/-- Arbitrarily many consecutive empty dyadic shells at one endpoint.
+The first shell starts just above p. All primes in (D,H] miss n.
+The same assignment also blocks every prime offset above p through H. -/
+theorem simultaneous_void (k K D : ℕ) (hD : 2^k < D) (h : 2 ≤ D) :
+    ∃ p n : ℕ, p.Prime ∧ D < p ∧ p ≤ 2*D ∧ K ≤ n ∧
+      p^2 < n ∧ n ≤ K + p^2 + 4^(p^2) ∧ Clean D n ∧
+      (∀ q : ℕ, q.Prime → q ≤ p^2 → (q ∣ n ↔ q ≤ D)) ∧
+      (∀ a : ℕ, 0 < a → a < p^2 → (Rough (n-a) a ↔ a = 1 ∨ a = p)) ∧
+      (∀ a : ℕ, p < a → a ≤ 2^k*p → ¬ Rough (n-a) a) := by
+  let p := afterPrime D
+  have lo : D < p := (afterSpec D).1
+  obtain ⟨r,pr,lr,ur⟩ := Nat.exists_prime_lt_and_le_two_mul D (by omega)
+  have hi : p ≤ 2*D := (afterLe lr pr).trans ur
+  have cut : 2*D ≤ p^2 := by nlinarith
+  obtain ⟨n,late,ub,tr⟩ := tracks_bounded D (p^2) K
+  have hn := tr.1
+  have size := period_le (p^2)
+  have clean : Clean D n := by
+    refine ⟨by omega, ?_, ?_⟩
+    · intro q hq le
+      exact (support_iff tr hq (by omega)).mpr le
+    · intro q hq
+      obtain ⟨mem,prq⟩ := mem_filter.mp hq
+      obtain ⟨l,u⟩ := mem_Ioc.mp mem
+      exact fun d => (not_le_of_gt l) ((support_iff tr prq (u.trans cut)).mp d)
+  have profile (a : ℕ) (pos : 0 < a) (lt : a < p^2) :
+      Rough (n-a) a ↔ a = 1 ∨ a = p :=
+    exact_prefix tr pos lt.le (by omega) (Or.inr lt)
+  refine ⟨p,n,(afterSpec D).2,lo,hi,late,hn,by omega,clean,
+    fun _ hq le => support_iff tr hq le, profile, ?_⟩
+  intro a ha le rough
+  have up : 2^k*p < p^2 := by
+    rw [sq]
+    exact Nat.mul_lt_mul_of_pos_right (hD.trans lo) (by omega)
+  have := (profile a (by omega) (le.trans_lt up)).mp rough
+  omega
+
 private theorem distinct_divisors (S : Finset ℕ) (M : ℕ)
     (pr : ∀ q ∈ S, Nat.Prime q) (div : ∀ q ∈ S, q ∣ M) :
     (∏ q ∈ S, q) ∣ M := by
@@ -209,7 +259,8 @@ theorem path_height {n k Q b : ℕ} (v : ℕ → ℕ) (inc : StrictMono v)
         | zero => simp
         | succ t ih =>
           rw [sum_range_succ]
-          have h := inc (Nat.lt_succ_self t)
+          have h : v t < v (t+1) := inc (Nat.lt_succ_self t)
+          rw [Nat.succ_eq_add_one]
           unfold gap at *
           omega
       omega
@@ -240,8 +291,9 @@ theorem path_height {n k Q b : ℕ} (v : ℕ → ℕ) (inc : StrictMono v)
     obtain ⟨hir,small⟩ := mem_filter.mp hi
     have lt := mem_range.mp hir
     have even := ev i lt
-    have pos := inc (Nat.lt_succ_self i)
+    have pos : v i < v (i+1) := inc (Nat.lt_succ_self i)
     have top := (inc.monotone (show i+1 ≤ k from lt)).trans stop
+    have gp : 0 < gap i := Nat.sub_pos_of_lt pos
     have eg : v i + 2*(gap i/2) = v (i+1) := by unfold gap at *; omega
     refine ⟨gap i/2,mem_Icc.mpr ⟨by omega, by omega⟩,?_⟩
     rw [eg]
@@ -255,9 +307,9 @@ theorem path_height {n k Q b : ℕ} (v : ℕ → ℕ) (inc : StrictMono v)
     _ ≤ Q ^ (S.image v).card := Nat.pow_le_pow_right (by omega)
       (by rw [card_image_of_injective _ inc.injective]; exact count)
     _ = ∏ _q ∈ S.image v, Q := by rw [prod_const]
-    _ ≤ ∏ q ∈ S.image v, q := prod_le_prod' (fun q hq => (src q hq).2)
+    _ ≤ ∏ q ∈ S.image v, q := prod_le_prod (fun q hq => (src q hq).2)
     _ ≤ ∏ j ∈ Icc 1 b, (n-2*j) := Nat.le_of_dvd positive div
-    _ ≤ ∏ _j ∈ Icc 1 b, n := prod_le_prod' (fun _ _ => Nat.sub_le _ _)
+    _ ≤ ∏ _j ∈ Icc 1 b, n := prod_le_prod (fun _ _ => Nat.sub_le _ _)
     _ = n ^ b := by rw [prod_const, Nat.card_Icc]; simp
 
 end
@@ -269,3 +321,4 @@ end Erdos460.ReflectedBand
 #print axioms Erdos460.ReflectedBand.exact_prefix
 #print axioms Erdos460.ReflectedBand.short_edge_product
 #print axioms Erdos460.ReflectedBand.path_height
+#print axioms Erdos460.ReflectedBand.simultaneous_void
