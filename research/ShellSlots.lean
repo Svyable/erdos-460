@@ -276,7 +276,7 @@ theorem void_iff_aligned {n T : ℕ} (hn : 2*T+1 < n) :
     have aux : ∀ p : ℕ, p ≤ 2*T → p.Prime → p ∣ n := by
       intro p
       induction p using Nat.strong_induction_on with
-      | h p ih =>
+      | ind p ih =>
         intro le hp
         by_contra ne
         have small : aligned n (p-1) := by
@@ -286,7 +286,7 @@ theorem void_iff_aligned {n T : ℕ} (hn : 2*T+1 < n) :
         have hit := first_missing hp ne small (by omega)
         have := hp.two_le
         rw [all _ (by omega) (by omega)] at hit
-        exact notMem_empty _ hit
+        simp at hit
     exact fun p hp le => aux p le hp
   · intro h B hb le
     exact aligned_empty h hb (by omega) hn
