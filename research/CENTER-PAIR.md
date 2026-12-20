@@ -71,3 +71,36 @@ A bounded successor therefore forces a bounded old prefix. This still
 leaves the tail beyond the cutoff and the growth of the old mass open.
 At Q = 116, indirect loss really occurs. The old translate 11 at
 offset 105 is coprime to 117 but loses to the newly selected 77.
+
+## Alternating changes without a window cutoff
+
+Write U for the new selections below Q and L for old selections lost.
+For a blocker b missing in the opposite scan, discard all its primes
+already used by the opposite anchor or by an earlier opposite selection.
+At least one prime is discarded. Put d = Q−b. Each remaining prime p
+can pay for at most one child because the children are pairwise coprime.
+Its price is 1/(d+2p) for even Q and 1/(d+p) otherwise. Sum these prices
+to obtain capacity. This calculation only looks at the prefix above b.
+
+The two bounds in both_charges hold at every Q. The old weight of
+indirect losses is at most the capacity of U. The old weight of U
+is at most the reverse capacity of L. Each child chooses one conflict.
+The injection into blocker-prime pairs handles ties and different
+chain depths at once.
+
+For Q the primorial through Y ≥ 2 and 1 ≤ t with 4^t ≤ Y+1, global_transfer
+bounds the full old weight plus 1/(Q+1) by the successor weight plus
+1/(2t) and the sum over U of positive parts of capacity minus 1/d.
+Only translates with at least three distinct primes contribute.
+At Q = 7902 the new translate 7843 = 11·23·31 blocks both 7781 and
+7799. Their weights total 1/121 + 1/103 > 1/59. This refutes paying
+for every individual family with its parent's weight at general Q.
+
+The separate long_jumps bound is uniform. Collect every old selection
+with any new blocker at offset d satisfying d² ≤ the old offset.
+Together these losses cost at most 1/t. There are at most Y/t children
+per blocker by the prime product bound. The d are distinct and exceed Y,
+so summing 1/d² costs at most 1/Y. This estimate does not assume the
+successor is bounded. A remaining loss must have every new blocker at
+offset strictly above the square root of its own offset. Controlling
+branching in that range and proving growth at general endpoints remain open.

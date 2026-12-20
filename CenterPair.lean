@@ -568,17 +568,17 @@ theorem no_branch {Q n b : ℕ} {A : Finset ℕ} (g : Greedy true n A)
         exact mul_le_of_le_one_left (by positivity) (by exact_mod_cast size)
   exact max_eq_left (sub_nonpos.mpr le)
 
-/-- Simultaneous charge for arbitrary subsets of losses across all
-depths. Different children cannot use the same outgoing prime. -/
-theorem chain_charge {Q n : ℕ} {A D U : Finset ℕ} (g : Greedy true n A)
-    (sub : D ⊆ A) (clean : ∀ m ∈ D, m.Coprime Q)
-    (valid : ∀ b ∈ U, b < Q ∧ b.Coprime Q)
-    (hit : ∀ m ∈ D, ∃ b ∈ U, m < b ∧ ¬ m.Coprime b) :
-    weight Q D ≤ ∑ b ∈ U, capacity Q n A b := by
+/-- A prime is charged at most once even when the losses come from
+different depths. The price can depend on both blocker and prime. -/
+private theorem charge_by {Q n : ℕ} {A D U : Finset ℕ} (g : Greedy true n A)
+    (sub : D ⊆ A) (price : ℕ → ℕ → ℝ) (nn : ∀ b p, 0 ≤ price b p)
+    (hit : ∀ m ∈ D, ∃ b ∈ U, m < b ∧ ∃ p : ℕ,
+      p.Prime ∧ p ∣ m ∧ p ∣ b ∧ 1 / ((Q-m:ℕ):ℝ) ≤ price b p) :
+    weight Q D ≤ ∑ b ∈ U, ∑ p ∈ unused n A b, price b p := by
   classical
   choose! b hb using hit
-  have wit : ∀ m ∈ D, ∃ p : ℕ, p.Prime ∧ p ∣ m ∧ p ∣ b m :=
-    fun m hm => Nat.Prime.not_coprime_iff_dvd.mp (hb m hm).2.2
+  have wit : ∀ m ∈ D, ∃ p : ℕ, p.Prime ∧ p ∣ m ∧ p ∣ b m ∧
+      1 / ((Q-m:ℕ):ℝ) ≤ price (b m) p := fun m hm => (hb m hm).2.2
   choose! p hp using wit
   let e : ℕ → (Σ _ : ℕ, ℕ) := fun m => ⟨b m,p m⟩
   have inj : Set.InjOn e (D : Set ℕ) := by
@@ -588,13 +588,13 @@ theorem chain_charge {Q n : ℕ} {A D U : Finset ℕ} (g : Greedy true n A)
     have py : p x ∣ y := by rw [same]; exact (hp y hy).2.1
     exact (Nat.Prime.not_coprime_iff_dvd.mpr ⟨p x,(hp x hx).1,(hp x hx).2.1,py⟩)
       (g.1.2 (sub hx) (sub hy) ne)
-  unfold weight capacity
+  unfold weight
   rw [sum_sigma']
-  refine sum_le_sum_of_injOn e inj ?_ ?_ (by intros; positivity)
+  refine sum_le_sum_of_injOn e inj ?_ ?_ (by intros; apply nn)
   · intro z hz
     obtain ⟨m,hm,rfl⟩ := mem_image.mp hz
     obtain ⟨hu,mb,_⟩ := hb m hm
-    obtain ⟨pr,pm,pb⟩ := hp m hm
+    obtain ⟨pr,pm,pb,_⟩ := hp m hm
     change (⟨b m,p m⟩ : Σ _ : ℕ, ℕ) ∈ U.sigma (unused n A)
     refine mem_sigma.mpr ⟨hu,?_⟩
     unfold unused
@@ -605,14 +605,26 @@ theorem chain_charge {Q n : ℕ} {A D U : Finset ℕ} (g : Greedy true n A)
     · intro c hc bc pc
       exact (Nat.Prime.not_coprime_iff_dvd.mpr ⟨_,pr,pm,pc⟩)
         (g.1.2 (sub hm) hc (ne_of_lt (lt_trans mb bc)))
-  · intro m hm
-    obtain ⟨hu,mb,_⟩ := hb m hm
-    obtain ⟨lt,cb⟩ := valid _ hu
-    have := spacing (clean m hm) cb mb (hp m hm).2.1 (hp m hm).2.2
-    have pos : 0 < Q-b m + stride Q (p m) := by omega
-    change (1:ℝ) / ((Q-m:ℕ):ℝ) ≤ 1 / ((Q-b m + stride Q (p m):ℕ):ℝ)
-    apply one_div_le_one_div_of_le (by positivity)
-    exact_mod_cast (show Q-b m + stride Q (p m) ≤ Q-m by omega)
+  · exact fun m hm => (hp m hm).2.2.2
+
+/-- Simultaneous charge for arbitrary subsets of losses across all
+depths. Different children cannot use the same outgoing prime. -/
+theorem chain_charge {Q n : ℕ} {A D U : Finset ℕ} (g : Greedy true n A)
+    (sub : D ⊆ A) (clean : ∀ m ∈ D, m.Coprime Q)
+    (valid : ∀ b ∈ U, b < Q ∧ b.Coprime Q)
+    (hit : ∀ m ∈ D, ∃ b ∈ U, m < b ∧ ¬ m.Coprime b) :
+    weight Q D ≤ ∑ b ∈ U, capacity Q n A b := by
+  refine charge_by g sub (fun b p => 1 / ((Q-b + stride Q p:ℕ):ℝ))
+    (by intros; positivity) ?_
+  intro m hm
+  obtain ⟨b,hu,mb,bad⟩ := hit m hm
+  obtain ⟨p,pr,pm,pb⟩ := Nat.Prime.not_coprime_iff_dvd.mp bad
+  refine ⟨b,hu,mb,p,pr,pm,pb,?_⟩
+  have h := valid b hu
+  have := spacing (clean m hm) h.2 mb pm pb
+  have pos : 0 < Q-b + stride Q p := by omega
+  apply one_div_le_one_div_of_le (by positivity)
+  exact_mod_cast (show Q-b + stride Q p ≤ Q-m by omega)
 
 /-- New selections below the shared center. -/
 def gains (Q : ℕ) (A B : Finset ℕ) := (B.erase Q) \ A
@@ -713,6 +725,110 @@ theorem global_transfer {Y t : ℕ} {A B : Finset ℕ}
   change weight Q ((A \ B) \ D) ≤ 1 / (2 * (t:ℝ)) at cost
   linarith
 
+private theorem square_sum {Q Y : ℕ} {U : Finset ℕ} (hy : 0 < Y)
+    (far : ∀ b ∈ U, Y < Q-b) :
+    (∑ b ∈ U, (1:ℝ) / (((Q-b)^2:ℕ):ℝ)) ≤ 1 / (Y:ℝ) := by
+  let f := fun i : ℕ => (1:ℝ) / ((Y:ℝ)+i)
+  let e := fun b : ℕ => Q-b-Y-1
+  have inj : Set.InjOn e (U : Set ℕ) := by
+    intro b hb c hc eq
+    have := far b hb
+    have := far c hc
+    unfold e at eq
+    omega
+  calc
+    _ ≤ ∑ i ∈ range Q, (f i - f (i+1)) := by
+      refine sum_le_sum_of_injOn e inj ?_ ?_ ?_
+      · intro i hi
+        obtain ⟨b,hb,rfl⟩ := mem_image.mp hi
+        have := far b hb
+        exact mem_range.mpr (by unfold e; omega)
+      · intro b hb
+        have := far b hb
+        have eq : Q-b = Y+e b+1 := by unfold e; omega
+        rw [eq]
+        unfold f
+        push_cast
+        rw [← add_assoc (Y:ℝ) (e b:ℝ) 1]
+        have pos : 0 < (Y:ℝ)+(e b:ℝ) := by positivity
+        field_simp
+        nlinarith
+      · intro i _ _
+        apply sub_nonneg.mpr
+        unfold f
+        apply one_div_le_one_div_of_le (by positivity)
+        push_cast
+        linarith
+    _ ≤ _ := by
+      rw [sum_range_sub']
+      have h : 0 ≤ f Q := by unfold f; positivity
+      simpa [f] using sub_le_self (f 0) h
+
+/-- All indirect losses with any new blocker at most the square root
+of their offset. This bound has no successor-weight hypothesis. -/
+theorem long_jumps {Y t : ℕ} {A B D : Finset ℕ}
+    (g : Greedy true (primorial Y) A) (g' : Greedy true (primorial Y+1) B)
+    (hy : 2 ≤ Y) (ht : 0 < t) (scale : 4^t ≤ Y+1)
+    (sub : D ⊆ A)
+    (hit : ∀ m ∈ D, ∃ b ∈ gains (primorial Y) A B, m < b ∧ ¬ m.Coprime b ∧
+      (primorial Y-b)^2 ≤ primorial Y-m) :
+    weight (primorial Y) D ≤ 1 / (t:ℝ) := by
+  let Q := primorial Y
+  let U := gains Q A B
+  let w := fun b : ℕ => (1:ℝ) / (((Q-b)^2:ℕ):ℝ)
+  have fr : Saturation.Frozen Q Y :=
+    fun _ hp h => (Nat.Prime.dvd_primorial_iff hp).mpr h
+  have info : ∀ b ∈ U, Y < Q-b ∧ t * (unused Q A b).card ≤ Y := by
+    intro b hb
+    obtain ⟨inT,miss⟩ := mem_sdiff.mp hb
+    obtain ⟨ne,inB⟩ := mem_erase.mp inT
+    obtain ⟨pos,lt⟩ := mem_Ico.mp (g'.1.1 inB)
+    change b < Q+1 at lt
+    have cut : b < Q := by omega
+    have delay := release_delay g g' hy fr (basic_delay g hy fr) inB cut miss
+    change 2*(Y+1)+2*(Y+1) ≤ Q+1-b at delay
+    refine ⟨by omega,?_⟩
+    have large : ∀ p ∈ b.primeFactors, 4^t ≤ p := by
+      intro p hp
+      obtain ⟨pr,pb,_⟩ := Nat.mem_primeFactors.mp hp
+      by_contra! h
+      exact (Nat.Prime.not_coprime_iff_dvd.mpr ⟨p,pr,pb,fr p pr (by omega)⟩)
+        (avoid (Q := Q) g' (by omega) le_rfl inB cut)
+    apply (Nat.pow_le_pow_iff_right (by decide : 1 < (4:ℕ))).mp
+    calc
+      4^(t * (unused Q A b).card) = (4^t)^((unused Q A b).card) := pow_mul _ _ _
+      _ ≤ (4^t)^b.primeFactors.card :=
+        Nat.pow_le_pow_right (by positivity) (spent g pos cut miss).le
+      _ = ∏ _p ∈ b.primeFactors, (4:ℕ)^t := by rw [prod_const]
+      _ ≤ ∏ p ∈ b.primeFactors, p := Finset.prod_le_prod large
+      _ ≤ b := Nat.le_of_dvd pos (Nat.prod_primeFactors_dvd _)
+      _ ≤ 4^Y := cut.le.trans (primorial_lt_four_pow Y (by omega)).le
+  have bill : weight Q D ≤ ∑ b ∈ U, ∑ _p ∈ unused Q A b, w b := by
+    refine charge_by g sub (fun b _ => w b) (by intros; unfold w; positivity) ?_
+    intro m hm
+    obtain ⟨b,hb,mb,bad,le⟩ := hit m hm
+    obtain ⟨p,pr,pm,pb⟩ := Nat.Prime.not_coprime_iff_dvd.mp bad
+    refine ⟨b,hb,mb,p,pr,pm,pb,?_⟩
+    have pos : 0 < Q-b := lt_of_le_of_lt (Nat.zero_le _) (info b hb).1
+    unfold w
+    apply one_div_le_one_div_of_le (by positivity)
+    exact_mod_cast le
+  apply (le_div_iff₀ (by positivity : 0 < (t:ℝ))).mpr
+  calc
+    _ ≤ (∑ b ∈ U, ∑ _p ∈ unused Q A b, w b) * (t:ℝ) :=
+      mul_le_mul_of_nonneg_right bill (by positivity)
+    _ ≤ (Y:ℝ) * ∑ b ∈ U, w b := by
+      rw [sum_mul,mul_sum]
+      apply sum_le_sum
+      intro b hb
+      rw [sum_const,nsmul_eq_mul,mul_comm _ (t:ℝ),← mul_assoc]
+      apply mul_le_mul_of_nonneg_right _ (by unfold w; positivity)
+      exact_mod_cast (info b hb).2
+    _ ≤ (Y:ℝ) * (1 / (Y:ℝ)) :=
+      mul_le_mul_of_nonneg_left (square_sum (Y := Y) (Q := Q) (by omega)
+        (fun b hb => (info b hb).1)) (by positivity)
+    _ = 1 := by field_simp
+
 end Erdos460.CenterPair
 #print axioms Erdos460.CenterPair.force
 #print axioms Erdos460.CenterPair.common
@@ -733,3 +849,4 @@ end Erdos460.CenterPair
 #print axioms Erdos460.CenterPair.chain_charge
 #print axioms Erdos460.CenterPair.both_charges
 #print axioms Erdos460.CenterPair.global_transfer
+#print axioms Erdos460.CenterPair.long_jumps

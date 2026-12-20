@@ -50,3 +50,61 @@ for Y in range(2,100):
 print("paired checks, first new offset beyond cutoff",checks,first)
 assert all(counts)
 print("direct, released, indirect",counts)
+
+# Independent full scans using prime support, without depth truncation.
+N = 7903
+factors = [set() for _ in range(N+1)]
+for p in range(2,N+1):
+    if not factors[p]:
+        for m in range(p,N+1,p):
+            factors[m].add(p)
+
+def full(n):
+    selected, used = set(), factors[n].copy()
+    for m in range(n-1,0,-1):
+        if used.isdisjoint(factors[m]):
+            used.update(factors[m])
+            selected.add(m)
+    return selected
+
+def mass(q,s):
+    return sum((Fraction(1,q-m) for m in s),Fraction())
+
+def check_charge(q,n,a,children,parents):
+    step = 2 if q%2==0 else 1
+    cap, assigned = {}, {}
+    for b in parents:
+        available = factors[b]-factors[n]
+        for c in a:
+            if b<c:
+                available.difference_update(factors[c])
+        assert len(available)<len(factors[b])
+        cap[b]=sum((Fraction(1,q-b+step*p) for p in available),Fraction())
+        if len(factors[b])<=2:
+            assert cap[b]<=Fraction(1,q-b)
+        assigned[b]=set()
+    for m in children:
+        b=max(b for b in parents if b>m and gcd(m,b)>1)
+        assigned[b].add(m)
+    assert all(mass(q,assigned[b])<=cap[b] for b in parents)
+    assert mass(q,children)<=sum(cap.values())
+    return sum(max(0,c-Fraction(1,q-b)) for b,c in cap.items()),assigned
+
+centers = list(range(1,601))+[2310,7902]
+for q in centers:
+    a,b=full(q),full(q+1)
+    fresh=b-a-{q}
+    roots={m for m in a if gcd(m,q+1)>1}
+    losses=a-b
+    extra,assigned=check_charge(q,q,a,losses-roots,fresh)
+    check_charge(q,q+1,b,fresh,losses)
+    assert mass(q,a)+Fraction(1,q+1)<=mass(q+1,b)+mass(q,roots)+extra
+    distant={m for m in losses if any((q-z)**2<=q-m and gcd(z,m)>1 for z in fresh)}
+    if q==25:
+        assert 7 in distant
+    if q in (6,30,210,2310):
+        assert mass(q,distant)<=1
+    if q==7902:
+        assert assigned[7843]=={7781,7799}
+        assert mass(q,assigned[7843])>Fraction(1,59)
+print("full scans in both directions",len(centers))
