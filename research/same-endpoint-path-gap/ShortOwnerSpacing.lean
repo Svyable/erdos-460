@@ -18,7 +18,7 @@ theorem short_half_gap_unique {n p H i j : Nat}
     (hp : p.Coprime 2) (hlarge : H ≤ p) (hn : 2 * H ≤ n)
     (hi0 : 0 < i) (hiH : i ≤ H) (hj0 : 0 < j) (hjH : j ≤ H)
     (hi : p ∣ n - 2 * i) (hj : p ∣ n - 2 * j) : i = j := by
-  rcases Nat.lt_trichotomy i j with h | h | h
+  rcases (show i < j ∨ i = j ∨ j < i by omega) with h | h | h
   · have hs := half_gap_spacing hp (by omega) h hi hj
     omega
   · exact h
