@@ -23,7 +23,7 @@ jobs:
           python3 -O research/check_rank_drop.py
           lake build Oscillation
           /usr/bin/time -v lake env lean -DwarningAsError=true -o RankDrop.olean RankDrop.lean | tee rank.log
-          for t in simultaneous_drop rough_drop; do
+          for t in simultaneous_drop rough_drop recurring_drop_with_survivors post_drop; do
             grep -F "'Erdos460.RankDrop.$t' depends on axioms: [propext, Classical.choice, Quot.sound]" rank.log
           done
           lake env bash -c 'export LEAN_PATH="$PWD:$LEAN_PATH"; leanchecker RankDrop'
