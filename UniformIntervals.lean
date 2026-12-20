@@ -654,6 +654,239 @@ theorem missing_growth {q H : ℕ} (hq : q.Prime) (hH : q ≤ H)
   change T < weight n (roughSet n \ tested n H)
   linarith
 
+/-- Harmonic mass of the positive integers through X. -/
+noncomputable def harmonicTo (X : ℕ) : ℝ := ∑ d ∈ Ioc 0 X, 1 / (d : ℝ)
+
+private theorem harmonic_mono {X Y : ℕ} (h : X ≤ Y) : harmonicTo X ≤ harmonicTo Y := by
+  unfold harmonicTo
+  apply sum_le_sum_of_subset_of_nonneg
+  · intro d hd
+    exact mem_Ioc.mpr ⟨(mem_Ioc.mp hd).1, (mem_Ioc.mp hd).2.trans h⟩
+  · intro _ _ _
+    positivity
+
+private theorem harmonic_mul (X Y : ℕ) (hx : 0 < X) :
+    harmonicTo (X*Y) ≤ harmonicTo X + harmonicTo Y := by
+  suffices ∀ k : ℕ, harmonicTo (X*(k+1)) ≤ harmonicTo X + harmonicTo k from
+    (harmonic_mono (Nat.mul_le_mul_left X (Nat.le_succ Y))).trans (this Y)
+  intro k
+  induction k with
+  | zero => simp [harmonicTo]
+  | succ k ih =>
+    let L := X*(k+1)
+    have hl : 0 < L := by unfold L; positivity
+    have he : Ioc 0 (L+X) = Ioc 0 L ∪ Ioc L (L+X) := by
+      ext j
+      simp only [mem_Ioc,mem_union]
+      omega
+    have hd : Disjoint (Ioc 0 L) (Ioc L (L+X)) := by
+      rw [Finset.disjoint_left]
+      intro j hj hj'
+      exact (not_lt_of_ge (mem_Ioc.mp hj).2) (mem_Ioc.mp hj').1
+    have hb : (∑ j ∈ Ioc L (L+X), 1 / (j : ℝ)) ≤ 1 / ((k+1 : ℕ) : ℝ) := by
+      calc
+        _ ≤ ∑ _j ∈ Ioc L (L+X), 1 / (L : ℝ) := by
+          apply sum_le_sum
+          intro j hj
+          apply one_div_le_one_div_of_le
+          · exact_mod_cast hl
+          · exact_mod_cast (mem_Ioc.mp hj).1.le
+        _ = _ := by
+          rw [sum_const, Nat.card_Ioc, Nat.add_sub_cancel_left, nsmul_eq_mul]
+          unfold L
+          rw [Nat.cast_mul]
+          have hx' : (X : ℝ) ≠ 0 := by positivity
+          field_simp
+    rw [Nat.mul_succ X (k+1)]
+    change harmonicTo (L+X) ≤ harmonicTo X + harmonicTo (k+1)
+    unfold harmonicTo
+    rw [he, sum_union hd, sum_Ioc_succ_top (Nat.zero_le k)]
+    exact (add_le_add ih hb).trans_eq (add_assoc _ _ _)
+
+private theorem harmonic_pow (H k : ℕ) (hh : 0 < H) :
+    harmonicTo (H^(k+1)) ≤ ((k : ℝ)+1) * harmonicTo H := by
+  induction k with
+  | zero => simp
+  | succ k ih =>
+    rw [pow_succ H (k+1), Nat.cast_succ]
+    exact (harmonic_mul _ H (by positivity)).trans (by linarith)
+
+/-- A multiplier may use arbitrary powers of primes paid for by n. -/
+def Supported (n : ℕ) (D : Finset ℕ) : Prop :=
+  ∀ d ∈ D, ∀ p : ℕ, p.Prime → p ∣ d → p ∣ n
+
+private theorem age_coprime {n m d : ℕ} (hm : m ∈ roughSet n)
+    (hs : ∀ p : ℕ, p.Prime → p ∣ d → p ∣ n) : (n-m).Coprime d := by
+  classical
+  obtain ⟨hi,hr⟩ := mem_filter.mp hm
+  have hl := (mem_Ico.mp hi).2
+  change Nat.gcd (n-m) d = 1
+  by_contra h
+  obtain ⟨p,hp,hd⟩ := Nat.exists_prime_and_dvd h
+  have ha := dvd_trans hd (Nat.gcd_dvd_left _ _)
+  have hn := hs p hp (dvd_trans hd (Nat.gcd_dvd_right _ _))
+  have hpm : p ∣ m := by simpa only [Nat.sub_sub_self hl.le] using Nat.dvd_sub hn ha
+  rcases hr with he | he
+  · rw [he] at hpm
+    exact hp.not_dvd_one hpm
+  · exact (not_lt_of_ge (Nat.le_of_dvd (by omega) ha)) (he p hp hpm)
+
+/-- The products of surviving ages and supported multipliers have no collisions. -/
+theorem harmonic_packing {n H X : ℕ} {D : Finset ℕ}
+    (hd : D ⊆ Ioc 0 H) (hs : Supported n D) :
+    weight n (tested n X) * (∑ d ∈ D, 1 / (d : ℝ)) ≤ harmonicTo (X*H) := by
+  classical
+  let S := tested n X
+  let f := fun z : ℕ × ℕ => (n-z.1)*z.2
+  have hm {m : ℕ} (h : m ∈ S) : m < n :=
+    (mem_Ico.mp (mem_filter.mp (mem_filter.mp h).1).1).2
+  have hi : Set.InjOn f (↑(S ×ˢ D) : Set (ℕ × ℕ)) := by
+    rintro ⟨m,d⟩ hx ⟨l,e⟩ hy he
+    obtain ⟨h1,h2⟩ := mem_product.mp hx
+    obtain ⟨h3,h4⟩ := mem_product.mp hy
+    change (n-m)*d = (n-l)*e at he
+    have ha : n-m ∣ n-l := by
+      apply (age_coprime (mem_filter.mp h1).1 (hs e h4)).dvd_of_dvd_mul_right
+      rw [← he]
+      exact dvd_mul_right _ _
+    have hb : n-l ∣ n-m := by
+      apply (age_coprime (mem_filter.mp h3).1 (hs d h2)).dvd_of_dvd_mul_right
+      rw [he]
+      exact dvd_mul_right _ _
+    have hab := Nat.dvd_antisymm ha hb
+    have hmn : m < n := hm h1
+    have hln : l < n := hm h3
+    have hml : m = l := by omega
+    rw [hab] at he
+    exact Prod.ext hml (Nat.eq_of_mul_eq_mul_left (by omega : 0 < n-l) he)
+  have hsub : (S ×ˢ D).image f ⊆ Ioc 0 (X*H) := by
+    intro z hz
+    obtain ⟨⟨m,d⟩,h,rfl⟩ := mem_image.mp hz
+    obtain ⟨h1,h2⟩ := mem_product.mp h
+    have hmn : m < n := hm h1
+    exact mem_Ioc.mpr ⟨Nat.mul_pos (show 0 < n-m by omega) (mem_Ioc.mp (hd h2)).1,
+      Nat.mul_le_mul (mem_filter.mp h1).2 (mem_Ioc.mp (hd h2)).2⟩
+  unfold harmonicTo
+  refine le_trans ?_ (sum_le_sum_of_subset_of_nonneg hsub (fun _ _ _ => by positivity))
+  rw [sum_image hi, sum_product]
+  unfold weight
+  rw [sum_mul_sum]
+  apply le_of_eq
+  apply sum_congr rfl
+  intro m _
+  apply sum_congr rfl
+  intro d _
+  change 1 / ((n-m : ℕ) : ℝ) * (1 / (d : ℝ)) = 1 / (((n-m)*d : ℕ) : ℝ)
+  rw [Nat.cast_mul, div_mul_div_comm, one_mul]
+
+private theorem harmonic_pos {H : ℕ} (hh : 0 < H) : 0 < harmonicTo H := by
+  have h : harmonicTo 1 = 1 := by
+    have he : Ioc 0 1 = ({1} : Finset ℕ) := by
+      ext i
+      simp only [mem_Ioc, mem_singleton]
+      omega
+    simp [harmonicTo,he]
+  exact lt_of_lt_of_le (by rw [h]; norm_num) (harmonic_mono (show 1 ≤ H from hh))
+
+/-- This applies even if H is chosen after n, e.g. just before
+its first missing prime. No fixed-cutoff or averaging hypothesis. -/
+theorem primorial_power_bound {n H : ℕ} (hh : 0 < H) (hd : primorial H ∣ n) (k : ℕ) :
+    weight n (tested n (H^k)) ≤ (k : ℝ)+1 := by
+  have hs : Supported n (Ioc 0 H) := by
+    intro d h p hp hpd
+    obtain ⟨hl,hu⟩ := mem_Ioc.mp h
+    exact dvd_trans ((Nat.Prime.dvd_primorial_iff hp).mpr
+      ((Nat.le_of_dvd hl hpd).trans hu)) hd
+  apply le_of_mul_le_mul_right _ (harmonic_pos hh)
+  have ht := harmonic_packing (X := H^k) (Subset.rfl : Ioc 0 H ⊆ Ioc 0 H) hs
+  rw [← pow_succ] at ht
+  exact ht.trans (harmonic_pow H k hh)
+
+/-- Removing even one prime from the primorial still allows us to
+use at least half the multiplier mass. -/
+theorem missing_power_bound {n H q : ℕ} (hh : 0 < H) (hq : q.Prime)
+    (hm : Missing q H n) (k : ℕ) :
+    weight n (tested n (H^k)) ≤ 2 * ((k : ℝ)+1) := by
+  classical
+  let D := (Ioc 0 H).filter fun d => ¬ q ∣ d
+  have hd : D ⊆ Ioc 0 H := filter_subset _ _
+  have hs : Supported n D := by
+    intro d h p hp hpd
+    obtain ⟨hl,hu⟩ := mem_Ioc.mp (hd h)
+    exact hm.2 p hp ((Nat.le_of_dvd hl hpd).trans hu)
+      (fun he => (mem_filter.mp h).2 (he ▸ hpd))
+  have hsub : Ioc 0 H \ D ⊆ (Ioc 0 H).image (fun j => q*j) := by
+    intro d h
+    obtain ⟨hi,hn⟩ := mem_sdiff.mp h
+    have hqd : q ∣ d := by
+      by_contra he
+      exact hn (mem_filter.mpr ⟨hi,he⟩)
+    obtain ⟨j,rfl⟩ := hqd
+    obtain ⟨hl,hu⟩ := mem_Ioc.mp hi
+    have hj : 0 < j := by
+      by_contra! hz
+      rw [show j = 0 by omega, mul_zero] at hl
+      omega
+    exact mem_image.mpr ⟨j,mem_Ioc.mpr ⟨hj,(Nat.le_mul_of_pos_left j hq.pos).trans hu⟩,rfl⟩
+  have hb : (∑ d ∈ Ioc 0 H \ D, 1 / (d : ℝ)) ≤ (1/2 : ℝ)*harmonicTo H := by
+    refine le_trans (sum_le_sum_of_subset_of_nonneg hsub (fun _ _ _ => by positivity)) ?_
+    have hi : Set.InjOn (fun j => q*j) (↑(Ioc 0 H) : Set ℕ) :=
+      fun _ _ _ _ he => Nat.eq_of_mul_eq_mul_left hq.pos he
+    unfold harmonicTo
+    rw [sum_image hi, mul_sum]
+    apply sum_le_sum
+    intro j hj
+    rw [Nat.cast_mul, div_mul_div_comm, one_mul]
+    apply one_div_le_one_div_of_le
+    · have := (mem_Ioc.mp hj).1
+      positivity
+    · exact mul_le_mul_of_nonneg_right (by exact_mod_cast hq.two_le) (by positivity)
+  have he : (∑ d ∈ Ioc 0 H \ D, 1 / (d : ℝ)) + (∑ d ∈ D, 1 / (d : ℝ)) =
+      harmonicTo H := sum_sdiff hd
+  have hl : harmonicTo H ≤ 2 * (∑ d ∈ D, 1 / (d : ℝ)) := by linarith
+  have hw : 0 ≤ weight n (tested n (H^k)) := by
+    unfold weight
+    exact sum_nonneg fun _ _ => by positivity
+  have ht := harmonic_packing (X := H^k) hd hs
+  rw [← pow_succ] at ht
+  apply le_of_mul_le_mul_right _ (harmonic_pos hh)
+  linarith [mul_le_mul_of_nonneg_left hl hw, ht.trans (harmonic_pow H k hh)]
+
+/-- Exact reduction. For every fixed exponent we can discard the
+entire polynomial prefix at every affordable primorial cutoff. -/
+theorem power_tail_iff (k : ℕ) :
+    ProblemSpec.RoughDiverges true ↔
+      ∀ C : ℝ, ∃ B : ℕ, ∀ n ≥ B, ∀ H : ℕ, 0 < H → primorial H ∣ n →
+        C < weight n (roughSet n \ tested n (H^k)) := by
+  constructor
+  · intro h C
+    obtain ⟨B,hB⟩ := h (C + ((k : ℝ)+1))
+    refine ⟨B, ?_⟩
+    intro n hn H hh hd
+    obtain ⟨A,hA⟩ := greedy_exists true n
+    have ht : C + ((k : ℝ)+1) < weight n (roughSet n) := hB n hn A hA
+    have hs : tested n (H^k) ⊆ roughSet n := filter_subset _ _
+    have he : weight n (roughSet n \ tested n (H^k)) + weight n (tested n (H^k)) =
+        weight n (roughSet n) := sum_sdiff hs
+    linarith [primorial_power_bound hh hd k]
+  · intro h C
+    obtain ⟨B,hB⟩ := h C
+    refine ⟨B, ?_⟩
+    intro n hn _ _
+    have hp : primorial 1 ∣ n := by
+      have he : Nat.primesLE 1 = ∅ := by
+        ext p
+        simp only [Nat.mem_primesLE, notMem_empty, iff_false]
+        rintro ⟨hl,hp⟩
+        have := hp.two_le
+        omega
+      rw [primorial_eq_prod,he,prod_empty]
+      exact one_dvd _
+    refine lt_of_lt_of_le (hB n hn 1 Nat.one_pos hp) ?_
+    change weight n (roughSet n \ tested n (1^k)) ≤ weight n (roughSet n)
+    unfold weight
+    exact sum_le_sum_of_subset_of_nonneg sdiff_subset (fun _ _ _ => by positivity)
+
 end Erdos460.UniformIntervals
 #print axioms Erdos460.UniformIntervals.interval_bound
 #print axioms Erdos460.UniformIntervals.uniform_low
@@ -675,3 +908,7 @@ end Erdos460.UniformIntervals
 #print axioms Erdos460.UniformIntervals.missing_bound
 #print axioms Erdos460.UniformIntervals.first_missing_iff
 #print axioms Erdos460.UniformIntervals.missing_growth
+#print axioms Erdos460.UniformIntervals.harmonic_packing
+#print axioms Erdos460.UniformIntervals.primorial_power_bound
+#print axioms Erdos460.UniformIntervals.missing_power_bound
+#print axioms Erdos460.UniformIntervals.power_tail_iff
