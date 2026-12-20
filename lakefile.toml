@@ -187,3 +187,7 @@ roots = ["CofactorSieve"]
 [[lean_lib]]
 name = "Saturation"
 roots = ["Saturation"]
+
+[[lean_lib]]
+name = "ShiftDefect"
+roots = ["ShiftDefect"]
