@@ -48,7 +48,7 @@ jobs:
           log = pathlib.Path('audit.log').read_text()
           names = {'Erdos460.OddBlocker.' + x for x in ('recover', 'balance', 'aggregate', 'divergence')}
           names.update('Erdos460.ResidueBands.' + x for x in ('excluded', 'exact_band', 'sandwich', 'divergence_iff'))
-          names.update('Erdos460.CofactorSieve.' + x for x in ('exact_loss', 'exact_remaining', 'squeeze', 'uniform'))
+          names.update('Erdos460.CofactorSieve.' + x for x in ('exact_loss', 'exact_remaining', 'squeeze', 'uniform', 'local_expansion', 'inverse', 'free_neighbors', 'bad_endpoint', 'divergence_of_packing', 'pattern'))
           rows = re.findall(r"'([^']+)' depends on axioms: \[([^\]]*)\]", log)
           assert {n for n, _ in rows} == names, log
           for name, deps in rows:

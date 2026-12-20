@@ -89,3 +89,38 @@ does not establish that estimate or bounded total error.
 
 Replay with `lake build ResidueBands` and
 `lake env lean -DwarningAsError=true CofactorSieve.lean`.
+
+## Working backward from bounded rough mass
+
+At index j use L = 2^(j+1). For any subset S of the band candidates,
+let N(S) contain the primes passing the fixed L cofactor screen whose
+translate p(floor(n/p)−1) belongs to S. Write
+
+    δ(j,S) = max(0, |S| − |N(S)|) / L.
+
+Each lost candidate maps to its least prime, which recovers the candidate.
+Thus δ(j,S) ≤ F(n,L)/L. Equality is attained by the surviving set, since
+it has no neighbors. Choosing that set requires knowing the survivors.
+A usable certificate may choose any other S, for instance residue classes.
+At n = 42, L = 4 the whole band has zero shortage, but m ≡ 1 mod 4
+isolates 37 and gives shortage 1/4.
+
+If forcedWeight(n) ≤ C, the sum of the simultaneous maxima is at most
+2C. CofactorSieve.inverse permits overlapping rows of nonnegative weights
+provided each column sums to at most one. If the row targets total more
+than 2C, one row must miss its target for every choice of test sets.
+CofactorSieve.bad_endpoint quantifies over all such tests at the same n.
+
+CofactorSieve.pattern gives a concrete obstruction. Choose finite starts I
+and shifts T with i+t < floor(log₂ n) for all pairs. If
+
+    ε ∑_{i∈I} 1/(i+1) > 2C |T|,
+
+then some i in I satisfies δ(i+t,S) < ε/(i+1) for every t in T and every
+test subset S at that index. Taking T = {0,…,k−1} gives consecutive scales.
+This controls absolute shortage relative to band width. It does not assert
+a positive supply of candidates or a small percentage loss among them.
+
+The unresolved task is to force enough shortages at every sufficiently
+large endpoint. The implication from such a packing to RoughDiverges
+is CofactorSieve.divergence_of_packing.
