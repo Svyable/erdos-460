@@ -996,7 +996,7 @@ theorem cubic_mean : ∃ c : ℝ, 0 < c ∧ ∀ x : ℕ, 2 ≤ x →
     linarith
   rw [window_mean]
   calc
-    _ = δ / (3 * Real.log x) * Real.log x := by field_simp <;> ring
+    _ = δ / (3 * Real.log x) * Real.log x := by field_simp; ring
     _ ≤ δ / (3 * Real.log x) * (∑ a ∈ Ioc x (x^3), 1 / (a : ℝ)) :=
       mul_le_mul_of_nonneg_left ha (by positivity)
     _ ≤ _ := by
