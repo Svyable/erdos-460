@@ -297,6 +297,180 @@ theorem propagation_iff : Propagation ↔ ProblemSpec.RoughDiverges true := by
     obtain ⟨A,hA⟩ := greedy_exists true b
     exact ((not_lt_of_ge hl) (hK b hb A hA)).elim
 
+/-- Fresh translates at b+h which fail the same-age test at b. -/
+noncomputable def lost (b h : ℕ) : Finset ℕ := by
+  classical
+  exact ((roughSet (b+h)).filter fun m => b ≤ m).filter fun m => m-h ∉ roughSet b
+
+/-- Keep only ages already tested by this shift. -/
+noncomputable def tested (b h : ℕ) : Finset ℕ :=
+  (roughSet b).filter fun x => b-x ≤ h
+
+theorem transport_bound (b h : ℕ) (hh : h < b) :
+    fresh b h ≤ weight (b+h) (lost b h) + weight b (tested b h) := by
+  classical
+  let F := (roughSet (b+h)).filter fun m => b ≤ m
+  let S := F \ lost b h
+  have hs : lost b h ⊆ F := filter_subset _ _
+  have hmem (m : ℕ) (hm : m ∈ S) : b ≤ m ∧ m-h ∈ tested b h := by
+    obtain ⟨hf,hl⟩ := mem_sdiff.mp hm
+    have hb := (mem_filter.mp hf).2
+    have hr : m-h ∈ roughSet b := by
+      by_contra hn
+      exact hl (mem_filter.mpr ⟨hf,hn⟩)
+    exact ⟨hb,mem_filter.mpr ⟨hr,by omega⟩⟩
+  have hinj : Set.InjOn (fun m => m-h) (S : Set ℕ) := by
+    intro x hx y hy he
+    have := (hmem x hx).1
+    have := (hmem y hy).1
+    simp only at he
+    omega
+  have hi : S.image (fun m => m-h) ⊆ tested b h := by
+    intro x hx
+    obtain ⟨m,hm,rfl⟩ := mem_image.mp hx
+    exact (hmem m hm).2
+  have hw : weight (b+h) S ≤ weight b (tested b h) := by
+    refine le_trans (b := weight b (S.image fun m => m-h)) ?_ ?_
+    · unfold weight
+      rw [sum_image hinj]
+      apply sum_le_sum
+      intro m hm
+      have := (hmem m hm).1
+      rw [show b+h-m = b-(m-h) by omega]
+    · unfold weight
+      exact sum_le_sum_of_subset_of_nonneg hi (fun _ _ _ => by positivity)
+  have he : weight (b+h) S + weight (b+h) (lost b h) = fresh b h := sum_sdiff hs
+  linarith
+
+/-- Every failed transfer has an actual prime obstruction outside the
+shared primorial. In particular all ages up to D transfer. -/
+theorem lost_prime {b h D m : ℕ} (hh : h < b) (hd : primorial D ∣ h)
+    (hm : m ∈ lost b h) :
+    ∃ p : ℕ, p.Prime ∧ D < p ∧ p ≤ b+h-m ∧ p ∣ m-h ∧ ¬ p ∣ h := by
+  classical
+  obtain ⟨hf,hn⟩ := mem_filter.mp hm
+  obtain ⟨hr,hb⟩ := mem_filter.mp hf
+  obtain ⟨hi,hrough⟩ := mem_filter.mp hr
+  have hu := (mem_Ico.mp hi).2
+  have hbad : ¬ ∀ p : ℕ, p.Prime → p ∣ m-h → b-(m-h) < p := by
+    intro hp
+    exact hn (mem_filter.mpr ⟨mem_Ico.mpr ⟨by omega, by omega⟩, Or.inr hp⟩)
+  obtain ⟨p,hp⟩ := not_forall.mp hbad
+  obtain ⟨hp,hp'⟩ := not_imp.mp hp
+  obtain ⟨hmh,hle⟩ := not_imp.mp hp'
+  have hnd : ¬ p ∣ h := by
+    intro hph
+    have hpm : p ∣ m := by
+      simpa only [Nat.sub_add_cancel (show h ≤ m by omega)] using dvd_add hmh hph
+    rcases hrough with he | he
+    · exact hp.not_dvd_one (he ▸ hpm)
+    · have := he p hp hpm
+      omega
+  exact ⟨p,hp,lt_of_not_ge (fun h => hnd (dvd_trans
+    ((Nat.Prime.dvd_primorial_iff hp).mpr h) hd)),by omega,hmh,hnd⟩
+
+/-- At multiples of the whole testing primorial only age one can return. -/
+theorem tested_one {b H h : ℕ} (hH : primorial H ∣ b) (hh : h ≤ H) :
+    weight b (tested b h) ≤ 1 := by
+  classical
+  have hs : tested b h ⊆ {b-1} := by
+    intro x hx
+    obtain ⟨hr,ha⟩ := mem_filter.mp hx
+    obtain ⟨hi,hr⟩ := mem_filter.mp hr
+    have hxb := (mem_Ico.mp hi).2
+    apply mem_singleton.mpr
+    by_contra he
+    obtain ⟨p,hp,hd⟩ := Nat.exists_prime_and_dvd (show b-x ≠ 1 by omega)
+    have hle := Nat.le_of_dvd (show 0 < b-x by omega) hd
+    have hb := dvd_trans ((Nat.Prime.dvd_primorial_iff hp).mpr (hle.trans (ha.trans hh))) hH
+    have hx' : p ∣ x := by
+      simpa only [Nat.sub_sub_self hxb.le] using Nat.dvd_sub hb hd
+    rcases hr with h | h
+    · exact hp.not_dvd_one (h ▸ hx')
+    · exact (not_lt_of_ge hle) (h p hp hx')
+  unfold weight
+  refine le_trans (sum_le_sum_of_subset_of_nonneg hs (fun _ _ _ => by positivity)) ?_
+  rw [sum_singleton]
+  by_cases hb : b = 0
+  · simp [hb]
+  · rw [show b-(b-1) = 1 by omega]
+    norm_num
+
+/-- Regeneration persists on every fixed arithmetic progression of shifts.
+The length threshold is independent of the starting endpoint. -/
+theorem many_shifts (P : ℕ) (hp : 0 < P) (T ε : ℝ) (he : 0 < ε) :
+    ∃ K : ℕ, ∀ N ≥ K, ∀ b : ℕ, ∃ E : Finset ℕ, (E.card : ℝ) < N * ε ∧
+      ∀ i < N, i ∉ E → T < fresh b (P*i) := by
+  classical
+  obtain ⟨K,hK⟩ := fresh_uniform T (ε / P) (by positivity)
+  refine ⟨K, ?_⟩
+  intro N hN b
+  let E := (range N).filter fun i => fresh b (P*i) ≤ T
+  refine ⟨E, ?_, ?_⟩
+  · have hi : Set.InjOn (fun i => P*i) (E : Set ℕ) := by
+      intro i _ j _ hij
+      exact Nat.eq_of_mul_eq_mul_left hp hij
+    have hs : E.image (fun i => P*i) ⊆
+        (range (P*N)).filter (fun j => fresh b j ≤ T) := by
+      intro j hj
+      obtain ⟨i,hi,rfl⟩ := mem_image.mp hj
+      obtain ⟨hm,hl⟩ := mem_filter.mp hi
+      exact mem_filter.mpr ⟨mem_range.mpr (Nat.mul_lt_mul_of_pos_left (mem_range.mp hm) hp), hl⟩
+    have hc := card_le_card hs
+    rw [card_image_of_injOn hi] at hc
+    have hn := hN.trans (Nat.le_mul_of_pos_left N hp)
+    have hl := lt_of_le_of_lt (Nat.cast_le.mpr (show E.card ≤ freshCount T b (P*N) from hc))
+      (hK (P*N) hn b)
+    refine hl.trans_eq ?_
+    have hpr : (P : ℝ) ≠ 0 := by positivity
+    push_cast
+    field_simp
+  · intro i hi hn
+    exact lt_of_not_ge fun hl => hn (mem_filter.mpr ⟨mem_range.mpr hi,hl⟩)
+
+/-- A truly low endpoint would need large failed mass on almost every
+aligned shift, with every obstruction certified by lost_prime. -/
+theorem low_obstruction (D : ℕ) (C T ε : ℝ) (he : 0 < ε) :
+    ∃ K : ℕ, ∀ N ≥ K, ∀ b > primorial D * N, weight b (roughSet b) ≤ C →
+      ∃ E : Finset ℕ, (E.card : ℝ) < N * ε ∧
+        ∀ i < N, i ∉ E → T < weight (b + primorial D*i) (lost b (primorial D*i)) := by
+  obtain ⟨K,hK⟩ := many_shifts (primorial D) (primorial_pos D) (T+C) ε he
+  refine ⟨K, ?_⟩
+  intro N hN b hb hc
+  obtain ⟨E,hE,hw⟩ := hK N hN b
+  refine ⟨E,hE,?_⟩
+  intro i hi hn
+  have ht : weight b (tested b (primorial D*i)) ≤ weight b (roughSet b) := by
+    unfold weight tested
+    exact sum_le_sum_of_subset_of_nonneg (filter_subset _ _) (fun _ _ _ => by positivity)
+  have hh := lt_trans (Nat.mul_lt_mul_of_pos_left hi (primorial_pos D)) hb
+  linarith [transport_bound b _ hh, hw i hi hn]
+
+/-- Unconditional counterexamples to same-age transport with any prescribed
+shared primorial. The starts have small tested prefixes, with no claim
+about their full mass. All ages fit strictly inside the original endpoint. -/
+theorem transport_fails (D : ℕ) (T ε : ℝ) (he : 0 < ε) :
+    ∃ K : ℕ, ∀ N ≥ K, ∀ B : ℕ, ∃ b ≥ B, primorial D * N < b ∧
+      primorial (primorial D * N) ∣ b ∧
+      ∃ E : Finset ℕ, (E.card : ℝ) < N * ε ∧
+        ∀ i < N, i ∉ E → weight b (tested b (primorial D*i)) ≤ 1 ∧
+          T < weight (b + primorial D*i) (lost b (primorial D*i)) := by
+  obtain ⟨K,hK⟩ := many_shifts (primorial D) (primorial_pos D) (T+1) ε he
+  refine ⟨K, ?_⟩
+  intro N hN B
+  let H := primorial D * N
+  let b := primorial H * (B+H+1)
+  have hb : B+H+1 ≤ b := Nat.le_mul_of_pos_left _ (primorial_pos H)
+  have hd : primorial H ∣ b := dvd_mul_right _ _
+  have hu : H < b := by omega
+  obtain ⟨E,hE,hw⟩ := hK N hN b
+  refine ⟨b,by omega,hu,hd,E,hE,?_⟩
+  intro i hi hn
+  have hh : primorial D*i < H := Nat.mul_lt_mul_of_pos_left hi (primorial_pos D)
+  have ht := tested_one hd hh.le
+  refine ⟨ht,?_⟩
+  linarith [transport_bound b _ (hh.trans hu), hw i hi hn]
+
 end Erdos460.UniformIntervals
 #print axioms Erdos460.UniformIntervals.interval_bound
 #print axioms Erdos460.UniformIntervals.uniform_low
@@ -307,3 +481,9 @@ end Erdos460.UniformIntervals
 #print axioms Erdos460.UniformIntervals.sandwich
 #print axioms Erdos460.UniformIntervals.count_squeeze
 #print axioms Erdos460.UniformIntervals.propagation_iff
+#print axioms Erdos460.UniformIntervals.transport_bound
+#print axioms Erdos460.UniformIntervals.lost_prime
+#print axioms Erdos460.UniformIntervals.tested_one
+#print axioms Erdos460.UniformIntervals.many_shifts
+#print axioms Erdos460.UniformIntervals.low_obstruction
+#print axioms Erdos460.UniformIntervals.transport_fails
