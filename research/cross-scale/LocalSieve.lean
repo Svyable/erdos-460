@@ -51,7 +51,7 @@ private theorem joint (X H a b : ℕ) {d e : ℕ} (hd : 0 < d) (he : 0 < e) :
           fun ⟨x,y⟩ => ⟨x.trans hr.symm, y.trans hs.symm⟩⟩
       by_cases h1 : n ≡ a [MOD d] <;> simp [hit, iff, h1]
     simp_rw [key]
-    rw [show hit (d.gcd e) b a = 1 from if_pos h, mul_one]
+    rw [show hit (d.gcd e) b a = 1 from ite_eq_left h, mul_one]
     exact residue X H r (Nat.lcm_pos hd he)
   · have key (n : ℕ) : hit d a n * hit e b n = 0 := by
       unfold hit
@@ -59,9 +59,9 @@ private theorem joint (X H a b : ℕ) {d e : ℕ} (hd : 0 < d) (he : 0 < e) :
       · have hb : ¬ n ≡ b [MOD e] := fun hb =>
           h ((ha.symm.of_dvd (Nat.gcd_dvd_left d e)).trans
             (hb.of_dvd (Nat.gcd_dvd_right d e)))
-        rw [if_neg hb, mul_zero]
-      · rw [if_neg ha, zero_mul]
-    simp only [key, sum_const_zero, show hit (d.gcd e) b a = 0 from if_neg h,
+        rw [ite_eq_right hb, mul_zero]
+      · rw [ite_eq_right ha, zero_mul]
+    simp only [key, sum_const_zero, show hit (d.gcd e) b a = 0 from ite_eq_right h,
       mul_zero, sub_zero, abs_zero, zero_le_one]
 
 private theorem pair (X H a b : ℕ) {d e : ℕ} (hd : 0 < d) (he : 0 < e) :
@@ -75,8 +75,11 @@ private theorem pair (X H a b : ℕ) {d e : ℕ} (hd : 0 < d) (he : 0 < e) :
     ring
   have thin {p : ℕ} (hp : 0 < p) {x : ℚ} (hx : |x| ≤ 1) : |x * (1 / p)| ≤ 1 := by
     rw [abs_mul, abs_of_pos (by positivity : (0:ℚ) < 1 / p)]
-    exact mul_le_one₀ hx (by positivity) (one_div_le_one_div_of_le
-      (by norm_num : (0:ℚ) < 1) (by exact_mod_cast hp) |>.trans (by norm_num))
+    calc
+      _ ≤ 1 * (1 / (p : ℚ)) := mul_le_mul_of_nonneg_right hx (by positivity)
+      _ ≤ 1 := by
+        rw [one_mul, div_le_iff₀ (by positivity : (0 : ℚ) < p), one_mul]
+        exact_mod_cast (show 1 ≤ p from hp)
   have h₀ := abs_le.mp (joint X H a b hd he)
   have h₁ := abs_le.mp (thin he (residue X H a hd))
   have h₂ := abs_le.mp (thin hd (residue X H b he))
@@ -106,7 +109,6 @@ theorem row_covariance (X H A Y : ℕ) {d e : ℕ} (hd : 0 < d) (he : 0 < e) :
       rw [sum_comm, mul_sum, ← sum_sub_distrib]
       apply le_trans (abs_sum_le_sum_abs _ _)
       apply le_trans (sum_le_sum (fun a _ => pair X H a b hd he))
-      unfold B
       rw [sum_const, Nat.card_Ico, Nat.add_sub_cancel_left, nsmul_eq_mul, mul_comm]
     have h' : |c * ∑ a ∈ B, err (d.gcd e) b a| ≤ c := by
       have hc : 0 ≤ c := by unfold c; positivity
