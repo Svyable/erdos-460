@@ -96,7 +96,8 @@ theorem unique_split (n m : ℕ) (hm : m ∈ Ico 1 n) :
       constructor
       · exact (Nat.le_div_iff_mul_le qp).mpr (by simpa using Nat.le_of_dvd pos qm)
       · apply (Nat.le_div_iff_mul_le qp).mpr
-        nlinarith
+        rw [Nat.succ_mul, mul_comm (m/q), back]
+        omega
     obtain ⟨e,⟨v,hv,eq⟩,uniq⟩ := ih (n/q) small (m/q) sub
     have recov : q*(e*v) = m := by rw [eq,back]
     refine ⟨q*e,⟨v,?_,by rw [mul_assoc,recov]⟩,?_⟩
@@ -154,7 +155,7 @@ theorem disintegrate (n : ℕ) (w : ℕ → ℝ) :
   · intro m hm
     obtain ⟨d,⟨u,hu,e⟩,_⟩ := unique_split n m hm
     obtain ⟨a,_,c⟩ := limits hu
-    exact ⟨⟨d,u⟩,mem_sigma.mpr ⟨mem_Icc.mpr ⟨a,by omega⟩,hu⟩,e⟩
+    exact ⟨⟨d,u⟩,mem_sigma.mpr ⟨mem_Icc.mpr ⟨a,by change d ≤ n; omega⟩,hu⟩,e⟩
   · intros
     rfl
 
@@ -198,9 +199,114 @@ theorem fiber_cap (n d : ℕ) :
   rw [div_mul_div_comm, one_mul, ← Nat.cast_mul]
   exact one_div_le_one_div_of_le (by exact_mod_cast pos) (by exact_mod_cast le)
 
+/-- The cutoff is one plus the ceiling of the (n−1)st harmonic number. -/
+def cutoff (n : ℕ) := ⌈total n⌉₊ + 1
+
+/-- Keep short slots exactly. Later slots use only d and the quotient. -/
+def upperCost (n d u : ℕ) : ℝ :=
+  if cutoff n ≤ n/d-u then 1 / ((d : ℝ) * ((n/d-u : ℕ) : ℝ))
+  else exactCost n d u
+
+def upperDebit (n : ℕ) : ℝ :=
+  ∑ d ∈ Icc 2 n, ∑ u ∈ fiber n d, upperCost n d u
+
+private theorem rounding {n d u : ℕ} (hu : u ∈ fiber n d) :
+    exactCost n d u ≤ upperCost n d u ∧
+    (cutoff n : ℝ) * (upperCost n d u - exactCost n d u) ≤ exactCost n d u := by
+  obtain ⟨dp,_,bound⟩ := limits hu
+  have lt := (mem_Ico.mp (mem_filter.mp (mem_filter.mp hu).1).1).2
+  unfold upperCost exactCost
+  split
+  · rename_i h
+    let j := n/d-u
+    let a := n-d*u
+    have jp : 0 < j := Nat.sub_pos_of_lt lt
+    have lo : d*j ≤ a := by
+      dsimp [j,a]
+      rw [Nat.mul_sub]
+      exact Nat.sub_le_sub_right (Nat.mul_div_le n d) _
+    have hi : a < d*j+d := by
+      dsimp [j,a]
+      rw [Nat.mul_sub]
+      have e := Nat.mod_add_div n d
+      have r := Nat.mod_lt n dp
+      omega
+    have ap : 0 < a := lt_of_lt_of_le (Nat.mul_pos dp jp) lo
+    have al : (d : ℝ)*j ≤ a := by exact_mod_cast lo
+    have au : (a : ℝ) < (d : ℝ)*j+d := by exact_mod_cast hi
+    have hj : (cutoff n : ℝ) ≤ j := by exact_mod_cast h
+    change 1/(a : ℝ) ≤ 1/((d : ℝ)*j) ∧
+      (cutoff n : ℝ) * (1/((d : ℝ)*j) - 1/(a : ℝ)) ≤ 1/(a : ℝ)
+    refine ⟨one_div_le_one_div_of_le (by positivity) al,?_⟩
+    have aux : (cutoff n : ℝ) * ((a : ℝ) - d*j) ≤ (d : ℝ)*j := by
+      calc
+        _ ≤ (cutoff n : ℝ)*d := mul_le_mul_of_nonneg_left (by linarith) (by positivity)
+        _ ≤ (d : ℝ)*j := by rw [mul_comm]; exact mul_le_mul_of_nonneg_left hj (by positivity)
+    field_simp
+    linarith
+  · simp only [le_refl,sub_self,mul_zero,true_and]
+    positivity
+
+/-- One unit of total error for the entire endpoint, including all
+prime powers and all repeated least-prime sources. -/
+theorem debit_sandwich {n : ℕ} (hn : 1 ≤ n) :
+    debit n ≤ upperDebit n ∧ upperDebit n ≤ debit n + 1 := by
+  have small : debit n ≤ upperDebit n :=
+    sum_le_sum fun _ _ => sum_le_sum fun _ hu => (rounding hu).1
+  refine ⟨small,?_⟩
+  have cost : (cutoff n : ℝ) * (upperDebit n - debit n) ≤ debit n := by
+    unfold debit upperDebit
+    rw [← sum_sub_distrib,mul_sum]
+    apply sum_le_sum
+    intro d hd
+    rw [← sum_sub_distrib,mul_sum]
+    exact sum_le_sum fun _ hu => (rounding hu).2
+  have total_bound : total n ≤ (cutoff n : ℝ) := by
+    unfold cutoff
+    exact (Nat.le_ceil (total n)).trans (by push_cast; linarith)
+  have paid : debit n ≤ total n := by
+    rw [← balance hn]
+    exact le_add_of_nonneg_left (weight_nonneg n _)
+  have cp : (0 : ℝ) < cutoff n := by unfold cutoff; positivity
+  have le : upperDebit n - debit n ≤ 1 := by
+    apply le_of_mul_le_mul_left _ cp
+    rw [mul_one]
+    exact cost.trans (paid.trans total_bound)
+  linarith
+
+/-- The right side examines only proper quotient endpoints. -/
+def surplus (n : ℕ) : ℝ := total n - upperDebit n
+
+theorem surplus_bounds {n : ℕ} (hn : 1 ≤ n) :
+    surplus n ≤ forcedWeight n ∧ forcedWeight n ≤ surplus n + 1 := by
+  have h := debit_sandwich hn
+  unfold surplus
+  constructor <;> linarith only [balance hn,h.1,h.2]
+
+/-- Reduction of the exact repository target, with no independent choice
+of endpoints at different scales and no hypotheses about greedy sets. -/
+theorem roughDiverges_iff_surplus (b : Bool) :
+    RoughDiverges b ↔ ∀ C : ℝ, ∃ K : ℕ, ∀ n ≥ K, C < surplus n := by
+  constructor
+  · intro h C
+    obtain ⟨K,hK⟩ := h (C+1)
+    refine ⟨max K 1,?_⟩
+    intro n hn
+    obtain ⟨A,hA⟩ := greedy_exists b n
+    have high : C+1 < forcedWeight n := hK n (by omega) A hA
+    linarith only [high,(surplus_bounds (by omega : 1 ≤ n)).2]
+  · intro h C
+    obtain ⟨K,hK⟩ := h C
+    refine ⟨max K 1,?_⟩
+    intro n hn A _
+    exact (hK n (by omega)).trans_le (surplus_bounds (by omega : 1 ≤ n)).1
+
 end
 end Erdos460.Quotient
 #print axioms Erdos460.Quotient.unique_split
 #print axioms Erdos460.Quotient.disintegrate
 #print axioms Erdos460.Quotient.balance
 #print axioms Erdos460.Quotient.fiber_cap
+#print axioms Erdos460.Quotient.debit_sandwich
+#print axioms Erdos460.Quotient.surplus_bounds
+#print axioms Erdos460.Quotient.roughDiverges_iff_surplus
