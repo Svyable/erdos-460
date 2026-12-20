@@ -38,3 +38,29 @@ suffice. Failure for those bands would leave the original question open.
 
 Replay with `lake build ProblemSpec` followed by
 `lake env lean -DwarningAsError=true OddBlocker.lean`.
+
+## Exact residue counts across all scales
+
+For each L = 2, 4, 8, … up to 2^⌊log₂ n⌋, take the offsets L < a ≤ 2L
+with a < n. Strike the class a ≡ n (mod p) for each prime p ≤ L.
+For L < p ≤ 2L strike only p + (n mod 2p), if in the band. Count the
+remaining offsets as F(n,L). The implementation indexes them by m = n−a.
+
+Why one hit suffices: surviving the first stage makes m odd. If p divides
+m and p ≤ a, the odd quotient recovers the unique slot since a < 3p.
+Conversely the slot has the same residue as n modulo p and is at least p.
+Taking a set image removes duplicate hits. At n = 42 and L = 4 the first
+stage leaves offsets 5 and 7. Both primes 5 and 7 hit 7, so F(42,4) = 1.
+
+Write D(n) = ∑ F(n,L)/L. The disjoint bands cover every eligible offset
+above 2, including the terminal m = 1 whenever n−1 > 2. Hence
+
+    D(n)/2 ≤ forcedWeight(n) ≤ D(n) + 2.
+
+Erdos460.ResidueBands.divergence_iff gives the exact remaining question:
+for every real C does some N ensure D(n) > C for every n ≥ N?
+It applies to both greedy conventions. It leaves that arithmetic question open.
+
+Replay with `lake build OddBlocker` then
+`lake env lean -DwarningAsError=true ResidueBands.lean`.
+The independent finite comparison is `python3 research/check_residue_bands.py`.

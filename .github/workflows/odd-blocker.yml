@@ -3,11 +3,13 @@ on:
   push:
     paths: &proof
       - 'OddBlocker.lean'
+      - 'ResidueBands.lean'
+      - 'research/check_residue_bands.py'
+      - 'lakefile.toml'
+      - 'lake-manifest.json'
       - 'Finite.lean'
       - 'ProblemSpec.lean'
       - 'lean-toolchain'
-      - 'lakefile.toml'
-      - 'lake-manifest.json'
       - '.github/workflows/odd-blocker.yml'
   pull_request:
     paths: *proof
@@ -33,12 +35,15 @@ jobs:
         shell: bash
         run: |
           set -euo pipefail
-          lake build ProblemSpec
+          lake build OddBlocker
           /usr/bin/time -v lake env lean -DwarningAsError=true OddBlocker.lean | tee audit.log
+          /usr/bin/time -v lake env lean -DwarningAsError=true ResidueBands.lean | tee -a audit.log
+          python3 research/check_residue_bands.py
           python3 - <<'PY'
           import pathlib, re
           log = pathlib.Path('audit.log').read_text()
           names = {'Erdos460.OddBlocker.' + x for x in ('recover', 'balance', 'aggregate', 'divergence')}
+          names.update('Erdos460.ResidueBands.' + x for x in ('excluded', 'exact_band', 'sandwich', 'divergence_iff'))
           rows = re.findall(r"'([^']+)' depends on axioms: \[([^\]]*)\]", log)
           assert {n for n, _ in rows} == names, log
           for name, deps in rows:
@@ -47,3 +52,6 @@ jobs:
           sed '/^public import ProblemSpec$/d' OddBlocker.lean > NegativeControl.lean
           if lake env lean NegativeControl.lean > negative.log 2>&1; then exit 1; fi
           grep -m1 'error:' negative.log
+          sed '/^public import OddBlocker$/d' ResidueBands.lean > NegativeBands.lean
+          if lake env lean NegativeBands.lean > negative-bands.log 2>&1; then exit 1; fi
+          grep -m1 'error:' negative-bands.log

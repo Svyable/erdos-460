@@ -175,3 +175,7 @@ roots = ["RoughDensityOne"]
 [[lean_lib]]
 name = "OddBlocker"
 roots = ["OddBlocker"]
+
+[[lean_lib]]
+name = "ResidueBands"
+roots = ["ResidueBands"]
