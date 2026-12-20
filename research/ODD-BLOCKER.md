@@ -64,3 +64,28 @@ It applies to both greedy conventions. It leaves that arithmetic question open.
 Replay with `lake build OddBlocker` then
 `lake env lean -DwarningAsError=true ResidueBands.lean`.
 The independent finite comparison is `python3 research/check_residue_bands.py`.
+
+## Squeezing the second stage by sieving the cofactor
+
+For L ≥ 2 let C count candidates in (L,2L] after removing prime divisors
+through L. For primes L < p ≤ 2L require floor(n/p) ≥ 2 and p + n%p ≤ 2L.
+Count such primes in B(z) if q = floor(n/p) − 1 has no prime divisor ≤ z(p).
+
+For every lost candidate m the least prime p satisfies p ≤ n−m < 2p.
+Dividing n = m + (n−m) by p therefore gives m = p q. Conversely the
+test through p−1 makes p the least prime of p q, so it recovers exactly
+one lost candidate. Equality of factors is allowed. Thus the loss count is
+
+    B(2L) ≤ B(p−1) = C − F(n,L) ≤ B(L).
+
+The two outside tests have fixed cutoffs across the band. In the upper
+loss count distinct primes may still hit the same translate. In the lower
+loss count a cofactor with a second prime in the band is rejected.
+
+Let E(z) sum max(C − B(z), 0)/L over the same dyadic bands as D.
+The theorem CofactorSieve.uniform gives E(L)/2 ≤ forcedWeight ≤ E(2L)+2.
+A uniform divergence proof for E(L) would suffice. The squeeze alone
+does not establish that estimate or bounded total error.
+
+Replay with `lake build ResidueBands` and
+`lake env lean -DwarningAsError=true CofactorSieve.lean`.

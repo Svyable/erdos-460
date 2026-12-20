@@ -179,3 +179,7 @@ roots = ["OddBlocker"]
 [[lean_lib]]
 name = "ResidueBands"
 roots = ["ResidueBands"]
+
+[[lean_lib]]
+name = "CofactorSieve"
+roots = ["CofactorSieve"]

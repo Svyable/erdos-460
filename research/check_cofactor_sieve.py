@@ -1,0 +1,25 @@
+from math import isqrt
+N = 4096
+lp = list(range(N+1))
+for p in range(2, isqrt(N)+1):
+    if lp[p] == p:
+        for j in range(p*p, N+1, p):
+            lp[j] = min(lp[j], p)
+lp[1] = N+1
+bands = loose = tight = loss = 0
+for n in range(N+1):
+    for i in range(max(0, n.bit_length()-1)):
+        L = 2**(i+1)
+        dead = [n-a for a in range(L+1, min(n,2*L+1)) if L < lp[n-a] <= a]
+        pairs = [(p,n//p-1) for p in range(L+1,min(n//2,2*L)+1)
+                 if lp[p]==p and p+n%p<=2*L]
+        owners = [(p,q) for p,q in pairs if lp[q]>=p]
+        assert sorted(p*q for p,q in owners)==sorted(dead)
+        low = sum(lp[q]>2*L for p,q in pairs)
+        high = sum(lp[q]>L for p,q in pairs)
+        assert low <= len(dead) <= high
+        bands += 1
+        loose += high
+        tight += low
+        loss += len(dead)
+print(bands, tight, loss, loose)
