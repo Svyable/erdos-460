@@ -191,3 +191,7 @@ roots = ["Saturation"]
 [[lean_lib]]
 name = "ShiftDefect"
 roots = ["ShiftDefect"]
+
+[[lean_lib]]
+name = "CenterPair"
+roots = ["CenterPair"]

@@ -8,6 +8,8 @@ on:
       - 'Saturation.lean'
       - 'Oscillation.lean'
       - 'ShiftDefect.lean'
+      - 'CenterPair.lean'
+      - 'research/check_center_pair.py'
       - 'research/check_shift_defect.py'
       - 'research/check_saturation.py'
       - 'research/check_cofactor_sieve.py'
@@ -42,12 +44,14 @@ jobs:
         shell: bash
         run: |
           set -euo pipefail
-          lake build CofactorSieve Oscillation
+          lake build Saturation ShiftDefect
           /usr/bin/time -v lake env lean -DwarningAsError=true OddBlocker.lean | tee audit.log
           /usr/bin/time -v lake env lean -DwarningAsError=true ResidueBands.lean | tee -a audit.log
           /usr/bin/time -v lake env lean -DwarningAsError=true CofactorSieve.lean | tee -a audit.log
           /usr/bin/time -v lake env lean -DwarningAsError=true Saturation.lean | tee -a audit.log
           /usr/bin/time -v lake env lean -DwarningAsError=true ShiftDefect.lean | tee -a audit.log
+          /usr/bin/time -v lake env lean -DwarningAsError=true CenterPair.lean | tee -a audit.log
+          python3 research/check_center_pair.py
           python3 research/check_shift_defect.py
           python3 research/check_saturation.py
           python3 research/check_cofactor_sieve.py
@@ -60,6 +64,7 @@ jobs:
           names.update('Erdos460.CofactorSieve.' + x for x in ('exact_loss', 'exact_remaining', 'squeeze', 'uniform', 'local_expansion', 'inverse', 'free_neighbors', 'bad_endpoint', 'divergence_of_packing', 'pattern'))
           names.update('Erdos460.Saturation.' + x for x in ('empty_band', 'prefix_iff', 'perfect', 'progression', 'prefix_cost', 'escape', 'dyadic_iff'))
           names.update('Erdos460.ShiftDefect.' + x for x in ('blocker', 'cost', 'shared', 'transfer', 'window'))
+          names.update('Erdos460.CenterPair.' + x for x in ('force', 'common', 'primorial_prefix', 'primorial_mass', 'joint_blocks', 'paired_iff', 'repeated_centers'))
           rows = re.findall(r"'([^']+)' depends on axioms: \[([^\]]*)\]", log)
           assert {n for n, _ in rows} == names, log
           for name, deps in rows:
@@ -80,3 +85,6 @@ jobs:
           sed '/^public import ProblemSpec$/d' ShiftDefect.lean > NegativeShift.lean
           if lake env lean NegativeShift.lean > negative-shift.log 2>&1; then exit 1; fi
           grep -m1 'error:' negative-shift.log
+          sed '/^public import ShiftDefect$/d' CenterPair.lean > NegativePair.lean
+          if lake env lean NegativePair.lean > negative-pair.log 2>&1; then exit 1; fi
+          grep -m1 'error:' negative-pair.log
