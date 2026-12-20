@@ -100,7 +100,7 @@ theorem visible_product {D n m : ℕ} (h : SameWord D n m)
     (S : Finset ℕ) (hv : ∀ p ∈ S, Visible D n p) :
     n ≡ m [MOD ∏ p ∈ S, p] := by
   induction S using Finset.induction_on with
-  | empty => simp [Nat.ModEq]
+  | empty => rw [prod_empty]; exact Nat.modEq_one
   | @insert p S hnot ih =>
     rw [prod_insert hnot]
     obtain ⟨hp,a,ha,had,hpa,hc,he⟩ := hv p (mem_insert_self _ _)
@@ -116,10 +116,231 @@ theorem bounded_recovery {D n m : ℕ} (h : SameWord D n m)
     (hn : n < ∏ p ∈ S, p) (hm : m < ∏ p ∈ S, p) : n = m :=
   (visible_product h S hv).eq_of_lt_of_lt hn hm
 
+/-- Up to K², arbitrary sparse sets of prime offsets above K can be
+prescribed exactly. Even the full prime residues through K stay fixed. -/
+theorem prescribe {K D : ℕ} (hD : D ≤ K ^ 2) (S : Finset ℕ)
+    (hs : ∀ p ∈ S, p.Prime ∧ K < p ∧ p ≤ D) (hc : S.card ≤ K) (L : ℕ) :
+    ∃ n > max L D, (∀ p ≤ K, p.Prime → p ∣ n) ∧
+      ∀ a, 1 ≤ a → a ≤ D → (Rough (n - a) a ↔ a = 1 ∨ a ∈ S) := by
+  have chooseR (q : ℕ) : ∃ r : ℕ, (q ∉ S → r = 0) ∧
+      (q ∈ S → ∀ a ∈ S, ¬ a ≡ r [MOD q]) := by
+    by_cases hq : q ∈ S
+    · have hlt : (S.image (fun a => a % q)).card < (range q).card := by
+        rw [card_range]
+        exact lt_of_le_of_lt card_image_le (hc.trans_lt (hs q hq).2.1)
+      obtain ⟨r, hr, hnr⟩ := exists_mem_notMem_of_card_lt_card hlt
+      refine ⟨r, fun h => (h hq).elim, fun _ a ha he => hnr (mem_image.mpr ⟨a, ha, ?_⟩)⟩
+      exact (show a % q = r % q from he).trans (Nat.mod_eq_of_lt (mem_range.mp hr))
+    · exact ⟨0, fun _ => rfl, fun h => (hq h).elim⟩
+  choose r hzero havoid using chooseR
+  obtain ⟨n, hn, hnmod⟩ := crt_late (max D K) (max L D) r
+  have hd (q : ℕ) (hqd : q ≤ max D K) (hp : q.Prime) (hq : q ∉ S) : q ∣ n := by
+    have e := hnmod q hqd hp
+    rw [hzero q hq] at e
+    exact Nat.modEq_zero_iff_dvd.mp e
+  have hsmall (q : ℕ) (hq : q ≤ K) (hp : q.Prime) : q ∣ n :=
+    hd q (by omega) hp (fun h => (hs q h).2.1.not_ge hq)
+  refine ⟨n, hn, hsmall, ?_⟩
+  intro a ha had
+  rw [← clear_iff_rough (by omega : a ≤ n)]
+  constructor
+  · intro h
+    by_cases he : a = 1
+    · exact Or.inl he
+    right
+    by_contra hnot
+    have hp := Nat.minFac_prime he
+    have hf := Nat.minFac_dvd a
+    have hfa := Nat.le_of_dvd ha hf
+    have hnq : a.minFac ∉ S := by
+      intro hmem
+      have hbig := (hs _ hmem).2.1
+      by_cases hap : a.Prime
+      · rw [hap.minFac_eq] at hmem
+        exact hnot hmem
+      · have he' := Nat.minFac_sq_le_self ha hap
+        nlinarith
+    exact h _ (by omega) hp (hf.modEq_zero_nat.trans (hd _ (by omega) hp hnq).modEq_zero_nat.symm)
+  · intro h q hqa hp he
+    rcases h with rfl | hm
+    · have := hp.two_le
+      omega
+    by_cases hq : q ∈ S
+    · exact havoid q hq a hm (he.trans (hnmod q (by omega) hp))
+    · have hdiv := Nat.modEq_zero_iff_dvd.mp (he.trans (hd q (by omega) hp hq).modEq_zero_nat)
+      exact hq (((Nat.prime_dvd_prime_iff_eq hp (hs a hm).1).mp hdiv).symm ▸ hm)
+
+/-! A finite-rank proof of the Jacobsthal bound. -/
+
+private theorem modes {ι : Type} (s : Finset ι) (z c : ι → ℂ)
+    (h : ∀ i : ℕ, i < s.card → ∑ j ∈ s, c j * z j ^ i = 0) :
+    ∀ i : ℕ, ∑ j ∈ s, c j * z j ^ i = 0 := by
+  classical
+  induction s using Finset.induction_on generalizing c with
+  | empty => simp
+  | @insert a s ha ih =>
+    have step (i : ℕ) :
+        (∑ j ∈ s, (c j * (z j - z a)) * z j ^ i) =
+          (∑ j ∈ insert a s, c j * z j ^ (i+1)) -
+          z a * (∑ j ∈ insert a s, c j * z j ^ i) := by
+      rw [sum_insert ha, sum_insert ha, mul_add, mul_sum,
+        show c a * z a ^ (i+1) = z a * (c a * z a ^ i) by ring,
+        add_sub_add_left_eq_sub, ← sum_sub_distrib]
+      exact sum_congr rfl fun j _ => by ring
+    have recu := ih (fun j => c j * (z j - z a)) (by
+      intro i hi
+      rw [step, h (i+1) (by rw [card_insert_of_notMem ha]; omega),
+        h i (by rw [card_insert_of_notMem ha]; omega), mul_zero, sub_zero])
+    intro i
+    induction i with
+    | zero => exact h 0 (by rw [card_insert_of_notMem ha]; omega)
+    | succ i hi =>
+      have e := recu i
+      rw [step, hi, mul_zero, sub_zero] at e
+      exact e
+
+/-- A coprime progression hits a unit within 2^ω(M) trials.
+No estimate on a prime counting function is used. -/
+theorem unit_progression (b p M : ℕ) (hp : 0 < p) (hM : 0 < M) (hc : p.Coprime M) :
+    ∃ i < 2 ^ M.primeFactors.card, (b + p * i).Coprime M := by
+  let z : ℕ → ℂ := fun q => Complex.exp (2 * ↑Real.pi * Complex.I / ↑q)
+  let s := M.primeFactors
+  let f : ℕ → ℂ := fun i => ∏ q ∈ s, (1 - z q ^ (b + p * i))
+  have unit (i : ℕ) : f i ≠ 0 ↔ (b + p * i).Coprime M := by
+    change (∏ q ∈ s, (1 - z q ^ (b + p * i))) ≠ 0 ↔ _
+    rw [Finset.prod_ne_zero_iff]
+    constructor
+    · intro h
+      apply Nat.coprime_of_dvd'
+      intro q hq h1 h2
+      have he : z q ^ (b + p * i) = 1 :=
+        ((Complex.isPrimitiveRoot_exp q hq.ne_zero).pow_eq_one_iff_dvd _).mpr h1
+      exact (h q (hq.mem_primeFactors h2 hM.ne') (sub_eq_zero.mpr he.symm)).elim
+    · intro hu q hq he
+      obtain ⟨hpr, hd, _⟩ := Nat.mem_primeFactors.mp hq
+      have hdiv := ((Complex.isPrimitiveRoot_exp q hpr.ne_zero).pow_eq_one_iff_dvd
+        (b + p * i)).mp (sub_eq_zero.mp he).symm
+      exact (hpr.coprime_iff_not_dvd.mp (Nat.Coprime.of_dvd_left hd hu.symm)) hdiv
+  let c : Finset ℕ → ℂ := fun t => (-1) ^ t.card * ∏ q ∈ t, z q ^ b
+  let w : Finset ℕ → ℂ := fun t => ∏ q ∈ t, z q ^ p
+  have expand (i : ℕ) : f i = ∑ t ∈ s.powerset, c t * w t ^ i := by
+    unfold f
+    rw [Finset.prod_sub (fun _ => (1 : ℂ)) (fun q => z q ^ (b + p*i)) s]
+    apply sum_congr rfl
+    intro t _
+    simp only [c, w, prod_const_one, mul_one, pow_add, pow_mul, prod_mul_distrib,
+      prod_pow, mul_assoc]
+  by_contra! h
+  have hz := modes s.powerset w c (by
+    intro i hi
+    rw [card_powerset] at hi
+    rw [← expand]
+    exact not_ne_iff.mp (mt (unit i).mp (h i hi)))
+  obtain ⟨x, hx, hy⟩ := Nat.chineseRemainder hc b 1
+  let y := x + p * M * b
+  have hb : b ≤ y := by
+    have hi := Nat.mul_le_mul_right b (show 1 ≤ p * M from Nat.mul_pos hp hM)
+    unfold y
+    omega
+  have he : b ≡ y [MOD p] :=
+    hx.symm.trans (Nat.add_modEq_left_iff.mpr
+      (dvd_mul_of_dvd_left (dvd_mul_right p M) b)).symm
+  obtain ⟨i, hi⟩ := (Nat.modEq_iff_exists_eq_add hb).mp he
+  have hu : y ≡ 1 [MOD M] :=
+    (Nat.add_modEq_left_iff.mpr (dvd_mul_of_dvd_left (dvd_mul_left M p) b)).trans hy
+  have hyu : y.Coprime M := by
+    apply Nat.coprime_of_dvd'
+    intro q _ hq hd
+    exact Nat.modEq_zero_iff_dvd.mp ((hu.of_dvd hd).symm.trans hq.modEq_zero_nat)
+  rw [hi] at hyu
+  exact (unit i).mpr hyu ((expand i).trans (hz i))
+
+/-- Only the offset and its absolute parent survive. Prime labels,
+unblocked offsets and edges with prime larger than P are discarded. -/
+def Edge (P n a r : ℕ) : Prop :=
+  ∃ p ≤ P, p.Prime ∧ p ≤ a ∧ Clear n a p ∧ a ≡ n [MOD p] ∧ r = n % p
+
+theorem edge_sound {P n a r : ℕ} (ha : a < n) (he : Edge P n a r) :
+    ¬ (n - a).Coprime (n - r) := by
+  obtain ⟨p, _, hp, _, _, h, rfl⟩ := he
+  have hd := (Nat.modEq_iff_dvd' ha.le).mp h
+  have hr := (Nat.mod_modEq n p).dvd'
+  intro co
+  exact (hp.coprime_iff_not_dvd.mp (Nat.Coprime.of_dvd_left hd co)) hr
+
+/-- A short interval of *unlabelled* edges rules out a different endpoint.
+Here p is the first prime separating the endpoints. -/
+theorem separate_band {n x L U p : ℕ} (hlu : p ≤ L) (hun : U < n) (hux : U < x)
+    (hp : p.Prime) (hne : ¬ n ≡ x [MOD p])
+    (hsmall : ∀ q < p, q.Prime → n ≡ x [MOD q])
+    (hlen : L + p * 2 ^ ((n - x + (x - n)) * (x - n % p)).primeFactors.card ≤ U + 1) :
+    ∃ a ∈ Icc L U, Edge p n a (n % p) ∧ (x - a).Coprime (x - n % p) := by
+  let r := n % p
+  let d := n - x + (x - n)
+  let M := d * (x - r)
+  let T := 2 ^ M.primeFactors.card
+  have ht : 0 < T := by unfold T; positivity
+  change L + p * T ≤ U + 1 at hlen
+  have hpt := Nat.mul_le_mul_left p (show 1 ≤ T from ht)
+  have hpr := hp.pos
+  have hr : r < p := Nat.mod_lt n hp.pos
+  have hru : r ≤ U := by omega
+  have her : r ≡ n [MOD p] := Nat.mod_modEq n p
+  have nd : n ≠ x := by intro e; subst x; exact hne (Nat.ModEq.refl _)
+  have hm : 0 < M := Nat.mul_pos (by unfold d; omega) (by omega)
+  have cp : p.Coprime M := by
+    apply hp.coprime_iff_not_dvd.mpr
+    intro hd
+    rcases hp.dvd_mul.mp hd with he | he
+    · apply hne
+      unfold d at he
+      rcases le_total n x with h | h
+      · rw [Nat.sub_eq_zero_of_le h, zero_add] at he
+        exact (Nat.modEq_iff_dvd' h).mpr he
+      · rw [Nat.sub_eq_zero_of_le h, add_zero] at he
+        exact ((Nat.modEq_iff_dvd' h).mpr he).symm
+    · exact hne (her.symm.trans ((Nat.modEq_iff_dvd' (show r ≤ x by omega)).mpr he))
+  let B := U - (U - r) % p
+  have rem := Nat.mod_lt (U - r) hpr
+  have hb : B ≤ U := Nat.sub_le _ _
+  have hlow : U < B + p := by unfold B; omega
+  have be : r ≡ B [MOD p] := by
+    have e := Nat.mod_add_div (U-r) p
+    rw [show B = r + p * ((U - r) / p) by unfold B; omega]
+    exact (Nat.add_modEq_left_iff.mpr (dvd_mul_right _ _)).symm
+  obtain ⟨i, hi, hiu⟩ := unit_progression (x - B) p M hpr hm cp
+  change i < T at hi
+  have hi' := Nat.mul_le_mul_left p (show i + 1 ≤ T from hi)
+  rw [Nat.mul_add, Nat.mul_one] at hi'
+  let a := B - p * i
+  have ha : L ≤ a := by unfold a; omega
+  have hau : a ≤ U := (Nat.sub_le _ _).trans hb
+  have ae : a ≡ n [MOD p] := by
+    have e : B = a + p * i := by unfold a; omega
+    have ea : a ≡ B [MOD p] := by
+      rw [e]
+      exact (Nat.add_modEq_left_iff.mpr (dvd_mul_right _ _)).symm
+    exact ea.trans (be.symm.trans her)
+  have co : (x - a).Coprime M := by
+    rw [show x - a = x - B + p * i by unfold a; omega]
+    exact hiu
+  refine ⟨a, mem_Icc.mpr ⟨ha,hau⟩, ⟨p, le_rfl, hp, hlu.trans ha, ?_, ae, rfl⟩,
+    Nat.Coprime.of_dvd_right (dvd_mul_left (x-r) d) co⟩
+  intro q hq hprime eq
+  have e := hsmall q hq hprime
+  have hd : q ∣ d := Nat.dvd_add e.symm.dvd' e.dvd'
+  have hx := (eq.trans e).dvd'
+  exact (hprime.coprime_iff_not_dvd.mp (Nat.Coprime.of_dvd_left hx co))
+    (dvd_mul_of_dvd_left hd _)
+
 #print axioms clear_iff_rough
 #print axioms sameWord_iff
 #print axioms realize_word
 #print axioms visible_product
 #print axioms bounded_recovery
+#print axioms prescribe
+#print axioms unit_progression
+#print axioms edge_sound
+#print axioms separate_band
 
 end Erdos460.Recovery
