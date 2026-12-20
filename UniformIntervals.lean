@@ -607,8 +607,10 @@ theorem first_missing_iff {n q : ℕ} (hq : q.Prime) (hn : q < n) :
     · intro p hp hle he
       have hl : p < q := lt_of_le_of_ne hle he
       clear hle he
+      revert hp hl
       induction p using Nat.strong_induction_on with
-      | h p ih =>
+      | ind p ih =>
+        intro hp hl
         by_contra hnd
         have hm : Missing p p n := by
           refine ⟨hnd, ?_⟩
