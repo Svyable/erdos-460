@@ -1,0 +1,28 @@
+name: Uniform rough intervals
+on:
+  push:
+    branches: [chowla-abel-adapter]
+    paths: [UniformIntervals.lean, DensityOne.lean, PeriodVariance.lean, DensityOneUnconditional.lean, Finite.lean, .github/workflows/uniform-intervals.yml]
+permissions:
+  contents: read
+jobs:
+  proof:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          persist-credentials: false
+      - uses: leanprover/lean-action@v1
+        with:
+          build: false
+          test: false
+          lint: false
+          use-mathlib-cache: true
+      - run: |
+          set -euo pipefail
+          lake build DensityOneUnconditional
+          /usr/bin/time -v lake env lean -DwarningAsError=true -o UniformIntervals.olean UniformIntervals.lean | tee uniform.log
+          for t in interval_bound uniform_low old_witness uniform_survival; do
+            grep -F "'Erdos460.UniformIntervals.$t' depends on axioms: [propext, Classical.choice, Quot.sound]" uniform.log
+          done
+          lake env bash -c 'export LEAN_PATH="$PWD:$LEAN_PATH"; leanchecker UniformIntervals'
