@@ -2,7 +2,7 @@ name: Uniform rough intervals
 on:
   push:
     branches: [chowla-abel-adapter]
-    paths: [UniformIntervals.lean, DensityOne.lean, PeriodVariance.lean, DensityOneUnconditional.lean, Finite.lean, .github/workflows/uniform-intervals.yml]
+    paths: [UniformIntervals.lean, DensityOne.lean, PeriodVariance.lean, DensityOneUnconditional.lean, Finite.lean, ProblemSpec.lean, .github/workflows/uniform-intervals.yml]
 permissions:
   contents: read
 jobs:
@@ -20,9 +20,9 @@ jobs:
           use-mathlib-cache: true
       - run: |
           set -euo pipefail
-          lake build DensityOneUnconditional
+          lake build DensityOneUnconditional ProblemSpec
           /usr/bin/time -v lake env lean -DwarningAsError=true -o UniformIntervals.olean UniformIntervals.lean | tee uniform.log
-          for t in interval_bound uniform_low old_witness uniform_survival; do
+          for t in interval_bound uniform_low old_witness uniform_survival fresh_bound fresh_uniform sandwich count_squeeze propagation_iff; do
             grep -F "'Erdos460.UniformIntervals.$t' depends on axioms: [propext, Classical.choice, Quot.sound]" uniform.log
           done
           lake env bash -c 'export LEAN_PATH="$PWD:$LEAN_PATH"; leanchecker UniformIntervals'

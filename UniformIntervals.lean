@@ -1,4 +1,5 @@
 import DensityOneUnconditional
+import ProblemSpec
 
 /-! Uniform interval version of the periodic-minorant argument of DensityOne.
 The shift is chosen after the interval length. All constants are independent
@@ -8,8 +9,9 @@ open Finset Filter
 namespace Erdos460.UniformIntervals
 open DensityOne PeriodVariance
 
-private theorem trunc_le {D n : ℕ}
-    (hDn : D < n) : roughTrunc D n ≤ weight n (roughSet n) := by
+private theorem trunc_le {D n b : ℕ}
+    (hDn : D < n) (hb : b+D ≤ n) :
+    roughTrunc D n ≤ weight n ((roughSet n).filter fun m => b ≤ m) := by
   classical
   unfold roughTrunc weight
   rw [← Finset.sum_filter]
@@ -33,6 +35,7 @@ private theorem trunc_le {D n : ℕ}
     obtain ⟨a, ha, rfl⟩ := Finset.mem_image.mp hm
     have haF := Finset.mem_filter.mp ha
     have ha1 := Finset.mem_Icc.mp haF.1
+    refine mem_filter.mpr ⟨?_, by omega⟩
     simp only [roughSet, Finset.mem_filter, Finset.mem_Ico]
     exact ⟨⟨by omega, by omega⟩, rough_of_roughOffset (by omega) haF.2⟩
   · intro _ _ _
@@ -75,21 +78,28 @@ private theorem shifted_bound {P : ℕ} {f : ℕ → ℝ} (hP : 0 < P)
 noncomputable def count (T : ℝ) (b N : ℕ) : ℕ :=
   lowCount (fun i => weight (b+i) (roughSet (b+i))) T N
 
+/-- The translate m = b enters at endpoint b+1, so belongs to the new part. -/
+noncomputable def fresh (b i : ℕ) : ℝ :=
+  weight (b+i) ((roughSet (b+i)).filter fun m => b ≤ m)
+
+noncomputable def freshCount (T : ℝ) (b N : ℕ) : ℕ :=
+  lowCount (fresh b) T N
+
 /-- One fixed primorial gives a simultaneous bound on every interval [b,b+N). -/
-theorem interval_bound (D b N : ℕ) (T : ℝ)
+theorem fresh_bound (D b N : ℕ) (T : ℝ)
     (hT : T < periodMean (roughTrunc D) (primorial D)) :
-    (count T b N : ℝ) ≤ (D+1 : ℕ) + (primorial D : ℝ) +
+    (freshCount T b N : ℝ) ≤ (D+1 : ℕ) + (primorial D : ℝ) +
       N * 2 / (periodMean (roughTrunc D) (primorial D) - T)^2 := by
   classical
-  have hsub : (range N).filter (fun i => weight (b+i) (roughSet (b+i)) ≤ T) ⊆
+  have hsub : (range N).filter (fun i => fresh b i ≤ T) ⊆
       range (D+1) ∪ (range N).filter (fun i => roughTrunc D (b+i) ≤ T) := by
     intro i hi
     obtain ⟨hi, hle⟩ := mem_filter.mp hi
     by_cases h : i < D+1
     · exact mem_union.mpr (Or.inl (mem_range.mpr h))
     · exact mem_union.mpr (Or.inr (mem_filter.mpr ⟨hi,
-        (trunc_le (D := D) (n := b+i) (by omega)).trans hle⟩))
-  have hc : (count T b N : ℝ) ≤ ((D+1 : ℕ) : ℝ) +
+        (trunc_le (D := D) (n := b+i) (b := b) (by omega) (by omega)).trans hle⟩))
+  have hc : (freshCount T b N : ℝ) ≤ ((D+1 : ℕ) : ℝ) +
       lowCount (fun i => roughTrunc D (b+i)) T N := by
     have := (card_le_card hsub).trans (card_union_le _ _)
     rw [card_range] at this
@@ -100,9 +110,9 @@ theorem interval_bound (D b N : ℕ) (T : ℝ)
     (sq_nonneg (periodMean (roughTrunc D) (primorial D) - T))
   linarith
 
-/-- For any fixed threshold, its exceptional set has upper Banach density zero. -/
-theorem uniform_low (T ε : ℝ) (hε : 0 < ε) :
-    ∃ K : ℕ, ∀ N ≥ K, ∀ b : ℕ, (count T b N : ℝ) < N * ε := by
+/-- Even after deleting every translate from before the start, low mass is uniformly rare. -/
+theorem fresh_uniform (T ε : ℝ) (hε : 0 < ε) :
+    ∃ K : ℕ, ∀ N ≥ K, ∀ b : ℕ, (freshCount T b N : ℝ) < N * ε := by
   have hmean := tendsto_periodMean_of_mertens mertensLower_holds
   obtain ⟨D, hD⟩ := (hmean.eventually (eventually_ge_atTop (T + (4/ε + 1)))).exists
   let x := periodMean (roughTrunc D) (primorial D) - T
@@ -123,7 +133,71 @@ theorem uniform_low (T ε : ℝ) (hε : 0 < ε) :
     linarith [mul_le_mul_of_nonneg_left hx2 (Nat.cast_nonneg (α := ℝ) N)]
   have ht : T < periodMean (roughTrunc D) (primorial D) := by unfold x at hx1; linarith
   unfold x at hlarge
-  linarith [interval_bound D b N T ht]
+  linarith [fresh_bound D b N T ht]
+
+/-- The old contribution never exceeds the starting mass, even across a rank drop. -/
+theorem sandwich (b i : ℕ) :
+    fresh b i ≤ weight (b+i) (roughSet (b+i)) ∧
+    weight (b+i) (roughSet (b+i)) ≤ fresh b i + weight b (roughSet b) := by
+  classical
+  let S := (roughSet (b+i)).filter fun m => b ≤ m
+  let O := roughSet (b+i) \ S
+  have hs : S ⊆ roughSet (b+i) := filter_subset _ _
+  have ho : O ⊆ roughSet b := by
+    intro m hm
+    obtain ⟨hr, hn⟩ := mem_sdiff.mp hm
+    have hl : m < b := lt_of_not_ge fun h => hn (mem_filter.mpr ⟨hr,h⟩)
+    obtain ⟨hi, hrough⟩ := mem_filter.mp hr
+    refine mem_filter.mpr ⟨mem_Ico.mpr ⟨(mem_Ico.mp hi).1, hl⟩, ?_⟩
+    rcases hrough with h | h
+    · exact Or.inl h
+    · exact Or.inr fun p hp hd => lt_of_le_of_lt (by omega) (h p hp hd)
+  have hu : weight (b+i) O ≤ weight b (roughSet b) := by
+    refine le_trans (b := weight b O) ?_ ?_
+    · unfold weight
+      apply sum_le_sum
+      intro m hm
+      have := (mem_Ico.mp (mem_filter.mp (ho hm)).1).2
+      apply one_div_le_one_div_of_le
+      · exact_mod_cast (show 0 < b-m by omega)
+      · exact_mod_cast (show b-m ≤ b+i-m by omega)
+    · unfold weight
+      exact sum_le_sum_of_subset_of_nonneg ho (fun _ _ _ => by positivity)
+  have he : weight (b+i) O + fresh b i = weight (b+i) (roughSet (b+i)) :=
+    sum_sdiff hs
+  have hn : 0 ≤ weight (b+i) O := by
+    unfold weight
+    exact sum_nonneg fun _ _ => by positivity
+  constructor <;> linarith
+
+theorem count_squeeze (T : ℝ) (b N : ℕ) :
+    freshCount (T - weight b (roughSet b)) b N ≤ count T b N ∧
+    count T b N ≤ freshCount T b N := by
+  classical
+  unfold freshCount count lowCount
+  constructor
+  · apply card_le_card
+    intro i hi
+    obtain ⟨hm,hl⟩ := mem_filter.mp hi
+    exact mem_filter.mpr ⟨hm, (sandwich b i).2.trans (le_sub_iff_add_le.mp hl)⟩
+  · apply card_le_card
+    intro i hi
+    obtain ⟨hm,hl⟩ := mem_filter.mp hi
+    exact mem_filter.mpr ⟨hm, (sandwich b i).1.trans hl⟩
+
+/-- One fixed primorial gives a simultaneous bound on every interval [b,b+N). -/
+theorem interval_bound (D b N : ℕ) (T : ℝ)
+    (hT : T < periodMean (roughTrunc D) (primorial D)) :
+    (count T b N : ℝ) ≤ (D+1 : ℕ) + (primorial D : ℝ) +
+      N * 2 / (periodMean (roughTrunc D) (primorial D) - T)^2 := by
+  exact le_trans (Nat.cast_le.mpr (count_squeeze T b N).2) (fresh_bound D b N T hT)
+
+/-- For any fixed threshold, its exceptional set has upper Banach density zero. -/
+theorem uniform_low (T ε : ℝ) (hε : 0 < ε) :
+    ∃ K : ℕ, ∀ N ≥ K, ∀ b : ℕ, (count T b N : ℝ) < N * ε := by
+  obtain ⟨K,hK⟩ := fresh_uniform T ε hε
+  exact ⟨K, fun N hN b =>
+    lt_of_le_of_lt (Nat.cast_le.mpr (count_squeeze T b N).2) (hK N hN b)⟩
 
 /-- Discard a fixed number of young terms. All remaining translates
 were already rough at every endpoint in the preceding window. -/
@@ -193,8 +267,43 @@ theorem uniform_survival (D : ℕ) (T ε : ℝ) (hε : 0 < ε) :
   refine ⟨S, fun t hl hu => ?_⟩
   exact ⟨(hS t hl hu).1, hs.trans_le (hS t hl hu).2⟩
 
+/-- A cofinal supply of low starts would give arbitrarily long dense
+forward windows. Both the new threshold and the density are fixed before
+choosing the window. -/
+def Propagation : Prop :=
+  ∀ C : ℝ, (∀ B : ℕ, ∃ b ≥ B, weight b (roughSet b) ≤ C) →
+    ∃ T ε : ℝ, 0 < ε ∧ ∀ K : ℕ, ∃ b ≥ K, weight b (roughSet b) ≤ C ∧
+      ∃ N ≥ K, (N : ℝ) * ε ≤ count T b N
+
+/-- Even this weak propagation principle has the full strength of the target. -/
+theorem propagation_iff : Propagation ↔ ProblemSpec.RoughDiverges true := by
+  constructor
+  · intro hp C
+    by_cases h : ∀ B : ℕ, ∃ b ≥ B, weight b (roughSet b) ≤ C
+    · obtain ⟨T, ε, hε, hw⟩ := hp C h
+      obtain ⟨K,hK⟩ := uniform_low T ε hε
+      obtain ⟨b, _, _, N, hN, hd⟩ := hw K
+      exact ((not_lt_of_ge hd) (hK N hN b)).elim
+    · by_contra hbad
+      apply h
+      intro B
+      by_contra hn
+      apply hbad
+      refine ⟨B, fun n hnb _ _ => ?_⟩
+      exact lt_of_not_ge fun hl => hn ⟨n,hnb,hl⟩
+  · intro hd C hc
+    obtain ⟨K,hK⟩ := hd C
+    obtain ⟨b,hb,hl⟩ := hc K
+    obtain ⟨A,hA⟩ := greedy_exists true b
+    exact ((not_lt_of_ge hl) (hK b hb A hA)).elim
+
 end Erdos460.UniformIntervals
 #print axioms Erdos460.UniformIntervals.interval_bound
 #print axioms Erdos460.UniformIntervals.uniform_low
 #print axioms Erdos460.UniformIntervals.old_witness
 #print axioms Erdos460.UniformIntervals.uniform_survival
+#print axioms Erdos460.UniformIntervals.fresh_bound
+#print axioms Erdos460.UniformIntervals.fresh_uniform
+#print axioms Erdos460.UniformIntervals.sandwich
+#print axioms Erdos460.UniformIntervals.count_squeeze
+#print axioms Erdos460.UniformIntervals.propagation_iff
