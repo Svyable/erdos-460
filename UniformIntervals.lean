@@ -973,7 +973,7 @@ private theorem log_window {x D : ℕ} (hd : x ≤ D) :
     let y := (d : ℝ)+1
     have hy : 0 < y := by unfold y; positivity
     have hl := Real.log_le_sub_one_of_pos (show 0 < (y+1)/y by positivity)
-    rw [Real.log_div (by positivity) hy.ne', show (y+1)/y - 1 = 1/y by field_simp <;> ring] at hl
+    rw [Real.log_div (by positivity) hy.ne', show (y+1)/y - 1 = 1/y by field_simp; ring] at hl
     unfold y at hl
     linarith
 
@@ -1005,7 +1005,7 @@ theorem cubic_mean : ∃ c : ℝ, 0 < c ∧ ∀ x : ℕ, 2 ≤ x →
       intro a h
       obtain ⟨hl,hu⟩ := mem_Ioc.mp h
       have hp' : 0 < Real.log a := Real.log_pos (by exact_mod_cast (show 1 < a by omega))
-      have hlog := Real.log_le_log (show 0 < (a : ℝ) by positivity)
+      have hlog := Real.log_le_log (show 0 < (a : ℝ) by exact_mod_cast (show 0 < a by omega))
         (show (a : ℝ) ≤ (x : ℝ)^3 by exact_mod_cast hu)
       rw [Real.log_pow, Nat.cast_ofNat] at hlog
       rw [one_div, ← div_eq_mul_inv]
@@ -1075,6 +1075,33 @@ theorem rough_of_many_paid (c : ℝ) (hc : 0 < c)
   exact ((div_lt_iff₀ hc).mp hk).trans_le
     ((mul_le_mul_of_nonneg_right (Nat.cast_le.mpr hs) hc.le).trans (paid_mass (by omega) hp))
 
+/-- Simultaneous recovery at one endpoint outside a single exceptional set.
+All thresholds are independent of the chosen family and shift. -/
+theorem simultaneous_cubic : ∃ c : ℝ, 0 < c ∧ ∀ (S : Finset ℕ) (b N : ℕ),
+    (∀ x ∈ S, 2 ≤ x ∧ x^3 < b) →
+    (S : Set ℕ).Pairwise (fun x y => Disjoint (Ioc x (x^3)) (Ioc y (y^3))) →
+    ∃ E : Finset ℕ,
+      (E.card : ℝ) ≤ ∑ x ∈ S, ((N : ℝ) * (1 / (x : ℝ)) / c^2 + (primorial (x^3) : ℝ)) ∧
+      ∀ i < N, i ∉ E → Pays (b+i) c S := by
+  classical
+  obtain ⟨c,hc,h⟩ := cubic_recovery
+  refine ⟨c,hc,?_⟩
+  intro S b N hs hd
+  let bad := fun x : ℕ => (range N).filter fun i => window x (x^3) (b+i) ≤ c
+  refine ⟨S.biUnion bad, ?_, ?_⟩
+  · have hu : (S.biUnion bad).card ≤ ∑ x ∈ S, (bad x).card := card_biUnion_le
+    refine le_trans (Nat.cast_le.mpr hu) ?_
+    rw [Nat.cast_sum]
+    apply sum_le_sum
+    intro x hx
+    exact h x (hs x hx).1 b N
+  · intro i hi hn
+    refine ⟨?_,hd⟩
+    intro x hx
+    refine ⟨(hs x hx).2.trans_le (Nat.le_add_right _ _), ?_⟩
+    exact le_of_not_gt fun hl => hn (mem_biUnion.mpr
+      ⟨x,hx,mem_filter.mpr ⟨mem_range.mpr hi,hl.le⟩⟩)
+
 end Erdos460.UniformIntervals
 #print axioms Erdos460.UniformIntervals.interval_bound
 #print axioms Erdos460.UniformIntervals.uniform_low
@@ -1105,3 +1132,4 @@ end Erdos460.UniformIntervals
 #print axioms Erdos460.UniformIntervals.cubic_recovery
 #print axioms Erdos460.UniformIntervals.paid_mass
 #print axioms Erdos460.UniformIntervals.rough_of_many_paid
+#print axioms Erdos460.UniformIntervals.simultaneous_cubic
