@@ -149,7 +149,6 @@ theorem two_step {n : ℕ} (hn : 10 ≤ n) (e : n % 2 = 0) :
     refine le_trans ?_ (sum_le_sum_of_subset_of_nonneg (f := fun p : ℕ => 1/(p:ℝ))
       sub (fun _ _ _ => by positivity))
     rw [sum_image inj]
-    exact le_rfl
   have fresh : n+1 ∈ B := by
     refine mem_filter.mpr ⟨mem_Ico.mpr ⟨by omega,by omega⟩,Or.inr ?_⟩
     intro p hp _
@@ -247,9 +246,82 @@ theorem roughDiverges_iff_heavy (b : Bool) :
     rw [show n-1+1 = n by omega] at step
     linarith only [drift J le_rfl (n-1) (by omega) (by omega),step,hJ,le_abs_self C]
 
+/-- Every backward interval in the upper half has to pay the accumulated
+drift, up to a single error independent of interval length. -/
+def Saturated (ε : ℝ) (n : ℕ) : Prop :=
+  ∀ k : ℕ, 4*k ≤ n →
+    (k:ℝ)*(2/63) ≤ ε + ∑ i ∈ range k, toll (n-2*i)
+
+theorem cumulative {n k : ℕ} (e : n % 2 = 0) (hn : 10+2*k ≤ n) :
+    forcedWeight (n-2*k) + (k:ℝ)*(2/63) ≤
+      forcedWeight n + ∑ i ∈ range k, toll (n-2*i) := by
+  induction k with
+  | zero => simp
+  | succ k ih =>
+    have step := two_step (by omega : 10 ≤ n-2*(k+1)) (by omega)
+    rw [show n-2*(k+1)+2 = n-2*k by omega] at step
+    rw [sum_range_succ,Nat.cast_succ]
+    linarith only [step,ih (by omega)]
+
+/-- A single endpoint must meet all the interval constraints at once.
+The tolerance can be arbitrarily small and does not grow with k. -/
+theorem roughDiverges_iff_saturated (b : Bool) {ε : ℝ} (he : 0 < ε) :
+    RoughDiverges b ↔ ∀ C : ℝ, ∃ K : ℕ, ∀ n ≥ K, n % 2 = 0 →
+      Saturated ε n → later n + C < firstGap n := by
+  constructor
+  · intro h C
+    obtain ⟨K,hK⟩ := (roughDiverges_iff_additive b).mp h C
+    exact ⟨K,fun n hn _ _ => hK n hn⟩
+  intro h C
+  obtain ⟨J,hJ⟩ := exists_nat_gt (2 * |C| / ε)
+  have big := (div_lt_iff₀ he).mp hJ
+  obtain ⟨K,hK⟩ := h ((J:ℝ)*ε)
+  have drift : ∀ j : ℕ, j ≤ J → ∃ M : ℕ, ∀ n ≥ M, n % 2 = 0 →
+      (j:ℝ)*ε ≤ forcedWeight n := by
+    intro j
+    induction j with
+    | zero =>
+      intro _
+      refine ⟨0,?_⟩
+      intro n _ _
+      simp only [Nat.cast_zero,zero_mul]
+      unfold forcedWeight weight
+      exact sum_nonneg fun _ _ => by positivity
+    | succ j ih =>
+      intro hj
+      obtain ⟨M,hM⟩ := ih (by omega)
+      refine ⟨K+20+2*M,?_⟩
+      intro n hn e
+      by_cases sat : Saturated ε n
+      · have high := hK n (by omega) e sat
+        have np : (1:ℝ) ≤ n := by exact_mod_cast (show 1 ≤ n by omega)
+        have inv : 1/(n:ℝ) ≤ 1 :=
+          (div_le_iff₀ (by linarith : (0:ℝ) < n)).mpr (by linarith)
+        have jp : ((j+1:ℕ):ℝ) ≤ J := by exact_mod_cast hj
+        linarith only [high,inv,mul_le_mul_of_nonneg_right jp he.le,
+          slot_balance (by omega : 1 ≤ n)]
+      · unfold Saturated at sat
+        push Not at sat
+        obtain ⟨k,hk,bad⟩ := sat
+        have prev := hM (n-2*k) (by omega) (by omega)
+        have step := cumulative (k := k) e (by omega)
+        rw [Nat.cast_succ]
+        linarith only [prev,step,bad]
+  obtain ⟨M,hM⟩ := drift J le_rfl
+  refine ⟨M+1,?_⟩
+  intro n hn _ _
+  change C < forcedWeight n
+  by_cases e : n % 2 = 0
+  · linarith only [hM n (by omega) e,big,le_abs_self C,abs_nonneg C]
+  · have step := odd_transfer (by omega : (n-1) % 2 = 0)
+    rw [show n-1+1 = n by omega] at step
+    linarith only [hM (n-1) (by omega) (by omega),step,big,le_abs_self C]
+
 end
 end Erdos460.Quotient
 #print axioms Erdos460.Quotient.death_iff
 #print axioms Erdos460.Quotient.two_step
 #print axioms Erdos460.Quotient.odd_transfer
 #print axioms Erdos460.Quotient.roughDiverges_iff_heavy
+#print axioms Erdos460.Quotient.cumulative
+#print axioms Erdos460.Quotient.roughDiverges_iff_saturated
