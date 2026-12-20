@@ -50,4 +50,47 @@ theorem repeats_below_cutoff :
 #print axioms short_edge_owner_unique
 #print axioms repeats_below_cutoff
 
+
+/-- An actual least-divisor owner has only two regimes. A composite
+translated target spends at least p squared; otherwise it is p itself. -/
+theorem least_owner_square_or_reflection {n p t : Nat}
+    (hp : 1 < p) (ht : p < t) (htn : t < n) (hd : p ∣ n - t)
+    (hmin : ∀ q : Nat, 1 < q → q ∣ n - t → p ≤ q) :
+    n = p + t ∨ p * (p + 1) ≤ n - (t - p) := by
+  obtain ⟨k, hk⟩ := hd
+  have hk0 : 0 < k := by
+    by_cases hz : k = 0
+    · simp only [hz, Nat.mul_zero] at hk
+      omega
+    · omega
+  by_cases h1 : k = 1
+  · left
+    simp only [h1, Nat.mul_one] at hk
+    omega
+  · right
+    have hdiv : k ∣ n - t := ⟨p, by rw [hk, Nat.mul_comm]⟩
+    have hpk := hmin k (by omega) hdiv
+    have hsum : n - (t - p) = p * k + p := by omega
+    rw [hsum, Nat.mul_add, Nat.mul_one]
+    exact Nat.add_le_add_right (Nat.mul_le_mul_left p hpk) p
+
+/-- Above the composite cutoff, the half-gap is an exact coordinate:
+the target is in the narrow reflected window just right of the midpoint. -/
+theorem large_short_owner_reflection {n p t H : Nat}
+    (hp : 1 < p) (ht : p < t) (htn : t < n) (hd : p ∣ n - t)
+    (hmin : ∀ q : Nat, 1 < q → q ∣ n - t → p ≤ q)
+    (hlarge : n - (t - p) < p * (p + 1))
+    (hshort : t - p ≤ 2 * H) :
+    n = p + t ∧ n < 2 * t ∧ 2 * t ≤ n + 2 * H := by
+  rcases least_owner_square_or_reflection hp ht htn hd hmin with hr | hc
+  · omega
+  · omega
+
+-- A genuine composite case at the boundary: n - t = 9, owner = 3
+-- and n - gap = 12 = p(p+1). The strict comparison cannot be weakened.
+example : (16 : Nat) - (7 - 3) = 3 * (3 + 1) ∧ 16 ≠ 3 + 7 := by decide
+
+#print axioms least_owner_square_or_reflection
+#print axioms large_short_owner_reflection
+
 end Erdos460.PathGapBudget
