@@ -14,7 +14,7 @@ open scoped Classical
 
 /-- Distinct actual loss primes above B in the window ending at n. -/
 def fresh (n B W : ℕ) := (Ioc B W).filter fun p =>
-  ∃ t ≤ n, n-t ≤ W ∧ p ∈ deaths t
+  ∃ m : ℕ, m+p ≤ n ∧ n-m ≤ W ∧ B.factorial ∣ m-1 ∧ p ∈ deaths (m+p)
 
 def pressure (n B W : ℕ) : ℝ := ∑ p ∈ fresh n B W, 1/(p:ℝ)
 def budget (D L : ℕ) : ℝ := ∑ j ∈ Icc 1 L, 1/((j:ℝ)*D)
@@ -43,9 +43,10 @@ private theorem charge {D L p : ℕ} (hd : 0 < D) (hp : 0 < p)
     intro q h
     obtain ⟨i,hi,rfl⟩ := mem_image.mp h
     have := (mem_Icc.mp (sub hi)).2
-    have := Nat.div_le_self i p
-    simp only [mem_insert,mem_Icc]
-    omega
+    by_cases z : i/p = 0
+    · exact mem_insert.mpr (Or.inl z)
+    · exact mem_insert.mpr (Or.inr (mem_Icc.mpr
+        ⟨Nat.one_le_iff_ne_zero.mpr z,(Nat.div_le_self i p).trans this⟩))
   have bd := sum_le_sum_of_subset_of_nonneg (f := f) inc
     (fun i _ _ => by unfold f; split <;> positivity)
   rw [sum_image inj,sum_insert (by simp),show f 0 = 2 by simp [f]] at bd
@@ -107,7 +108,9 @@ theorem fresh_bound {n B L : ℕ} (hb : 2 ≤ B)
       omega
     have b := dvd_add d (dvd_mul_of_dvd_right pd j)
     rw [eq] at b
-    exact hp.not_dvd_one ((dvd_add_right (dvd_mul_of_dvd_left pd _)).mp b)
+    have c := Nat.dvd_sub b (dvd_mul_of_dvd_left pd ((n-1)/D))
+    rw [Nat.add_sub_cancel_left] at c
+    exact hp.not_dvd_one c
   let A := I.filter fun j => m j ∈ roughSet n
   have good : (∑ j ∈ A, w j) ≤ 2 * forcedWeight n := by
     have inj : Set.InjOn m ↑A := by
@@ -152,7 +155,13 @@ theorem fresh_bound {n B L : ℕ} (hb : 2 ≤ B)
       by_contra! le
       exact clean j hj p hp d (Nat.dvd_factorial hp.pos le)
     refine ⟨p,?_,d,by omega⟩
-    refine mem_filter.mpr ⟨mem_Ioc.mpr ⟨large,by omega⟩,m j+p,by omega,by omega,?_⟩
+    refine mem_filter.mpr ⟨mem_Ioc.mpr ⟨large,by omega⟩,m j,by omega,cap,?_,?_⟩
+    · have a := Nat.mod_add_div (n-1) D
+      change r + D*((n-1)/D) = n-1 at a
+      have b := bounds j hj
+      have eq : m j-1 = D*((n-1)/D)-j*D := by omega
+      rw [eq]
+      exact Nat.dvd_sub (dvd_mul_right _ _) (dvd_mul_left _ _)
     refine mem_filter.mpr ⟨mem_Ico.mpr (by constructor <;> omega),hp,
       dvd_add d (dvd_refl p),?_⟩
     rw [Nat.add_sub_cancel]
@@ -164,7 +173,7 @@ theorem fresh_bound {n B L : ℕ} (hb : 2 ≤ B)
       (2 + budget D L) * (1/(p:ℝ)) := by
     intro p hp
     have pr : p.Prime := by
-      obtain ⟨t,_,_,ht⟩ := (mem_filter.mp hp).2
+      obtain ⟨t,_,_,_,ht⟩ := (mem_filter.mp hp).2
       exact (mem_filter.mp ht).2.1
     apply charge hd pr.pos _ (filter_subset _ _)
     · intro i hi j hj le
@@ -210,7 +219,77 @@ theorem fresh_pressure {n B L : ℕ} {C ε : ℝ} (hb : 2 ≤ B)
   apply le_of_mul_le_mul_left _ pos
   linarith only [fresh_bound hb hn,low,scale]
 
+open Filter
+
+theorem budget_large {D : ℕ} (hd : 0 < D) (C : ℝ) :
+    ∃ L : ℕ, C ≤ budget D L := by
+  have grow : Tendsto (fun n : ℕ => Real.log (n:ℝ)) atTop atTop :=
+    Real.tendsto_log_atTop.comp tendsto_natCast_atTop_atTop
+  obtain ⟨L,hL⟩ := (grow.eventually (eventually_ge_atTop (C*D))).exists
+  have b := log_add_one_le_harmonic L
+  rw [harmonic_eq_sum_Icc,Rat.cast_sum] at b
+  simp only [Rat.cast_inv,Rat.cast_natCast] at b
+  refine ⟨L,?_⟩
+  have eq : budget D L = (∑ i ∈ Icc 1 L, (i:ℝ)⁻¹) / D := by
+    unfold budget
+    rw [sum_div]
+    apply sum_congr rfl
+    intro i _
+    simp only [one_div,mul_inv_rev,div_eq_mul_inv,mul_comm]
+  rw [eq,le_div_iff₀ (by positivity)]
+  change C*D ≤ Real.log (L:ℝ) at hL
+  by_cases h : L = 0
+  · subst L
+    simpa using hL
+  · exact le_trans hL (le_trans (Real.log_le_log (by positivity)
+      (by linarith : (L:ℝ) ≤ L+1)) b)
+
+/-- Successive bands have disjoint prime supports. All windows end at n. -/
+def Stack (n : ℕ) (ε : ℝ) : ℕ → ℕ → Prop
+  | _, 0 => True
+  | B, k+1 => ∃ W, B < W ∧ W < n ∧ 1-ε ≤ pressure n B W ∧ Stack n ε W k
+
+theorem simultaneous_stack (C : ℝ) {ε : ℝ} (he : 0 < ε) (k : ℕ) :
+    ∀ B : ℕ, 2 ≤ B → ∃ N : ℕ, ∀ n ≥ N, forcedWeight n ≤ C → Stack n ε B k := by
+  induction k with
+  | zero => exact fun _ _ => ⟨0,fun _ _ _ => trivial⟩
+  | succ k ih =>
+    intro B hb
+    obtain ⟨L,hL⟩ := budget_large (Nat.factorial_pos B) ((2*C+2)/ε + 1)
+    let W := (L+1)*B.factorial
+    have hd : B ≤ B.factorial :=
+      Nat.le_of_dvd (Nat.factorial_pos _) (Nat.dvd_factorial (by omega) le_rfl)
+    by_cases neg : C < 0
+    · refine ⟨0,?_⟩
+      intro n _ low
+      have nn : 0 ≤ forcedWeight n := by
+        unfold forcedWeight weight
+        exact sum_nonneg fun _ _ => by positivity
+      exact False.elim (by linarith)
+    have sc : (2*C+2)/ε ≤ budget B.factorial L := by linarith
+    have pos : 0 < L := by
+      by_contra! z
+      have l : L = 0 := by omega
+      rw [l] at sc
+      rw [show budget B.factorial 0 = 0 by simp [budget]] at sc
+      have t : 0 < (2*C+2)/ε := div_pos (by linarith) he
+      linarith
+    have lt : B < W := by
+      unfold W
+      rw [add_mul,one_mul]
+      have : 0 < L*B.factorial := Nat.mul_pos pos (Nat.factorial_pos _)
+      omega
+    obtain ⟨N,hN⟩ := ih W (by omega)
+    refine ⟨N+W+1,?_⟩
+    intro n hn low
+    have scale : 2*C+2 ≤ ε*(2+budget B.factorial L) := by
+      linarith only [(div_le_iff₀ he).mp sc,he]
+    exact ⟨W,lt,by omega,fresh_pressure (L := L) hb (by change W < n; omega) low scale,
+      hN n (by omega) low⟩
+
 end
 end Erdos460.Quotient
 #print axioms Erdos460.Quotient.fresh_bound
 #print axioms Erdos460.Quotient.fresh_pressure
+#print axioms Erdos460.Quotient.budget_large
+#print axioms Erdos460.Quotient.simultaneous_stack

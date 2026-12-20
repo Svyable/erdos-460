@@ -51,7 +51,7 @@ jobs:
           python3 - "$RUNNER_TEMP/audit" <<'PY'
           import re,sys
           log=open(sys.argv[1]).read()
-          for name in ["unique_split","disintegrate","balance","fiber_cap","debit_sandwich","surplus_bounds","roughDiverges_iff_surplus","cover_cap","repeated_prime_cap","gap_nonneg","parity_gap","row_spec","row_gap","firstGap_log","slot_balance","forced_recovery","log_control","recovery_bound","gap_grows","relative_recovery","roughDiverges_iff_additive","death_iff","two_step","odd_transfer","roughDiverges_iff_heavy","cumulative","roughDiverges_iff_saturated","fresh_bound","fresh_pressure"]:
+          for name in ["unique_split","disintegrate","balance","fiber_cap","debit_sandwich","surplus_bounds","roughDiverges_iff_surplus","cover_cap","repeated_prime_cap","gap_nonneg","parity_gap","row_spec","row_gap","firstGap_log","slot_balance","forced_recovery","log_control","recovery_bound","gap_grows","relative_recovery","roughDiverges_iff_additive","death_iff","two_step","odd_transfer","roughDiverges_iff_heavy","cumulative","roughDiverges_iff_saturated","fresh_bound","fresh_pressure","budget_large","simultaneous_stack"]:
               m=re.search(r"'Erdos460.Quotient\."+name+r"' depends on axioms: \[([^\]]*)\]",log)
               assert m and set(map(str.strip,m[1].split(','))) <= {'propext','Classical.choice','Quot.sound'}, name
           for name in ['disjoint_blockers','mirror_mass','mass_le_weight','arbitrarily_late_partner','sparse_iff_realizable','loss_iff_incoming','prefix_iff_realizable','clean_incompatible','tracks_bounded','support_iff','chain_edge','exact_prefix','short_edge_product','path_height','simultaneous_void','forest_height']:
