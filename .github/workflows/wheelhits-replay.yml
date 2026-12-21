@@ -1,0 +1,38 @@
+name: WheelHits kernel replay
+on:
+  push:
+    branches: [research/460-wheel-hits]
+permissions:
+  contents: read
+jobs:
+  replay:
+    runs-on: ubuntu-latest
+    timeout-minutes: 15
+    steps:
+      - uses: actions/checkout@v6
+        with:
+          ref: ${{ github.sha }}
+          persist-credentials: false
+      - name: Replay pinned Lean
+        shell: bash
+        run: |
+          set -euo pipefail
+          test "$(git rev-parse HEAD)" = "$GITHUB_SHA"
+          curl --proto '=https' -fsSL --retry 3 https://github.com/leanprover/lean4/releases/download/v4.36.0/lean-4.36.0-linux.tar.zst -o "$RUNNER_TEMP/lean.tar.zst"
+          mkdir "$RUNNER_TEMP/lean" "$RUNNER_TEMP/proofs"
+          tar --zstd -xf "$RUNNER_TEMP/lean.tar.zst" -C "$RUNNER_TEMP/lean" --strip-components=1
+          export PATH="$RUNNER_TEMP/lean/bin:$PATH"
+          export LEAN_PATH="$RUNNER_TEMP/proofs"
+          cd research/harmonic-reuse
+          for m in Harmonic Ternary WheelHits; do
+            if grep -En '\b(sorry|admit|native_decide|sorryAx)\b|^[[:space:]]*(axiom|constant)[[:space:]]' "$m.lean"; then exit 1; fi
+            lean -DwarningAsError=true -o "$LEAN_PATH/$m.olean" "$m.lean" | tee "$RUNNER_TEMP/audit.log"
+          done
+          leanchecker --fresh WheelHits
+          python3 - "$RUNNER_TEMP/audit.log" <<'PY'
+          import pathlib, re, sys
+          expected = {'wheel_hit_iff','below_square_iff','square_boundary'}
+          rows = re.findall(r"'([^']+)' depends on axioms: \[([^\]]*)\]", pathlib.Path(sys.argv[1]).read_text())
+          assert len(rows)==len(expected) and {n.split('.')[-1] for n,_ in rows}==expected, rows
+          assert all(set(a.split(', ')) <= {'propext','Classical.choice','Quot.sound'} for _,a in rows), rows
+          PY
