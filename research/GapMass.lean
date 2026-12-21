@@ -1,0 +1,185 @@
+import ProblemSpec
+
+/-! An exact gap decomposition for the forced weight, with a short test for
+the canonical blocker. All translates are evaluated at the same endpoint. -/
+open scoped BigOperators
+namespace Erdos460.GapMass
+
+/-- Once p is a known prime divisor, test only smaller primes q satisfying
+q²p ≤ m. The square test excludes the larger factor of a semiprime. -/
+def gate (m p : ℕ) : Prop :=
+  (m = p ∨ p ^ 2 ≤ m) ∧
+    ∀ q : ℕ, q.Prime → q < p → q ^ 2 * p ≤ m → ¬ q ∣ m
+
+theorem gate_iff {m p : ℕ} (hm : 0 < m) (hp : p.Prime) (hd : p ∣ m) :
+    gate m p ↔ m.minFac = p := by
+  constructor
+  · rintro ⟨hsize, test⟩
+    rcases hsize with he | hsq
+    · rw [he, hp.minFac_eq]
+    apply le_antisymm (Nat.minFac_le_of_dvd hp.two_le hd)
+    by_contra! hlt
+    have hq := Nat.minFac_prime (show m ≠ 1 from fun e => hp.not_dvd_one (e ▸ hd))
+    have hnd : ¬ m.minFac ∣ p := by
+      intro h
+      have hh := Nat.minFac_le_of_dvd hq.two_le h
+      rw [hp.minFac_eq] at hh
+      omega
+    obtain ⟨k,hk⟩ := hd
+    have pk : p ≤ k := by
+      apply Nat.le_of_mul_le_mul_left _ hp.pos
+      rw [← hk, ← pow_two]
+      exact hsq
+    have dk : m.minFac ∣ k := (hq.dvd_mul.mp
+      (show m.minFac ∣ p*k by rw [← hk]; exact Nat.minFac_dvd m)).resolve_left hnd
+    have sk := Nat.minFac_le_of_dvd hq.two_le dk
+    have nk : ¬ k.Prime := by
+      intro h
+      rw [h.minFac_eq] at sk
+      omega
+    have uk := Nat.minFac_sq_le_self (show 0 < k by have := hp.pos; omega) nk
+    have uk' : k.minFac ^ 2 * p ≤ m := by
+      calc
+        _ ≤ k*p := Nat.mul_le_mul_right p uk
+        _ = m := (Nat.mul_comm k p).trans hk.symm
+    exact test k.minFac (Nat.minFac_prime (by have := hp.two_le; omega))
+      (by omega) uk' (Nat.dvd_trans (Nat.minFac_dvd k) (by rw [hk]; exact Nat.dvd_mul_left k p))
+  · intro e
+    constructor
+    · by_cases h : m.Prime
+      · left
+        exact h.minFac_eq.symm.trans e
+      · right
+        rw [← e]
+        exact Nat.minFac_sq_le_self hm h
+    · intro q hq hlt _ hdq
+      have := Nat.minFac_le_of_dvd hq.two_le hdq
+      omega
+
+theorem gate_test_below_cube {q p m : ℕ} (hq : q.Prime) (hlt : q < p)
+    (h : q ^ 2 * p ≤ m) : q ^ 3 < m := by
+  rw [pow_succ]
+  exact lt_of_lt_of_le (Nat.mul_lt_mul_of_pos_left hlt (pow_pos hq.pos _)) h
+
+noncomputable def owners (n g : ℕ) : Finset ℕ := by
+  classical
+  exact (n-g).primeFactors.filter fun p => p < n-g ∧ gate (n-g-p) p
+
+noncomputable def loss (n : ℕ) : ℝ :=
+  ∑ g ∈ Finset.range n, ∑ p ∈ owners n g, (1 : ℝ) / ((g + p : ℕ) : ℝ)
+
+def gap (n m : ℕ) : ℕ := n - m - m.minFac
+
+private theorem bad_iff (n m : ℕ) :
+    m ∈ Finset.Ico 1 n \ roughSet n ↔ 1 ≤ m ∧ m < n ∧ m ≠ 1 ∧ m.minFac ≤ n-m := by
+  classical
+  constructor
+  · intro h
+    obtain ⟨hi,hr⟩ := Finset.mem_sdiff.mp h
+    have nr : ¬ Rough m (n-m) := fun r => hr (Finset.mem_filter.mpr ⟨hi,r⟩)
+    obtain ⟨a,b⟩ := Finset.mem_Ico.mp hi
+    refine ⟨a,b,fun e => nr (Or.inl e),?_⟩
+    by_contra! hlt
+    exact nr (Or.inr fun q hq hd => hlt.trans_le (Nat.minFac_le_of_dvd hq.two_le hd))
+  · rintro ⟨a,b,ne,le⟩
+    refine Finset.mem_sdiff.mpr ⟨Finset.mem_Ico.mpr ⟨a,b⟩,?_⟩
+    intro hr
+    have r : Rough m (n-m) := (Finset.mem_filter.mp hr).2
+    exact (Nat.not_lt_of_ge le) (r.resolve_left ne _ (Nat.minFac_prime ne) (Nat.minFac_dvd m))
+
+/-- The translate is recovered from a single gap and its owner. -/
+theorem loss_eq (n : ℕ) :
+    loss n = weight n (Finset.Ico 1 n \ roughSet n) := by
+  classical
+  have maps (m : ℕ) (hm : m ∈ Finset.Ico 1 n \ roughSet n) :
+      gap n m ∈ Finset.range n := by
+    have pos := ((bad_iff n m).mp hm).1
+    apply Finset.mem_range.mpr
+    unfold gap
+    omega
+  unfold loss weight
+  rw [← Finset.sum_fiberwise_of_maps_to maps (fun m => (1 : ℝ) / ((n-m : ℕ) : ℝ))]
+  apply Finset.sum_congr rfl
+  intro g hg
+  have gn := Finset.mem_range.mp hg
+  have decode (p : ℕ) (hp : p ∈ owners n g) :
+      0 < p ∧ p < n-g ∧ (n-g-p).minFac = p := by
+    obtain ⟨h,lt,ok⟩ := Finset.mem_filter.mp hp
+    have prime := Nat.prime_of_mem_primeFactors h
+    have dvd := Nat.dvd_of_mem_primeFactors h
+    exact ⟨prime.pos,lt,(gate_iff (by omega) prime
+      (Nat.dvd_sub dvd (Nat.dvd_refl p))).mp ok⟩
+  refine Finset.sum_bij (fun p _ => n-g-p) ?_ ?_ ?_ ?_
+  · intro p hp
+    obtain ⟨pos,lt,eq⟩ := decode p hp
+    have ne : n-g-p ≠ 1 := by
+      intro one
+      have pp := (Nat.prime_of_mem_primeFactors (Finset.mem_filter.mp hp).1).two_le
+      rw [one,Nat.minFac_one] at eq
+      omega
+    refine Finset.mem_filter.mpr ⟨(bad_iff _ _).mpr ⟨by omega,by omega,ne,by omega⟩,?_⟩
+    unfold gap
+    omega
+  · intro p hp q hq he
+    have hp1 := (decode p hp).2.1
+    have hq1 := (decode q hq).2.1
+    omega
+  · intro m hm
+    obtain ⟨mb,mg⟩ := Finset.mem_filter.mp hm
+    obtain ⟨a,b,ne,le⟩ := (bad_iff n m).mp mb
+    change gap n m = g at mg
+    unfold gap at mg
+    have eq : n-g = m + m.minFac := by omega
+    have back : n-g-m.minFac = m := by omega
+    refine ⟨m.minFac,Finset.mem_filter.mpr ⟨?_,by omega,?_⟩,back⟩
+    · exact (Nat.minFac_prime ne).mem_primeFactors
+        (by rw [eq]; exact Nat.dvd_add (Nat.minFac_dvd m) (Nat.dvd_refl _)) (by omega)
+    · rw [back]
+      exact (gate_iff a (Nat.minFac_prime ne) (Nat.minFac_dvd m)).mpr rfl
+  · intro p hp
+    obtain ⟨_,lt,_⟩ := decode p hp
+    rw [show n - (n-g-p) = g+p by omega]
+
+theorem balance (n : ℕ) :
+    loss n + ProblemSpec.forcedWeight n = weight n (Finset.Ico 1 n) := by
+  classical
+  rw [loss_eq]
+  have sub : roughSet n ⊆ Finset.Ico 1 n := fun _ h => (Finset.mem_filter.mp h).1
+  exact Finset.sum_sdiff (f := fun m => (1 : ℝ) / ((n-m : ℕ) : ℝ)) sub
+
+theorem rough_iff (b : Bool) :
+    ProblemSpec.RoughDiverges b ↔
+      ∀ C : ℝ, ∃ K : ℕ, ∀ n ≥ K, loss n + C < weight n (Finset.Ico 1 n) := by
+  constructor
+  · intro h C
+    obtain ⟨K,hK⟩ := h C
+    refine ⟨K,fun n hn => ?_⟩
+    obtain ⟨A,hA⟩ := greedy_exists b n
+    rw [← balance]
+    have hb : C < ProblemSpec.forcedWeight n := hK n hn A hA
+    linarith
+  · intro h C
+    obtain ⟨K,hK⟩ := h C
+    refine ⟨K,fun n hn _ _ => ?_⟩
+    have hh := hK n hn
+    rw [← balance] at hh
+    change C < ProblemSpec.forcedWeight n
+    linarith
+
+example : gate 45 3 := by
+  refine ⟨Or.inr (by decide),?_⟩
+  intro q hq hlt _ hd
+  have := hq.two_le
+  have he : q = 2 := by omega
+  subst q
+  exact (by decide : ¬ 2 ∣ (45 : ℕ)) hd
+
+example : ¬ gate 45 5 := fun h => h.2 3 (by decide) (by decide) (by decide) (by decide)
+
+end Erdos460.GapMass
+
+#print axioms Erdos460.GapMass.gate_iff
+#print axioms Erdos460.GapMass.gate_test_below_cube
+#print axioms Erdos460.GapMass.loss_eq
+#print axioms Erdos460.GapMass.balance
+#print axioms Erdos460.GapMass.rough_iff
