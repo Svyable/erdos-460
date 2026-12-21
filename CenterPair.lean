@@ -1079,26 +1079,28 @@ theorem discarded {Q : ℕ} {A D : Finset ℕ} (g : Greedy true Q A)
   · exact sum_le_sum_of_subset_of_nonneg sub fun _ _ _ =>
       sum_nonneg fun p _ => fee_nonneg Q p
 
+private theorem fee_formula {Q p : ℕ} (pr : p.Prime) (np : ¬ p ∣ Q) :
+    fee Q p = 1 / ((p:ℝ) * pool Q p * pool Q (p+1)) := by
+  have step : pool Q (p+1) = pool Q p + 1 / (p:ℝ) := by
+    unfold pool
+    rw [sum_range_succ, if_pos ⟨pr,np⟩, add_assoc]
+  have hp := pr.pos
+  have u := pool_pos Q p
+  have v := pool_pos Q (p+1)
+  unfold fee
+  field_simp at step ⊢
+  linarith
+
 /-- Every prime on every surviving edge obeys the same endpoint bound. -/
 theorem tight_prime {Q m p : ℕ} {A : Finset ℕ} (g : Greedy true Q A)
     (hm : m ∈ A) (tight : Tight Q m) (pr : p.Prime) (pm : p ∣ m) :
     ((Q-m:ℕ):ℝ) < (p:ℝ) * pool Q p * pool Q (p+1) := by
   obtain ⟨pos,lt⟩ := mem_Ico.mp (g.1.1 hm)
   have np : ¬ p ∣ Q := fun dv => selected_avoids_prime_of_dvd_n g hm pr dv pm
-  have step : pool Q (p+1) = pool Q p + 1 / (p:ℝ) := by
-    unfold pool
-    rw [sum_range_succ, if_pos ⟨pr,np⟩, add_assoc]
   have low : fee Q p < 1 / ((Q-m:ℕ):ℝ) :=
     lt_of_le_of_lt (single_le_sum (f := fee Q) (fun r _ => fee_nonneg Q r)
       (show p ∈ m.primeFactors from Nat.mem_primeFactors.mpr ⟨pr,pm,by omega⟩)) tight
-  have hp := pr.pos
-  have u := pool_pos Q p
-  have v := pool_pos Q (p+1)
-  have form : fee Q p = 1 / ((p:ℝ) * pool Q p * pool Q (p+1)) := by
-    unfold fee
-    field_simp at step ⊢
-    linarith
-  rw [form] at low
+  rw [fee_formula pr np] at low
   have ha : 0 < Q-m := by omega
   by_contra! he
   exact (not_le_of_gt low) (one_div_le_one_div_of_le (by positivity) he)
@@ -1316,6 +1318,147 @@ theorem power_tail {Y t K : ℕ} {A B : Finset ℕ}
   obtain ⟨ha,gt⟩ := mem_filter.mp hm
   exact mem_sdiff.mpr ⟨ha,fun hr => (not_le_of_gt gt) (residual_power g g' h hr)⟩
 
+/-- Index changes by the same translate. Omit Q itself, which is
+the new unit term. -/
+def changes (Q : ℕ) (A B : Finset ℕ) := (A \ B) ∪ gains Q A B
+
+private theorem owner_unique {n b p : ℕ} {A : Finset ℕ}
+    (g : Greedy true n A) (hb : b ∈ A) (pr : p.Prime) (pb : p ∣ b) :
+    ∀ x ∈ A, p ∣ x → b ≤ x := by
+  intro x hx px
+  by_contra! lt
+  exact (Nat.Prime.not_coprime_iff_dvd.mpr ⟨p,pr,px,pb⟩) (g.1.2 hx hb lt.ne)
+
+/-- One injection across the two directions. A label belongs to the
+smaller translate carrying that prime across the two scans. -/
+theorem change_labels {Q : ℕ} {A B : Finset ℕ}
+    (g : Greedy true Q A) (g' : Greedy true (Q+1) B) (even : 2 ∣ Q) :
+    ∃ p : ℕ → ℕ, Set.InjOn p (changes Q A B : Set ℕ) ∧
+      ∀ m ∈ changes Q A B, (p m).Prime ∧ p m ∣ m ∧ ¬ p m ∣ Q ∧
+        2 * p m ≤ Q+1-m := by
+  classical
+  have wit : ∀ m ∈ changes Q A B, ∃ p : ℕ, p.Prime ∧ p ∣ m ∧ ¬ p ∣ Q ∧
+      2*p ≤ Q+1-m ∧ ∀ x ∈ A ∪ B, p ∣ x → m ≤ x := by
+    intro m hm
+    rcases mem_union.mp hm with loss | gain
+    · obtain ⟨ha,miss⟩ := mem_sdiff.mp loss
+      obtain ⟨pos,lt⟩ := mem_Ico.mp (g.1.1 ha)
+      have cm := g.2.1 _ ha rfl
+      by_cases cp : m.Coprime (Q+1)
+      · obtain ⟨b,hb,mb,bad⟩ := earlier g' pos (by omega) cp miss
+        obtain ⟨p,pr,pm,pb⟩ := Nat.Prime.not_coprime_iff_dvd.mp bad
+        have ne : b ≠ Q := by rintro rfl; exact bad cm
+        have := (mem_Ico.mp (g'.1.1 hb)).2
+        have cb := avoid (Q := Q) g' (by omega) le_rfl hb (by omega)
+        have gap' := spacing cm cb mb pm pb
+        rw [stride,if_pos even] at gap'
+        refine ⟨p,pr,pm,fun d => selected_avoids_prime_of_dvd_n g ha pr d pm,by omega,?_⟩
+        intro x hx px
+        rcases mem_union.mp hx with h | h
+        · exact owner_unique g ha pr pm x h px
+        · exact mb.le.trans (owner_unique g' hb pr pb x h px)
+      · obtain ⟨p,pr,pm,pq⟩ := Nat.Prime.not_coprime_iff_dvd.mp cp
+        have cq : (Q+1).Coprime Q :=
+          (Nat.coprime_self_add_right.mpr (Nat.coprime_one_right Q)).symm
+        have gap' := spacing cm cq (by omega) pm pq
+        rw [stride,if_pos even] at gap'
+        refine ⟨p,pr,pm,fun d => selected_avoids_prime_of_dvd_n g ha pr d pm,gap',?_⟩
+        intro x hx px
+        rcases mem_union.mp hx with h | h
+        · exact owner_unique g ha pr pm x h px
+        · exact (selected_avoids_prime_of_dvd_n g' h pr pq px).elim
+    · obtain ⟨inT,miss⟩ := mem_sdiff.mp gain
+      obtain ⟨ne,hb⟩ := mem_erase.mp inT
+      obtain ⟨pos,lt⟩ := mem_Ico.mp (g'.1.1 hb)
+      have cm := avoid (Q := Q) g' (by omega) le_rfl hb (by omega)
+      obtain ⟨b,ha,mb,bad⟩ := earlier g pos (by omega) cm miss
+      obtain ⟨p,pr,pm,pb⟩ := Nat.Prime.not_coprime_iff_dvd.mp bad
+      have := (mem_Ico.mp (g.1.1 ha)).2
+      have gap' := spacing cm (g.2.1 _ ha rfl) mb pm pb
+      rw [stride,if_pos even] at gap'
+      refine ⟨p,pr,pm,fun d => selected_avoids_prime_of_dvd_n g ha pr d pb,by omega,?_⟩
+      intro x hx px
+      rcases mem_union.mp hx with h | h
+      · exact mb.le.trans (owner_unique g ha pr pb x h px)
+      · exact owner_unique g' hb pr pm x h px
+  choose! p hp using wit
+  have inc : changes Q A B ⊆ A ∪ B := by
+    intro m hm
+    rcases mem_union.mp hm with h | h
+    · exact mem_union_left _ (mem_sdiff.mp h).1
+    · exact mem_union_right _ (mem_erase.mp (mem_sdiff.mp h).1).2
+  refine ⟨p,?_,fun m hm => ⟨(hp m hm).1,(hp m hm).2.1,(hp m hm).2.2.1,(hp m hm).2.2.2.1⟩⟩
+  intro x hx y hy eq
+  apply le_antisymm
+  · exact (hp x hx).2.2.2.2 y (inc hy) (by rw [eq]; exact (hp y hy).2.1)
+  · exact (hp y hy).2.2.2.2 x (inc hx) (by rw [← eq]; exact (hp x hx).2.1)
+
+/-- No multiplication by depth, number of bands or number of orientations.
+The denominator is the age at Q+1 in both directions. -/
+theorem change_prefix {Q X : ℕ} {A B D : Finset ℕ}
+    (g : Greedy true Q A) (g' : Greedy true (Q+1) B) (even : 2 ∣ Q)
+    (sub : D ⊆ changes Q A B) (cut : ∀ m ∈ D, Q+1-m ≤ 2*X+1) :
+    2 * weight (Q+1) D ≤ pool Q (X+1) - 1 := by
+  obtain ⟨p,inj,hp⟩ := change_labels g g' even
+  unfold weight pool
+  rw [mul_sum,add_sub_cancel_left]
+  refine sum_le_sum_of_injOn p (fun x hx y hy h => inj (sub hx) (sub hy) h)
+    ?_ ?_ (by intros; split <;> positivity)
+  · intro r hr
+    obtain ⟨m,hm,rfl⟩ := mem_image.mp hr
+    have := cut m hm
+    have := (hp m (sub hm)).2.2.2
+    exact mem_range.mpr (by omega)
+  · intro m hm
+    obtain ⟨pr,_,np,le⟩ := hp m (sub hm)
+    have pos := pr.pos
+    have age : 0 < Q+1-m := by omega
+    rw [if_pos ⟨pr,np⟩, ← mul_div_assoc, mul_one,
+      div_le_div_iff₀ (by positivity) (by positivity), one_mul]
+    exact_mod_cast le
+
+private theorem pool_mono (Q : ℕ) : Monotone (pool Q) := by
+  intro i j le
+  unfold pool
+  refine add_le_add le_rfl ?_
+  apply sum_le_sum_of_subset_of_nonneg (Finset.range_mono le)
+  intro p _ _
+  split <;> positivity
+
+/-- An absolute bound for the combined weighted variation over all
+scales. No primorial assumption or bound on either scan is needed. -/
+theorem change_total {Q : ℕ} {A B : Finset ℕ}
+    (g : Greedy true Q A) (g' : Greedy true (Q+1) B) (even : 2 ∣ Q) :
+    (∑ m ∈ changes Q A B,
+      (2:ℝ) / (((Q+1-m:ℕ):ℝ) * pool Q (Q+1-m)^2)) ≤ 1 - 1 / pool Q (Q+1) := by
+  obtain ⟨p,inj,hp⟩ := change_labels g g' even
+  calc
+    _ ≤ ∑ r ∈ range (Q+1), fee Q r := by
+      refine sum_le_sum_of_injOn p inj ?_ ?_ (fun r _ _ => fee_nonneg Q r)
+      · intro r hr
+        obtain ⟨m,hm,rfl⟩ := mem_image.mp hr
+        have := (hp m hm).2.2.2
+        have := (hp m hm).1.pos
+        exact mem_range.mpr (by omega)
+      · intro m hm
+        obtain ⟨pr,_,np,le⟩ := hp m hm
+        rw [fee_formula pr np]
+        have pos := pr.pos
+        have age : 0 < Q+1-m := by omega
+        have u := pool_pos Q (p m)
+        have v := pool_pos Q (p m+1)
+        have w := pool_pos Q (Q+1-m)
+        have h₁ := pool_mono Q (show p m ≤ Q+1-m by omega)
+        have h₂ := pool_mono Q (show p m+1 ≤ Q+1-m by omega)
+        have h₃ : 2 * (p m:ℝ) ≤ ((Q+1-m:ℕ):ℝ) := by exact_mod_cast le
+        rw [div_le_div_iff₀ (by positivity) (by positivity), one_mul, pow_two,
+          ← mul_assoc, ← mul_assoc, ← mul_assoc]
+        exact mul_le_mul (mul_le_mul h₃ h₁ u.le (by positivity)) h₂ v.le (by positivity)
+    _ = _ := by
+      unfold fee
+      rw [sum_range_sub' (fun r => 1 / pool Q r)]
+      simp [pool]
+
 end Erdos460.CenterPair
 #print axioms Erdos460.CenterPair.force
 #print axioms Erdos460.CenterPair.common
@@ -1349,3 +1492,6 @@ end Erdos460.CenterPair
 #print axioms Erdos460.CenterPair.tight_prime
 #print axioms Erdos460.CenterPair.tight_iff
 #print axioms Erdos460.CenterPair.tight_simultaneous
+#print axioms Erdos460.CenterPair.change_labels
+#print axioms Erdos460.CenterPair.change_prefix
+#print axioms Erdos460.CenterPair.change_total

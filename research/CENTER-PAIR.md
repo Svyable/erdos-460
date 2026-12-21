@@ -133,3 +133,31 @@ The power_tail theorem removes W_Q(R) entirely for the complementary
 strict tail. This is a family of fixed-K estimates. Letting K grow
 increases the coefficient on the successor weight. Uniform control
 of the remaining prefix and growth at unrestricted endpoints remain open.
+
+## One budget for every scale and both directions
+
+Write H(r) = 1 + ∑ 1/p over primes p < r not dividing Q.
+The fee of p is 1/H(p) − 1/H(p+1). Across every selected
+translate at the same endpoint, the sum of all its prime fees
+is at most 1 − 1/H(Q), since the prime supports are disjoint.
+Discard selections whose fees cover their weight, including equality.
+The remaining set has divergent weight exactly when the full scan does
+(tight_iff). Every retained m and every prime p dividing it satisfy
+
+    Q−m < p H(p) H(p+1).
+
+The aggregate fee test is stronger than checking this separately at
+each prime. The theorem tight_simultaneous imposes it before peeling
+with an additive cost below one and no increase in the coefficient K.
+
+For even Q, change_labels assigns distinct available primes to the union
+of losses and gains below Q. At an assigned prime the child is the
+smallest carrier in the two scans. Pairwise coprimality within each scan
+prevents reuse, including across opposite orientations. The parent can
+also be Q+1 for a direct loss. At age a = Q+1−m, parity forces 2p ≤ a.
+
+Thus the total 1/a weight of both kinds of changes through age 2X+1
+is at most (H(X+1)−1)/2. Over the entire scan the total of 2/(a H(a)²)
+is at most 1−1/H(Q+1). These estimates apply to nonprimorial even Q too.
+They do not supply a uniform bound on the unweighted variation as H grows,
+or prove divergence of the retained mass at every endpoint.

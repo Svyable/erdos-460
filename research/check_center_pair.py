@@ -116,12 +116,43 @@ assert peel(16,1,{12},{4,10})==(set(),1)
 assert peel(22,1,{14,15},{6,7})==(set(),2)
 assert peel(22,1,{14,15},{6,7},True)==(set(),1)
 checks_peel=0
+# Use exact fractions. The independent scan includes all primes
+# through the endpoint, even when they never label a change.
+def budget(q,a,b,losses,fresh):
+    h=[Fraction(1)]
+    for r in range(q+1):
+        delta=Fraction(1,r) if factors[r]=={r} and q%r else 0
+        h.append(h[-1]+delta)
+    if q<=600:
+        fee=[1/h[r]-1/h[r+1] for r in range(q+1)]
+        bills={m:sum((fee[p] for p in factors[m]),Fraction()) for m in a}
+        assert sum(bills.values())<=1-1/h[q]
+        dropped={m for m in a if bills[m]>=Fraction(1,q-m)}
+        assert mass(q,dropped)<=1-1/h[q]
+        for m in a-dropped:
+            assert all(q-m<p*h[p]*h[p+1] for p in factors[m])
+    if q%2:
+        return
+    labels=set()
+    changes=losses|fresh
+    for m in changes:
+        other=b|{q+1} if m in losses else a
+        z=max(z for z in other if z>m and gcd(z,m)>1)
+        p=min(factors[m]&factors[z])
+        assert p not in labels and q%p and 2*p<=q+1-m
+        labels.add(p)
+    if q<=600:
+        assert sum(2/((q+1-m)*h[q+1-m]**2) for m in changes)<=1-1/h[q+1]
+    for x in {0,q//2}|{(q+1-m)//2 for m in changes}:
+        assert 2*mass(q+1,{m for m in changes if q+1-m<=2*x+1})<=h[x+1]-1
+
 centers = list(range(1,601))+[2310,7902]
 for q in centers:
     a,b=full(q),full(q+1)
     fresh=b-a-{q}
     roots={m for m in a if gcd(m,q+1)>1}
     losses=a-b
+    budget(q,a,b,losses,fresh)
     extra,assigned=check_charge(q,q,a,losses-roots,fresh)
     check_charge(q,q+1,b,fresh,losses)
     assert mass(q,a)+Fraction(1,q+1)<=mass(q+1,b)+mass(q,roots)+extra
