@@ -93,7 +93,7 @@ theorem loss_eq (n : ℕ) :
   classical
   have maps (m : ℕ) (hm : m ∈ Finset.Ico 1 n \ roughSet n) :
       gap n m ∈ Finset.range n := by
-    have pos := ((bad_iff n m).mp hm).1
+    obtain ⟨pos,lt,_,_⟩ := (bad_iff n m).mp hm
     apply Finset.mem_range.mpr
     unfold gap
     omega
@@ -201,13 +201,13 @@ theorem square_bracket (n : ℕ) :
           if p = k then (2 : ℝ) / n else 0 := by
       obtain ⟨_,lt,ok⟩ := Finset.mem_filter.mp hp
       by_cases h : p ^ 2 ≤ n-g-p
-      · rw [if_pos h, sub_self]
+      · rw [ite_eq_left h, sub_self]
         split
         · positivity
         · exact le_rfl
       · have eq : n-g-p = p := ok.1.resolve_right h
         have pk : p = k := by unfold k; omega
-        rw [if_neg h, sub_zero, if_pos pk]
+        rw [ite_eq_right h, sub_zero, ite_eq_left pk]
         have gp : (0 : ℝ) < ((g+p : ℕ) : ℝ) := by exact_mod_cast (show 0 < g+p by omega)
         apply (div_le_div_iff₀ gp np).mpr
         rw [one_mul]
@@ -215,7 +215,7 @@ theorem square_bracket (n : ℕ) :
     refine (Finset.sum_le_sum unit).trans ?_
     by_cases hk : k ∈ owners n g
     · simp [hk]
-    · simp only [Finset.sum_ite_eq', if_neg hk]
+    · simp only [Finset.sum_ite_eq', ite_eq_right hk]
       positivity
 
 /-- Only composite translates enter the remaining weighted gap estimate. -/
