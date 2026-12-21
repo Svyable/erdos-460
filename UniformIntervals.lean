@@ -1451,6 +1451,85 @@ theorem adjacent_profile {b x D : ℕ} (hb : primorial D ∣ b) (hD : x < D) :
     · rw [ite_eq_right he,show b+1+i = b+(i+1) by omega]
       exact dead_interval hb (by omega)
 
+/-- On the other side of a primorial centre the only surviving ages
+are predecessors of primes. Every later shift in the test is silent. -/
+theorem preceding_profile {n x D : ℕ} (hb : primorial D ∣ n+1) :
+    omitted n D = Nat.primesLE D ∧
+    ∀ i < x, window x D (n+i) = if i = 0 then
+      ∑ a ∈ Ioc x D, if (a+1).Prime then 1 / (a : ℝ) else 0
+      else 0 := by
+  classical
+  have hd (p : ℕ) (hp : p.Prime) (hl : p ≤ D) :=
+    dvd_trans ((Nat.Prime.dvd_primorial_iff hp).mpr hl) hb
+  constructor
+  · ext p
+    unfold omitted
+    rw [mem_filter]
+    refine ⟨And.left, fun h => ⟨h,?_⟩⟩
+    obtain ⟨hl,hp⟩ := Nat.mem_primesLE.mp h
+    intro hn
+    exact hp.not_dvd_one ((Nat.dvd_add_right hn).mp (hd p hp hl))
+  · intro i hi
+    by_cases he : i = 0
+    · rw [ite_eq_left he,he,Nat.add_zero]
+      unfold window
+      apply sum_congr rfl
+      intro a ha
+      obtain ⟨hl,hu⟩ := mem_Ioc.mp ha
+      have hh (p : ℕ) (hp : p.Prime) (hle : p ≤ a) :
+          (p : ℤ) ∣ (n : ℤ) - a ↔ p ∣ a+1 := by
+        have hn := Int.natCast_dvd_natCast.mpr (hd p hp (hle.trans hu))
+        rw [show (n : ℤ) - a = ((n+1 : ℕ) : ℤ) - ((a+1 : ℕ) : ℤ) by omega]
+        constructor
+        · intro h
+          apply Int.natCast_dvd_natCast.mp
+          simpa using dvd_sub hn h
+        · intro h
+          exact dvd_sub hn (Int.natCast_dvd_natCast.mpr h)
+      refine if_congr ?_ rfl rfl
+      constructor
+      · intro hr
+        obtain ⟨p,hp,hdiv⟩ := Nat.exists_prime_and_dvd (show a+1 ≠ 1 by omega)
+        have hle := Nat.le_of_dvd (show 0 < a+1 by omega) hdiv
+        by_cases heq : p = a+1
+        · rwa [← heq]
+        · exact (hr p hp (by omega) ((hh p hp (by omega)).mpr hdiv)).elim
+      · intro hp p hp' hle hdiv
+        have := (Nat.prime_dvd_prime_iff_eq hp' hp).mp ((hh p hp' hle).mp hdiv)
+        omega
+    · rw [ite_eq_right he,show n+i = n+1+(i-1) by omega]
+      exact dead_interval hb (by omega)
+
+/-- Exact arithmetic criterion for total failure one step before a centre. -/
+theorem preceding_dead_iff {n x D : ℕ} (hb : primorial D ∣ n+1) (hx : 0 < x) :
+    (∀ i < x, window x D (n+i) = 0) ↔
+      ∀ p : ℕ, x+1 < p → p ≤ D+1 → ¬ p.Prime := by
+  classical
+  have hw := (preceding_profile (x := x) hb).2
+  constructor
+  · intro h p hl hu hp
+    have he := hw 0 hx
+    rw [h 0 hx,ite_eq_left rfl] at he
+    let f := fun a : ℕ => if (a+1).Prime then 1 / (a : ℝ) else 0
+    have ht : f (p-1) ≤ ∑ a ∈ Ioc x D, f a := by
+      apply single_le_sum _ (mem_Ioc.mpr ⟨by omega, by omega⟩ : p-1 ∈ Ioc x D)
+      intro a _
+      unfold f
+      split <;> positivity
+    have hf : 0 < f (p-1) := by
+      unfold f
+      rw [ite_eq_left (show (p-1+1).Prime by rwa [Nat.sub_add_cancel (by omega : 1 ≤ p)])]
+      exact one_div_pos.mpr (by exact_mod_cast (show 0 < p-1 by omega))
+    exact (ne_of_lt (hf.trans_le ht)) he
+  · intro h i hi
+    rw [hw i hi]
+    split
+    · apply sum_eq_zero
+      intro a ha
+      obtain ⟨hl,hu⟩ := mem_Ioc.mp ha
+      exact ite_eq_right (h (a+1) (by omega) (by omega))
+    · rfl
+
 end Erdos460.UniformIntervals
 #print axioms Erdos460.UniformIntervals.interval_bound
 #print axioms Erdos460.UniformIntervals.uniform_low
@@ -1493,3 +1572,5 @@ end Erdos460.UniformIntervals
 #print axioms Erdos460.UniformIntervals.missing_forces_recovery
 #print axioms Erdos460.UniformIntervals.last_prime_profile
 #print axioms Erdos460.UniformIntervals.adjacent_profile
+#print axioms Erdos460.UniformIntervals.preceding_profile
+#print axioms Erdos460.UniformIntervals.preceding_dead_iff
