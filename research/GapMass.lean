@@ -166,6 +166,71 @@ theorem rough_iff (b : Bool) :
     change C < ProblemSpec.forcedWeight n
     linarith
 
+/-- Discard the isolated case m = p. Every remaining term has p(p+1) ≤ n-g. -/
+noncomputable def squareLoss (n : ℕ) : ℝ :=
+  ∑ g ∈ Finset.range n, ∑ p ∈ owners n g,
+    if p ^ 2 ≤ n-g-p then (1 : ℝ) / ((g + p : ℕ) : ℝ) else 0
+
+theorem square_bracket (n : ℕ) :
+    squareLoss n ≤ loss n ∧ loss n ≤ squareLoss n + 2 := by
+  classical
+  unfold loss squareLoss
+  constructor
+  · apply Finset.sum_le_sum
+    intro g _
+    apply Finset.sum_le_sum
+    intro p _
+    split
+    · exact le_rfl
+    · positivity
+  · by_cases hn : n = 0
+    · simp [hn]
+    have np : (0 : ℝ) < n := by exact_mod_cast Nat.pos_of_ne_zero hn
+    have two : (2 : ℝ) = ∑ _g ∈ Finset.range n, (2 : ℝ) / n := by
+      rw [Finset.sum_const, Finset.card_range, nsmul_eq_mul]
+      field_simp
+    rw [two, ← Finset.sum_add_distrib]
+    apply Finset.sum_le_sum
+    intro g hg
+    have gn := Finset.mem_range.mp hg
+    rw [← sub_le_iff_le_add', ← Finset.sum_sub_distrib]
+    let k := (n-g)/2
+    have unit (p : ℕ) (hp : p ∈ owners n g) :
+        (1 : ℝ) / ((g+p : ℕ) : ℝ) -
+          (if p ^ 2 ≤ n-g-p then (1 : ℝ) / ((g+p : ℕ) : ℝ) else 0) ≤
+          if p = k then (2 : ℝ) / n else 0 := by
+      obtain ⟨_,lt,ok⟩ := Finset.mem_filter.mp hp
+      by_cases h : p ^ 2 ≤ n-g-p
+      · rw [if_pos h, sub_self]
+        split
+        · positivity
+        · exact le_rfl
+      · have eq : n-g-p = p := ok.1.resolve_right h
+        have pk : p = k := by unfold k; omega
+        rw [if_neg h, sub_zero, if_pos pk]
+        have gp : (0 : ℝ) < ((g+p : ℕ) : ℝ) := by exact_mod_cast (show 0 < g+p by omega)
+        apply (div_le_div_iff₀ gp np).mpr
+        rw [one_mul]
+        exact_mod_cast (show n ≤ 2 * (g+p) by omega)
+    refine (Finset.sum_le_sum unit).trans ?_
+    by_cases hk : k ∈ owners n g
+    · simp [hk]
+    · simp only [Finset.sum_ite_eq', if_neg hk]
+      positivity
+
+/-- Only composite translates enter the remaining weighted gap estimate. -/
+theorem rough_iff_square (b : Bool) :
+    ProblemSpec.RoughDiverges b ↔
+      ∀ C : ℝ, ∃ K : ℕ, ∀ n ≥ K, squareLoss n + C < weight n (Finset.Ico 1 n) := by
+  rw [rough_iff]
+  constructor
+  · intro h C
+    obtain ⟨K,hK⟩ := h C
+    exact ⟨K,fun n hn => by linarith [(square_bracket n).1, hK n hn]⟩
+  · intro h C
+    obtain ⟨K,hK⟩ := h (C+2)
+    exact ⟨K,fun n hn => by linarith [(square_bracket n).2, hK n hn]⟩
+
 example : gate 45 3 := by
   refine ⟨Or.inr (by decide),?_⟩
   intro q hq hlt _ hd
@@ -183,3 +248,5 @@ end Erdos460.GapMass
 #print axioms Erdos460.GapMass.loss_eq
 #print axioms Erdos460.GapMass.balance
 #print axioms Erdos460.GapMass.rough_iff
+#print axioms Erdos460.GapMass.square_bracket
+#print axioms Erdos460.GapMass.rough_iff_square
