@@ -1483,7 +1483,7 @@ theorem preceding_profile {n x D : ℕ} (hb : primorial D ∣ n+1) :
         constructor
         · intro h
           apply Int.natCast_dvd_natCast.mp
-          simpa using dvd_sub hn h
+          simpa only [sub_sub_cancel] using dvd_sub hn h
         · intro h
           exact dvd_sub hn (Int.natCast_dvd_natCast.mpr h)
       refine if_congr ?_ rfl rfl
