@@ -1083,7 +1083,7 @@ private theorem fee_formula {Q p : ℕ} (pr : p.Prime) (np : ¬ p ∣ Q) :
     fee Q p = 1 / ((p:ℝ) * pool Q p * pool Q (p+1)) := by
   have step : pool Q (p+1) = pool Q p + 1 / (p:ℝ) := by
     unfold pool
-    rw [sum_range_succ, if_pos ⟨pr,np⟩, add_assoc]
+    rw [sum_range_succ, ite_eq_left ⟨pr,np⟩, add_assoc]
   have hp := pr.pos
   have u := pool_pos Q p
   have v := pool_pos Q (p+1)
@@ -1101,7 +1101,9 @@ theorem tight_prime {Q m p : ℕ} {A : Finset ℕ} (g : Greedy true Q A)
     lt_of_le_of_lt (single_le_sum (f := fee Q) (fun r _ => fee_nonneg Q r)
       (show p ∈ m.primeFactors from Nat.mem_primeFactors.mpr ⟨pr,pm,by omega⟩)) tight
   rw [fee_formula pr np] at low
-  have ha : 0 < Q-m := by omega
+  have hp := pr.pos
+  have u := pool_pos Q p
+  have v := pool_pos Q (p+1)
   by_contra! he
   exact (not_le_of_gt low) (one_div_le_one_div_of_le (by positivity) he)
 
@@ -1351,7 +1353,7 @@ theorem change_labels {Q : ℕ} {A B : Finset ℕ}
         have := (mem_Ico.mp (g'.1.1 hb)).2
         have cb := avoid (Q := Q) g' (by omega) le_rfl hb (by omega)
         have gap' := spacing cm cb mb pm pb
-        rw [stride,if_pos even] at gap'
+        rw [stride,ite_eq_left even] at gap'
         refine ⟨p,pr,pm,fun d => selected_avoids_prime_of_dvd_n g ha pr d pm,by omega,?_⟩
         intro x hx px
         rcases mem_union.mp hx with h | h
@@ -1361,7 +1363,7 @@ theorem change_labels {Q : ℕ} {A B : Finset ℕ}
         have cq : (Q+1).Coprime Q :=
           (Nat.coprime_self_add_right.mpr (Nat.coprime_one_right Q)).symm
         have gap' := spacing cm cq (by omega) pm pq
-        rw [stride,if_pos even] at gap'
+        rw [stride,ite_eq_left even] at gap'
         refine ⟨p,pr,pm,fun d => selected_avoids_prime_of_dvd_n g ha pr d pm,gap',?_⟩
         intro x hx px
         rcases mem_union.mp hx with h | h
@@ -1375,7 +1377,7 @@ theorem change_labels {Q : ℕ} {A B : Finset ℕ}
       obtain ⟨p,pr,pm,pb⟩ := Nat.Prime.not_coprime_iff_dvd.mp bad
       have := (mem_Ico.mp (g.1.1 ha)).2
       have gap' := spacing cm (g.2.1 _ ha rfl) mb pm pb
-      rw [stride,if_pos even] at gap'
+      rw [stride,ite_eq_left even] at gap'
       refine ⟨p,pr,pm,fun d => selected_avoids_prime_of_dvd_n g ha pr d pb,by omega,?_⟩
       intro x hx px
       rcases mem_union.mp hx with h | h
@@ -1413,7 +1415,7 @@ theorem change_prefix {Q X : ℕ} {A B D : Finset ℕ}
     obtain ⟨pr,_,np,le⟩ := hp m (sub hm)
     have pos := pr.pos
     have age : 0 < Q+1-m := by omega
-    rw [if_pos ⟨pr,np⟩, ← mul_div_assoc, mul_one,
+    rw [ite_eq_left ⟨pr,np⟩, ← mul_div_assoc, mul_one,
       div_le_div_iff₀ (by positivity) (by positivity), one_mul]
     exact_mod_cast le
 
