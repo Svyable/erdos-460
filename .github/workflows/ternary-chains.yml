@@ -1,0 +1,39 @@
+name: Ternary saturation and rough prefixes
+on:
+  push:
+    branches: [research/460-ternary-chains]
+permissions:
+  contents: read
+jobs:
+  replay:
+    runs-on: ubuntu-latest
+    timeout-minutes: 15
+    steps:
+      - uses: actions/checkout@v6
+        with:
+          ref: ${{ github.sha }}
+          persist-credentials: false
+      - run: python3 research/harmonic-reuse/ternary_check.py
+      - name: Replay pinned Lean
+        shell: bash
+        run: |
+          set -euo pipefail
+          test "$(git rev-parse HEAD)" = "$GITHUB_SHA"
+          curl --proto '=https' -fsSL --retry 3 https://github.com/leanprover/lean4/releases/download/v4.36.0/lean-4.36.0-linux.tar.zst -o "$RUNNER_TEMP/lean.tar.zst"
+          mkdir "$RUNNER_TEMP/lean" "$RUNNER_TEMP/proofs"
+          tar --zstd -xf "$RUNNER_TEMP/lean.tar.zst" -C "$RUNNER_TEMP/lean" --strip-components=1
+          export PATH="$RUNNER_TEMP/lean/bin:$PATH"
+          export LEAN_PATH="$RUNNER_TEMP/proofs"
+          lean -R research/harmonic-reuse -DwarningAsError=true -o "$LEAN_PATH/Harmonic.olean" research/harmonic-reuse/Harmonic.lean
+          src=research/harmonic-reuse/Ternary.lean
+          if grep -En '\b(sorry|admit|native_decide|sorryAx)\b|^[[:space:]]*(axiom|constant)[[:space:]]' "$src"; then exit 1; fi
+          lean -R research/harmonic-reuse -DwarningAsError=true -o "$LEAN_PATH/Ternary.olean" "$src" | tee "$RUNNER_TEMP/audit.log"
+          leanchecker --fresh Ternary
+          python3 - "$RUNNER_TEMP/audit.log" <<'PY'
+          import pathlib, re, sys
+          expected = {'late_wheel','clear_iff','chain_hit','simultaneous','necessary','pair_iff','fresh','arbitrary_chains'}
+          allowed = {'propext','Classical.choice','Quot.sound'}
+          rows = re.findall(r"'Erdos460\.Ternary\.(\w+)' depends on axioms: \[([^\]]*)\]", pathlib.Path(sys.argv[1]).read_text())
+          assert len(rows) == len(expected) and {n for n, _ in rows} == expected, rows
+          assert all({item.strip() for item in a.split(',')} <= allowed for _, a in rows), rows
+          PY
