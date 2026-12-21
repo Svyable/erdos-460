@@ -1005,12 +1005,137 @@ def Residual (Q K : ℕ) (A B R : Finset ℕ) : Prop :=
   ∀ m ∈ R, Deep Q m ∧ (∃ b ∈ gains Q A B, m < b ∧ ¬ m.Coprime b) ∧
     ∀ b ∈ gains Q A B, m < b → ¬ m.Coprime b → Q-m < (Q-b)^2
 
-theorem simultaneous {Y t K : ℕ} {A B : Finset ℕ}
+
+/-- Reciprocal mass of the available primes strictly below r, plus one.
+Primes dividing the anchor never enter the bill. -/
+noncomputable def pool (Q r : ℕ) : ℝ :=
+  1 + ∑ p ∈ range r, if p.Prime ∧ ¬ p ∣ Q then (1:ℝ) / p else 0
+
+noncomputable def fee (Q p : ℕ) : ℝ :=
+  1 / pool Q p - 1 / pool Q (p+1)
+
+private theorem pool_pos (Q r : ℕ) : 0 < pool Q r := by
+  unfold pool
+  apply add_pos_of_pos_of_nonneg zero_lt_one
+  apply sum_nonneg
+  intro p _
+  split <;> positivity
+
+private theorem fee_nonneg (Q p : ℕ) : 0 ≤ fee Q p := by
+  apply sub_nonneg.mpr
+  apply one_div_le_one_div_of_le (pool_pos Q p)
+  unfold pool
+  rw [sum_range_succ, ← add_assoc]
+  apply le_add_of_nonneg_right
+  split <;> positivity
+
+/-- The total charge uses each prime at most once, including across
+unrelated scales and different branches of the same greedy scan. -/
+theorem prime_budget {Q : ℕ} {A : Finset ℕ} (g : Greedy true Q A) :
+    (∑ m ∈ A, ∑ p ∈ m.primeFactors, fee Q p) ≤ 1 - 1 / pool Q Q := by
+  classical
+  let e : (Σ _ : ℕ, ℕ) → ℕ := fun z => z.2
+  have inj : Set.InjOn e (↑(A.sigma Nat.primeFactors) : Set (Σ _ : ℕ, ℕ)) := by
+    rintro ⟨m,p⟩ hm ⟨b,r⟩ hb eq
+    change p = r at eq
+    subst r
+    obtain ⟨ma,hp⟩ := mem_sigma.mp hm
+    obtain ⟨ba,hr⟩ := mem_sigma.mp hb
+    have same : m = b := by
+      by_contra ne
+      exact (Nat.Prime.not_coprime_iff_dvd.mpr ⟨p,(Nat.mem_primeFactors.mp hp).1,
+        (Nat.mem_primeFactors.mp hp).2.1,(Nat.mem_primeFactors.mp hr).2.1⟩)
+        (g.1.2 ma ba ne)
+    subst b
+    rfl
+  rw [sum_sigma']
+  calc
+    _ ≤ ∑ p ∈ range Q, fee Q p := by
+      refine sum_le_sum_of_injOn e inj ?_ (fun _ _ => le_rfl) (fun p _ _ => fee_nonneg Q p)
+      intro p hp
+      obtain ⟨⟨m,r⟩,hm,rfl⟩ := mem_image.mp hp
+      obtain ⟨ha,hr⟩ := mem_sigma.mp hm
+      obtain ⟨pos,lt⟩ := mem_Ico.mp (g.1.1 ha)
+      exact mem_range.mpr ((Nat.le_of_dvd pos (Nat.mem_primeFactors.mp hr).2.1).trans_lt lt)
+    _ = _ := by
+      unfold fee
+      rw [sum_range_sub' (fun r => 1 / pool Q r)]
+      simp [pool]
+
+/-- A survivor costs more than the combined fees of all its primes. -/
+def Tight (Q m : ℕ) : Prop :=
+  (∑ p ∈ m.primeFactors, fee Q p) < 1 / ((Q-m:ℕ):ℝ)
+
+noncomputable def tightSet (Q : ℕ) (A : Finset ℕ) : Finset ℕ := by
+  classical
+  exact A.filter (Tight Q)
+
+theorem discarded {Q : ℕ} {A D : Finset ℕ} (g : Greedy true Q A)
+    (sub : D ⊆ A) (bad : ∀ m ∈ D, ¬ Tight Q m) :
+    weight Q D ≤ 1 - 1 / pool Q Q := by
+  refine le_trans ?_ (prime_budget g)
+  refine le_trans (b := ∑ m ∈ D, ∑ p ∈ m.primeFactors, fee Q p) ?_ ?_
+  · exact sum_le_sum fun m hm => le_of_not_gt (bad m hm)
+  · exact sum_le_sum_of_subset_of_nonneg sub fun _ _ _ =>
+      sum_nonneg fun p _ => fee_nonneg Q p
+
+/-- Every prime on every surviving edge obeys the same endpoint bound. -/
+theorem tight_prime {Q m p : ℕ} {A : Finset ℕ} (g : Greedy true Q A)
+    (hm : m ∈ A) (tight : Tight Q m) (pr : p.Prime) (pm : p ∣ m) :
+    ((Q-m:ℕ):ℝ) < (p:ℝ) * pool Q p * pool Q (p+1) := by
+  obtain ⟨pos,lt⟩ := mem_Ico.mp (g.1.1 hm)
+  have np : ¬ p ∣ Q := fun dv => selected_avoids_prime_of_dvd_n g hm pr dv pm
+  have step : pool Q (p+1) = pool Q p + 1 / (p:ℝ) := by
+    unfold pool
+    rw [sum_range_succ, if_pos ⟨pr,np⟩, add_assoc]
+  have low : fee Q p < 1 / ((Q-m:ℕ):ℝ) :=
+    lt_of_le_of_lt (single_le_sum (f := fee Q) (fun r _ => fee_nonneg Q r)
+      (show p ∈ m.primeFactors from Nat.mem_primeFactors.mpr ⟨pr,pm,by omega⟩)) tight
+  have hp := pr.pos
+  have u := pool_pos Q p
+  have v := pool_pos Q (p+1)
+  have form : fee Q p = 1 / ((p:ℝ) * pool Q p * pool Q (p+1)) := by
+    unfold fee
+    field_simp at step ⊢
+    linarith
+  rw [form] at low
+  have ha : 0 < Q-m := by omega
+  by_contra! he
+  exact (not_le_of_gt low) (one_div_le_one_div_of_le (by positivity) he)
+
+/-- Exact all-endpoint reduction, without assuming primorial centers. -/
+theorem tight_iff : FullDiverges true ↔
+    Diverges true (fun Q A => weight Q (tightSet Q A)) := by
+  classical
+  have sub (Q : ℕ) (A : Finset ℕ) : tightSet Q A ⊆ A := filter_subset _ _
+  constructor
+  · intro h C
+    obtain ⟨K,hK⟩ := h (C+1)
+    refine ⟨K,?_⟩
+    intro Q hQ A g
+    have cost := discarded g (D := A \ tightSet Q A)
+      (fun _ hm => (mem_sdiff.mp hm).1) (by
+        intro m hm good
+        exact (mem_sdiff.mp hm).2 (mem_filter.mpr ⟨(mem_sdiff.mp hm).1,good⟩))
+    have bal : weight Q (A \ tightSet Q A) + weight Q (tightSet Q A) = weight Q A :=
+      sum_sdiff (sub Q A)
+    have v := pool_pos Q Q
+    have save : 0 ≤ 1 / pool Q Q := by positivity
+    change C < weight Q (tightSet Q A)
+    linarith [hK Q hQ A g]
+  · intro h C
+    obtain ⟨K,hK⟩ := h C
+    refine ⟨K,?_⟩
+    intro Q hQ A g
+    refine lt_of_lt_of_le (hK Q hQ A g) ?_
+    exact sum_le_sum_of_subset_of_nonneg (sub Q A) (by intros; positivity)
+
+private theorem filtered_simultaneous {Y t K : ℕ} {A B : Finset ℕ}
     (g : Greedy true (primorial Y) A) (g' : Greedy true (primorial Y+1) B)
-    (hy : 2 ≤ Y) (ht : 0 < t) (scale : 4^t ≤ Y+1) (hk : 1 ≤ K) :
-    ∃ R, Residual (primorial Y) K A B R ∧
+    (hy : 2 ≤ Y) (ht : 0 < t) (scale : 4^t ≤ Y+1) (hk : 1 ≤ K) (F : Finset ℕ) :
+    ∃ R, Residual (primorial Y) K A B R ∧ R ⊆ F ∧
       weight (primorial Y) A ≤ (K:ℝ) * weight (primorial Y+1) B +
-        1 / (2 * (t:ℝ)) + 1 / (t:ℝ) + 1 / (Y:ℝ) + weight (primorial Y) R := by
+        1 / (2 * (t:ℝ)) + 1 / (t:ℝ) + 1 / (Y:ℝ) + weight (primorial Y) (A \ F) + weight (primorial Y) R := by
   classical
   let Q := primorial Y
   let U := gains Q A B
@@ -1034,8 +1159,18 @@ theorem simultaneous {Y t K : ℕ} {A B : Finset ℕ}
       exact (mem_sdiff.mp hm).2 (mem_filter.mpr ⟨(mem_sdiff.mp hm).1,cp⟩))
   have far : weight Q L ≤ 1 / (t:ℝ) :=
     long_jumps g g' hy ht scale (fun _ h => da (sd (ls h))) (fun _ h => (mem_filter.mp h).2)
-  obtain ⟨R,sub,core,bill⟩ := peel Q K U (S \ L)
-  refine ⟨R,⟨fun _ h => sd (mem_sdiff.mp (sub h)).1,core,?_⟩,?_⟩
+  let E := (S \ L) ∩ F
+  have ei : E ⊆ S \ L := inter_subset_left
+  have rest : weight Q ((S \ L) \ E) ≤ weight Q (A \ F) := by
+    apply sum_le_sum_of_subset_of_nonneg _ (by intros; positivity)
+    intro m hm
+    obtain ⟨hs,ne⟩ := mem_sdiff.mp hm
+    exact mem_sdiff.mpr ⟨da (sd (mem_sdiff.mp hs).1),fun hf => ne (mem_inter.mpr ⟨hs,hf⟩)⟩
+  have e4 : weight Q ((S \ L) \ E) + weight Q E = weight Q (S \ L) := sum_sdiff ei
+  obtain ⟨R,inE,core,bill⟩ := peel Q K U E
+  have sub : R ⊆ S \ L := fun _ h => ei (inE h)
+  refine ⟨R,⟨fun _ h => sd (mem_sdiff.mp (sub h)).1,core,?_⟩,
+    fun _ h => (mem_inter.mp (inE h)).2,?_⟩
   · intro m hm
     obtain ⟨hs,out⟩ := mem_sdiff.mp (sub hm)
     refine ⟨(mem_filter.mp hs).2,?_,?_⟩
@@ -1079,8 +1214,36 @@ theorem simultaneous {Y t K : ℕ} {A B : Finset ℕ}
       (show (0:ℝ) ≤ (K:ℝ)-1 by exact sub_nonneg.mpr (by exact_mod_cast hk))
     have pay := mul_le_mul_of_nonneg_left credit (Nat.cast_nonneg (α := ℝ) K)
     change weight Q A ≤ (K:ℝ) * weight (Q+1) B + 1 / (2 * (t:ℝ)) +
-      1 / (t:ℝ) + 1 / (Y:ℝ) + weight Q R
-    linarith only [cost,small,far,bill,e1,e2,e3,balance,cross,pay]
+      1 / (t:ℝ) + 1 / (Y:ℝ) + weight Q (A \ F) + weight Q R
+    linarith only [e4,rest,cost,small,far,bill,e1,e2,e3,balance,cross,pay]
+
+theorem simultaneous {Y t K : ℕ} {A B : Finset ℕ}
+    (g : Greedy true (primorial Y) A) (g' : Greedy true (primorial Y+1) B)
+    (hy : 2 ≤ Y) (ht : 0 < t) (scale : 4^t ≤ Y+1) (hk : 1 ≤ K) :
+    ∃ R, Residual (primorial Y) K A B R ∧
+      weight (primorial Y) A ≤ (K:ℝ) * weight (primorial Y+1) B +
+        1 / (2 * (t:ℝ)) + 1 / (t:ℝ) + 1 / (Y:ℝ) + weight (primorial Y) R := by
+  obtain ⟨R,h,_,le⟩ := filtered_simultaneous g g' hy ht scale hk A
+  refine ⟨R,h,?_⟩
+  simpa [weight] using le
+
+/-- A single prime budget for all branches and all scales, paid
+before peeling so the successor coefficient stays K. -/
+theorem tight_simultaneous {Y t K : ℕ} {A B : Finset ℕ}
+    (g : Greedy true (primorial Y) A) (g' : Greedy true (primorial Y+1) B)
+    (hy : 2 ≤ Y) (ht : 0 < t) (scale : 4^t ≤ Y+1) (hk : 1 ≤ K) :
+    ∃ R, Residual (primorial Y) K A B R ∧ (∀ m ∈ R, Tight (primorial Y) m) ∧
+      weight (primorial Y) A ≤ (K:ℝ) * weight (primorial Y+1) B +
+        1 / (2 * (t:ℝ)) + 1 / (t:ℝ) + 1 / (Y:ℝ) + (1 - 1 / pool (primorial Y) (primorial Y)) +
+          weight (primorial Y) R := by
+  classical
+  obtain ⟨R,h,sub,le⟩ := filtered_simultaneous g g' hy ht scale hk (tightSet (primorial Y) A)
+  have cost := discarded g (D := A \ tightSet (primorial Y) A)
+    (fun _ hm => (mem_sdiff.mp hm).1) (by
+      intro m hm good
+      exact (mem_sdiff.mp hm).2 (mem_filter.mpr ⟨(mem_sdiff.mp hm).1,good⟩))
+  refine ⟨R,h,fun _ hm => (mem_filter.mp (sub hm)).2,?_⟩
+  linarith only [cost,le]
 
 /-- Distinct surviving children consume distinct prime divisors of
 the same blocker. This confines the entire residual set to a prefix. -/
@@ -1181,3 +1344,8 @@ end Erdos460.CenterPair
 #print axioms Erdos460.CenterPair.simultaneous
 #print axioms Erdos460.CenterPair.residual_power
 #print axioms Erdos460.CenterPair.power_tail
+#print axioms Erdos460.CenterPair.prime_budget
+#print axioms Erdos460.CenterPair.discarded
+#print axioms Erdos460.CenterPair.tight_prime
+#print axioms Erdos460.CenterPair.tight_iff
+#print axioms Erdos460.CenterPair.tight_simultaneous
