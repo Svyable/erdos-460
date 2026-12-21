@@ -629,6 +629,162 @@ theorem unbounded_redistribution (C : ℝ) (K : ℕ) :
     linarith [show (0 : ℝ) < 1 / (n : ℝ) by positivity]
   exact ⟨he,ht,hu (by omega),hd,by linarith [full_split ga,full_split gb]⟩
 
+private theorem age_mono {n : ℕ} {A : Finset ℕ} (h : A ⊆ Ico 1 n) :
+    weight (n+1) A ≤ weight n A := by
+  unfold weight
+  apply sum_le_sum
+  intro m hm
+  have := (mem_Ico.mp (h hm)).2
+  apply one_div_le_one_div_of_le
+  · exact_mod_cast (show 0 < n-m by omega)
+  · exact_mod_cast (show n-m ≤ n+1-m by omega)
+
+private theorem two_prices {n : ℕ} (hn : 3 ≤ n) :
+    weight n {n-1,n-2} = 1 + 1/2 ∧ weight (n+1) {n-1,n-2} = 1/2 + 1/3 := by
+  have h : n-1 ∉ ({n-2} : Finset ℕ) := by
+    rw [mem_singleton]
+    omega
+  unfold weight
+  rw [sum_insert h, sum_singleton, sum_insert h, sum_singleton,
+    show n-(n-1) = 1 by omega, show n-(n-2) = 2 by omega,
+    show n+1-(n-1) = 2 by omega, show n+1-(n-2) = 3 by omega]
+  norm_num
+
+/-- When n is even no rough translate matures at the next step. -/
+theorem even_proper_set {n : ℕ} {A B : Finset ℕ} (hn : 0 < n) (he : 2 ∣ n)
+    (ga : Greedy true n A) (gb : Greedy false (n+1) B) :
+    B \ roughSet (n+1) = A \ roughSet n := by
+  classical
+  have hb := (convention_balance hn ga gb).1
+  ext m
+  constructor
+  · intro hm
+    obtain ⟨hm,hr⟩ := mem_sdiff.mp hm
+    rw [hb] at hm
+    rcases mem_insert.mp hm with h | h
+    · subst m
+      exfalso
+      apply hr
+      refine mem_filter.mpr ⟨mem_Ico.mpr ⟨hn,by omega⟩,Or.inr ?_⟩
+      intro p hp _
+      have := hp.two_le
+      omega
+    refine mem_sdiff.mpr ⟨h,?_⟩
+    intro hold
+    apply hr
+    obtain ⟨hi,ho⟩ := mem_filter.mp hold
+    obtain ⟨hl,hu⟩ := mem_Ico.mp hi
+    refine mem_filter.mpr ⟨mem_Ico.mpr ⟨hl,by omega⟩,?_⟩
+    rcases ho with h1 | h1
+    · exact Or.inl h1
+    right
+    intro p hp hpm
+    have hlt := h1 p hp hpm
+    by_contra! hle
+    have hodd : ¬ 2 ∣ m := fun hd =>
+      (Nat.Prime.not_coprime_iff_dvd.mpr ⟨2,Nat.prime_two,hd,he⟩) (ga.2.1 m h rfl)
+    have hp2 : 2 ∣ p := by omega
+    have := (Nat.prime_dvd_prime_iff_eq Nat.prime_two hp).mp hp2
+    exact hodd (by rw [this]; exact hpm)
+  · intro hm
+    obtain ⟨hm,hr⟩ := mem_sdiff.mp hm
+    refine mem_sdiff.mpr ⟨by rw [hb]; exact mem_insert_of_mem hm,?_⟩
+    intro hnew
+    apply hr
+    refine mem_filter.mpr ⟨ga.1.1 hm,?_⟩
+    rcases (mem_filter.mp hnew).2 with h | h
+    · exact Or.inl h
+    · exact Or.inr fun p hp hd => lt_of_le_of_lt (by omega) (h p hp hd)
+
+/-- Odd endpoints gain at least 1/6 plus the finite endpoint correction in
+proper mass, while total growth is at most 1/3. -/
+theorem odd_redistribution {n : ℕ} {A B : Finset ℕ} (hn : 3 ≤ n) (ho : ¬ 2 ∣ n)
+    (ga : Greedy true n A) (gb : Greedy false (n+1) B) :
+    properWeight n A + 1/6 + 1/(n : ℝ) ≤ properWeight (n+1) B ∧
+    weight (n+1) B ≤ weight n A + 1/3 := by
+  classical
+  let S : Finset ℕ := {n-1,n-2}
+  have hs : S ⊆ roughSet n := by
+    intro m hm
+    have he : m = n-1 ∨ m = n-2 := by
+      rw [show S = ({n-1,n-2} : Finset ℕ) from rfl,mem_insert,mem_singleton] at hm
+      exact hm
+    refine mem_filter.mpr ⟨mem_Ico.mpr ⟨by omega,by omega⟩,Or.inr ?_⟩
+    intro p hp hd
+    have := hp.two_le
+    by_contra! hle
+    have hp2 : p = 2 := by omega
+    rw [hp2] at hd
+    omega
+  have hsa : S ⊆ A := hs.trans (rough_forced ga)
+  have top : n ∉ A := fun h => (lt_irrefl n) (mem_Ico.mp (ga.1.1 h)).2
+  have hnew : weight (n+1) B = 1 + weight (n+1) A := by
+    rw [(convention_balance (by omega) ga gb).1]
+    unfold weight
+    rw [sum_insert top, show n+1-n = 1 by omega]
+    norm_num
+  obtain ⟨h1,h2⟩ := two_prices hn
+  change weight n S = _ at h1
+  change weight (n+1) S = _ at h2
+  have hsum (t : ℕ) : weight t (A \ S) + weight t S = weight t A := sum_sdiff hsa
+  constructor
+  · let P := A \ roughSet n
+    have hdis : Disjoint P S := by
+      rw [disjoint_left]
+      exact fun _ hm h => (mem_sdiff.mp hm).2 (hs h)
+    have hp : P ∪ S ⊆ Ico 1 n := union_subset
+      ((fun _ hx => ga.1.1 (mem_sdiff.mp hx).1)) (hsa.trans ga.1.1)
+    have hu (t : ℕ) : weight t (P ∪ S) = weight t P + weight t S :=
+      sum_union hdis
+    have hne : n-1 ∉ P := fun h => (mem_sdiff.mp h).2 (hs (by simp [S]))
+    have hsub : insert (n-1) P ⊆ B \ roughSet (n+1) := by
+      intro m hm
+      rcases mem_insert.mp hm with he | h
+      · subst m
+        refine mem_sdiff.mpr ⟨?_,?_⟩
+        · rw [(convention_balance (by omega) ga gb).1]
+          exact mem_insert_of_mem (hsa (by simp [S]))
+        · intro hr
+          rcases (mem_filter.mp hr).2 with h | h
+          · omega
+          · have := h 2 Nat.prime_two (by omega)
+            omega
+      · obtain ⟨hm,hr⟩ := mem_sdiff.mp h
+        refine mem_sdiff.mpr ⟨?_,?_⟩
+        · rw [(convention_balance (by omega) ga gb).1]
+          exact mem_insert_of_mem hm
+        · intro hnew'
+          apply hr
+          refine mem_filter.mpr ⟨ga.1.1 hm,?_⟩
+          rcases (mem_filter.mp hnew').2 with h | h
+          · exact Or.inl h
+          · exact Or.inr fun p hp hd => lt_of_le_of_lt (by omega) (h p hp hd)
+    have he : weight (n+1) (insert (n-1) P) = 1/2 + weight (n+1) P := by
+      unfold weight
+      rw [sum_insert hne, show n+1-(n-1) = 2 by omega]
+      norm_num
+    have hl : weight (n+1) (insert (n-1) P) ≤ properWeight (n+1) B := by
+      unfold properWeight weight
+      exact sum_le_sum_of_subset_of_nonneg hsub (fun _ _ _ => by positivity)
+    change weight n P + _ + _ ≤ _
+    linarith [hu n,hu (n+1),age_cost n _ hp (by omega)]
+  · have hmono := age_mono ((fun _ hx => ga.1.1 (mem_sdiff.mp hx).1) : A \ S ⊆ Ico 1 n)
+    linarith [hsum n,hsum (n+1)]
+
+/-- Parity is recoverable from the sign of the proper increment alone. -/
+theorem parity_iff {n : ℕ} {A B : Finset ℕ} (hn : 2 ≤ n)
+    (ga : Greedy true n A) (gb : Greedy false (n+1) B) :
+    2 ∣ n ↔ properWeight (n+1) B ≤ properWeight n A := by
+  constructor
+  · intro he
+    unfold properWeight
+    rw [even_proper_set (by omega) he ga gb]
+    exact age_mono ((fun _ hx => ga.1.1 (mem_sdiff.mp hx).1))
+  · intro h
+    by_contra ho
+    have hi := (odd_redistribution (by omega) ho ga gb).1
+    linarith [show (0 : ℝ) ≤ 1/(n : ℝ) by positivity]
+
 end Erdos460.RankDrop
 
 #print axioms Erdos460.RankDrop.simultaneous_drop
@@ -640,3 +796,6 @@ end Erdos460.RankDrop
 #print axioms Erdos460.RankDrop.full_conventions_iff
 #print axioms Erdos460.RankDrop.proper_loss_iff
 #print axioms Erdos460.RankDrop.unbounded_redistribution
+#print axioms Erdos460.RankDrop.even_proper_set
+#print axioms Erdos460.RankDrop.odd_redistribution
+#print axioms Erdos460.RankDrop.parity_iff
