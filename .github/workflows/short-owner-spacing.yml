@@ -40,6 +40,7 @@ jobs:
           done
           lean -DwarningAsError=true -o "$LEAN_PATH/GapReuse.olean" research/same-endpoint-path-gap/GapReuse.lean | tee -a "$RUNNER_TEMP/owner.log"
           leanchecker -v GapReuse
+          python3 research/same-endpoint-path-gap/check_reuse.py
           python3 - "$RUNNER_TEMP/owner.log" <<'PY'
           import pathlib, re, sys
           s = pathlib.Path(sys.argv[1]).read_text()

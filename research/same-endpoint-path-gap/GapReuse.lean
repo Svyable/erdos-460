@@ -15,7 +15,7 @@ private theorem split_owners (es : List Edge) (g : Nat) :
   | cons e es ih =>
     by_cases h : e.gap = g
     · simp [h, ih, Nat.mul_assoc]
-    · simp [h, ih, Nat.mul_left_comm, Nat.mul_assoc, Nat.mul_comm]
+    · simp [h, ih, Nat.mul_assoc, Nat.mul_comm]
 
 /-- Within one bucket the target decodes the owner. Cross-bucket reuse is free. -/
 private theorem bucket_pairwise {g : Nat} (es : List Edge)
