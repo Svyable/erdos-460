@@ -104,3 +104,32 @@ so summing 1/d² costs at most 1/Y. This estimate does not assume the
 successor is bounded. A remaining loss must have every new blocker at
 offset strictly above the square root of its own offset. Controlling
 branching in that range and proving growth at general endpoints remain open.
+
+## Simultaneous weighted peeling
+
+For any anchored scan, the selected translates m with some prime
+p dividing m and p² ≤ Q−m cost at most one in total. Such primes
+are distinct by pairwise coprimality. When all primes through Y divide
+Q the cost is at most 1/Y. Thus deep_iff reduces FullDiverges true
+at every endpoint to just those selections where every prime factor
+lies strictly above the square root of the offset.
+
+At Q equal to the primorial through Y, discard the direct losses, the
+small-factor terms and all long jumps. For each integer K ≥ 1, peel
+any new blocker b whose remaining children weigh at most K/(Q−b),
+removing those children too. Include equality. Each blocker pays once
+and no removed blocker can touch a final child. Overlap is allowed.
+
+The theorem simultaneous supplies a single R of remaining losses with
+
+    W_Q(A) ≤ K W_{Q+1}(B) + 1/(2t) + 1/t + 1/Y + W_Q(R)
+
+for Y ≥ 2, t ≥ 1 and 4^t ≤ Y+1. Every blocker touching R sees more
+than K children in R itself, and at least K+2 distinct prime divisors.
+The children consume different primes of b. Each such prime p satisfies
+p² > Q−b. Hence (Q−b)^(K+1) ≤ b² ≤ Q². Every incident child has
+offset a < (Q−b)², so residual_power confines R to a^(K+1) ≤ Q^4.
+The power_tail theorem removes W_Q(R) entirely for the complementary
+strict tail. This is a family of fixed-K estimates. Letting K grow
+increases the coefficient on the successor weight. Uniform control
+of the remaining prefix and growth at unrestricted endpoints remain open.

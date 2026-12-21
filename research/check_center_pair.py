@@ -90,6 +90,32 @@ def check_charge(q,n,a,children,parents):
     assert mass(q,children)<=sum(cap.values())
     return sum(max(0,c-Fraction(1,q-b)) for b,c in cap.items()),assigned
 
+def peel(q,k,parents,losses,reverse=False):
+    r=set(losses)
+    passes=0
+    while True:
+        before=len(r)
+        for z in sorted(parents,reverse=reverse):
+            family={m for m in r if m<z and gcd(m,z)>1}
+            if family and mass(q,family)<=Fraction(k,q-z):
+                r-=family
+        if len(r)==before:
+            break
+        passes+=1
+    assert mass(q,losses)<=k*mass(q,parents)+mass(q,r)
+    for z in parents:
+        family={m for m in r if m<z and gcd(m,z)>1}
+        if family:
+            assert mass(q,family)>Fraction(k,q-z)
+            assert len(family)>k
+    return r,passes
+
+# Equality must peel. In the second example 14 becomes affordable
+# only after 15 removes their shared child 6.
+assert peel(16,1,{12},{4,10})==(set(),1)
+assert peel(22,1,{14,15},{6,7})==(set(),2)
+assert peel(22,1,{14,15},{6,7},True)==(set(),1)
+checks_peel=0
 centers = list(range(1,601))+[2310,7902]
 for q in centers:
     a,b=full(q),full(q+1)
@@ -100,6 +126,24 @@ for q in centers:
     check_charge(q,q+1,b,fresh,losses)
     assert mass(q,a)+Fraction(1,q+1)<=mass(q+1,b)+mass(q,roots)+extra
     distant={m for m in losses if any((q-z)**2<=q-m and gcd(z,m)>1 for z in fresh)}
+    shallow={m for m in a if any(p*p<=q-m for p in factors[m])}
+    assert mass(q,shallow)<=1
+    clean=losses-roots-distant-shallow
+    for k in (1,2,4):
+        r,_=peel(q,k,fresh,clean)
+        assert r==peel(q,k,fresh,clean,True)[0]
+        for m in r:
+            assert (q-m)**(k+1)<=q**4
+            assert all(p*p>q-m for p in factors[m])
+            blockers={z for z in fresh if m<z and gcd(m,z)>1}
+            assert blockers and all(q-m<(q-z)**2 for z in blockers)
+            for z in blockers:
+                assert k<sum(u<z and gcd(u,z)>1 for u in r)<len(factors[z])
+        if q==7902 and k==1:
+            assert {7781,7799}<=r
+        if q in (6,30,210,2310):
+            assert mass(q,shallow)<=Fraction(1,{6:3,30:5,210:7,2310:11}[q])
+        checks_peel+=1
     if q==25:
         assert 7 in distant
     if q in (6,30,210,2310):
@@ -108,3 +152,4 @@ for q in centers:
         assert assigned[7843]=={7781,7799}
         assert mass(q,assigned[7843])>Fraction(1,59)
 print("full scans in both directions",len(centers))
+print("peeling checks",checks_peel)

@@ -1082,6 +1082,77 @@ theorem simultaneous {Y t K : ℕ} {A B : Finset ℕ}
       1 / (t:ℝ) + 1 / (Y:ℝ) + weight Q R
     linarith only [cost,small,far,bill,e1,e2,e3,balance,cross,pay]
 
+/-- Distinct surviving children consume distinct prime divisors of
+the same blocker. This confines the entire residual set to a prefix. -/
+theorem residual_power {Q K m : ℕ} {A B R : Finset ℕ}
+    (g : Greedy true Q A) (g' : Greedy true (Q+1) B)
+    (h : Residual Q K A B R) (hm : m ∈ R) : (Q-m)^(K+1) ≤ Q^4 := by
+  classical
+  have sub : R ⊆ A := fun _ hx => (mem_sdiff.mp (mem_filter.mp (h.1 hx)).1).1
+  obtain ⟨_,⟨b,hb,mb,bad⟩,short⟩ := h.2.2 m hm
+  obtain ⟨inT,miss⟩ := mem_sdiff.mp hb
+  obtain ⟨ne,inB⟩ := mem_erase.mp inT
+  obtain ⟨pos,lt⟩ := mem_Ico.mp (g'.1.1 inB)
+  have cut : b < Q := by omega
+  let S := children R b
+  have many : K < S.card := (dense_rank g sub h.2.1 hb cut miss
+    ⟨m,mem_filter.mpr ⟨hm,mb,bad⟩⟩).1
+  have wit : ∀ x ∈ S, ∃ p : ℕ, p.Prime ∧ p ∣ x ∧ p ∣ b :=
+    fun _ hx => Nat.Prime.not_coprime_iff_dvd.mp (mem_filter.mp hx).2.2
+  choose! p hp using wit
+  have inc : S ⊆ R := fun _ hx => (mem_filter.mp hx).1
+  have inj : Set.InjOn p (S : Set ℕ) := by
+    intro x hx y hy eq
+    by_contra diff
+    have py : p x ∣ y := by rw [eq]; exact (hp y hy).2.1
+    exact (Nat.Prime.not_coprime_iff_dvd.mpr ⟨p x,(hp x hx).1,(hp x hx).2.1,py⟩)
+      (g.1.2 (sub (inc hx)) (sub (inc hy)) diff)
+  have pack : (∏ x ∈ S, p x) ≤ Q := by
+    have incl : S.image p ⊆ b.primeFactors := by
+      intro r hr
+      obtain ⟨x,hx,rfl⟩ := mem_image.mp hr
+      exact Nat.mem_primeFactors.mpr ⟨(hp x hx).1,(hp x hx).2.2,by omega⟩
+    calc
+      _ = ∏ r ∈ S.image p, r := by rw [prod_image inj]
+      _ ≤ ∏ r ∈ b.primeFactors, r := prod_le_prod_of_subset_of_one_le incl
+        (fun _ hr _ => (Nat.mem_primeFactors.mp hr).1.one_le)
+      _ ≤ b := Nat.le_of_dvd pos (Nat.prod_primeFactors_dvd _)
+      _ ≤ Q := cut.le
+  have edge : ∀ x ∈ S, Q-b ≤ p x ^ 2 := by
+    intro x hx
+    have xb := (mem_filter.mp hx).2.1
+    have := (h.2.2 x (inc hx)).1 (p x) (hp x hx).1 (hp x hx).2.1
+    omega
+  have bound : (Q-b)^(K+1) ≤ Q^2 := by
+    calc
+      _ ≤ (Q-b)^S.card := Nat.pow_le_pow_right (by omega) many
+      _ = ∏ _x ∈ S, (Q-b) := by rw [prod_const]
+      _ ≤ ∏ x ∈ S, p x ^ 2 := Finset.prod_le_prod edge
+      _ = (∏ x ∈ S, p x)^2 := by simp only [pow_two, prod_mul_distrib]
+      _ ≤ Q^2 := Nat.pow_le_pow_left pack 2
+  calc
+    _ ≤ ((Q-b)^2)^(K+1) := Nat.pow_le_pow_left (short b hb mb bad).le _
+    _ = ((Q-b)^(K+1))^2 := by rw [← pow_mul, ← pow_mul, Nat.mul_comm 2]
+    _ ≤ (Q^2)^2 := Nat.pow_le_pow_left bound _
+    _ = Q^4 := (pow_mul Q 2 2).symm
+
+/-- A full tail estimate, valid simultaneously for every fixed K ≥ 1.
+The strict boundary leaves equality in the residual prefix. -/
+theorem power_tail {Y t K : ℕ} {A B : Finset ℕ}
+    (g : Greedy true (primorial Y) A) (g' : Greedy true (primorial Y+1) B)
+    (hy : 2 ≤ Y) (ht : 0 < t) (scale : 4^t ≤ Y+1) (hk : 1 ≤ K) :
+    weight (primorial Y) (A.filter fun m => (primorial Y)^4 < (primorial Y-m)^(K+1)) ≤
+      (K:ℝ) * weight (primorial Y+1) B + 1 / (2 * (t:ℝ)) + 1 / (t:ℝ) + 1 / (Y:ℝ) := by
+  obtain ⟨R,h,le⟩ := simultaneous g g' hy ht scale hk
+  have sub : R ⊆ A := fun _ hx => (mem_sdiff.mp (mem_filter.mp (h.1 hx)).1).1
+  have bal : weight (primorial Y) (A \ R) + weight (primorial Y) R =
+      weight (primorial Y) A := sum_sdiff sub
+  refine le_trans (b := weight (primorial Y) (A \ R)) ?_ (by linarith)
+  apply sum_le_sum_of_subset_of_nonneg _ (by intros; positivity)
+  intro m hm
+  obtain ⟨ha,gt⟩ := mem_filter.mp hm
+  exact mem_sdiff.mpr ⟨ha,fun hr => (not_le_of_gt gt) (residual_power g g' h hr)⟩
+
 end Erdos460.CenterPair
 #print axioms Erdos460.CenterPair.force
 #print axioms Erdos460.CenterPair.common
@@ -1108,3 +1179,5 @@ end Erdos460.CenterPair
 #print axioms Erdos460.CenterPair.peel
 #print axioms Erdos460.CenterPair.dense_rank
 #print axioms Erdos460.CenterPair.simultaneous
+#print axioms Erdos460.CenterPair.residual_power
+#print axioms Erdos460.CenterPair.power_tail
