@@ -15,11 +15,11 @@ private theorem quotient {n p a : Nat} (hp : 5 ≤ p) (h : Hit n p a) :
   rw [Nat.mul_comm] at hu
   refine ⟨u,hu,?_,?_⟩
   · intro e
-    have h2 : 2 ∣ n-a := hu.symm ▸ Nat.dvd_mul_of_dvd_left (Nat.dvd_of_mod_eq_zero e) p
+    have h2 : 2 ∣ n-a := hu.symm ▸ Nat.dvd_mul_right_of_dvd (Nat.dvd_of_mod_eq_zero e) p
     have := least 2 (by decide) h2
     omega
   · intro e
-    have h3 : 3 ∣ n-a := hu.symm ▸ Nat.dvd_mul_of_dvd_left (Nat.dvd_of_mod_eq_zero e) p
+    have h3 : 3 ∣ n-a := hu.symm ▸ Nat.dvd_mul_right_of_dvd (Nat.dvd_of_mod_eq_zero e) p
     have := least 3 (by decide) h3
     omega
 
@@ -48,7 +48,20 @@ theorem triple_gap {n p a b c : Nat} (hp : 5 ≤ p)
   obtain ⟨w,ew,hw,tw⟩ := quotient hp hc
   have h1 := reverse_order hb.1 ab eu ev
   have h2 := reverse_order hc.1 bc ev ew
-  have step := Nat.mul_le_mul_right p (show w+6 ≤ u by omega)
+  have span : w+6 ≤ u := by
+    apply Nat.le_of_not_lt
+    intro h
+    have ev' : v = w+2 := by omega
+    have eu' : u = w+4 := by omega
+    rw [ev', Nat.add_mod] at tv
+    rw [eu', Nat.add_mod] at tu
+    have r : w%3 = 1 ∨ w%3 = 2 := by omega
+    rcases r with e|e
+    · rw [e] at tv
+      exact tv (by decide)
+    · rw [e] at tu
+      exact tu (by decide)
+  have step := Nat.mul_le_mul_right p span
   rw [Nat.add_mul] at step
   have := hc.1
   omega
@@ -63,9 +76,9 @@ private theorem mono {a b : Nat} (ha : 0 < a) (hab : a ≤ b) :
   have pb : (0 : Rat) < (b : Rat) := Rat.natCast_lt_natCast.mpr (Nat.lt_of_lt_of_le ha hab)
   have hi : 0 < 1 / (a : Rat) := (Rat.lt_div_iff pa).mpr (by rw [Rat.zero_mul]; decide)
   apply Rat.le_of_mul_le_mul_right (c := (b : Rat)) _ pb
-  rw [Rat.div_mul_cancel (fun e => by rw [e] at pb; exact ((Rat.lt_iff_le_and_not_ge.mp pb).2) (Rat.le_refl _))]
+  rw [Rat.div_mul_cancel (fun e => by rw [e] at pb; exact ((Rat.lt_iff_le_and_not_ge.mp pb).2) Rat.le_refl)]
   have h := Rat.mul_le_mul_of_nonneg_left (Rat.natCast_le_natCast.mpr hab) (Rat.le_of_lt hi)
-  rw [Rat.div_mul_cancel (fun e => by rw [e] at pa; exact ((Rat.lt_iff_le_and_not_ge.mp pa).2) (Rat.le_refl _))] at h
+  rw [Rat.div_mul_cancel (fun e => by rw [e] at pa; exact ((Rat.lt_iff_le_and_not_ge.mp pa).2) Rat.le_refl)] at h
   exact h
 
 def slots (p L : Nat) : Nat → List Nat
@@ -82,8 +95,8 @@ theorem harmonic_cap {n p L : Nat} (hp : 5 ≤ p) (hL : 0 < L) (xs : List Nat)
     (inc : xs.Pairwise (· < ·)) (ok : ∀ a ∈ xs, L ≤ a ∧ Hit n p a) :
     mass xs ≤ mass (slots p L xs.length) := by
   match xs with
-  | [] => exact Rat.le_refl _
-  | [a] => exact cons_le hL (ok a (by simp)).1 (Rat.le_refl (mass []))
+  | [] => exact Rat.le_refl
+  | [a] => exact cons_le (xs := []) (ys := []) hL (ok a (by simp)).1 Rat.le_refl
   | a :: b :: ys =>
     obtain ⟨al,ha⟩ := ok a (by simp)
     have hb := (ok b (by simp)).2
@@ -100,7 +113,7 @@ theorem harmonic_cap {n p L : Nat} (hp : 5 ≤ p) (hL : 0 < L) (xs : List Nat)
     have := triple_gap hp ha hb hit ab (second c hc)
     exact ⟨by omega,hit⟩
 termination_by xs.length
-decreasing_by simp
+decreasing_by simp; omega
 
 theorem across_bands {n p : Nat} (hp : 5 ≤ p) (bands : List (List Nat))
     (inc : bands.flatten.Pairwise (· < ·))
@@ -152,7 +165,7 @@ theorem attained (k : Nat) :
 
 example : mass (slots 5 5 0) = 0 := by decide
 example : slots 5 5 5 = [5,15,35,45,65] := by decide
-example : mass (slots 5 5 2) = 4/15 := by decide
+example : mass (slots 5 5 2) = 4/15 := by decide +kernel
 
 #print axioms pair_gap
 #print axioms triple_gap
