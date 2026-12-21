@@ -1,5 +1,6 @@
 module
 public import Oscillation
+public import ProblemSpec
 
 @[expose] public section
 
@@ -478,6 +479,156 @@ theorem interrupted_return (C : ℝ) (k W B : ℕ) :
       exact hh
     · exact aux A g
 
+open ProblemSpec
+
+private theorem age_cost (n : ℕ) (A : Finset ℕ) (ha : A ⊆ Ico 1 n) (hn : 0 < n) :
+    weight n A ≤ weight (n+1) A + (1 - 1 / (n : ℝ)) := by
+  let f := fun d : ℕ => 1 / (d : ℝ) - 1 / ((d+1 : ℕ) : ℝ)
+  have hs : (∑ d ∈ Ioc 0 (n-1), f d) = 1 - 1 / (n : ℝ) := by
+    have aux (k : ℕ) : (∑ d ∈ Ioc 0 k, f d) = 1 - 1 / ((k+1 : ℕ) : ℝ) := by
+      induction k with
+      | zero => simp
+      | succ k ih =>
+        rw [sum_Ioc_succ_top (Nat.zero_le k), ih]
+        unfold f
+        ring
+    simpa only [Nat.sub_add_cancel hn] using aux (n-1)
+  have hi : Set.InjOn (fun m => n-m) (A : Set ℕ) := by
+    intro m hm l hl h
+    have hm' := (mem_Ico.mp (ha hm)).2
+    have hl' := (mem_Ico.mp (ha hl)).2
+    change n-m = n-l at h
+    omega
+  have hsub : A.image (fun m => n-m) ⊆ Ioc 0 (n-1) := by
+    intro d hd
+    obtain ⟨m,hm,rfl⟩ := mem_image.mp hd
+    obtain ⟨hl,hu⟩ := mem_Ico.mp (ha hm)
+    exact mem_Ioc.mpr ⟨by omega,by omega⟩
+  have he : weight n A - weight (n+1) A = ∑ d ∈ A.image (fun m => n-m), f d := by
+    unfold weight
+    rw [← sum_sub_distrib, sum_image hi]
+    apply sum_congr rfl
+    intro m hm
+    have := (mem_Ico.mp (ha hm)).2
+    unfold f
+    rw [show n+1-m = n-m+1 by omega]
+  rw [add_comm, ← sub_le_iff_le_add, he, ← hs]
+  apply sum_le_sum_of_subset_of_nonneg hsub
+  intro d hd _
+  apply sub_nonneg.mpr
+  apply one_div_le_one_div_of_le
+  · exact_mod_cast (mem_Ioc.mp hd).1
+  · exact_mod_cast Nat.le_succ d
+
+/-- At adjacent endpoints the two conventions differ by inserting the
+top translate and ageing every other term by one. -/
+theorem convention_balance {n : ℕ} {A B : Finset ℕ} (hn : 0 < n)
+    (ga : Greedy true n A) (gb : Greedy false (n+1) B) :
+    B = insert n A ∧ weight n A + 1 / (n : ℝ) ≤ weight (n+1) B ∧
+    weight (n+1) B ≤ weight n A + 1 ∧
+    (2 ≤ n → weight (n+1) B ≤ weight n A + 1/2) := by
+  classical
+  have htop : n ∈ B := by
+    apply gb.2.2 n (mem_Ico.mpr ⟨hn,by omega⟩) (by simp)
+    intro m hm h
+    have := (mem_Ico.mp (gb.1.1 hm)).2
+    omega
+  have he : B = insert n A := by
+    rw [greedy_unique ga (erase_top hn gb), insert_erase htop]
+  have hnew : weight (n+1) B = 1 + weight (n+1) A := by
+    have hna : n ∉ A := fun h => (lt_irrefl n) (mem_Ico.mp (ga.1.1 h)).2
+    unfold weight
+    rw [he, sum_insert hna, show n+1-n = 1 by omega]
+    norm_num
+  have mono (S : Finset ℕ) (hs : S ⊆ A) : weight (n+1) S ≤ weight n S := by
+    unfold weight
+    apply sum_le_sum
+    intro m hm
+    have := (mem_Ico.mp (ga.1.1 (hs hm))).2
+    apply one_div_le_one_div_of_le
+    · exact_mod_cast (show 0 < n-m by omega)
+    · exact_mod_cast (show n-m ≤ n+1-m by omega)
+  refine ⟨he,by linarith [age_cost n A ga.1.1 hn],by linarith [mono A (Subset.refl A)],?_⟩
+  intro h2
+  have hm : n-1 ∈ A := by
+    refine rough_forced ga ?_
+    refine mem_filter.mpr ⟨mem_Ico.mpr ⟨by omega,by omega⟩,Or.inr ?_⟩
+    intro p hp _
+    have := hp.two_le
+    omega
+  have hs : ({n-1} : Finset ℕ) ⊆ A := singleton_subset_iff.mpr hm
+  have splitAt (t : ℕ) : weight t (A \ {n-1}) + weight t {n-1} = weight t A :=
+    sum_sdiff hs
+  have h1 : weight n {n-1} = 1 := by
+    unfold weight
+    rw [sum_singleton, show n-(n-1) = 1 by omega]
+    norm_num
+  have hh : weight (n+1) {n-1} = 1/2 := by
+    unfold weight
+    rw [sum_singleton, show n+1-(n-1) = 2 by omega]
+    norm_num
+  linarith [splitAt n,splitAt (n+1),mono (A \ {n-1}) sdiff_subset]
+
+/-- No loss of generality in the initial-zero convention for full divergence. -/
+theorem full_conventions_iff : FullDiverges true ↔ FullDiverges false := by
+  constructor
+  · intro h C
+    obtain ⟨K,hK⟩ := h C
+    refine ⟨K+2,?_⟩
+    intro n hn B gb
+    obtain ⟨m,rfl⟩ := Nat.exists_eq_succ_of_ne_zero (show n ≠ 0 by omega)
+    obtain ⟨A,ga⟩ := greedy_exists true m
+    have ht := (convention_balance (by omega : 0 < m) ga gb).2.1
+    linarith [hK m (by omega) A ga, show (0 : ℝ) ≤ 1 / (m : ℝ) by positivity]
+  · intro h C
+    obtain ⟨K,hK⟩ := h (C+1)
+    refine ⟨K+1,?_⟩
+    intro n hn A ga
+    obtain ⟨B,gb⟩ := greedy_exists false (n+1)
+    linarith [(convention_balance (by omega : 0 < n) ga gb).2.2.1,
+      hK (n+1) (by omega) B gb]
+
+/-- Proper mass in the unanchored scan grows without bound exactly
+when anchored proper mass plus the signed rough loss does. -/
+theorem proper_loss_iff : ProperDiverges false ↔
+    Diverges true (fun n A => properWeight n A + forcedWeight n - forcedWeight (n+1)) := by
+  constructor
+  · intro h C
+    obtain ⟨K,hK⟩ := h (C+1)
+    refine ⟨K+1,?_⟩
+    intro n hn A ga
+    obtain ⟨B,gb⟩ := greedy_exists false (n+1)
+    linarith [full_split ga, full_split gb,
+      (convention_balance (by omega : 0 < n) ga gb).2.2.1, hK (n+1) (by omega) B gb]
+  · intro h C
+    obtain ⟨K,hK⟩ := h C
+    refine ⟨K+2,?_⟩
+    intro n hn B gb
+    obtain ⟨m,rfl⟩ := Nat.exists_eq_succ_of_ne_zero (show n ≠ 0 by omega)
+    obtain ⟨A,ga⟩ := greedy_exists true m
+    have hl := hK m (by omega) A ga
+    change C < properWeight m A + forcedWeight m - forcedWeight (m+1) at hl
+    linarith [full_split ga, full_split gb,
+      (convention_balance (by omega : 0 < m) ga gb).2.1,
+      show (0 : ℝ) ≤ 1 / (m : ℝ) by positivity]
+
+/-- Arbitrarily large redistribution while the entire sum changes by at most half. -/
+theorem unbounded_redistribution (C : ℝ) (K : ℕ) :
+    ∃ n ≥ K, ∀ A B : Finset ℕ, Greedy true n A → Greedy false (n+1) B →
+      B = insert n A ∧ weight n A < weight (n+1) B ∧
+      weight (n+1) B ≤ weight n A + 1/2 ∧
+      C + forcedWeight (n+1) < forcedWeight n ∧
+      C + properWeight n A < properWeight (n+1) B := by
+  obtain ⟨n,hn,hd⟩ := rough_drop C (K+2)
+  change C + forcedWeight (n+1) < forcedWeight n at hd
+  refine ⟨n,by omega,?_⟩
+  intro A B ga gb
+  have hpos : 0 < n := by omega
+  obtain ⟨he,hl,_,hu⟩ := convention_balance hpos ga gb
+  have ht : weight n A < weight (n+1) B := by
+    linarith [show (0 : ℝ) < 1 / (n : ℝ) by positivity]
+  exact ⟨he,ht,hu (by omega),hd,by linarith [full_split ga,full_split gb]⟩
+
 end Erdos460.RankDrop
 
 #print axioms Erdos460.RankDrop.simultaneous_drop
@@ -485,3 +636,7 @@ end Erdos460.RankDrop
 #print axioms Erdos460.RankDrop.recurring_drop_with_survivors
 #print axioms Erdos460.RankDrop.post_drop
 #print axioms Erdos460.RankDrop.interrupted_return
+#print axioms Erdos460.RankDrop.convention_balance
+#print axioms Erdos460.RankDrop.full_conventions_iff
+#print axioms Erdos460.RankDrop.proper_loss_iff
+#print axioms Erdos460.RankDrop.unbounded_redistribution
