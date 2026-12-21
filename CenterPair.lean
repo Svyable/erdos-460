@@ -829,6 +829,259 @@ theorem long_jumps {Y t : ℕ} {A B D : Finset ℕ}
         (fun b hb => (info b hb).1)) (by positivity)
     _ = 1 := by field_simp
 
+
+/-- Every prime divisor is strictly above the square root of the offset.
+The translate one satisfies this condition vacuously. -/
+def Deep (Q m : ℕ) : Prop := ∀ p : ℕ, p.Prime → p ∣ m → Q-m < p^2
+
+noncomputable def deepSet (Q : ℕ) (A : Finset ℕ) : Finset ℕ := by
+  classical
+  exact A.filter (Deep Q)
+
+/-- One square-summable bill across all scales, using only pairwise
+coprimality and divisibility of the anchor through Y. -/
+theorem shallow_cost {Q Y : ℕ} {A D : Finset ℕ}
+    (g : Greedy true Q A) (hy : 0 < Y) (fr : Saturation.Frozen Q Y)
+    (sub : D ⊆ A) (bad : ∀ m ∈ D, ¬ Deep Q m) :
+    weight Q D ≤ 1 / (Y:ℝ) := by
+  classical
+  have wit : ∀ m ∈ D, ∃ p : ℕ, p.Prime ∧ p ∣ m ∧ p^2 ≤ Q-m := by
+    intro m hm
+    by_contra! h
+    exact bad m hm h
+  choose! p hp using wit
+  let e := fun m => Q-p m
+  have eq : ∀ m ∈ D, Q-e m = p m := by
+    intro m hm
+    obtain ⟨pos,lt⟩ := mem_Ico.mp (g.1.1 (sub hm))
+    exact Nat.sub_sub_self ((Nat.le_of_dvd pos (hp m hm).2.1).trans lt.le)
+  have inj : Set.InjOn e (D : Set ℕ) := by
+    intro x hx y hy' he
+    have same : p x = p y := by rw [← eq x hx, ← eq y hy', he]
+    by_contra ne
+    have py : p x ∣ y := by rw [same]; exact (hp y hy').2.1
+    exact (Nat.Prime.not_coprime_iff_dvd.mpr ⟨p x,(hp x hx).1,(hp x hx).2.1,py⟩)
+      (g.1.2 (sub hx) (sub hy') ne)
+  have far : ∀ b ∈ D.image e, Y < Q-b := by
+    intro b hb
+    obtain ⟨m,hm,rfl⟩ := mem_image.mp hb
+    rw [eq m hm]
+    by_contra! small
+    exact selected_avoids_prime_of_dvd_n g (sub hm) (hp m hm).1
+      (fr _ (hp m hm).1 small) (hp m hm).2.1
+  refine le_trans ?_ (square_sum hy far)
+  rw [sum_image inj]
+  apply sum_le_sum
+  intro m hm
+  rw [eq m hm]
+  have pos := (hp m hm).1.pos
+  apply one_div_le_one_div_of_le (by positivity)
+  exact_mod_cast (hp m hm).2.2
+
+/-- This reduction holds at every endpoint, with the same greedy set. -/
+theorem deep_iff : FullDiverges true ↔
+    Diverges true (fun Q A => weight Q (deepSet Q A)) := by
+  classical
+  have sub (Q : ℕ) (A : Finset ℕ) : deepSet Q A ⊆ A := filter_subset _ _
+  constructor
+  · intro h C
+    obtain ⟨K,hK⟩ := h (C+1)
+    refine ⟨K,?_⟩
+    intro Q hQ A g
+    have fr : Saturation.Frozen Q 1 := by
+      intro p pr le
+      have := pr.two_le
+      omega
+    have cost := shallow_cost g (Y := 1) (D := A \ deepSet Q A) (by decide) fr
+      (fun _ hm => (mem_sdiff.mp hm).1) (by
+        intro m hm deep
+        exact (mem_sdiff.mp hm).2 (mem_filter.mpr ⟨(mem_sdiff.mp hm).1,deep⟩))
+    have bal : weight Q (A \ deepSet Q A) + weight Q (deepSet Q A) = weight Q A :=
+      sum_sdiff (sub Q A)
+    norm_num at cost
+    change C < weight Q (deepSet Q A)
+    linarith [hK Q hQ A g]
+  · intro h C
+    obtain ⟨K,hK⟩ := h C
+    refine ⟨K,?_⟩
+    intro Q hQ A g
+    refine lt_of_lt_of_le (hK Q hQ A g) ?_
+    exact sum_le_sum_of_subset_of_nonneg (sub Q A) (by intros; positivity)
+
+def children (D : Finset ℕ) (b : ℕ) : Finset ℕ :=
+  D.filter fun m => m < b ∧ ¬ m.Coprime b
+
+/-- Test branching against the final surviving set, including every
+incident blocker, even if a child has several possible parents. -/
+def Dense (Q K : ℕ) (U R : Finset ℕ) : Prop :=
+  ∀ b ∈ U, (children R b).Nonempty →
+    (K:ℝ) * (1 / ((Q-b:ℕ):ℝ)) < weight Q (children R b)
+
+/-- Repeatedly remove an affordable family. A removed parent can
+never meet the residual set again, so its weight is spent only once. -/
+theorem peel (Q K : ℕ) (U D : Finset ℕ) :
+    ∃ R ⊆ D, Dense Q K U R ∧
+      weight Q D ≤ (K:ℝ) * weight Q U + weight Q R := by
+  by_cases ok : Dense Q K U D
+  · exact ⟨D,Subset.rfl,ok,le_add_of_nonneg_left
+      (mul_nonneg (by positivity) (weight_nonneg Q U))⟩
+  have fail : ∃ b ∈ U, (children D b).Nonempty ∧
+      weight Q (children D b) ≤ (K:ℝ) * (1 / ((Q-b:ℕ):ℝ)) := by
+    by_contra! h
+    exact ok h
+  obtain ⟨b,hb,_,cheap⟩ := fail
+  let E := children D b
+  have inc : E ⊆ D := filter_subset _ _
+  obtain ⟨R,sub,core,bill⟩ := peel Q K (U.erase b) (D \ E)
+  refine ⟨R,fun _ h => (mem_sdiff.mp (sub h)).1,?_,?_⟩
+  · intro c hc hit
+    by_cases eq : c = b
+    · subst c
+      obtain ⟨m,hm⟩ := hit
+      obtain ⟨hr,edge⟩ := mem_filter.mp hm
+      obtain ⟨hd,out⟩ := mem_sdiff.mp (sub hr)
+      exact (out (mem_filter.mpr ⟨hd,edge⟩)).elim
+    exact core c (mem_erase.mpr ⟨eq,hc⟩) hit
+  · have bal : weight Q (D \ E) + weight Q E = weight Q D := sum_sdiff inc
+    have pay : weight Q U = 1 / ((Q-b:ℕ):ℝ) + weight Q (U.erase b) := by
+      unfold weight
+      exact (add_sum_erase _ _ hb).symm
+    change (K:ℝ) * (1 / ((Q-b:ℕ):ℝ)) ≥ weight Q E at cheap
+    rw [pay, mul_add]
+    linarith
+termination_by U.card
+decreasing_by exact card_erase_lt_of_mem hb
+
+/-- The residual branching is witnessed by distinct actual children
+and distinct primes, in addition to the incoming spent prime. -/
+theorem dense_rank {Q K b : ℕ} {A U R : Finset ℕ}
+    (g : Greedy true Q A) (sub : R ⊆ A) (core : Dense Q K U R)
+    (hb : b ∈ U) (cut : b < Q) (miss : b ∉ A) (hit : (children R b).Nonempty) :
+    K < (children R b).card ∧ (children R b).card < b.primeFactors.card := by
+  classical
+  let S := children R b
+  have many : K < S.card := by
+    by_contra! small
+    apply (not_le_of_gt (core b hb hit))
+    calc
+      weight Q S ≤ ∑ _m ∈ S, (1:ℝ) / ((Q-b:ℕ):ℝ) := by
+        apply sum_le_sum
+        intro m hm
+        have mb := (mem_filter.mp hm).2.1
+        have pos : 0 < Q-b := by omega
+        apply one_div_le_one_div_of_le (by positivity)
+        exact_mod_cast (show Q-b ≤ Q-m by omega)
+      _ ≤ _ := by
+        rw [sum_const,nsmul_eq_mul]
+        exact mul_le_mul_of_nonneg_right (by exact_mod_cast small) (by positivity)
+  obtain ⟨z,hz⟩ := hit
+  have pos : 0 < b := lt_of_le_of_lt (Nat.zero_le z) (mem_filter.mp hz).2.1
+  refine ⟨many,lt_of_le_of_lt ?_ (spent g pos cut miss)⟩
+  have inc : S ⊆ A := fun _ h => sub (mem_filter.mp h).1
+  have wit : ∀ m ∈ S, ∃ p : ℕ, p.Prime ∧ p ∣ m ∧ p ∣ b :=
+    fun _ hm => Nat.Prime.not_coprime_iff_dvd.mp (mem_filter.mp hm).2.2
+  choose! p hp using wit
+  apply card_le_card_of_injOn p
+  · intro m hm
+    obtain ⟨pr,pm,pb⟩ := hp m hm
+    have mb := (mem_filter.mp hm).2.1
+    unfold unused
+    refine mem_filter.mpr ⟨Nat.mem_primeFactors.mpr ⟨pr,pb,pos.ne'⟩,?_,?_⟩
+    · exact fun pn => (Nat.Prime.not_coprime_iff_dvd.mpr ⟨_,pr,pm,pn⟩)
+        (g.2.1 _ (inc hm) rfl)
+    · intro c hc bc pc
+      exact (Nat.Prime.not_coprime_iff_dvd.mpr ⟨_,pr,pm,pc⟩)
+        (g.1.2 (inc hm) hc (ne_of_lt (lt_trans mb bc)))
+  · intro x hx y hy eq
+    by_contra ne
+    have py : p x ∣ y := by rw [eq]; exact (hp y hy).2.1
+    exact (Nat.Prime.not_coprime_iff_dvd.mpr ⟨p x,(hp x hx).1,(hp x hx).2.1,py⟩)
+      (g.1.2 (inc hx) (inc hy) ne)
+
+/-- Residual losses are deep, blocked, and strictly short at every
+incident gain. All these properties refer to one and the same R. -/
+def Residual (Q K : ℕ) (A B R : Finset ℕ) : Prop :=
+  R ⊆ indirect Q A B ∧ Dense Q K (gains Q A B) R ∧
+  ∀ m ∈ R, Deep Q m ∧ (∃ b ∈ gains Q A B, m < b ∧ ¬ m.Coprime b) ∧
+    ∀ b ∈ gains Q A B, m < b → ¬ m.Coprime b → Q-m < (Q-b)^2
+
+theorem simultaneous {Y t K : ℕ} {A B : Finset ℕ}
+    (g : Greedy true (primorial Y) A) (g' : Greedy true (primorial Y+1) B)
+    (hy : 2 ≤ Y) (ht : 0 < t) (scale : 4^t ≤ Y+1) (hk : 1 ≤ K) :
+    ∃ R, Residual (primorial Y) K A B R ∧
+      weight (primorial Y) A ≤ (K:ℝ) * weight (primorial Y+1) B +
+        1 / (2 * (t:ℝ)) + 1 / (t:ℝ) + 1 / (Y:ℝ) + weight (primorial Y) R := by
+  classical
+  let Q := primorial Y
+  let U := gains Q A B
+  let D := indirect Q A B
+  let S := D.filter (Deep Q)
+  let L := S.filter fun m => ∃ b ∈ U, m < b ∧ ¬ m.Coprime b ∧ (Q-b)^2 ≤ Q-m
+  have inc : D ⊆ A \ B := filter_subset _ _
+  have sd : S ⊆ D := filter_subset _ _
+  have ls : L ⊆ S := filter_subset _ _
+  have da : D ⊆ A := fun _ h => (mem_sdiff.mp (inc h)).1
+  have fr : Saturation.Frozen Q Y :=
+    fun _ hp h => (Nat.Prime.dvd_primorial_iff hp).mpr h
+  have cost : weight Q ((A \ B) \ D) ≤ 1 / (2 * (t:ℝ)) :=
+    (direct_cost g hy ht scale (D := (A \ B) \ D)
+      (fun _ h => (mem_sdiff.mp (mem_sdiff.mp h).1).1) (by
+        intro m hm cp
+        exact (mem_sdiff.mp hm).2 (mem_filter.mpr ⟨(mem_sdiff.mp hm).1,cp⟩))).2
+  have small : weight Q (D \ S) ≤ 1 / (Y:ℝ) :=
+    shallow_cost g (by omega) fr (fun _ h => da (mem_sdiff.mp h).1) (by
+      intro m hm cp
+      exact (mem_sdiff.mp hm).2 (mem_filter.mpr ⟨(mem_sdiff.mp hm).1,cp⟩))
+  have far : weight Q L ≤ 1 / (t:ℝ) :=
+    long_jumps g g' hy ht scale (fun _ h => da (sd (ls h))) (fun _ h => (mem_filter.mp h).2)
+  obtain ⟨R,sub,core,bill⟩ := peel Q K U (S \ L)
+  refine ⟨R,⟨fun _ h => sd (mem_sdiff.mp (sub h)).1,core,?_⟩,?_⟩
+  · intro m hm
+    obtain ⟨hs,out⟩ := mem_sdiff.mp (sub hm)
+    refine ⟨(mem_filter.mp hs).2,?_,?_⟩
+    · obtain ⟨diff,cp⟩ := mem_filter.mp (sd hs)
+      obtain ⟨ha,miss⟩ := mem_sdiff.mp diff
+      obtain ⟨pos,lt⟩ := mem_Ico.mp (g.1.1 ha)
+      obtain ⟨b,hb,mb,bad⟩ := earlier g' pos (by omega) cp miss
+      have ne : b ≠ primorial Y := by rintro rfl; exact bad (g.2.1 _ ha rfl)
+      exact ⟨b,mem_sdiff.mpr ⟨mem_erase.mpr ⟨ne,hb⟩,
+        fun h => bad (g.1.2 ha h mb.ne)⟩,mb,bad⟩
+    · intro b hb mb bad
+      exact lt_of_not_ge fun le => out (mem_filter.mpr ⟨hs,b,hb,mb,bad,le⟩)
+  · have e1 : weight Q ((A \ B) \ D) + weight Q D = weight Q (A \ B) := sum_sdiff inc
+    have e2 : weight Q (D \ S) + weight Q S = weight Q D := sum_sdiff sd
+    have e3 : weight Q (S \ L) + weight Q L = weight Q S := sum_sdiff ls
+    let T := B.erase Q
+    have hq : Q ∈ B := (center g' (Nat.le_succ _) le_rfl (primorial_pos Y)).resolve_left (by omega)
+    have below : ∀ b ∈ T, b < Q := by
+      intro b hb
+      obtain ⟨ne,h⟩ := mem_erase.mp hb
+      have := (mem_Ico.mp (g'.1.1 h)).2
+      change b < Q+1 at this
+      omega
+    have credit : weight Q T ≤ weight (Q+1) B := by
+      refine le_trans ?_ (shift_credit below (erase_subset Q B) hq)
+      exact le_add_of_nonneg_right (by positivity)
+    have eq : A \ B = A \ T := by
+      ext m
+      by_cases ha : m ∈ A
+      · have ne : m ≠ Q := (mem_Ico.mp (g.1.1 ha)).2.ne
+        simp [T,ha,ne]
+      · simp [ha]
+    have balance : weight Q (A \ B) + weight Q T = weight Q U + weight Q A := by
+      rw [eq]
+      unfold weight U gains T
+      rw [← sum_union disjoint_sdiff_self_left, ← sum_union disjoint_sdiff_self_left,
+        sdiff_union_self_eq_union, sdiff_union_self_eq_union, union_comm]
+    have ut : weight Q U ≤ weight Q T :=
+      sum_le_sum_of_subset_of_nonneg (show U ⊆ T from sdiff_subset) (by intros; positivity)
+    have cross := mul_le_mul_of_nonneg_left ut
+      (show (0:ℝ) ≤ (K:ℝ)-1 by exact sub_nonneg.mpr (by exact_mod_cast hk))
+    have pay := mul_le_mul_of_nonneg_left credit (Nat.cast_nonneg (α := ℝ) K)
+    change weight Q A ≤ (K:ℝ) * weight (Q+1) B + 1 / (2 * (t:ℝ)) +
+      1 / (t:ℝ) + 1 / (Y:ℝ) + weight Q R
+    linarith only [cost,small,far,bill,e1,e2,e3,balance,cross,pay]
+
 end Erdos460.CenterPair
 #print axioms Erdos460.CenterPair.force
 #print axioms Erdos460.CenterPair.common
@@ -850,3 +1103,8 @@ end Erdos460.CenterPair
 #print axioms Erdos460.CenterPair.both_charges
 #print axioms Erdos460.CenterPair.global_transfer
 #print axioms Erdos460.CenterPair.long_jumps
+#print axioms Erdos460.CenterPair.shallow_cost
+#print axioms Erdos460.CenterPair.deep_iff
+#print axioms Erdos460.CenterPair.peel
+#print axioms Erdos460.CenterPair.dense_rank
+#print axioms Erdos460.CenterPair.simultaneous
