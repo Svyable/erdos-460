@@ -278,9 +278,210 @@ theorem post_drop (C A : ℝ) (k D B : ℕ) :
   rw [show n+1-1 = n by omega] at hstep
   exact ⟨n,hn,S,hage,hmass,fun j hj => ⟨hbefore j hj,hafter j hj,hstep j hj⟩⟩
 
+/-- In the unanchored scan the first translate plays the role of the anchor. -/
+private theorem erase_top {t : ℕ} (ht : 0 < t) {A : Finset ℕ}
+    (g : Greedy false (t+1) A) : Greedy true t (A.erase t) := by
+  have htA : t ∈ A := by
+    apply g.2.2 t (mem_Ico.mpr ⟨ht, by omega⟩) (by simp)
+    intro m hm h
+    have := (mem_Ico.mp (g.1.1 hm)).2
+    omega
+  refine ⟨⟨?_,?_⟩,?_,?_⟩
+  · intro m hm
+    obtain ⟨hne,ha⟩ := mem_erase.mp hm
+    obtain ⟨hl,hu⟩ := mem_Ico.mp (g.1.1 ha)
+    exact mem_Ico.mpr ⟨hl,by omega⟩
+  · intro m hm l hl hne
+    exact g.1.2 (mem_erase.mp hm).2 (mem_erase.mp hl).2 hne
+  · intro m hm _
+    exact g.1.2 (mem_erase.mp hm).2 htA (mem_erase.mp hm).1
+  · intro m hm hc hall
+    obtain ⟨hl,hu⟩ := mem_Ico.mp hm
+    refine mem_erase.mpr ⟨hu.ne, g.2.2 m (mem_Ico.mpr ⟨hl,by omega⟩) (by simp) ?_⟩
+    intro l hla hml
+    by_cases he : l = t
+    · rw [he]
+      exact hc rfl
+    · exact hall l (mem_erase.mpr ⟨he,hla⟩) hml
+
+/-- In the short interval around Q, only Q can interfere with Q-p.
+Q itself is available exactly at the two effective endpoints Q and Q+1. -/
+private theorem two_holes {Q p t : ℕ} (hp : p.Prime) (hQ : p+1 < Q)
+    (lo : Q-p < t) (hi : t < Q+p)
+    (hd : ∀ r : ℕ, r.Prime → r ≤ 2*p → r ∣ Q)
+    {A : Finset ℕ} (g : Greedy true t A) :
+    Q-p ∈ A ↔ t ≠ Q ∧ t ≠ Q+1 := by
+  classical
+  have hpQ := hd p hp (by omega)
+  have hpm := Nat.dvd_sub hpQ (dvd_refl p)
+  have ht : t-1 ∈ A := by
+    refine rough_forced g ?_
+    refine mem_filter.mpr ⟨mem_Ico.mpr ⟨by omega,by omega⟩, Or.inr ?_⟩
+    intro r hr _
+    have := hr.two_le
+    omega
+  constructor
+  · intro hm
+    have bad : ¬ (Q-p).Coprime Q :=
+      Nat.Prime.not_coprime_iff_dvd.mpr ⟨p,hp,hpm,hpQ⟩
+    constructor
+    · intro he
+      have hc := g.2.1 _ hm rfl
+      rw [he] at hc
+      exact bad hc
+    · intro he
+      rw [he,Nat.add_sub_cancel] at ht
+      exact bad (g.1.2 hm ht (show Q-p ≠ Q by omega))
+  · rintro ⟨hne,hne'⟩
+    have hblock : Q ∉ A := by
+      intro h
+      have := (mem_Ico.mp (g.1.1 h)).2
+      obtain ⟨r,hr,hrd⟩ := Nat.exists_prime_and_dvd (show t-Q ≠ 1 by omega)
+      have hle := Nat.le_of_dvd (show 0 < t-Q by omega) hrd
+      have hrQ := hd r hr (by omega)
+      have hrt : r ∣ t := by
+        simpa only [Nat.sub_add_cancel (show Q ≤ t by omega)] using dvd_add hrd hrQ
+      exact (Nat.Prime.not_coprime_iff_dvd.mpr ⟨r,hr,hrQ,hrt⟩) (g.2.1 Q h rfl)
+    have key (u : ℕ) (hu : Q-p < u) (hul : u ≤ t) (huQ : u ≠ Q) :
+        (Q-p).Coprime u := by
+      by_contra hc
+      obtain ⟨r,hr,hrm,hru⟩ := Nat.Prime.not_coprime_iff_dvd.mp hc
+      have gap := Nat.dvd_sub hru hrm
+      have hle := Nat.le_of_dvd (Nat.sub_pos_of_lt hu) gap
+      have hrp := Nat.dvd_sub (hd r hr (by omega)) hrm
+      rw [Nat.sub_sub_self (show p ≤ Q by omega)] at hrp
+      have := (Nat.prime_dvd_prime_iff_eq hr hp).mp hrp
+      subst r
+      by_cases h : u < Q
+      · have := Nat.le_of_dvd (Nat.sub_pos_of_lt hu) gap
+        omega
+      · have := Nat.le_of_dvd (show 0 < u-Q by omega) (Nat.dvd_sub hru hpQ)
+        omega
+    refine g.2.2 _ (mem_Ico.mpr ⟨by omega,lo⟩) (fun _ => key t lo le_rfl hne) ?_
+    intro u hu hlt
+    exact key u hlt (mem_Ico.mp (g.1.1 hu)).2.le (fun he => hblock (he ▸ hu))
+
+/-- One fixed high-rank set disappears for exactly two consecutive
+steps in either scan, with a one-step phase shift. Another disjoint
+high-rank set remains rough throughout. Both masses exceed C at every
+endpoint, even when measuring the excluded set. -/
+theorem interrupted_return (C : ℝ) (k W B : ℕ) :
+    ∃ Q > B+W+2, ∃ S T : Finset ℕ, Disjoint S T ∧
+      ∀ t : ℕ, Q-W ≤ t → t ≤ Q+W →
+      ∀ b : Bool,
+        let n := t + (if b then 0 else 1)
+        C < weight n S ∧ C < weight n T ∧ T ⊆ band k n ∧
+        ∀ A : Finset ℕ, Greedy b n A → ∀ m ∈ S,
+          k ≤ m.primeFactorsList.length ∧
+          (m ∈ roughSet n ↔ n < Q) ∧
+          (m ∈ A ↔ t ≠ Q ∧ t ≠ Q+1) := by
+  classical
+  let Tsmall := (Icc 3 (W+2)).filter Nat.Prime
+  obtain ⟨z, hz⟩ := oddPrimeSum_unbounded (2*C + ∑ p ∈ Tsmall, 1 / (p : ℝ))
+  let y := z + W + 2
+  let P := (Icc 3 y).filter Nat.Prime
+  have ht : Tsmall ⊆ P := by
+    intro p hp
+    obtain ⟨hi, hpr⟩ := mem_filter.mp hp
+    have := mem_Icc.mp hi
+    exact mem_filter.mpr ⟨mem_Icc.mpr (by unfold y; omega), hpr⟩
+  have hsum : 2*C < ∑ p ∈ P \ Tsmall, 1 / (p : ℝ) := by
+    have hs : (Icc 3 z).filter Nat.Prime ⊆ P := by
+      intro p hp
+      obtain ⟨hi, hpr⟩ := mem_filter.mp hp
+      have := mem_Icc.mp hi
+      exact mem_filter.mpr ⟨mem_Icc.mpr (by unfold y; omega), hpr⟩
+    have hc : 2*C + (∑ p ∈ Tsmall, 1 / (p : ℝ)) < ∑ p ∈ P, 1 / (p : ℝ) :=
+      lt_of_lt_of_le hz (sum_le_sum_of_subset_of_nonneg hs (fun _ _ _ => by positivity))
+    rw [← sum_sdiff ht] at hc
+    linarith
+  have bounds : ∀ p ∈ P \ Tsmall, W+2 < p ∧ p ≤ y ∧ p.Prime := by
+    intro p hp
+    obtain ⟨hp', hn⟩ := mem_sdiff.mp hp
+    obtain ⟨hi,hpr⟩ := mem_filter.mp hp'
+    have hb := mem_Icc.mp hi
+    exact ⟨lt_of_not_ge fun h => hn (mem_filter.mpr ⟨mem_Icc.mpr ⟨hb.1,h⟩,hpr⟩), hb.2, hpr⟩
+  let L := (2*y).factorial^(k+1) * (W+2)
+  have hL : W+2 ≤ L := Nat.le_mul_of_pos_left _ (pow_pos (Nat.factorial_pos _) _)
+  obtain ⟨M,hM,hdiv,T,hT⟩ := common_survivors C k (y+W+2) (L+W+2*y) (B+2*y+W+3)
+  let Q := M-L
+  have hQ : B+2*y+W+3 < Q := by unfold Q; omega
+  have hc (p : ℕ) (hp : p.Prime) (hl : p ≤ 2*y) :
+      p^(k+1) ∣ Q-p ∧ p ∣ Q := by
+    have hpl : p^(k+1) ∣ L :=
+      dvd_mul_of_dvd_left (pow_dvd_pow_of_dvd (Nat.dvd_factorial hp.pos hl) _) _
+    obtain ⟨h1,h2⟩ := hdiv p hp (by omega)
+    refine ⟨?_, Nat.dvd_sub h2 (dvd_trans (dvd_pow_self p (Nat.succ_ne_zero k)) hpl)⟩
+    rw [show Q-p = M-p-L by unfold Q; omega]
+    exact Nat.dvd_sub h1 hpl
+  let S := (P \ Tsmall).image fun p => Q-p
+  have hw (n : ℕ) (hl : Q-W ≤ n) (hu : n ≤ Q+W+1) : C < weight n S := by
+    have he : 2*C < 2 * weight n S := by
+      unfold weight S
+      rw [sum_image (by
+        intro p hp q hq heq
+        have hbp := bounds p hp
+        have hbq := bounds q hq
+        change Q-p = Q-q at heq
+        omega), mul_sum]
+      refine lt_of_lt_of_le hsum (sum_le_sum ?_)
+      intro p hp
+      obtain ⟨ha,hb,_⟩ := bounds p hp
+      have hp' : (0 : ℝ) < p := by exact_mod_cast (show 0 < p by omega)
+      have hn' : (0 : ℝ) < ((n-(Q-p) : ℕ) : ℝ) := by
+        exact_mod_cast (show 0 < n-(Q-p) by omega)
+      rw [← mul_div_assoc, div_le_div_iff₀ hp' hn', mul_one, one_mul]
+      exact_mod_cast (show n-(Q-p) ≤ 2*p by omega)
+    linarith
+  refine ⟨Q,by omega,S,T,?_,?_⟩
+  · rw [Finset.disjoint_left]
+    intro m hm ht
+    obtain ⟨p,hp,rfl⟩ := mem_image.mp hm
+    have := bounds p hp
+    have hage := (hT Q (by unfold Q; omega) (by unfold Q; omega)).1 _ ht
+    omega
+  intro t hlo hhi b
+  let n := t + (if b then 0 else 1)
+  have hnl : Q-W ≤ n := by unfold n; split <;> omega
+  have hnu : n ≤ Q+W+1 := by unfold n; split <;> omega
+  obtain ⟨_,ht,hb⟩ := hT n (by unfold Q at hnl hnu; omega) (by unfold Q at hnl hnu; omega)
+  refine ⟨hw n hnl hnu,ht,hb k le_rfl,?_⟩
+  intro A g m hm
+  obtain ⟨p,hp,rfl⟩ := mem_image.mp hm
+  obtain ⟨ha,hy,hpr⟩ := bounds p hp
+  obtain ⟨hpow,hpQ⟩ := hc p hpr (by omega)
+  refine ⟨?_,?_,?_⟩
+  · have hr := (Nat.primeFactorsList_sublist_of_dvd hpow (by omega)).length_le
+    rw [hpr.primeFactorsList_pow, List.length_replicate] at hr
+    omega
+  · change Q-p ∈ roughSet n ↔ n < Q
+    constructor
+    · intro hr
+      rcases (mem_filter.mp hr).2 with he | he
+      · omega
+      · have := he p hpr (Nat.dvd_sub hpQ (dvd_refl p))
+        omega
+    · intro hn
+      refine mem_filter.mpr ⟨mem_Ico.mpr ⟨by omega,by omega⟩, Or.inr ?_⟩
+      intro r hr hm
+      by_contra! hle
+      have hrd := Nat.dvd_sub (hc r hr (by omega)).2 hm
+      rw [Nat.sub_sub_self (show p ≤ Q by omega)] at hrd
+      have := (Nat.prime_dvd_prime_iff_eq hr hpr).mp hrd
+      omega
+  · have aux (A' : Finset ℕ) (g' : Greedy true t A') :=
+      two_holes hpr (show p+1 < Q by omega) (show Q-p < t by omega)
+        (show t < Q+p by omega) (fun r hr hl => (hc r hr (by omega)).2) g'
+    cases b
+    · have hh := aux _ (erase_top (by omega : 0 < t) g)
+      rw [mem_erase, and_iff_right (show Q-p ≠ t by omega)] at hh
+      exact hh
+    · exact aux A g
+
 end Erdos460.RankDrop
 
 #print axioms Erdos460.RankDrop.simultaneous_drop
 #print axioms Erdos460.RankDrop.rough_drop
 #print axioms Erdos460.RankDrop.recurring_drop_with_survivors
 #print axioms Erdos460.RankDrop.post_drop
+#print axioms Erdos460.RankDrop.interrupted_return
