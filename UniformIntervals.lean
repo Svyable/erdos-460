@@ -1256,6 +1256,201 @@ theorem simultaneous_intervals : ∃ c : ℝ, 0 < c ∧ ∀ (S : Finset ℕ) (b 
     rw [show x+j+(x-j) = 2*x by omega, show b+i+j+(x-j) = b+x+i by omega] at hw
     exact ht.trans_le hw
 
+/-- The earliest tested age for translate n-t is max (x+1) t. -/
+def Blocked (n x D : ℕ) : Prop :=
+  ∀ t : ℕ, 2 ≤ t → t ≤ D → ∃ p : ℕ, p.Prime ∧ p ≤ max (x+1) t ∧
+    (p : ℤ) ∣ (n : ℤ) - t
+
+private theorem term_le_window {n x D a : ℕ} (hl : x < a) (hu : a ≤ D)
+    (hr : RoughOffset a n) : 1 / (a : ℝ) ≤ window x D n := by
+  classical
+  unfold window
+  have hh : a ∈ Ioc x D := mem_Ioc.mpr ⟨hl,hu⟩
+  let f := fun j : ℕ => if RoughOffset j n then 1 / (j : ℝ) else 0
+  have ht : f a ≤ ∑ j ∈ Ioc x D, f j := by
+    apply single_le_sum _ hh
+    intro j _
+    unfold f
+    split <;> positivity
+  change 1 / (a : ℝ) ≤ ∑ j ∈ Ioc x D, f j
+  exact le_trans (by simp [f,hr] : 1 / (a : ℝ) ≤ f a) ht
+
+/-- Compress every shift and age into one test per translate.
+A positive term anywhere has mass at least 1/D. -/
+theorem blocked_of_small {n x D : ℕ} (hx : 0 < x) (hD : x < D)
+    (hs : ∀ i < x, window x D (n+i) < 1 / (D : ℝ)) : Blocked n x D := by
+  intro t ht hu
+  let a := max (x+1) t
+  let i := a-t
+  have hi : i < x := by unfold i a; omega
+  have ha : x < a := by unfold a; omega
+  have hd : a ≤ D := by unfold a; omega
+  have he : ((n+i : ℕ) : ℤ) - a = (n : ℤ) - t := by unfold i a; omega
+  by_contra hn
+  have hr : RoughOffset a (n+i) := by
+    intro p hp hl hdiv
+    rw [he] at hdiv
+    exact hn ⟨p,hp,hl,hdiv⟩
+  have hw := term_le_window ha hd hr
+  have hle : 1 / (D : ℝ) ≤ 1 / (a : ℝ) :=
+    one_div_le_one_div_of_le (by exact_mod_cast (show 0 < a by omega)) (by exact_mod_cast hd)
+  exact (not_le_of_gt (hs i hi)) (hle.trans hw)
+
+theorem dead_iff_blocked {n x D : ℕ} (hx : 0 < x) (hD : x < D) :
+    (∀ i < x, window x D (n+i) = 0) ↔ Blocked n x D := by
+  classical
+  constructor
+  · intro h
+    apply blocked_of_small hx hD
+    intro i hi
+    rw [h i hi]
+    exact one_div_pos.mpr (by exact_mod_cast (show 0 < D by omega))
+  · intro h i hi
+    unfold window
+    apply sum_eq_zero
+    intro a ha
+    obtain ⟨hl,hu⟩ := mem_Ioc.mp ha
+    obtain ⟨p,hp,hpa,hdiv⟩ := h (a-i) (by omega) (by omega)
+    apply ite_eq_right
+    intro hr
+    apply hr p hp (by omega)
+    rw [show ((n+i : ℕ) : ℤ) - a = (n : ℤ) - ((a-i : ℕ) : ℤ) by omega]
+    exact hdiv
+
+/-- The missing primes are computed from one fixed endpoint. -/
+def omitted (n y : ℕ) : Finset ℕ :=
+  (Nat.primesLE y).filter fun p => ¬ p ∣ n
+
+/-- The alternative to full divisibility must hold at every intermediate
+cutoff. The product of the omitted primes would itself escape all blockers
+if it lay in [2,y]. -/
+theorem omitted_product_gap {n x D : ℕ} (hb : Blocked n x D)
+    {y : ℕ} (hl : x < y) (hu : y ≤ D) (hne : (omitted n y).Nonempty) :
+    y < ∏ p ∈ omitted n y, p := by
+  let M := ∏ p ∈ omitted n y, p
+  have hp (p : ℕ) (h : p ∈ omitted n y) := (Nat.mem_primesLE.mp (mem_filter.mp h).1).2
+  have hpos : 0 < M := prod_pos fun p h => (hp p h).pos
+  obtain ⟨q,hq⟩ := hne
+  have hqM : q ∣ M := dvd_prod_of_mem (fun p : ℕ => p) hq
+  have h2 : 2 ≤ M := (hp q hq).two_le.trans (Nat.le_of_dvd hpos hqM)
+  change y < M
+  by_contra! hM
+  obtain ⟨p,hp',hle,hdiv⟩ := hb M h2 (hM.trans hu)
+  by_cases hn : p ∣ n
+  · have hcop : p.Coprime M := Nat.Coprime.prod_right fun r hr =>
+      (Nat.coprime_primes hp' (hp r hr)).mpr (fun he => (mem_filter.mp hr).2 (he ▸ hn))
+    have hd : (p : ℤ) ∣ (M : ℤ) := by
+      simpa using dvd_sub (Int.natCast_dvd_natCast.mpr hn) hdiv
+    exact (hp'.coprime_iff_not_dvd.mp hcop) (Int.natCast_dvd_natCast.mp hd)
+  · have hpm : p ∈ omitted n y :=
+      mem_filter.mpr ⟨Nat.mem_primesLE.mpr ⟨by omega,hp'⟩,hn⟩
+    have hd : p ∣ M := dvd_prod_of_mem (fun r : ℕ => r) hpm
+    apply hn
+    apply Int.natCast_dvd_natCast.mp
+    simpa using dvd_add hdiv (Int.natCast_dvd_natCast.mpr hd)
+
+/-- A single omission through D forces recovery, including when q ≤ x. -/
+theorem missing_forces_recovery {n x D q : ℕ} (hx : 0 < x) (hD : x < D)
+    (hq : q.Prime) (hqd : q ≤ D) (hm : Missing q D n) :
+    ∃ i < x, 1 / (D : ℝ) ≤ window x D (n+i) := by
+  by_contra! hs
+  have he : omitted n D = {q} := by
+    ext p
+    rw [mem_singleton]
+    constructor
+    · intro hp
+      obtain ⟨h,hn⟩ := mem_filter.mp hp
+      obtain ⟨hl,hp'⟩ := Nat.mem_primesLE.mp h
+      by_contra hne
+      exact hn (hm.2 p hp' hl hne)
+    · rintro rfl
+      exact mem_filter.mpr ⟨Nat.mem_primesLE.mpr ⟨hqd,hq⟩,hm.1⟩
+  have hg := omitted_product_gap (blocked_of_small hx hD hs) hD le_rfl
+    (by rw [he]; exact singleton_nonempty _)
+  rw [he,prod_singleton] at hg
+  exact (not_lt_of_ge hqd) hg
+
+/-- Sharpness at the upper boundary. When D itself is the only omission,
+the sole contribution is at shift zero and age D. -/
+theorem last_prime_profile {n x D : ℕ} (hD : x < D)
+    (hp : D.Prime) (hm : Missing D D n) (i : ℕ) (hi : i < x) :
+    window x D (n+i) = if i = 0 then 1 / (D : ℝ) else 0 := by
+  classical
+  have hz (a : ℕ) (ha : a ∈ Ioc x D) (hlt : a-i < D) : ¬ RoughOffset a (n+i) := by
+    obtain ⟨hl,hu⟩ := mem_Ioc.mp ha
+    obtain ⟨p,hp',hd⟩ := Nat.exists_prime_and_dvd (show a-i ≠ 1 by omega)
+    have hle := Nat.le_of_dvd (show 0 < a-i by omega) hd
+    have hn := hm.2 p hp' (by omega) (by omega)
+    intro hr
+    apply hr p hp' (by omega)
+    rw [show ((n+i : ℕ) : ℤ) - a = (n : ℤ) - ((a-i : ℕ) : ℤ) by omega]
+    exact dvd_sub (Int.natCast_dvd_natCast.mpr hn) (Int.natCast_dvd_natCast.mpr hd)
+  unfold window
+  by_cases he : i = 0
+  · rw [ite_eq_left he, sum_eq_single_of_mem D (mem_Ioc.mpr ⟨hD,le_rfl⟩)]
+    · rw [he,Nat.add_zero]
+      apply ite_eq_left
+      intro p hp' hle hd
+      by_cases h : p = D
+      · subst p
+        apply hm.1
+        apply Int.natCast_dvd_natCast.mp
+        simpa using dvd_add hd (dvd_refl (D : ℤ))
+      · have hn := hm.2 p hp' hle h
+        have hpd : (p : ℤ) ∣ (D : ℤ) := by
+          simpa using dvd_sub (Int.natCast_dvd_natCast.mpr hn) hd
+        exact h ((Nat.prime_dvd_prime_iff_eq hp' hp).mp (Int.natCast_dvd_natCast.mp hpd))
+    · intro a ha hne
+      have := (mem_Ioc.mp ha).2
+      exact ite_eq_right (hz a ha (by omega))
+  · rw [ite_eq_right he]
+    apply sum_eq_zero
+    intro a ha
+    have := (mem_Ioc.mp ha).2
+    exact ite_eq_right (hz a ha (by omega))
+
+/-- At the adjacent endpoint every prime is omitted. Still the whole
+interval is silent except for the last shift, which pays just 1/(x+1). -/
+theorem adjacent_profile {b x D : ℕ} (hb : primorial D ∣ b) (hD : x < D) :
+    omitted (b+1) D = Nat.primesLE D ∧
+    ∀ i < x, window x D (b+1+i) = if i+1 = x then 1 / ((x+1 : ℕ) : ℝ) else 0 := by
+  classical
+  have hd (p : ℕ) (hp : p.Prime) (hl : p ≤ D) :=
+    dvd_trans ((Nat.Prime.dvd_primorial_iff hp).mpr hl) hb
+  constructor
+  · ext p
+    unfold omitted
+    rw [mem_filter]
+    refine ⟨And.left, fun h => ⟨h,?_⟩⟩
+    obtain ⟨hl,hp⟩ := Nat.mem_primesLE.mp h
+    intro hn
+    exact hp.not_dvd_one ((Nat.dvd_add_right (hd p hp hl)).mp hn)
+  · intro i hi
+    by_cases he : i+1 = x
+    · rw [ite_eq_left he, show b+1+i = b+x by omega]
+      unfold window
+      rw [sum_eq_single_of_mem (x+1) (mem_Ioc.mpr ⟨by omega,by omega⟩)]
+      · apply ite_eq_left
+        intro p hp hl hn
+        have hpb := hd p hp (by omega)
+        have heq : ((b+x : ℕ) : ℤ) - ((x+1 : ℕ) : ℤ) = (b : ℤ) - 1 := by omega
+        rw [heq] at hn
+        have hone : (p : ℤ) ∣ 1 := by
+          simpa using dvd_sub (Int.natCast_dvd_natCast.mpr hpb) hn
+        exact hp.not_dvd_one (by exact_mod_cast hone)
+      · intro a ha hne
+        obtain ⟨hl,hu⟩ := mem_Ioc.mp ha
+        obtain ⟨p,hp,hpa⟩ := Nat.exists_prime_and_dvd (show a-x ≠ 1 by omega)
+        have hle := Nat.le_of_dvd (show 0 < a-x by omega) hpa
+        apply ite_eq_right
+        intro hr
+        apply hr p hp (by omega)
+        rw [show ((b+x : ℕ) : ℤ) - a = (b : ℤ) - ((a-x : ℕ) : ℤ) by omega]
+        exact dvd_sub (Int.natCast_dvd_natCast.mpr (hd p hp (by omega)))
+          (Int.natCast_dvd_natCast.mpr hpa)
+    · rw [ite_eq_right he,show b+1+i = b+(i+1) by omega]
+      exact dead_interval hb (by omega)
+
 end Erdos460.UniformIntervals
 #print axioms Erdos460.UniformIntervals.interval_bound
 #print axioms Erdos460.UniformIntervals.uniform_low
@@ -1292,3 +1487,9 @@ end Erdos460.UniformIntervals
 #print axioms Erdos460.UniformIntervals.rough_of_staggered
 #print axioms Erdos460.UniformIntervals.dead_interval
 #print axioms Erdos460.UniformIntervals.simultaneous_intervals
+#print axioms Erdos460.UniformIntervals.blocked_of_small
+#print axioms Erdos460.UniformIntervals.dead_iff_blocked
+#print axioms Erdos460.UniformIntervals.omitted_product_gap
+#print axioms Erdos460.UniformIntervals.missing_forces_recovery
+#print axioms Erdos460.UniformIntervals.last_prime_profile
+#print axioms Erdos460.UniformIntervals.adjacent_profile
