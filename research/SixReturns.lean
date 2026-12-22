@@ -28,7 +28,7 @@ private theorem unique {n q m b : ℕ} {A : Finset ℕ}
   · exact bad (G.1.2 u v h)
 
 /-- Omitting one class modulo three makes the first six returns contractive. -/
-private theorem slots (b s q : ℕ) (hq : q.Prime) (lq : 3 ≤ q) :
+private theorem slots (b s q : ℕ) (hq : q.Prime) (_lq : 3 ≤ q) :
     ∃ J : Finset ℕ, (∑ j ∈ J, (1:ℝ)/(2*j)) ≤ (if q = 3 then 2 else 39/40 : ℝ) ∧
       ∀ p j : ℕ, p.Prime → 5 ≤ p → j ∈ Icc 1 6 → s+p = b+2*j*q → j ∈ J := by
   by_cases e : q = 3
@@ -38,14 +38,20 @@ private theorem slots (b s q : ℕ) (hq : q.Prime) (lq : 3 ≤ q) :
     simp only [mem_insert,mem_singleton]
     omega
   have h3 : ¬ 3 ∣ q := fun d => e ((hq.dvd_iff_eq (by decide : 3 ≠ 1)).mp d)
-  have omit : ∃ r : ℕ, 1 ≤ r ∧ r ≤ 3 ∧ (b+2*r*q)%3 = s%3 := by
+  have omitted : ∃ r : ℕ, 1 ≤ r ∧ r ≤ 3 ∧ (b+2*r*q)%3 = s%3 := by
     rw [Nat.dvd_iff_mod_eq_zero] at h3
     by_cases a : (b+2*1*q)%3 = s%3
     · exact ⟨1,by decide,by decide,a⟩
     by_cases c : (b+2*2*q)%3 = s%3
     · exact ⟨2,by decide,by decide,c⟩
-    exact ⟨3,by decide,by decide,by omega⟩
-  obtain ⟨r,lo,hi,eq⟩ := omit
+    refine ⟨3,by decide,by decide,?_⟩
+    have test : ∀ x y z : Fin 3, y.val ≠ 0 → ¬ (x.val+(2*y.val)%3)%3 = z.val → ¬ (x.val+(1*y.val)%3)%3 = z.val → (x.val+(0*y.val)%3)%3 = z.val := by decide
+    rw [Nat.add_mod, Nat.mul_mod (2*1) q] at a
+    rw [Nat.add_mod, Nat.mul_mod (2*2) q] at c
+    rw [Nat.add_mod, Nat.mul_mod (2*3) q]
+    have e := test ⟨b%3,by omega⟩ ⟨q%3,by omega⟩ ⟨s%3,by omega⟩ h3
+    exact e a c
+  obtain ⟨r,lo,hi,eq⟩ := omitted
   have avoid : ∀ p j : ℕ, p.Prime → 5 ≤ p → s+p = b+2*j*q → j ≠ r ∧ j ≠ r+3 := by
     intro p j hp lp t
     have h : ¬ 3 ∣ p := fun d => by
@@ -167,15 +173,17 @@ theorem ledger {n s D : ℕ} {A : Finset ℕ} (G : Greedy true n A)
     have z : 0 ≤ ∑ q ∈ Q, if Near n s A q p then w p else 0 :=
       sum_nonneg fun q _ => by split <;> simp [nn]
     by_cases a : n-(s+p) ∈ A
-    · simp [a]; exact z
+    · rw [ite_eq_left a]
+      exact le_add_of_le_of_nonneg (le_add_of_nonneg_right (by split <;> positivity)) z
     by_cases b : ∀ q ∈ Q, ¬ Near n s A q p
-    · simp [a,b]; exact z
+    · rw [ite_eq_left (show n-(s+p) ∉ A ∧ ∀ q ∈ Q, ¬ Near n s A q p from ⟨a,b⟩)]
+      exact le_add_of_le_of_nonneg (le_add_of_nonneg_left (by split <;> positivity)) z
     push Not at b
     obtain ⟨q,hq,t⟩ := b
     have u : w p ≤ ∑ r ∈ Q, if Near n s A r p then w p else 0 := by
       have v := single_le_sum (f := fun r => if Near n s A r p then w p else 0)
         (fun r _ => by split <;> simp [nn]) hq
-      rwa [if_pos t] at v
+      rwa [ite_eq_left t] at v
     exact le_add_of_nonneg_of_le (add_nonneg (by split <;> positivity) (by split <;> positivity)) u
   have bad3 : 3 ∉ P := fun h => by have := pos 3 h; omega
   have cost : (∑ q ∈ Q, mass s (fiber n s D A q)) ≤ 2 + 39/40 * mass 0 P := by
@@ -192,7 +200,7 @@ theorem ledger {n s D : ℕ} {A : Finset ℕ} (G : Greedy true n A)
       have l := pos q hq
       have t := fiber_bound (s := s) (q := q) (D := D) G
         (mem_filter.mpr ⟨mem_Icc.mpr ⟨by omega,l.2⟩,(mem_filter.mp hq).2.1⟩)
-      simpa [show q ≠ 3 by omega] using t
+      simpa [mass,show q ≠ 3 by omega] using t
   have cmp : 99/100 * mass 0 P ≤ mass s P + 100 := by
     have t : 99/100 * mass 0 P ≤ mass s P + ∑ p ∈ P, (if p < 100 then (1:ℝ) else 0) := by
       unfold mass
@@ -206,7 +214,7 @@ theorem ledger {n s D : ℕ} {A : Finset ℕ} (G : Greedy true n A)
       · have u : 1 / (p:ℝ) ≤ 1 := one_div_le_one_div_of_le (by norm_num : (0:ℝ)<1)
           (by exact_mod_cast (show 1 ≤ p by omega)) |>.trans (by norm_num)
         linarith [show (0:ℝ) ≤ 1 / ((s+p : ℕ):ℝ) by positivity]
-      · rw [add_zero,← mul_div_assoc,mul_one,div_le_div_iff₀ hp0 (by positivity)]
+      · rw [add_zero,← mul_div_assoc,mul_one,div_le_div_iff₀ hp0 (by exact_mod_cast (show 0 < s+p by omega))]
         push_cast
         have ls : (s:ℝ) ≤ 1 := by exact_mod_cast hs
         have lp : (100:ℝ) ≤ p := by exact_mod_cast (show 100 ≤ p by omega)
