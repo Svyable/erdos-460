@@ -11,6 +11,7 @@ def Live (n : ℕ) (x : ℕ × ℕ) : Prop :=
 No independence or restriction on the set of future times. -/
 theorem cumulative (n : ℕ) (S : Finset (ℕ × ℕ)) (h : ∀ x ∈ S, Live n x) :
     (∑ x ∈ S, (1:ℝ) / ((n - (x.1 - x.2) : ℕ) : ℝ)) ≤ forcedWeight n := by
+  classical
   let f := fun x : ℕ × ℕ => x.1 - x.2
   have hi : Set.InjOn f (S : Set (ℕ × ℕ)) := by
     rintro ⟨t,p⟩ hx ⟨u,q⟩ hy he
@@ -80,7 +81,7 @@ private theorem wheel_row {T Y p : ℕ} {k : ℕ → ℕ}
     have hq := Nat.minFac_prime (show T-p ≠ 1 by omega)
     have hd' := Nat.dvd_sub (hall _ hq (by omega)) (Nat.minFac_dvd (T-p))
     rw [show T-(T-p)=p by omega] at hd'
-    exact (hp.dvd_iff_eq hq.ne_one).mp hd'
+    exact ((hp.dvd_iff_eq hq.ne_one).mp hd').symm
   · intro h
     have he := Nat.le_of_dvd (pow_pos hp.pos _) ((hy.dvd_iff (dvd_refl _)).mp h)
     exact (not_le_of_gt (pow_lt_pow_right₀ hp.one_lt
@@ -123,6 +124,7 @@ theorem deep_blocks (C : ℝ) (K L B : ℕ) (k : ℕ → ℕ) :
       ∀ n : ℕ, A+M*j ≤ n+L → n < A+M*j →
         (∀ m ∈ W, B < n-m) ∧ W ⊆ roughSet n ∧ C < weight n W ∧
         C < forcedWeight n ∧ ∀ b A', Greedy b n A' → W ⊆ A' ∧ C < weight n A' := by
+  classical
   obtain ⟨s,hs,hmass⟩ := supply (B+L+2) C
   let Y := s.sup id
   obtain ⟨A,M,hA,hM,hw⟩ := wheel Y (K+L+Y+1) k
@@ -181,7 +183,90 @@ theorem deep_blocks (C : ℝ) (K L B : ℕ) (k : ℕ → ℕ) :
   rw [full_split hG]
   exact hf.trans_le (le_add_of_nonneg_right (weight_nonneg _ _))
 
+
+/-- The tail past the whole modulus is independent of the actual distance
+to the next endpoint in a prescribed progression. -/
+noncomputable def past (t D : ℕ) : ℝ :=
+  weight t ((roughSet t).filter fun m => D < t-m)
+
+theorem past_le {n t D : ℕ} (h : n ≤ t) (hd : t ≤ n+D) :
+    past t D ≤ forcedWeight n := by
+  classical
+  let S := (roughSet t).filter fun m => D < t-m
+  have hs : ∀ m ∈ S, m < n ∧ m ∈ roughSet n := by
+    intro m hm
+    obtain ⟨hm',hb⟩ := Finset.mem_filter.mp hm
+    have hmn : m < n := by omega
+    obtain ⟨hi,hr⟩ := Finset.mem_filter.mp hm'
+    refine ⟨hmn,Finset.mem_filter.mpr ⟨Finset.mem_Ico.mpr
+      ⟨(Finset.mem_Ico.mp hi).1,hmn⟩,?_⟩⟩
+    rcases hr with he|hr
+    · exact Or.inl he
+    · exact Or.inr fun p hp hpm => lt_of_le_of_lt (Nat.sub_le_sub_right h m) (hr p hp hpm)
+  calc
+    past t D ≤ weight n S := by
+      apply Finset.sum_le_sum
+      intro m hm
+      have := (hs m hm).1
+      exact one_div_le_one_div_of_le (by exact_mod_cast (show 0 < n-m by omega))
+        (by exact_mod_cast Nat.sub_le_sub_right h m)
+    _ ≤ forcedWeight n := by
+      unfold forcedWeight weight
+      exact Finset.sum_le_sum_of_subset_of_nonneg (fun m hm => (hs m hm).2)
+        (fun _ _ _ => by positivity)
+
+/-- For each target the modulus may be chosen afresh, as large as desired.
+Only one residue class needs to carry the tail. -/
+theorem sparse_iff (b : Bool) (r : ℕ) (D : ℕ → ℕ) (hd : ∀ i, 0 < D i) :
+    RoughDiverges b ↔ ∀ C : ℝ, ∀ I : ℕ, ∃ i ≥ I, ∃ K : ℕ, ∀ t ≥ K,
+      D i ∣ t-r → C < past t (D i) := by
+  classical
+  constructor
+  · intro h C I
+    obtain ⟨K,hK⟩ := h (C + (D I : ℝ))
+    refine ⟨I,le_rfl,K,?_⟩
+    intro t ht _
+    obtain ⟨A,hG⟩ := greedy_exists b t
+    have hw : C + (D I : ℝ) < forcedWeight t := hK t ht A hG
+    let S := (roughSet t).filter fun m => ¬ D I < t-m
+    have hi : S ⊆ Finset.Ico (t-D I) t := by
+      intro m hm
+      obtain ⟨hm',hl⟩ := Finset.mem_filter.mp hm
+      have := (Finset.mem_Ico.mp (Finset.mem_filter.mp hm').1).2
+      exact Finset.mem_Ico.mpr ⟨by omega,by omega⟩
+    have hc : S.card ≤ D I := by
+      have := Finset.card_le_card hi
+      rw [Nat.card_Ico] at this
+      omega
+    have he : past t (D I) + weight t S = forcedWeight t :=
+      Finset.sum_filter_add_sum_filter_not (s := roughSet t)
+        (p := fun m => D I < t-m) (f := fun m => (1:ℝ) / ((t-m : ℕ) : ℝ))
+    have hs : weight t S ≤ (D I : ℝ) := by
+      calc
+        weight t S ≤ ∑ _m ∈ S, (1:ℝ) := by
+          apply Finset.sum_le_sum
+          intro m hm
+          have := (Finset.mem_Ico.mp (hi hm)).2
+          exact div_le_self (by norm_num) (by exact_mod_cast (show 1 ≤ t-m by omega))
+        _ = (S.card : ℝ) := by simp
+        _ ≤ (D I : ℝ) := by exact_mod_cast hc
+    linarith
+  · intro h C
+    obtain ⟨i,_,K,hK⟩ := h C 0
+    refine ⟨K+r,?_⟩
+    intro n hn _ _
+    let u := (n-r) % D i
+    have hu : u < D i := Nat.mod_lt _ (hd i)
+    have hu' : u ≤ n-r := Nat.mod_le _ _
+    have he : n+D i-u-r = (n-r-u)+D i := by omega
+    have ht : D i ∣ n+D i-u-r := by
+      rw [he]
+      exact dvd_add (Nat.dvd_sub_mod _) (dvd_refl _)
+    exact (hK (n+D i-u) (by omega) ht).trans_le (past_le (by omega) (by omega))
+
 end Erdos460.DeepBlocks
 
 #print axioms Erdos460.DeepBlocks.cumulative
 #print axioms Erdos460.DeepBlocks.deep_blocks
+#print axioms Erdos460.DeepBlocks.past_le
+#print axioms Erdos460.DeepBlocks.sparse_iff

@@ -24,7 +24,7 @@ jobs:
           test "$(git rev-parse HEAD)" = "$GITHUB_SHA"
           mkdir -p .lake/build/lib/lean/research
           lake env lean -DwarningAsError=true -o .lake/build/lib/lean/research/DeepBlocks.olean research/DeepBlocks.lean | tee audit.log
-          test "$(grep -Ec "depends on axioms: \[propext, Classical.choice, Quot.sound\]$" audit.log)" = 2
+          test "$(grep -Ec "depends on axioms: \[propext, Classical.choice, Quot.sound\]$" audit.log)" = 4
           lake env leanchecker -v research.DeepBlocks
           cat > Negative.lean <<'LEAN'
           import research.DeepBlocks
@@ -34,3 +34,4 @@ jobs:
           LEAN
           if lake env lean Negative.lean > bad.log 2>&1; then exit 1; fi
           grep 'is false' bad.log
+          python3 -O research/check_deep_blocks.py
