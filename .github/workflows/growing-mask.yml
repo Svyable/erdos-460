@@ -1,0 +1,41 @@
+name: Growing CRT lift audit
+on:
+  push:
+    paths:
+      - 'research/growing-mask/**'
+      - 'research/middle-delay/Delay.lean'
+      - 'research/root-fibre/RootFibre.lean'
+      - '.github/workflows/growing-mask.yml'
+      - 'lean-toolchain'
+  pull_request:
+    paths:
+      - 'research/growing-mask/**'
+      - 'research/middle-delay/Delay.lean'
+      - 'research/root-fibre/RootFibre.lean'
+      - '.github/workflows/growing-mask.yml'
+      - 'lean-toolchain'
+  workflow_dispatch:
+permissions:
+  contents: read
+jobs:
+  verify:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          ref: ${{ github.event.pull_request.head.sha || github.sha }}
+      - name: Install pinned Lean
+        run: |
+          curl -fsSL https://raw.githubusercontent.com/leanprover/elan/master/elan-init.sh | sh -s -- -y --default-toolchain none
+          echo "$HOME/.elan/bin" >> "$GITHUB_PATH"
+          "$HOME/.elan/bin/elan" toolchain install "$(cat lean-toolchain)"
+      - name: Exact head audit
+        run: |
+          set -o pipefail
+          git rev-parse HEAD
+          bash research/growing-mask/check.sh | tee growing-mask.log
+      - uses: actions/upload-artifact@v4
+        if: always()
+        with:
+          name: growing-mask-${{ github.sha }}
+          path: growing-mask.log
