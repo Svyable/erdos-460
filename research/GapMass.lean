@@ -526,7 +526,7 @@ theorem rough_offsets_lt_two_mul_eq {n p a : ℕ} (hp : p.Prime)
       · have hi := Finset.mem_Ico.mp (Finset.mem_filter.mp hmem).1
         exact absurd hmem
           (not_mem_roughSet_of_prime_dvd hprime (hkill a hprime hgt ha)
-            han)
+            (by omega))
   · rintro (rfl | rfl)
     · exact top_mem_roughSet (by have := hp.two_le; omega)
     · exact sub_least_nondivisor_mem_roughSet hp hpn hmin hlt
@@ -558,7 +558,7 @@ theorem prime_of_mem_roughSet_lt_sq {n p a : ℕ}
   have hsq : a.minFac ^ 2 ≤ a := Nat.minFac_sq_le_self (by omega) hnp
   have hlt' : a.minFac < p := by
     by_contra hge
-    push_neg at hge
+    push Not at hge
     have := Nat.pow_le_pow_left hge 2
     omega
   exact not_mem_roughSet_of_minFac_lt hmin ha han hlt' hmem
@@ -617,14 +617,15 @@ theorem exists_blocker_of_prime_not_mem_roughSet {n p r : ℕ}
       ⟨Finset.mem_Ico.mpr ⟨by omega, by omega⟩, Or.inl h1⟩)
   refine ⟨(n - r).minFac, Nat.minFac_prime hne1, ?_, ?_, Nat.minFac_dvd _⟩
   · by_contra hlt'
-    push_neg at hlt'
+    push Not at hlt'
     have hq := Nat.minFac_prime hne1
-    have hqdvd : (n - r).minFac ∣ r :=
-      Nat.dvd_sub (hmin _ hq hlt') (Nat.minFac_dvd _)
+    have hqdvd : (n - r).minFac ∣ r := by
+      have h := Nat.dvd_sub (hmin _ hq hlt') (Nat.minFac_dvd _)
+      rwa [show n - (n - r) = r by omega] at h
     have he : r = (n - r).minFac := (hr.dvd_iff_eq hq.ne_one).mp hqdvd
     omega
   · by_contra hgt
-    push_neg at hgt
+    push Not at hgt
     exact hnot (Finset.mem_filter.mpr
       ⟨Finset.mem_Ico.mpr ⟨by omega, by omega⟩,
         Or.inr fun q hq hd => by
@@ -653,17 +654,17 @@ theorem sq_sub_mem_roughSet_of_kill {n p : ℕ} (hp : p.Prime)
   · exact Or.inl h1
   · refine Or.inr fun q hq hd => ?_
     by_contra hle
-    push_neg at hle
+    push Not at hle
     have hqp : q ≠ p := by
       rintro rfl
       apply hpn
-      have h := Nat.dvd_add hd (dvd_pow_self p (by norm_num : 2 ≠ 0))
-      rwa [show n - p ^ 2 + p ^ 2 = n by omega] at h
+      have h := Nat.dvd_add hd (dvd_pow_self q (by norm_num : 2 ≠ 0))
+      rwa [show n - q ^ 2 + q ^ 2 = n by omega] at h
     have hq2 : q ≠ p ^ 2 := by
       intro h
       rw [h] at hq
       have hdvd : p ∣ p ^ 2 := dvd_pow_self p (by norm_num : 2 ≠ 0)
-      have h' : p = p ^ 2 := (hq.dvd_iff_eq hp.ne_one).mp hdvd
+      have h' : p = p ^ 2 := ((hq.dvd_iff_eq hp.ne_one).mp hdvd).symm
       nlinarith
     have hqn : q ∣ n := by
       rcases lt_trichotomy q p with h | h | h
@@ -675,8 +676,8 @@ theorem sq_sub_mem_roughSet_of_kill {n p : ℕ} (hp : p.Prime)
       rwa [show n - (n - p ^ 2) = p ^ 2 by omega] at h
     rw [pow_two] at hdvd
     rcases hq.dvd_mul.mp hdvd with h | h
-    · exact hqp ((hp.dvd_iff_eq hq.ne_one).mp h)
-    · exact hqp ((hp.dvd_iff_eq hq.ne_one).mp h)
+    · exact hqp (((hp.dvd_iff_eq hq.ne_one).mp h).symm)
+    · exact hqp (((hp.dvd_iff_eq hq.ne_one).mp h).symm)
 
 /-- Forced floor under the full kill shape: `1 + 1 / p + 1 / p ^ 2`,
 from offsets `1`, `p`, `p ^ 2`. Together with
