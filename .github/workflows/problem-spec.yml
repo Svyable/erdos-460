@@ -64,7 +64,7 @@ jobs:
           python3 - <<'PY'
           import pathlib, re
           log = pathlib.Path('gap-mass.log').read_text()
-          names = {'gate_iff','gate_test_below_cube','loss_eq','balance','rough_iff','square_bracket','rough_iff_square','one_le_forcedWeight','three_halves_le_forcedWeight_of_odd','loss_add_one_le','four_thirds_le_forcedWeight_of_even','sub_least_nondivisor_mem_roughSet','one_add_inv_le_forcedWeight_of_least_nondivisor','not_mem_roughSet_of_between_one_and_least_nondivisor','not_mem_roughSet_of_minFac_lt','prime_of_mem_roughSet_lt_two_mul','not_mem_roughSet_of_prime_dvd','rough_offsets_lt_two_mul_eq','second_offset_dichotomy','blocker_not_dvd_n_of_lt','forcedWeight_gt_of_second_offset'}
+          names = {'gate_iff','gate_test_below_cube','loss_eq','balance','rough_iff','square_bracket','rough_iff_square','one_le_forcedWeight','three_halves_le_forcedWeight_of_odd','loss_add_one_le','four_thirds_le_forcedWeight_of_even','sub_least_nondivisor_mem_roughSet','one_add_inv_le_forcedWeight_of_least_nondivisor','not_mem_roughSet_of_between_one_and_least_nondivisor','not_mem_roughSet_of_minFac_lt','prime_of_mem_roughSet_lt_two_mul','not_mem_roughSet_of_prime_dvd','rough_offsets_lt_two_mul_eq','prime_of_mem_roughSet_lt_sq','rough_offsets_lt_eq_of_kill','exists_blocker_of_prime_not_mem_roughSet','sq_sub_mem_roughSet_of_kill','one_add_inv_add_inv_sq_le_forcedWeight_of_kill','second_offset_dichotomy','blocker_not_dvd_n_of_lt','forcedWeight_gt_of_second_offset'}
           rows = re.findall(r"'Erdos460\.GapMass\.(\w+)' depends on axioms: \[([^\]]*)\]", log)
           assert len(rows) == len(names) and {n for n,_ in rows} == names, rows
           for name, ax in rows:
