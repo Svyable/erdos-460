@@ -42,7 +42,9 @@ jobs:
           import re, pathlib
           s = pathlib.Path("rough-long-band-axioms.txt").read_text()
           rows = re.findall(r"depends on axioms: \[([^\]]*)\]", s)
-          assert len(rows) + s.count("does not depend on any axioms") == 11, s
+          assert len(rows) + s.count("does not depend on any axioms") == 21, s
+          assert "'Erdos460.RoughLongBand.full_iff_window' depends on axioms:" in s, s
           for row in rows:
               assert {x.strip() for x in row.split(",")} <= {"propext", "Classical.choice", "Quot.sound"}, row
           PY
+          lake env leanchecker --fresh RoughLongBand

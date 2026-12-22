@@ -39,6 +39,65 @@ def bandStart (n k : ℕ) : ℕ := max 1 (n + 1 - 2 ^ (k + 1))
 
 theorem one_le_bandStart (n k : ℕ) : 1 ≤ bandStart n k := le_max_left _ _
 
+/-- Only the square-root sieve level is needed in the long bands. -/
+def AboveSqrt (n : ℕ) (A : Finset ℕ) : Prop :=
+  A ⊆ Finset.Ico 1 n ∧ ∀ m ∈ A, ∀ p : ℕ, p.Prime → p ∣ m → n - m < p ^ 2
+
+theorem rough_square (n : ℕ) : AboveSqrt n (roughSet n) := by
+  classical
+  refine ⟨Finset.filter_subset _ _, ?_⟩
+  intro m hm p hp hd
+  have h : n - m < p := by
+    by_contra! he
+    exact rough_not_dvd hm (le_refl _) p hp (by exact_mod_cast he) hd
+  nlinarith [hp.two_le]
+
+def countBand (A : Finset ℕ) (n k : ℕ) :=
+  (A.filter fun m => Nat.log 2 (n-m) = k).card
+
+theorem countBand_le_sifted (n k : ℕ) (A : Finset ℕ) (hA : AboveSqrt n A) {z : ℝ} (hz : z * z ≤ (2 : ℝ) ^ k) :
+    countBand A n k ≤ (siftedInterval (bandStart n k) (2 ^ (k + 1)) z).card := by
+  classical
+  unfold countBand siftedInterval
+  apply Finset.card_le_card
+  intro m hm
+  obtain ⟨hmr, hk⟩ := Finset.mem_filter.mp hm
+  have hi := Finset.mem_Ico.mp (hA.1 hmr)
+  have hd : n - m ≠ 0 := by omega
+  have h1 := Nat.pow_log_le_self 2 hd
+  have h2 := Nat.lt_pow_succ_log_self (b := 2) (by decide) (n - m)
+  rw [hk] at h1 h2
+  have h2' : n - m < 2 ^ (k + 1) := h2
+  refine Finset.mem_filter.mpr ⟨Finset.mem_Icc.mpr ⟨?_, ?_⟩, ?_⟩
+  · exact max_le (by omega) (by omega)
+  · have := le_max_right 1 (n + 1 - 2 ^ (k + 1))
+    unfold bandStart
+    omega
+  · intro p hp hpz
+    have h1' : (2 : ℝ) ^ k ≤ ((n - m : ℕ) : ℝ) := by exact_mod_cast h1
+    intro hdvd
+    have hlt : ((n - m : ℕ) : ℝ) < (p : ℝ) ^ 2 := by exact_mod_cast hA.2 m hmr p hp hdvd
+    exact (not_le_of_gt hlt) (by rw [sq]; exact (mul_self_le_mul_self (by positivity) hpz).trans (hz.trans h1'))
+
+theorem countBand_le_pow (n k : ℕ) (A : Finset ℕ) (hA : AboveSqrt n A) : countBand A n k ≤ 2 ^ k := by
+  classical
+  unfold countBand
+  have hsub : A.filter (fun m => Nat.log 2 (n - m) = k) ⊆
+      Finset.Icc (n + 1 - 2 ^ (k + 1)) (n - 2 ^ k) := by
+    intro m hm
+    obtain ⟨hmr, hk⟩ := Finset.mem_filter.mp hm
+    have hi := Finset.mem_Ico.mp (hA.1 hmr)
+    have hd : n - m ≠ 0 := by omega
+    have h1 := Nat.pow_log_le_self 2 hd
+    have h2 := Nat.lt_pow_succ_log_self (b := 2) (by decide) (n - m)
+    rw [hk] at h1 h2
+    have h2' : n - m < 2 ^ (k + 1) := h2
+    exact Finset.mem_Icc.mpr ⟨by omega, by omega⟩
+  refine (Finset.card_le_card hsub).trans ?_
+  rw [Nat.card_Icc]
+  have : 2 ^ (k + 1) = 2 * 2 ^ k := by ring
+  omega
+
 /-- L1b. The survivor count of shell k is at most a sifted interval count, for
 any sieving level z ≤ 2^k. -/
 theorem shellCount_le_sifted (n k : ℕ) {z : ℝ} (hz : z ≤ (2 : ℝ) ^ k) :
@@ -124,9 +183,9 @@ theorem poly_exp_tendsto :
 
 /-- L4. Each long shell has normalized survivor count O(1/k): with
 C = 8 / log 2 + 1 and some k₀, uniformly in n. -/
-theorem shell_weight_le :
-    ∃ C : ℝ, 0 < C ∧ ∃ k₀ : ℕ, 1 ≤ k₀ ∧ ∀ n k : ℕ, k₀ ≤ k →
-      (shellCount n k : ℝ) / (2 : ℝ) ^ k ≤ C / k := by
+theorem square_shell_le :
+    ∃ C : ℝ, 0 < C ∧ ∃ k₀ : ℕ, 1 ≤ k₀ ∧ ∀ n k : ℕ, ∀ A : Finset ℕ, AboveSqrt n A → k₀ ≤ k →
+      (countBand A n k : ℝ) / (2 : ℝ) ^ k ≤ C / k := by
   have hl2 : 0 < Real.log 2 := Real.log_pos one_lt_two
   have hc : 0 < Real.log 2 / 2 := by positivity
   have htk : Tendsto (fun k : ℕ => (k : ℝ) * (Real.log 2 / 2)) atTop atTop :=
@@ -135,7 +194,7 @@ theorem shell_weight_le :
     (gt_mem_nhds (show (0 : ℝ) < Real.log 2 / 10 by positivity))
   obtain ⟨k₁, hk₁⟩ := eventually_atTop.mp hev
   refine ⟨8 / Real.log 2 + 1, by positivity, max k₁ 1, le_max_right _ _, ?_⟩
-  intro n k hk
+  intro n k A hA hk
   have hk1 : 1 ≤ k := (le_max_right _ _).trans hk
   have hkpos : (0 : ℝ) < k := by exact_mod_cast hk1
   set t : ℝ := (k : ℝ) * (Real.log 2 / 2) with ht
@@ -146,15 +205,13 @@ theorem shell_weight_le :
     rw [← Real.exp_add, show t + t = (k : ℝ) * Real.log 2 by rw [ht]; ring,
       Real.exp_nat_mul, Real.exp_log two_pos]
   have hz1 : 1 < exp t := by have := Real.add_one_le_exp t; linarith
-  have hzk : exp t ≤ (2 : ℝ) ^ k := by
-    rw [← het]; exact le_mul_of_one_le_right (exp_pos t).le hz1.le
-  have hsh := shellCount_le_sifted n k hzk
+  have hsh := countBand_le_sifted n k A hA het.le
   have hsv := siftedInterval_card_le (bandStart n k) (2 ^ (k + 1)) (one_le_bandStart n k)
     (Nat.one_le_two_pow) hz1
   rw [Real.log_exp] at hsv
-  have hcount : (shellCount n k : ℝ) ≤
+  have hcount : (countBand A n k : ℝ) ≤
       2 * ((2 ^ (k + 1) : ℕ) : ℝ) / t + 5 * exp t * (1 + t) ^ 3 :=
-    (by exact_mod_cast hsh : (shellCount n k : ℝ) ≤ _).trans hsv
+    (by exact_mod_cast hsh : (countBand A n k : ℝ) ≤ _).trans hsv
   -- polynomial-exponential comparison
   have hpoly : t * (1 + t) ^ 3 ≤ Real.log 2 / 10 * exp t := by
     have := mul_le_mul_of_nonneg_right hg.le (exp_pos t).le
@@ -175,11 +232,17 @@ theorem shell_weight_le :
   have hmain : 2 * ((2 ^ (k + 1) : ℕ) : ℝ) / t = 8 / Real.log 2 / k * (2 : ℝ) ^ k := by
     rw [ht]; push_cast; field_simp; ring
   rw [div_le_iff₀ (by positivity)]
-  calc (shellCount n k : ℝ) ≤ _ := hcount
+  calc (countBand A n k : ℝ) ≤ _ := hcount
     _ ≤ 8 / Real.log 2 / k * (2 : ℝ) ^ k + 1 / k * (2 : ℝ) ^ k := by rw [hmain]; linarith
     _ = (8 / Real.log 2 + 1) / k * (2 : ℝ) ^ k := by ring
 
 /-! ## L5: band summation -/
+
+theorem shell_weight_le :
+    ∃ C : ℝ, 0 < C ∧ ∃ k₀ : ℕ, 1 ≤ k₀ ∧ ∀ n k : ℕ, k₀ ≤ k →
+      (shellCount n k : ℝ) / (2 : ℝ) ^ k ≤ C / k := by
+  obtain ⟨C, hc, K, hk, h⟩ := square_shell_le
+  exact ⟨C, hc, K, hk, fun n k => h n k _ (rough_square n)⟩
 
 /-- Harmonic window bound. -/
 theorem sum_inv_Icc_le (a b : ℕ) (ha : 1 ≤ a) (hab : a ≤ b) :
@@ -275,16 +338,19 @@ theorem longWeight_nonneg (ε : ℝ) (n : ℕ) : 0 ≤ longWeight ε n := by
   unfold longWeight
   exact Finset.sum_nonneg (fun _ _ => by positivity)
 
+noncomputable def farWeight (ε : ℝ) (n : ℕ) (A : Finset ℕ) : ℝ :=
+  weight n (A.filter fun m => ¬ ((n - m : ℕ) : ℝ) < (n : ℝ) ^ ε)
+
 /-- The long part is dominated by normalized counts of long shells. -/
-theorem longWeight_le_shells {ε : ℝ} (hε : 0 < ε) (n : ℕ) :
-    longWeight ε n ≤ ∑ k ∈ longShells ε n, (shellCount n k : ℝ) / (2 : ℝ) ^ k := by
+theorem farWeight_le_shells {ε : ℝ} (hε : 0 < ε) (n : ℕ) (A : Finset ℕ) (hA : AboveSqrt n A) :
+    farWeight ε n A ≤ ∑ k ∈ longShells ε n, (countBand A n k : ℝ) / (2 : ℝ) ^ k := by
   classical
-  unfold longWeight
-  set S := (roughSet n).filter (fun m => ¬ ((n - m : ℕ) : ℝ) < (n : ℝ) ^ ε) with hS
+  unfold farWeight weight
+  set S := A.filter (fun m => ¬ ((n - m : ℕ) : ℝ) < (n : ℝ) ^ ε) with hS
   have hmaps : ∀ m ∈ S, Nat.log 2 (n - m) ∈ longShells ε n := by
     intro m hm
     obtain ⟨hmr, hge⟩ := Finset.mem_filter.mp hm
-    have hi := Finset.mem_Ico.mp (Finset.mem_filter.mp hmr).1
+    have hi := Finset.mem_Ico.mp (hA.1 hmr)
     have hd : n - m ≠ 0 := by omega
     unfold longShells
     refine Finset.mem_filter.mpr ⟨Finset.mem_range.mpr
@@ -309,7 +375,7 @@ theorem longWeight_le_shells {ε : ℝ} (hε : 0 < ε) (n : ℕ) :
       ≤ ∑ m ∈ S, (fun k : ℕ => 1 / (2 : ℝ) ^ k) (Nat.log 2 (n - m)) := by
         apply Finset.sum_le_sum
         intro m hm
-        have hi := Finset.mem_Ico.mp (Finset.mem_filter.mp (Finset.mem_filter.mp hm).1).1
+        have hi := Finset.mem_Ico.mp (hA.1 (Finset.mem_filter.mp hm).1)
         have hd : n - m ≠ 0 := by omega
         have h1 : ((2 ^ Nat.log 2 (n - m) : ℕ) : ℝ) ≤ ((n - m : ℕ) : ℝ) := by
           exact_mod_cast Nat.pow_log_le_self 2 hd
@@ -322,39 +388,43 @@ theorem longWeight_le_shells {ε : ℝ} (hε : 0 < ε) (n : ℕ) :
         intro k _
         rw [Finset.sum_const, nsmul_eq_mul, mul_one_div]
         apply div_le_div_of_nonneg_right _ (by positivity)
-        unfold shellCount
+        unfold countBand
         exact_mod_cast Finset.card_le_card (Finset.filter_subset_filter _ (Finset.filter_subset _ _))
+
+theorem longWeight_le_shells {ε : ℝ} (hε : 0 < ε) (n : ℕ) :
+    longWeight ε n ≤ ∑ k ∈ longShells ε n, (shellCount n k : ℝ) / (2 : ℝ) ^ k := by
+  exact farWeight_le_shells hε n _ (rough_square n)
 
 /-- L6a. The long part of the rough sum is bounded uniformly in n:
 longWeight ε n ≤ C (1 + log(1/ε)) for an absolute constant C. -/
-theorem longWeight_le :
-    ∃ C : ℝ, ∀ ε : ℝ, 0 < ε → ε ≤ 1 → ∀ n : ℕ, longWeight ε n ≤ C * (1 + Real.log (1 / ε)) := by
+theorem farWeight_le :
+    ∃ C : ℝ, ∀ ε : ℝ, 0 < ε → ε ≤ 1 → ∀ n : ℕ, ∀ A : Finset ℕ, AboveSqrt n A → farWeight ε n A ≤ C * (1 + Real.log (1 / ε)) := by
   classical
-  obtain ⟨C₄, hC₄, k₀, hk₀, hshell⟩ := shell_weight_le
+  obtain ⟨C₄, hC₄, k₀, hk₀, hshell⟩ := square_shell_le
   refine ⟨k₀ + 2 * C₄, ?_⟩
-  intro ε hε hε1 n
+  intro ε hε hε1 n A hA
   have hlogε : 0 ≤ Real.log (1 / ε) := Real.log_nonneg (by rw [le_div_iff₀ hε]; linarith)
   have hl2 : Real.log 2 < 1 := by have := Real.log_two_lt_d9; linarith
-  refine (longWeight_le_shells hε n).trans ?_
+  refine (farWeight_le_shells hε n A hA).trans ?_
   rw [← Finset.sum_filter_add_sum_filter_not (longShells ε n) (fun k => k < k₀)]
   have hsmall : ∑ k ∈ (longShells ε n).filter (fun k => k < k₀),
-      (shellCount n k : ℝ) / (2 : ℝ) ^ k ≤ k₀ := by
+      (countBand A n k : ℝ) / (2 : ℝ) ^ k ≤ k₀ := by
     calc _ ≤ ∑ k ∈ (longShells ε n).filter (fun k => k < k₀), (1 : ℝ) := by
           apply Finset.sum_le_sum
           intro k _
           rw [div_le_one (by positivity)]
-          exact_mod_cast shellCount_le_pow n k
+          exact_mod_cast countBand_le_pow n k A hA
       _ = (((longShells ε n).filter (fun k => k < k₀)).card : ℝ) := by simp
       _ ≤ k₀ := by
           have : (longShells ε n).filter (fun k => k < k₀) ⊆ Finset.range k₀ := by
             intro k hk; exact Finset.mem_range.mpr (Finset.mem_filter.mp hk).2
           exact_mod_cast (Finset.card_le_card this).trans (Finset.card_range k₀).le
   have hlarge : ∑ k ∈ (longShells ε n).filter (fun k => ¬ k < k₀),
-      (shellCount n k : ℝ) / (2 : ℝ) ^ k ≤ C₄ * (1 + Real.log 2 + Real.log (1 / ε)) := by
+      (countBand A n k : ℝ) / (2 : ℝ) ^ k ≤ C₄ * (1 + Real.log 2 + Real.log (1 / ε)) := by
     calc _ ≤ ∑ k ∈ (longShells ε n).filter (fun k => ¬ k < k₀), C₄ * ((1 : ℝ) / k) := by
           apply Finset.sum_le_sum
           intro k hk
-          have := hshell n k (not_lt.mp (Finset.mem_filter.mp hk).2)
+          have := hshell n k A hA (not_lt.mp (Finset.mem_filter.mp hk).2)
           rwa [mul_one_div]
       _ = C₄ * ∑ k ∈ (longShells ε n).filter (fun k => k₀ ≤ k), (1 : ℝ) / k := by
           rw [Finset.mul_sum]
@@ -362,6 +432,11 @@ theorem longWeight_le :
       _ ≤ _ := mul_le_mul_of_nonneg_left (band_sum_le hε hε1 n k₀ hk₀) hC₄.le
   have hk0 : (0 : ℝ) ≤ k₀ := by positivity
   nlinarith [hsmall, hlarge, mul_nonneg hk0 hlogε, mul_nonneg hC₄.le hlogε]
+
+theorem longWeight_le :
+    ∃ C : ℝ, ∀ ε : ℝ, 0 < ε → ε ≤ 1 → ∀ n : ℕ, longWeight ε n ≤ C * (1 + Real.log (1 / ε)) := by
+  obtain ⟨C,h⟩ := farWeight_le
+  exact ⟨C, fun ε he he1 n => h ε he he1 n _ (rough_square n)⟩
 
 /-- L6b. For every fixed 0 < ε ≤ 1, pointwise divergence of the rough sum
 (either greedy convention) is equivalent to divergence of its part over
@@ -383,7 +458,86 @@ theorem roughDiverges_iff_short (b : Bool) {ε : ℝ} (hε : 0 < ε) (hε1 : ε 
     have := longWeight_nonneg ε n
     linarith
 
+/-! ## The two cuts for the full sum -/
+
+def kept (n : ℕ) (A : Finset ℕ) : Finset ℕ :=
+  A.filter fun m => n - m < m.minFac ^ 2
+
+noncomputable def window (ε : ℝ) (n : ℕ) (A : Finset ℕ) : ℝ :=
+  weight n ((kept n A).filter fun m => ((n - m : ℕ) : ℝ) < (n : ℝ) ^ ε)
+
+theorem kept_sieved {n : ℕ} {A : Finset ℕ} (ha : Admissible n A) :
+    AboveSqrt n (kept n A) := by
+  refine ⟨(Finset.filter_subset _ _).trans ha.1, ?_⟩
+  intro m hm p hp hd
+  exact (Finset.mem_filter.mp hm).2.trans_le
+    (Nat.pow_le_pow_left (Nat.minFac_le_of_dvd hp.two_le hd) 2)
+
+/-- The label 1 belongs only to the unit. All other labels are primes,
+and pairwise coprimality permits each label at most once. -/
+theorem charge {n : ℕ} {A : Finset ℕ} (ha : Admissible n A) :
+    weight n A ≤ weight n (kept n A) + ∑' j : ℕ, 1 / (j : ℝ) ^ 2 := by
+  let B := A.filter fun m => ¬ n - m < m.minFac ^ 2
+  have split : weight n (kept n A) + weight n B = weight n A :=
+    Finset.sum_filter_add_sum_filter_not A (fun m => n - m < m.minFac ^ 2)
+      (fun m => 1 / ((n - m : ℕ) : ℝ))
+  rw [← split]
+  refine add_le_add le_rfl ?_
+  have inj : Set.InjOn Nat.minFac (B : Set ℕ) := by
+    intro m hm t ht he
+    by_contra hne
+    have hc := ha.2 (Finset.mem_filter.mp hm).1 (Finset.mem_filter.mp ht).1 hne
+    have hd : m.minFac ∣ Nat.gcd m t :=
+      Nat.dvd_gcd (Nat.minFac_dvd m) (he.symm ▸ Nat.minFac_dvd t)
+    rw [hc.gcd_eq_one] at hd
+    have hm1 := Nat.dvd_one.mp hd
+    exact hne ((Nat.minFac_eq_one_iff.mp hm1).trans
+      (Nat.minFac_eq_one_iff.mp (he.symm.trans hm1)).symm)
+  calc
+    weight n B ≤ ∑ m ∈ B, 1 / (m.minFac : ℝ) ^ 2 := by
+      apply Finset.sum_le_sum
+      intro m hm
+      have hp := Nat.minFac_pos m
+      apply one_div_le_one_div_of_le (by positivity)
+      exact_mod_cast not_lt.mp (Finset.mem_filter.mp hm).2
+    _ = ∑ j ∈ B.image Nat.minFac, 1 / (j : ℝ) ^ 2 := (Finset.sum_image inj).symm
+    _ ≤ _ := (Real.summable_one_div_nat_pow.mpr (by decide : 1 < 2)).sum_le_tsum _
+      (fun _ _ => by positivity)
+
+/-- A single uniform error for every admissible family at every endpoint. -/
+theorem two_cuts {ε : ℝ} (he : 0 < ε) (he1 : ε ≤ 1) :
+    ∃ D : ℝ, ∀ n A, Admissible n A →
+      window ε n A ≤ weight n A ∧ weight n A ≤ window ε n A + D := by
+  obtain ⟨C,hC⟩ := farWeight_le
+  refine ⟨C * (1 + Real.log (1 / ε)) + (∑' j : ℕ, 1 / (j : ℝ) ^ 2), ?_⟩
+  intro n A ha
+  constructor
+  · exact Finset.sum_le_sum_of_subset_of_nonneg
+      ((Finset.filter_subset _ _).trans (Finset.filter_subset _ _)) (fun _ _ _ => by positivity)
+  · have split : window ε n A + farWeight ε n (kept n A) = weight n (kept n A) :=
+      Finset.sum_filter_add_sum_filter_not (kept n A)
+        (fun m => ((n - m : ℕ) : ℝ) < (n : ℝ) ^ ε) (fun m => 1 / ((n - m : ℕ) : ℝ))
+    rw [← add_assoc]
+    apply (charge ha).trans
+    rw [← split]
+    exact add_le_add (add_le_add le_rfl (hC ε he he1 n _ (kept_sieved ha))) le_rfl
+
+theorem full_iff_window (b : Bool) {ε : ℝ} (he : 0 < ε) (he1 : ε ≤ 1) :
+    ProblemSpec.FullDiverges b ↔ ProblemSpec.Diverges b (window ε) := by
+  obtain ⟨D,h⟩ := two_cuts he he1
+  constructor
+  · intro H M
+    obtain ⟨K,hK⟩ := H (M + D)
+    refine ⟨K, fun n hn A hg => ?_⟩
+    linarith [hK n hn A hg, (h n A hg.1).2]
+  · intro H M
+    obtain ⟨K,hK⟩ := H M
+    exact ⟨K, fun n hn A hg => (hK n hn A hg).trans_le (h n A hg.1).1⟩
+
+example : kept 6 {1, 2, 3, 4, 5} = {3, 4, 5} := by decide
+
 end Erdos460.RoughLongBand
+
 
 #print axioms Erdos460.RoughLongBand.rough_not_dvd
 #print axioms Erdos460.RoughLongBand.shellCount_le_sifted
@@ -396,3 +550,13 @@ end Erdos460.RoughLongBand
 #print axioms Erdos460.RoughLongBand.longWeight_le_shells
 #print axioms Erdos460.RoughLongBand.longWeight_le
 #print axioms Erdos460.RoughLongBand.roughDiverges_iff_short
+#print axioms Erdos460.RoughLongBand.rough_square
+#print axioms Erdos460.RoughLongBand.countBand_le_sifted
+#print axioms Erdos460.RoughLongBand.countBand_le_pow
+#print axioms Erdos460.RoughLongBand.square_shell_le
+#print axioms Erdos460.RoughLongBand.farWeight_le_shells
+#print axioms Erdos460.RoughLongBand.farWeight_le
+#print axioms Erdos460.RoughLongBand.kept_sieved
+#print axioms Erdos460.RoughLongBand.charge
+#print axioms Erdos460.RoughLongBand.two_cuts
+#print axioms Erdos460.RoughLongBand.full_iff_window
