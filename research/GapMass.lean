@@ -564,7 +564,7 @@ theorem forcedWeight_gt_of_second_offset {n p r : ℕ}
       have hrlt : r < n := by omega
       rw [Finset.sum_insert (by
           simp only [Finset.mem_insert, Finset.mem_singleton, not_or]
-          omega),
+          constructor <;> omega),
         Finset.sum_pair (by omega : n - p ≠ n - r),
         show n - (n - 1) = 1 by omega, show n - (n - p) = p by omega,
         show n - (n - r) = r by omega]
