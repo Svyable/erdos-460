@@ -14,7 +14,7 @@ theorem interval_band {X H b : ℕ} (hb : 2 ≤ b) (hH : 2^(6*b^2) ≤ H) (hx : 
     unfold band
     rw [Nat.card_Ico]
     change 2*(Y-2^(b-1)) = Y
-    omega
+    rw [he,Nat.add_sub_cancel,two_mul]
   have hc' : 2*((band b).card:ℝ) = Y := by exact_mod_cast hc
   have hy : (0:ℝ)<Y := by unfold Y; positivity
   rw [sum_comm]
@@ -108,7 +108,7 @@ private theorem fourth_power {v : ℕ} (hv : 16 ≤ v) : v^4 ≤ 2^v := by
     have h : (v+1)*16 ≤ 17*v := by omega
     have ht := Nat.pow_le_pow_left h 4
     rw [mul_pow,mul_pow] at ht
-    rw [pow_succ]
+    rw [pow_succ 2 v]
     nlinarith
 
 def reach (M X : ℕ) := 2^(6*(2^M*(Nat.log 2 (Nat.log 2 X)+2))^2)
