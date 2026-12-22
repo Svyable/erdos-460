@@ -348,6 +348,7 @@ theorem sub_least_nondivisor_mem_roughSet {n p : ℕ} (hp : p.Prime)
   classical
   have hp2 := hp.two_le
   refine Finset.mem_filter.mpr ⟨Finset.mem_Ico.mpr ⟨by omega, by omega⟩, ?_⟩
+  rw [show n - (n - p) = p by omega]
   by_cases h : n - p = 1
   · exact Or.inl h
   · refine Or.inr fun q hq hd => ?_
@@ -357,9 +358,8 @@ theorem sub_least_nondivisor_mem_roughSet {n p : ℕ} (hp : p.Prime)
     · have hqdvd : q ∣ p := by
         have h1 : q ∣ n - (n - p) := Nat.dvd_sub (hmin q hq hqp) hd
         rwa [show n - (n - p) = p by omega] at h1
-      rcases (Nat.Prime.dvd_iff_eq hq (by omega : p ≠ 1)).mp hqdvd with he | he
-      · omega
-      · have := hq.two_le; omega
+      have he : q = p := (hp.dvd_iff_eq hq.ne_one).mp hqdvd
+      omega
     · subst heq
       exact hpn (by
         have h1 : p ∣ n - p + p := Nat.dvd_add hd (Nat.dvd_refl p)
@@ -402,7 +402,7 @@ while being `≤ a`. Together with the previous theorem, `p` is exactly
 the first rough offset after the top translate — the primorial gap is
 exact, not approximate. -/
 theorem not_mem_roughSet_of_between_one_and_least_nondivisor {n p a : ℕ}
-    (hp : p.Prime) (hmin : ∀ q : ℕ, q.Prime → q < p → q ∣ n)
+    (_hp : p.Prime) (hmin : ∀ q : ℕ, q.Prime → q < p → q ∣ n)
     (hlt : p < n) (ha1 : 1 < a) (hap : a < p) :
     n - a ∉ roughSet n := by
   classical
