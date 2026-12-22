@@ -1,0 +1,36 @@
+name: Erdős 460 second-visit recovery
+on:
+  push:
+    paths:
+      - research/depth460/Retry460.lean
+      - research/depth460/check_retry.py
+      - research/depth460/verify_retry.sh
+      - .github/workflows/retry460.yml
+  pull_request:
+    paths:
+      - research/depth460/**
+      - .github/workflows/retry460.yml
+  workflow_dispatch:
+permissions:
+  contents: read
+jobs:
+  verify:
+    runs-on: ubuntu-latest
+    timeout-minutes: 20
+    steps:
+      - uses: actions/checkout@v6
+        with:
+          persist-credentials: false
+          ref: ${{ github.event.pull_request.head.sha || github.sha }}
+      - name: Confirm revision
+        env:
+          EXPECTED: ${{ github.event.pull_request.head.sha || github.sha }}
+        run: test "$(git rev-parse HEAD)" = "$EXPECTED"
+      - name: Install Lean 4.36.0
+        run: |
+          set -euo pipefail
+          curl -fL --retry 3 https://github.com/leanprover/lean4/releases/download/v4.36.0/lean-4.36.0-linux.tar.zst -o "$RUNNER_TEMP/lean.tar.zst"
+          tar --zstd -xf "$RUNNER_TEMP/lean.tar.zst" -C "$RUNNER_TEMP"
+          echo "$RUNNER_TEMP/lean-4.36.0-linux/bin" >> "$GITHUB_PATH"
+      - name: Build, audit, replay and test
+        run: bash research/depth460/verify_retry.sh
