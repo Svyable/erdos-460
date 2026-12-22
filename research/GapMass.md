@@ -41,3 +41,12 @@ No independence assumption or average over n is used.
 Run `python3 research/check_gap_mass.py` to compare with a direct sieve,
 including the equality boundary and empty endpoints. The test uses common
 integer denominators for all reciprocals.
+
+## Forced floor (Dec 22)
+
+The top translate `n-1` is always rough (offset 1), so forced weight
+is at least 1 for `n ≥ 2`, sharp at `n = 2`. For odd `n ≥ 3` the next
+translate `n-2` is odd, hence rough at offset 2, raising the floor to
+`3/2`, sharp at `n = 3`. Even endpoints get no second term — the parity
+obstruction. Equivalently `loss n + 1 ≤ H(n-1)`. Floor only; part (iii)
+(divergence) remains open.
