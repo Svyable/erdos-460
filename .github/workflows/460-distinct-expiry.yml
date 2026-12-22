@@ -1,0 +1,28 @@
+name: Distinct expiry mass
+on:
+  push:
+    branches: [research/460-distinct-expiry]
+  workflow_dispatch:
+permissions:
+  contents: read
+jobs:
+  verify:
+    runs-on: ubuntu-latest
+    timeout-minutes: 30
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          persist-credentials: false
+      - uses: leanprover/lean-action@v1
+        with:
+          build: false
+          test: false
+      - run: lake build ProblemSpec DensityOneUnconditional
+      - name: Verify fourth-power sieve
+        run: |
+          set -euo pipefail
+          test "$(git rev-parse HEAD)" = "$GITHUB_SHA"
+          mkdir -p .lake/build/lib/lean/research
+          lake env lean -DwarningAsError=true -o .lake/build/lib/lean/research/Fourth.olean research/Fourth.lean | tee audit.log
+          test "$(grep -Ec "depends on axioms: \[propext, Classical.choice, Quot.sound\]$" audit.log)" = 3
+          lake env leanchecker -v research.Fourth
