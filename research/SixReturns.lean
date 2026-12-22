@@ -11,7 +11,7 @@ def labels (D : ℕ) : Finset ℕ := (Icc 3 D).filter Nat.Prime
 noncomputable def mass (s : ℕ) (P : Finset ℕ) : ℝ := ∑ p ∈ P, 1 / ((s+p : ℕ):ℝ)
 
 def steps (short : Bool) : ℕ := if short then 4 else 6
-def rate (short : Bool) : ℝ := if short then 7/8 else 39/40
+noncomputable def rate (short : Bool) : ℝ := if short then 7/8 else 39/40
 
 def Within (short : Bool) (n s : ℕ) (A : Finset ℕ) (q p : ℕ) : Prop :=
   ∃ m ∈ insert n A, q ∣ m ∧ ∃ j ∈ Icc 1 (steps short), s+p = n-m+2*j*q
