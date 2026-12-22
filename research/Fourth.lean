@@ -1,4 +1,4 @@
-import DensityOneUnconditional
+import PeriodVariance
 
 /-! Fourth-power sieve for distinct expiry times. The CRT split and
 covariance argument adapt PeriodVariance.lean, separating the position
@@ -235,8 +235,8 @@ theorem mean (D : ℕ) : periodMean (score D) (primorial (D^4)) =
     (by exact_mod_cast (primorial_pos (a^4)).ne'),mul_comm (phiP (a^4) : ℝ)]
   exact_mod_cast card_roughAt_mul (Nat.pow_le_pow_left (mem_Icc.mp ha).2 4) (a : ℤ)
 
-theorem growing : Tendsto (fun D => periodMean (score D) (primorial (D^4))) atTop atTop := by
-  obtain ⟨c,hc,hM⟩ := mertensLower_holds
+theorem growing (hm : MertensLower) : Tendsto (fun D => periodMean (score D) (primorial (D^4))) atTop atTop := by
+  obtain ⟨c,hc,hM⟩ := hm
   have key : ∀ D : ℕ, (c/4) * ∑ a ∈ range (D+1), 1 / ((a:ℝ)*Real.log a) ≤
       periodMean (score D) (primorial (D^4)) := by
     intro D
@@ -252,7 +252,7 @@ theorem growing : Tendsto (fun D => periodMean (score D) (primorial (D^4))) atTo
     have ha2 : 2 ≤ a := by omega
     have ha' : (0:ℝ) < a := by exact_mod_cast (show 0 < a by omega)
     have hlow := hM (a^4) ((show 2 ≤ (2:ℕ)^4 by decide).trans (Nat.pow_le_pow_left ha2 4))
-    rw [totient_primorial_div, Erdos460.PeriodVariance.primeFactors_primorial,
+    rw [totient_primorial_div, _root_.primeFactors_primorial,
       Nat.cast_pow, Real.log_pow] at hlow
     have he : V (a^4) = ∏ p ∈ (a^4).primesLE, (1 - (p:ℝ)⁻¹) := by
       rw [V_eq_prod]
@@ -266,10 +266,10 @@ theorem growing : Tendsto (fun D => periodMean (score D) (primorial (D^4))) atTo
   exact tendsto_atTop_mono key
     ((tendsto_sum_inv_mul_log.comp (tendsto_add_atTop_nat 1)).const_mul_atTop (by positivity))
 
-theorem low_score (C : ℝ) :
+theorem low_score (hm : MertensLower) (C : ℝ) :
     Tendsto (fun N : ℕ => (lowCount (fun n => score (n-2) n) C N : ℝ) / N) atTop (𝓝 0) := by
   apply density_zero_of_periodic_minorants _ score (fun D => primorial (D^4))
-    (fun D => D+2) (fun _ => primorial_pos _) periodic _ growing ⟨2,variance⟩
+    (fun D => D+2) (fun _ => primorial_pos _) periodic _ (growing hm) ⟨2,variance⟩
   intro D n hn
   unfold score
   apply sum_le_sum_of_subset_of_nonneg
