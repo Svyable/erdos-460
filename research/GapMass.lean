@@ -560,7 +560,11 @@ theorem forcedWeight_gt_of_second_offset {n p r : ℕ}
     have hsum : ∑ m ∈ ({n - 1, n - p, n - r} : Finset ℕ),
           (1 : ℝ) / ((n - m : ℕ) : ℝ)
         = 1 + 1 / (p : ℝ) + 1 / (r : ℝ) := by
-      rw [Finset.sum_insert (by simp only [Finset.mem_insert, Finset.mem_singleton, not_or]; omega),
+      have hplt : p < n := by nlinarith
+      have hrlt : r < n := by omega
+      rw [Finset.sum_insert (by
+          simp only [Finset.mem_insert, Finset.mem_singleton, not_or]
+          omega),
         Finset.sum_pair (by omega : n - p ≠ n - r),
         show n - (n - 1) = 1 by omega, show n - (n - p) = p by omega,
         show n - (n - r) = r by omega]
@@ -569,7 +573,7 @@ theorem forcedWeight_gt_of_second_offset {n p r : ℕ}
     exact Finset.sum_le_sum_of_subset_of_nonneg hsub
       (fun m _ _ => by positivity)
   have hlt : (1 : ℝ) / (p : ℝ) ^ 2 < 1 / (r : ℝ) := by
-    apply one_div_lt_one_div_of_lt (pow_pos (by exact_mod_cast hp.pos) 2)
+    apply one_div_lt_one_div_of_lt (pow_pos (Nat.cast_pos.mpr hp.pos) 2)
     exact_mod_cast hrp
   linarith
 /-- A prime offset dividing `n` blocks itself: `r ∣ n - r` with `r ≤ r`,
