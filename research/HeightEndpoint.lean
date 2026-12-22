@@ -1,4 +1,4 @@
-import research.MirrorWindow
+import research.Pincer
 import DensityOneUnconditional
 
 open Erdos460.DeepBlocks Erdos460.PeriodVariance
@@ -93,3 +93,11 @@ theorem mirror_intervals (C : ℝ) :
   local_windows mertensLower_holds C
 end Erdos460.HeightSieve
 #print axioms Erdos460.HeightSieve.mirror_intervals
+
+namespace Erdos460.HeightSieve
+theorem symmetric_pincer (C : ℝ) :
+    ∃ M K : ℕ, ∀ n ≥ K, let B := radiusBound M n; let L := Nat.log 2 n;
+      4*B ≤ n ∧ ∃ h, B ≤ h ∧ h ≤ 3*B ∧ Window C (n-h) L ∧ Window C (n+h) L :=
+  fixed_middle mertensLower_holds C
+end Erdos460.HeightSieve
+#print axioms Erdos460.HeightSieve.symmetric_pincer

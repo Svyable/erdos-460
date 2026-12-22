@@ -29,7 +29,7 @@ jobs:
       - name: Check distinct expiry times at the same endpoint
         run: |
           set -euo pipefail
-          for m in HeightSieve HeightLower DeepBlocks HeightBand HeightTail HeightNearby MirrorWindow Distinct Banach ExpiryBarrier; do
+          for m in HeightSieve HeightLower DeepBlocks HeightBand HeightTail HeightNearby MirrorWindow Pincer Distinct Banach ExpiryBarrier; do
             lake env lean -DwarningAsError=true -o ".lake/build/lib/lean/research/$m.olean" "research/$m.lean" | tee "$m.log"
             test "$(grep -Ec "depends on axioms: \[propext,( Classical.choice,)? Quot.sound\]$" "$m.log")" = "$(grep -c "^#print axioms" research/$m.lean)"
           done
@@ -39,6 +39,7 @@ jobs:
           lake env leanchecker -v research.HeightTail
           lake env leanchecker -v research.HeightNearby
           lake env leanchecker -v research.MirrorWindow
+          lake env leanchecker -v research.Pincer
           lake env leanchecker -v research.Banach
           lake env leanchecker -v research.ExpiryBarrier
           cat > Negative.lean <<'LEAN'
@@ -61,6 +62,7 @@ jobs:
           python3 -O research/check_banach.py
           python3 -O research/check_height_tail.py
           python3 research/check_mirror_window.py
+          python3 -O research/check_pincer.py
       - name: Discharge Mertens and replay unconditional endpoint
         run: |
           set -euo pipefail
@@ -69,5 +71,5 @@ jobs:
           test "$(grep -Ec "depends on axioms: \[propext,( Classical.choice,)? Quot.sound\]$" result.log)" = 6
           lake env leanchecker -v research.ExpiryBanach
           lake env lean -DwarningAsError=true -o .lake/build/lib/lean/research/HeightEndpoint.olean research/HeightEndpoint.lean | tee height.log
-          test "$(grep -Ec "depends on axioms: \[propext, Classical.choice, Quot.sound\]$" height.log)" = 6
+          test "$(grep -Ec "depends on axioms: \[propext, Classical.choice, Quot.sound\]$" height.log)" = 7
           lake env leanchecker -v research.HeightEndpoint

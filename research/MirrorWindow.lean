@@ -58,13 +58,11 @@ theorem reserve (t : ℕ) : past t (Nat.log 8 t) ≤ past t (2*Nat.log 8 t) + 1 
   obtain ⟨hm',h1⟩ := mem_filter.mp hm
   exact mem_filter.mpr ⟨(mem_filter.mp hm').1,h1⟩
 
-theorem donor {C : ℝ} {t c r : ℕ} (hc : r ≤ c) (hr : c+r ≤ t)
-    (hl : t ≤ c-r+Nat.log 8 t) (ht : C+1 < past t (Nat.log 8 t)) : Window C c r := by
+theorem wide_donor {C : ℝ} {t c r D : ℕ} (hd : Nat.log 8 t ≤ D) (hc : r ≤ c) (hr : c+r ≤ t)
+    (hl : t ≤ c-r+D) (ht : C < past t (2*D)) : Window C c r := by
   classical
-  let S := (roughSet t).filter fun m => 2*Nat.log 8 t < t-m
-  have hx : C < weight t S := by
-    change C < past t (2*Nat.log 8 t)
-    linarith [reserve t]
+  let S := (roughSet t).filter fun m => 2*D < t-m
+  have hx : C < weight t S := ht
   refine ⟨hc,S,?_⟩
   intro n hn hu
   have hnt : n ≤ t := by omega
@@ -85,6 +83,11 @@ theorem donor {C : ℝ} {t c r : ℕ} (hc : r ≤ c) (hr : c+r ≤ t)
     have := hp m hm
     exact one_div_le_one_div_of_le (by exact_mod_cast (show 0 < n-m by omega))
       (by exact_mod_cast Nat.sub_le_sub_right hnt m)
+
+theorem donor {C : ℝ} {t c r : ℕ} (hc : r ≤ c) (hr : c+r ≤ t)
+    (hl : t ≤ c-r+Nat.log 8 t) (ht : C+1 < past t (Nat.log 8 t)) : Window C c r := by
+  apply wide_donor le_rfl hc hr hl
+  linarith [reserve t]
 
 /-- After choosing the donor, center its window in any prescribed class.
 The modulus and radius share one exact length budget. -/
