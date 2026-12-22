@@ -500,7 +500,7 @@ theorem charge {n : ℕ} {A : Finset ℕ} (ha : Admissible n A) :
       have hp := Nat.minFac_pos m
       apply one_div_le_one_div_of_le (by positivity)
       exact_mod_cast not_lt.mp (Finset.mem_filter.mp hm).2
-    _ = ∑ j ∈ B.image Nat.minFac, 1 / (j : ℝ) ^ 2 := (Finset.sum_image inj).symm
+    _ = ∑ j ∈ B.image Nat.minFac, 1 / (j : ℝ) ^ 2 := by rw [Finset.sum_image inj]
     _ ≤ _ := (Real.summable_one_div_nat_pow.mpr (by decide : 1 < 2)).sum_le_tsum _
       (fun _ _ => by positivity)
 
@@ -534,7 +534,8 @@ theorem full_iff_window (b : Bool) {ε : ℝ} (he : 0 < ε) (he1 : ε ≤ 1) :
     obtain ⟨K,hK⟩ := H M
     exact ⟨K, fun n hn A hg => (hK n hn A hg).trans_le (h n A hg.1).1⟩
 
-example : kept 6 {1, 2, 3, 4, 5} = {3, 4, 5} := by decide
+example : 2 ∈ kept 5 {2} ∧ 2 ∉ kept 6 {2} ∧ 2 ∉ kept 7 {2} := by
+  simp [kept, Nat.minFac_two]
 
 end Erdos460.RoughLongBand
 
