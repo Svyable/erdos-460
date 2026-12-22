@@ -50,7 +50,7 @@ sequences. When n-s is even, every remaining blocker is at least
 neck is bounding this distant-probe mass uniformly or paying for
 it with selected mass; the weighted holes alone do not suffice.
 
-### Elementary moving-cutoff consequence (written, not a Lean endpoint)
+### Elementary moving-cutoff consequence
 
 No asymptotic prime-number theorem is needed to make the lower jaw grow.
 Let D=floor(n/2), m=n-s, K=ceil(log_2 m)+1, and Y=max(5,K).
@@ -79,7 +79,12 @@ requiring many exceptional primes at a fixed centre. The remaining
 mathematical problem is to charge these distant blockers at a uniform
 rate across the actual moving cutoff. The displayed asymptotic
 specialization uses elementary harmonic/log inequalities on paper;
-the finite same-endpoint inequality is the intended Lean endpoint.
+the finite same-endpoint inequality is certified by `moving_pincer`.
+The local warning-fatal Lean theorem `combined_diverges` proves the
+full eventual quantifiers for *combined* selected + distant mass at
+D=n-(n mod 2)-1, using the explicit logarithmic height parameter and
+the standard elementary harmonic sum lower bound. The separate
+quantitative specialization at D=floor(n/2) remains written.
 
 ## Do the jaws meet? No: an exact falsifier
 
@@ -99,3 +104,14 @@ It does NOT falsify Erdős 460, since the construction spends an
 enormous endpoint height for a fixed prefix. To close the actual
 conjecture, one must exploit a moving cutoff comparable to the
 endpoint height and the expiry/ownership of the exceptions.
+
+### Comparison with the parallel ReturnSupply lane
+
+The merged-in base also contains `research/ReturnSupply.lean`, which uses
+Mertens' prime-reciprocal estimate to obtain a stronger **polylogarithmic
+cutoff** (the power is chosen after the target mass). Those endpoints
+are separate and should be independently audited. The contribution here
+is the explicit finite height leakage and the elementary, quantitative
+moving-cutoff alternative via the odd-integer product, not priority for
+the abstract full-plus-distant divergence statement. Neither route
+settles full or rough divergence by itself.

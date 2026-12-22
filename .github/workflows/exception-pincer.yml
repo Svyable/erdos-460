@@ -4,6 +4,8 @@ on:
     paths:
       - 'research/ExceptionPincer.lean'
       - 'research/ExceptionBand.lean'
+      - 'research/ExceptionGrowth.lean'
+      - 'research/LargeLabel.lean'
       - 'research/CumulativeEscape.lean'
       - 'research/SixReturns.lean'
       - 'research/check_exception_pincer.py'
@@ -13,6 +15,8 @@ on:
     paths:
       - 'research/ExceptionPincer.lean'
       - 'research/ExceptionBand.lean'
+      - 'research/ExceptionGrowth.lean'
+      - 'research/LargeLabel.lean'
       - 'research/CumulativeEscape.lean'
       - 'research/SixReturns.lean'
       - 'research/check_exception_pincer.py'
@@ -41,13 +45,17 @@ jobs:
           lake build ProblemSpec Oscillation WeightedDivisorBudget
           mkdir -p .lake/build/lib/lean/research
           r=research/ExceptionPincer.lean
-          if grep -En '\b(sorry|sorryAx|admit|native_decide)\b|^[[:space:]]*(axiom|constant)[[:space:]]' "$r"; then exit 1; fi
+          if grep -En '\b(sorry|sorryAx|admit|native_decide)\b|^[[:space:]]*(axiom|constant)[[:space:]]' "$r" research/ExceptionBand.lean research/ExceptionGrowth.lean research/LargeLabel.lean; then exit 1; fi
           lake env lean -DwarningAsError=true -o .lake/build/lib/lean/research/CumulativeEscape.olean research/CumulativeEscape.lean
           lake env lean -DwarningAsError=true -o .lake/build/lib/lean/research/SixReturns.olean research/SixReturns.lean
           lake env lean -DwarningAsError=true -o .lake/build/lib/lean/research/ExceptionPincer.olean "$r" | tee pincer.log
           lake env leanchecker -v research.ExceptionPincer
           lake env lean -DwarningAsError=true -o .lake/build/lib/lean/research/ExceptionBand.olean research/ExceptionBand.lean | tee band.log
           lake env leanchecker -v research.ExceptionBand
+          lake env lean -DwarningAsError=true -o .lake/build/lib/lean/research/ExceptionGrowth.olean research/ExceptionGrowth.lean | tee growth.log
+          lake env leanchecker -v research.ExceptionGrowth
+          lake env lean -DwarningAsError=true -o .lake/build/lib/lean/research/LargeLabel.olean research/LargeLabel.lean | tee large.log
+          lake env leanchecker -v research.LargeLabel
           python3 - <<'PY'
           import re
           rows = re.findall(r"'Erdos460\.ExceptionPincer\.(\w+)' depends on axioms: \[([^\]]*)\]",open("pincer.log").read())
@@ -62,8 +70,21 @@ jobs:
           for _,s in rows:
               assert set(filter(None,s.split(', '))) <= {'propext','Classical.choice','Quot.sound'}
           PY
+          python3 - <<'PY'
+          import re
+          rows = re.findall(r"'Erdos460\.ExceptionPincer\.(\w+)' depends on axioms: \[([^\]]*)\]",open("growth.log").read())
+          assert len(rows)==1 and rows[0][0]=='combined_diverges'
+          assert set(filter(None,rows[0][1].split(', '))) <= {'propext','Classical.choice','Quot.sound'}
+          PY
+          python3 - <<'PY'
+          import re
+          rows = re.findall(r"'Erdos460\.LargeLabel\.(\w+)' depends on axioms: \[([^\]]*)\]",open("large.log").read())
+          assert len(rows)==3 and {x for x,_ in rows}=={'all_returns_mass','owner_large_mass','large_probe_mass'}
+          for _,s in rows:
+              assert set(filter(None,s.split(', '))) <= {'propext','Classical.choice','Quot.sound'}
+          PY
           python3 research/check_exception_pincer.py
           python3 -O research/check_exception_pincer.py
-          printf 'import research.ExceptionPincer\nexample : (2:ℕ) ≤ 1 := by decide\n' > BadPincer.lean
+          printf 'import research.ExceptionBand\nexample : Erdos460.ExceptionPincer.oddEuler 1 ^ 2 ≤ 2 := by norm_num [Erdos460.ExceptionPincer.oddEuler, Finset.prod_range_succ]\n' > BadPincer.lean
           if lake env lean BadPincer.lean > bad.log 2>&1; then exit 1; fi
-          grep -q 'decide' bad.log
+          grep -q 'unsolved goals' bad.log
