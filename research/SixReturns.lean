@@ -28,7 +28,7 @@ private theorem unique {n q m b : ℕ} {A : Finset ℕ}
   · exact bad (G.1.2 u v h)
 
 /-- Omitting one class modulo three makes the first six returns contractive. -/
-private theorem slots (b s q : ℕ) (hq : q.Prime) (lq : 3 ≤ q) :
+private theorem slots (b s q : ℕ) (hq : q.Prime) (_lq : 3 ≤ q) :
     ∃ J : Finset ℕ, (∑ j ∈ J, (1:ℝ)/(2*j)) ≤ (if q = 3 then 2 else 39/40 : ℝ) ∧
       ∀ p j : ℕ, p.Prime → 5 ≤ p → j ∈ Icc 1 6 → s+p = b+2*j*q → j ∈ J := by
   by_cases e : q = 3
