@@ -27,8 +27,8 @@ theorem multiplier (n s L : ℕ) :
     constructor
     · intro d
       obtain ⟨r,hr,dr⟩ := (hq.prime.dvd_finsetProd_iff id).mp d
-      have e := (hq.dvd_iff_eq (mem_holes.mp hr).1).mp dr
-      exact e.symm ▸ hr
+      have e : r = q := ((mem_holes.mp hr).1.dvd_iff_eq hq.ne_one).mp dr
+      exact e ▸ hr
     · exact fun h => dvd_prod_of_mem _ h
 
 /-- A prime p larger than the rejected centre and the multiplier gets
@@ -40,7 +40,7 @@ theorem acquire {n s D L k p : ℕ} {A : Finset ℕ}
     (hp : p.Prime) (ps : s < p) (pl : L < p) (bound : s+k*p ≤ D) :
     ∃ m ∈ A \ roughSet n, p ∣ n-m-s ∧ s < n-m ∧ n-m ≤ s+k*p := by
   classical
-  have pk := Nat.mul_le_mul_right p hk
+  have pk := Nat.mul_le_mul_right p (show 1 ≤ k from hk)
   rw [one_mul] at pk
   have pn : p ∣ n-s := by
     by_contra h
@@ -63,7 +63,7 @@ theorem acquire {n s D L k p : ℕ} {A : Finset ℕ}
       exact nk ((mask q hq).mpr (quiet (mem_holes.mpr ⟨hq,le,h⟩)))
     have d := Nat.dvd_sub ns qx
     rw [eq,Nat.add_sub_cancel_left] at d
-    exact (hq.dvd_iff_eq hp).mp ((hq.dvd_mul.mp d).resolve_left nk)
+    exact ((hp.dvd_iff_eq hq.ne_one).mp ((hq.dvd_mul.mp d).resolve_left nk)).symm
   have ex : ∃ m ∈ A, x ≤ m ∧ p ∣ m := by
     by_contra h
     apply h
@@ -169,8 +169,8 @@ private theorem supply (T : ℕ) (C : ℝ) :
     obtain ⟨u,v⟩ := mem_sdiff.mp hp
     exact ⟨(mem_filter.mp u).2,by by_contra no; exact v (mem_inter.mpr ⟨u,mem_range.mpr (by omega)⟩)⟩
   · have b := sum_le_sum_of_subset_of_nonneg (f := fun p : ℕ => 1 / (p:ℝ))
-      (inter_subset_right U (range (T+1))) (by intros; positivity)
-    have e := sum_sdiff (f := fun p : ℕ => 1 / (p:ℝ)) (inter_subset_left U (range (T+1)))
+      (show U ∩ range (T+1) ⊆ range (T+1) from inter_subset_right) (by intros; positivity)
+    have e := sum_sdiff (f := fun p : ℕ => 1 / (p:ℝ)) (show U ∩ range (T+1) ⊆ U from inter_subset_left)
     change C + _ < ∑ p ∈ U, 1 / (p:ℝ) at h
     linarith
 
@@ -228,7 +228,7 @@ theorem cumulative (s B : ℕ) (hs : 0 < s) (C : ℝ) :
         exact (not_le_of_gt lq) (mem_holes.mp (h hq)).2.1
     exact Nat.succ_le_of_lt ((prev n (by omega) A G r ((gain_mono ld.le).trans w)).trans_lt (card_lt_card sub))
 
-def supported (E : Finset ℕ) (D : ℕ) : Finset ℕ :=
+noncomputable def supported (E : Finset ℕ) (D : ℕ) : Finset ℕ :=
   open Classical in (Icc 1 D).filter fun a => ∀ q : ℕ, q.Prime → q ∣ a → q ∈ E
 
 private theorem supp {a D : ℕ} {E : Finset ℕ} :
@@ -266,7 +266,7 @@ theorem smooth_bill (E : Finset ℕ) (D : ℕ) (pr : ∀ q ∈ E, Nat.Prime q) :
       intro a ha b hb e
       change a/q = b/q at e
       have t := congrArg (fun x => q*x) e
-      dsimp at t
+      change q*(a/q) = q*(b/q) at t
       rwa [Nat.mul_div_cancel' (mem_filter.mp ha).2,Nat.mul_div_cancel' (mem_filter.mp hb).2] at t
     have half : 2 * (∑ a ∈ U, 1 / (a:ℝ)) ≤ ∑ a ∈ F, 1 / (a:ℝ) := by
       rw [mul_sum]
