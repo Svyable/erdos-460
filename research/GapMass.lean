@@ -568,8 +568,8 @@ theorem forcedWeight_gt_of_second_offset {n p r : ℕ}
         Finset.sum_pair (by omega : n - p ≠ n - r),
         show n - (n - 1) = 1 by omega, show n - (n - p) = p by omega,
         show n - (n - r) = r by omega]
-      push_cast
-      ring
+      simp only [Nat.cast_one, one_div, inv_one]
+      exact (add_assoc _ _ _).symm
     rw [← hsum]
     exact Finset.sum_le_sum_of_subset_of_nonneg hsub
       (fun m _ _ => by positivity)
