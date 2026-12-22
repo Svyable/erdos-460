@@ -31,7 +31,7 @@ jobs:
           python3 - <<'PY'
           import re
           data=open("audit.log").read()
-          expected={"small_owners_card","interval_card_le","interval_sieve_bound","diverges_iff_prefix"}
+          expected={"small_owners_card","interval_card_le","interval_sieve_bound","diverges_iff_prefix","sum_long_shell_budgets"}
           rows=re.findall(r"'Erdos460\.AdmissibleTail\.(\w+)' depends on axioms: \[([^\]]*)\]",data)
           assert len(rows)==len(expected) and {n for n,a in rows}==expected,data
           assert all({p.strip() for p in a.split(",")} <= {"propext","Classical.choice","Quot.sound"} for n,a in rows),data

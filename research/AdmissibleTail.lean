@@ -79,9 +79,42 @@ theorem diverges_iff_prefix (b : Bool) (w u : ℕ → Finset ℕ → ℝ) (D : �
     obtain ⟨K, hK⟩ := h C
     exact ⟨K, fun n hn A hg => (hK n hn A hg).trans_le (hle n A hg)⟩
 
+
+/-- The upper half of the dyadic argument, independent of how shell counts
+are obtained. Uniform bounds on the finite initial shells are kept explicit. -/
+theorem sum_long_shell_budgets (B : ℕ → ℝ) (c : ℝ) (k₀ n : ℕ)
+    (hk₀ : 1 ≤ k₀) (hc : 0 ≤ c) {ε : ℝ} (hε : 0 < ε) (hε₁ : ε ≤ 1)
+    (hsmall : ∀ k < k₀, B k ≤ 1)
+    (hlarge : ∀ k, k₀ ≤ k → B k ≤ c * (1 / (k : ℝ))) :
+    ∑ k ∈ longShells ε n, B k ≤ (k₀ : ℝ) + c * (1 + Real.log 2 + Real.log (1 / ε)) := by
+  classical
+  rw [← Finset.sum_filter_add_sum_filter_not (longShells ε n) (fun k => k < k₀)]
+  have hs : ∑ k ∈ (longShells ε n).filter (fun k => k < k₀), B k ≤ (k₀ : ℝ) := by
+    calc
+      _ ≤ ∑ _k ∈ (longShells ε n).filter (fun k => k < k₀), (1 : ℝ) :=
+        Finset.sum_le_sum (fun k hk => hsmall k (Finset.mem_filter.mp hk).2)
+      _ = (((longShells ε n).filter (fun k => k < k₀)).card : ℝ) := by simp
+      _ ≤ (k₀ : ℝ) := by
+        have hsub : (longShells ε n).filter (fun k => k < k₀) ⊆ Finset.range k₀ :=
+          fun _ hk => Finset.mem_range.mpr (Finset.mem_filter.mp hk).2
+        exact_mod_cast (Finset.card_le_card hsub).trans (Finset.card_range k₀).le
+  have hl : ∑ k ∈ (longShells ε n).filter (fun k => ¬ k < k₀), B k ≤
+      c * (1 + Real.log 2 + Real.log (1 / ε)) := by
+    calc
+      _ ≤ ∑ k ∈ (longShells ε n).filter (fun k => ¬ k < k₀), c * (1 / (k : ℝ)) :=
+        Finset.sum_le_sum (fun k hk => hlarge k (Nat.le_of_not_gt (Finset.mem_filter.mp hk).2))
+      _ = c * ∑ k ∈ (longShells ε n).filter (fun k => ¬ k < k₀), (1 : ℝ) / k := by
+        rw [Finset.mul_sum]
+      _ ≤ _ := by
+        simpa only [not_lt] using
+          mul_le_mul_of_nonneg_left (band_sum_le hε hε₁ n k₀ hk₀) hc
+  exact add_le_add hs hl
+
 end Erdos460.AdmissibleTail
 
 #print axioms Erdos460.AdmissibleTail.small_owners_card
 #print axioms Erdos460.AdmissibleTail.interval_card_le
 #print axioms Erdos460.AdmissibleTail.interval_sieve_bound
 #print axioms Erdos460.AdmissibleTail.diverges_iff_prefix
+
+#print axioms Erdos460.AdmissibleTail.sum_long_shell_budgets
