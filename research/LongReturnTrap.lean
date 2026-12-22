@@ -86,7 +86,7 @@ private theorem lift {L D b t : ℕ} (lb : b < L) (_odd : ¬ 2 ∣ b)
     simpa [n] using t'.add d.modEq_zero_nat
   refine ⟨n,by omega,by omega,?_,?_,?_⟩
   · apply Nat.modEq_zero_iff_dvd.mp
-    simpa only [a,ite_eq_right (not_lt_of_ge hL),ite_eq_left rfl] using
+    simpa [a,not_lt_of_ge hL] using
       hit 2 Nat.prime_two (by omega)
   · intro q hq lo
     by_cases e : q = 2
