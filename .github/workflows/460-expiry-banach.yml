@@ -1,0 +1,60 @@
+name: Uniform expiry intervals
+on:
+  push:
+    branches: [research/460-expiry-banach]
+  workflow_dispatch:
+permissions:
+  contents: read
+jobs:
+  verify:
+    runs-on: ubuntu-latest
+    timeout-minutes: 120
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          persist-credentials: false
+      - uses: leanprover/lean-action@v1
+        with:
+          build: false
+          test: false
+      - run: lake build ProblemSpec PeriodVariance
+      - name: Verify fourth-power sieve
+        run: |
+          set -euo pipefail
+          test "$(git rev-parse HEAD)" = "$GITHUB_SHA"
+          mkdir -p .lake/build/lib/lean/research
+          lake env lean -DwarningAsError=true -o .lake/build/lib/lean/research/Fourth.olean research/Fourth.lean | tee audit.log
+          test "$(grep -Ec "depends on axioms: \[propext, Classical.choice, Quot.sound\]$" audit.log)" = 3
+          lake env leanchecker -v research.Fourth
+      - name: Check distinct expiry times at the same endpoint
+        run: |
+          set -euo pipefail
+          for m in DeepBlocks Distinct Banach; do
+            lake env lean -DwarningAsError=true -o ".lake/build/lib/lean/research/$m.olean" "research/$m.lean" | tee "$m.log"
+            test "$(grep -Ec "depends on axioms: \[propext, Classical.choice, Quot.sound\]$" "$m.log")" = "$(grep -c "^#print axioms" research/$m.lean)"
+          done
+          lake env leanchecker -v research.Banach
+          cat > Negative.lean <<'LEAN'
+          import research.Distinct
+          open Erdos460.Distinct
+          set_option maxRecDepth 8192
+          set_option maxHeartbeats 800000
+          example : expires 11 1 ≠ expires 11 2 := by
+            have h9 : Nat.minFac 9 = 3 := by
+              rw [Nat.minFac, ite_eq_right (by decide), Nat.minFacAux,
+                ite_eq_right (by decide), ite_eq_left (by decide)]
+            change 10 + Nat.minFac 10 ≠ 9 + Nat.minFac 9
+            rw [h9, show Nat.minFac 10 = 2 by rfl]
+            decide
+          LEAN
+          if lake env lean Negative.lean > bad.log 2>&1; then exit 1; fi
+          cat bad.log
+          grep 'is false' bad.log
+          python3 -O research/check_distinct.py
+      - name: Discharge Mertens and replay unconditional endpoint
+        run: |
+          set -euo pipefail
+          lake build DensityOneUnconditional
+          lake env lean -DwarningAsError=true -o .lake/build/lib/lean/research/ExpiryBanach.olean research/ExpiryBanach.lean | tee result.log
+          grep -F "'Erdos460.Distinct.packet_banach' depends on axioms: [propext, Classical.choice, Quot.sound]" result.log
+          lake env leanchecker -v research.ExpiryBanach
