@@ -1,4 +1,4 @@
-import research.HeightNearby
+import research.MirrorWindow
 import DensityOneUnconditional
 
 open Erdos460.DeepBlocks Erdos460.PeriodVariance
@@ -68,3 +68,18 @@ theorem fresh_after_low (C T : ℝ) :
 end Erdos460.HeightSieve
 #print axioms Erdos460.HeightSieve.frequent_tail
 #print axioms Erdos460.HeightSieve.fresh_after_low
+
+namespace Erdos460.HeightSieve
+
+theorem mirror_closure (C : ℝ) (R K : ℕ) :
+    closure (address '' {c | K ≤ c ∧ ∃ r ≥ R, Window C c r}) = closure (Set.range address) :=
+  dense_windows mertensLower_holds C R K
+
+theorem mirror_shadow (f : ℕ → ℕ) :
+    ∃ g : ℕ → ℕ, (∀ j, j ≤ g j ∧ Window j (g j) j) ∧
+      ∀ k, ∀ᶠ j in Filter.atTop, address (g j) k = address (f j) k :=
+  shadows mertensLower_holds f
+
+end Erdos460.HeightSieve
+#print axioms Erdos460.HeightSieve.mirror_closure
+#print axioms Erdos460.HeightSieve.mirror_shadow
