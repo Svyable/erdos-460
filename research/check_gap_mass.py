@@ -77,6 +77,13 @@ def check():
                 assert forced * p >= (p + 1) * scale, (n, p)
             if n == 6:
                 assert p == 5 and forced * 5 == 6 * scale
+            if p < n:
+                # Exact gap: no rough offset in (1, p); offset p is rough.
+                for a in range(2, p):
+                    m = n - a
+                    assert factors[m] and factors[m][0] <= a, (n, p, a)
+                m = n - p
+                assert not factors[m] or factors[m][0] > p, (n, p)
             if n == 2:
                 assert p == 3 and forced == scale and 3 * forced < 4 * scale
         count += len(charged)

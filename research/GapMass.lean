@@ -393,6 +393,28 @@ theorem one_add_inv_le_forcedWeight_of_least_nondivisor {n p : ℕ}
   exact Finset.sum_le_sum_of_subset_of_nonneg hsub
     (fun m _ _ => by positivity)
 
+/-- Converse gap: no offset strictly between `1` and the least prime
+nondivisor `p` is rough. The least prime factor of such an offset `a`
+is `< p`, hence divides `n`, and divides `a`, so it divides `n - a`
+while being `≤ a`. Together with the previous theorem, `p` is exactly
+the first rough offset after the top translate — the primorial gap is
+exact, not approximate. -/
+theorem not_mem_roughSet_of_between_one_and_least_nondivisor {n p a : ℕ}
+    (hp : p.Prime) (hmin : ∀ q : ℕ, q.Prime → q < p → q ∣ n)
+    (hlt : p < n) (ha1 : 1 < a) (hap : a < p) :
+    n - a ∉ roughSet n := by
+  classical
+  intro hmem
+  have hrough : Rough (n - a) (n - (n - a)) := (Finset.mem_filter.mp hmem).2
+  rw [show n - (n - a) = a by omega] at hrough
+  have hq : a.minFac.Prime := Nat.minFac_prime (by omega)
+  have hqle : a.minFac ≤ a := Nat.minFac_le (by omega)
+  have hqdvd : a.minFac ∣ n - a :=
+    Nat.dvd_sub' (hmin a.minFac hq (by omega)) (Nat.minFac_dvd a)
+  rcases hrough with h1 | hgt
+  · omega
+  · exact absurd (hgt a.minFac hq hqdvd) (by omega)
+
 /-- Corollary in loss coordinates: the gap loss never reaches the full
 harmonic weight; it falls short by at least the forced floor. -/
 theorem loss_add_one_le {n : ℕ} (hn : 2 ≤ n) :
@@ -426,3 +448,4 @@ end Erdos460.GapMass
 #print axioms Erdos460.GapMass.four_thirds_le_forcedWeight_of_even
 #print axioms Erdos460.GapMass.sub_least_nondivisor_mem_roughSet
 #print axioms Erdos460.GapMass.one_add_inv_le_forcedWeight_of_least_nondivisor
+#print axioms Erdos460.GapMass.not_mem_roughSet_of_between_one_and_least_nondivisor
