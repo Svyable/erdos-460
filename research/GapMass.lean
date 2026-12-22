@@ -435,7 +435,7 @@ theorem not_mem_roughSet_of_minFac_lt {n p a : ℕ}
   have hqdvd : a.minFac ∣ n - a :=
     Nat.dvd_sub (hmin a.minFac hq hlt) (Nat.minFac_dvd a)
   rcases hrough with h1 | hgt
-  · omega
+  · exact hq.not_dvd_one (h1 ▸ hqdvd)
   · exact absurd (hgt a.minFac hq hqdvd) (by omega)
 
 /-- Below twice the least prime nondivisor, every rough offset after the
@@ -469,7 +469,7 @@ theorem prime_of_mem_roughSet_lt_two_mul {n p a : ℕ}
     · interval_cases k
       · simp at hk; omega
       · rw [mul_one] at hk
-        exact hnp (hk ▸ Nat.minFac_prime (by omega))
+        exact False.elim (hnp (hk ▸ Nat.minFac_prime (by omega)))
     · omega
     · omega
   have hle : 2 * a.minFac ≤ a := by
