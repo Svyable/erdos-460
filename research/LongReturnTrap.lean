@@ -5,7 +5,7 @@ open CumulativeEscape
 
 /-- In a sufficiently rich residue class, choose the small centre b and
 freeze the residue of all probes at every prime up to L. -/
-private theorem rich {L : ℕ} (h : 2 ≤ L) (even : 2 ∣ L) (C : ℝ) :
+theorem rich {L : ℕ} (h : 2 ≤ L) (even : 2 ∣ L) (C : ℝ) :
     ∃ (P : Finset ℕ) (t b : ℕ), 0 < b ∧ b < L ∧ ¬ 2 ∣ b ∧
       (∀ p ∈ P, Nat.Prime p ∧ L < p ∧ L ∣ p-b ∧
         ∀ q, Nat.Prime q → q ≤ L → p ≡ t [MOD q]) ∧
@@ -63,46 +63,47 @@ private theorem rich {L : ℕ} (h : 2 ≤ L) (even : 2 ∣ L) (C : ℝ) :
   · refine ⟨P,t,1,by decide,by omega,by decide,?_,htC⟩
     exact fun p hp => False.elim (ne ⟨p,hp⟩)
 
-private theorem lift {L D b t : ℕ} (lb : b < L) (_odd : ¬ 2 ∣ b)
-    (le : L ≤ D) (hL : 2 ≤ L) (K : ℕ) (kd : D ≤ K) :
-    ∃ n, K < n ∧ n < K + 2*4^D ∧ D < n ∧ 2 ∣ n ∧
+theorem liftExtra {L D b t : ℕ} (lb : b < L) (_odd : ¬ 2 ∣ b)
+    (le : L ≤ D) (hL : 2 ≤ L) (K Y : ℕ) (kd : D ≤ Y) (ky : Y ≤ K) (f : ℕ → ℕ) :
+    ∃ n, K < n ∧ n < K + 2*4^Y ∧ D < n ∧ 2 ∣ n ∧
       (∀ q : ℕ, q.Prime → q ≤ L → ¬ q ∣ n-b ∧ ¬ n ≡ t [MOD q] ∨ q = 2) ∧
-      ∀ q : ℕ, q.Prime → L < q → q ≤ D → q ∣ n-b := by
+      (∀ q : ℕ, q.Prime → L < q → q ≤ D → q ∣ n-b) ∧
+      ∀ q : ℕ, q.Prime → D < q → q ≤ Y → n ≡ f q [MOD q] := by
   classical
-  let a := fun q : ℕ => if L < q then b else if q = 2 then 0 else
+  let a := fun q : ℕ => if D < q then f q else if L < q then b else if q = 2 then 0 else
     if b+1 ≡ t [MOD q] then b+2 else b+1
-  let P := (Icc 2 D).filter Nat.Prime
+  let P := (Icc 2 Y).filter Nat.Prime
   obtain ⟨x,hx⟩ := Nat.chineseRemainderOfFinset a id P
     (fun _ hp => (mem_filter.mp hp).2.ne_zero)
     (fun _ hp _ hq e => (Nat.coprime_primes (mem_filter.mp hp).2 (mem_filter.mp hq).2).mpr e)
-  let M := primorial D
+  let M := primorial Y
   let n := x%M + M*(K/M+1)
-  have mp : 0 < M := primorial_pos D
+  have mp : 0 < M := primorial_pos Y
   have r : x%M < M := Nat.mod_lt _ mp
   have krem : K%M < M := Nat.mod_lt _ mp
   have e := Nat.mod_add_div K M
-  have c : M ≤ 4^D := primorial_le_four_pow D
-  have big : K < n ∧ n < K+2*4^D := by
+  have c : M ≤ 4^Y := primorial_le_four_pow Y
+  have big : K < n ∧ n < K+2*4^Y := by
     unfold n
     rw [Nat.mul_add,Nat.mul_one]
     omega
-  have hit : ∀ q : ℕ, q.Prime → q ≤ D → n ≡ a q [MOD q] := by
+  have hit : ∀ q : ℕ, q.Prime → q ≤ Y → n ≡ a q [MOD q] := by
     intro q hq h
     have t' : x ≡ a q [MOD q] := hx q (mem_filter.mpr ⟨mem_Icc.mpr ⟨hq.two_le,h⟩,hq⟩)
     have d : q ∣ M := hq.dvd_primorial_iff.mpr h
     have u : x%M ≡ a q [MOD q] := ((Nat.mod_modEq x M).of_dvd d).trans t'
     have v := dvd_mul_of_dvd_left d (K/M+1)
     simpa [n] using u.add v.modEq_zero_nat
-  refine ⟨n,big.1,big.2,by omega,?_,?_,?_⟩
+  refine ⟨n,big.1,big.2,by omega,?_,?_,?_,?_⟩
   · apply Nat.modEq_zero_iff_dvd.mp
-    simpa [a,not_lt_of_ge hL] using
+    simpa [a,not_lt_of_ge hL,not_lt_of_ge (hL.trans le)] using
       hit 2 Nat.prime_two (by omega)
   · intro q hq lo
     by_cases e : q = 2
     · exact Or.inr e
     have l := hq.two_le
     have c := hit q hq (by omega)
-    simp only [a,ite_eq_right (not_lt_of_ge lo),ite_eq_right e] at c
+    simp only [a,ite_eq_right (not_lt_of_ge (lo.trans le)),ite_eq_right (not_lt_of_ge lo),ite_eq_right e] at c
     have no : ¬ b+1 ≡ b+2 [MOD q] := by
       intro r
       have d := r.dvd'
@@ -127,11 +128,22 @@ private theorem lift {L D b t : ℕ} (lb : b < L) (_odd : ¬ 2 ∣ b)
       · rename_i u
         exact u (c.symm.trans nt)
   · intro q hq lo hi
-    have z := hit q hq hi
-    simp only [a,ite_eq_left lo] at z
+    have z := hit q hq (hi.trans kd)
+    simp only [a,ite_eq_right (not_lt_of_ge hi),ite_eq_left lo] at z
     exact z.symm.dvd'
 
-private theorem selected_cap {n b D : ℕ} {A : Finset ℕ} (G : Greedy true n A)
+  · intro q hq lo hi
+    simpa only [a,ite_eq_left lo] using hit q hq hi
+
+private theorem lift {L D b t : ℕ} (lb : b < L) (_odd : ¬ 2 ∣ b)
+    (le : L ≤ D) (hL : 2 ≤ L) (K : ℕ) (kd : D ≤ K) :
+    ∃ n, K < n ∧ n < K + 2*4^D ∧ D < n ∧ 2 ∣ n ∧
+      (∀ q : ℕ, q.Prime → q ≤ L → ¬ q ∣ n-b ∧ ¬ n ≡ t [MOD q] ∨ q = 2) ∧
+      ∀ q : ℕ, q.Prime → L < q → q ≤ D → q ∣ n-b := by
+  obtain ⟨n,u,v,w,e,a,c,_⟩ := liftExtra (t := t) lb _odd le hL K D le_rfl kd id
+  exact ⟨n,u,v,w,e,a,c⟩
+
+theorem selected_cap {n b D : ℕ} {A : Finset ℕ} (G : Greedy true n A)
     (hb : n-b ∈ A) :
     weight n (A.filter fun m => b < n-m ∧ n-m ≤ D) ≤ 2 ^ (holes n b D).card := by
   classical
