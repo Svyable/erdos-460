@@ -1,0 +1,44 @@
+name: Erdős 460 depth and residue descent
+on:
+  push:
+    paths:
+      - research/depth460/**
+      - .github/workflows/depth460.yml
+  pull_request:
+    paths:
+      - research/depth460/**
+      - .github/workflows/depth460.yml
+permissions:
+  contents: read
+jobs:
+  verify:
+    runs-on: ubuntu-latest
+    timeout-minutes: 15
+    steps:
+      - uses: actions/checkout@v6
+        with:
+          persist-credentials: false
+          ref: ${{ github.event.pull_request.head.sha || github.sha }}
+      - name: Install Lean 4.36.0
+        run: |
+          set -euo pipefail
+          curl -fsSL https://raw.githubusercontent.com/leanprover/elan/master/elan-init.sh | sh -s -- -y --default-toolchain leanprover/lean4:v4.36.0
+          echo "$HOME/.elan/bin" >> "$GITHUB_PATH"
+      - name: Replay and audit
+        run: |
+          set -euo pipefail
+          cd research/depth460
+          lean -DwarningAsError=true -o Depth460.olean Depth460.lean | tee audit.log
+          python3 - <<'PY'
+          import re
+          from pathlib import Path
+          src=Path("Depth460.lean").read_text()
+          names=set(re.findall(r"^#print axioms (\S+)$",src,re.M))
+          rows=re.findall(r"'ErdosGen.Depth460\.(\w+)' depends on axioms: \[([^\]]*)\]",Path("audit.log").read_text())
+          assert len(rows)==len(names)==17
+          assert {n for n,_ in rows}==names
+          assert all(set(a.split(", ")) <= {"propext","Classical.choice","Quot.sound"} for _,a in rows)
+          assert not re.search(r"\b(sorry|admit|native_decide)\b",src)
+          PY
+          LEAN_PATH=. leanchecker -v Depth460
+          python3 -O check_depth.py
