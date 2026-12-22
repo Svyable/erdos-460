@@ -346,20 +346,22 @@ theorem sub_least_nondivisor_mem_roughSet {n p : ℕ} (hp : p.Prime)
     (hpn : ¬ p ∣ n) (hmin : ∀ q : ℕ, q.Prime → q < p → q ∣ n)
     (hlt : p < n) : n - p ∈ roughSet n := by
   classical
+  have hp2 := hp.two_le
   refine Finset.mem_filter.mpr ⟨Finset.mem_Ico.mpr ⟨by omega, by omega⟩, ?_⟩
   by_cases h : n - p = 1
   · exact Or.inl h
   · refine Or.inr fun q hq hd => ?_
-    by_contra hle
-    push_neg at hle
-    rcases lt_or_eq_of_le hle with hqp | rfl
+    by_contra hnot
+    have hle : q ≤ p := Nat.le_of_not_lt hnot
+    rcases lt_or_eq_of_le hle with hqp | heq
     · have hqdvd : q ∣ p := by
-        have h1 : q ∣ n - (n - p) := Nat.dvd_sub' (hmin q hq hqp) hd
+        have h1 : q ∣ n - (n - p) := Nat.dvd_sub (hmin q hq hqp) hd
         rwa [show n - (n - p) = p by omega] at h1
-      rcases (Nat.Prime.dvd_iff_eq hq hp.not_dvd_one).mp hqdvd with he | he
+      rcases (Nat.Prime.dvd_iff_eq hq (by omega : p ≠ 1)).mp hqdvd with he | he
       · omega
-      · exact hq.not_dvd_one he
-    · exact hpn (by
+      · have := hq.two_le; omega
+    · subst heq
+      exact hpn (by
         have h1 : p ∣ n - p + p := Nat.dvd_add hd (Nat.dvd_refl p)
         rwa [show n - p + p = n by omega] at h1)
 
@@ -410,7 +412,7 @@ theorem not_mem_roughSet_of_between_one_and_least_nondivisor {n p a : ℕ}
   have hq : a.minFac.Prime := Nat.minFac_prime (by omega)
   have hqle : a.minFac ≤ a := Nat.minFac_le (by omega)
   have hqdvd : a.minFac ∣ n - a :=
-    Nat.dvd_sub' (hmin a.minFac hq (by omega)) (Nat.minFac_dvd a)
+    Nat.dvd_sub (hmin a.minFac hq (by omega)) (Nat.minFac_dvd a)
   rcases hrough with h1 | hgt
   · omega
   · exact absurd (hgt a.minFac hq hqdvd) (by omega)
