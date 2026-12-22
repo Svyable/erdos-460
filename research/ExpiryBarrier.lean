@@ -22,7 +22,7 @@ theorem empty_block (D K Y : ℕ) (hd : 0 < D) :
         (primorial_le_four_pow Z)) (hh.le.trans (Nat.le_mul_of_pos_right _ (by positivity)))
       _ = Z*4^Z := by rw [← Nat.add_mul]
       _ < 2^Z*4^Z := Nat.mul_lt_mul_of_pos_right Nat.lt_two_pow_self (by positivity)
-      _ = 8^Z := by rw [← mul_pow]
+      _ = 8^Z := by rw [← mul_pow, show (2:ℕ)*4 = 8 by decide]
   have hz : a ≤ Z := by
     rcases hx with hy|hy
     · omega
@@ -49,6 +49,7 @@ use offsets beyond both bounds, even for a single fixed positive target. -/
 theorem beyond_prefix (D r K Y : ℕ) (hd : 0 < D) :
     ∃ t ≥ K, D ∣ t-r ∧ ∀ m ∈ roughSet t, D < t-m →
       Y < t-m ∧ t < 8^(t-m) := by
+  classical
   obtain ⟨N,hN,hdN,h⟩ := empty_block D (K+r) Y hd
   let u := r%D
   have hu : u < D := Nat.mod_lt _ hd
@@ -80,6 +81,7 @@ theorem log_grows : Tendsto (Nat.log 8) atTop atTop := by
 
 theorem log_misses (D r : ℕ) (hd : 0 < D) (C : ℝ) (hc : 0 ≤ C) :
     ∀ K : ℕ, ∃ i ≥ K, ¬CutPacket (r+D*i) (D+1) C (Nat.log 8 (r+D*i)) := by
+  classical
   intro K
   obtain ⟨t,ht,⟨i,hi⟩,h⟩ := beyond_prefix D r (r+D*K+1) 0 hd
   have he : r+D*i=t := by omega
