@@ -11,6 +11,9 @@ jobs:
     timeout-minutes: 30
     steps:
       - uses: actions/checkout@v4
+        with:
+          ref: ${{ github.event.pull_request.head.sha || github.sha }}
+          persist-credentials: false
       - uses: leanprover/lean-action@v1
         with:
           build: false
@@ -48,6 +51,26 @@ jobs:
           for n, a in rows:
               assert {x.strip() for x in a.split(",")} <= {"propext", "Classical.choice", "Quot.sound"}, (n, a)
           PY_AUDIT
+      - name: Replay the reciprocal gap identity
+        shell: bash
+        run: |
+          set -euo pipefail
+          test "$(git rev-parse HEAD)" = "${{ github.event.pull_request.head.sha || github.sha }}"
+          src=research/GapMass.lean
+          if grep -En '\b(sorry|sorryAx|admit|native_decide)\b|^[[:space:]]*(axiom|constant)[[:space:]]' "$src"; then exit 1; fi
+          mkdir -p .lake/build/lib/lean/research
+          lake env lean -DwarningAsError=true -o .lake/build/lib/lean/research/GapMass.olean "$src" | tee gap-mass.log
+          lake env leanchecker -v research.GapMass
+          python3 - <<'PY'
+          import pathlib, re
+          log = pathlib.Path('gap-mass.log').read_text()
+          names = {'gate_iff','gate_test_below_cube','loss_eq','balance','rough_iff','square_bracket','rough_iff_square'}
+          rows = re.findall(r"'Erdos460\.GapMass\.(\w+)' depends on axioms: \[([^\]]*)\]", log)
+          assert len(rows) == len(names) and {n for n,_ in rows} == names, rows
+          for name, ax in rows:
+              assert {a.strip() for a in ax.split(',')} <= {'propext','Classical.choice','Quot.sound'}, name
+          PY
+          python3 research/check_gap_mass.py
       - uses: actions/upload-artifact@v4
         if: always()
         with:
@@ -55,4 +78,5 @@ jobs:
           path: |
             spec-audit.log
             rough-shell-audit.log
+            gap-mass.log
           if-no-files-found: warn
