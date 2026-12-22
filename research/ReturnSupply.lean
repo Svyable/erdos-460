@@ -39,7 +39,7 @@ private theorem supply {n s L D : ℕ} (h : s < n) (hn : n < 2^(L+1)) (hl : 4 �
     intro U W
     have t : 0 ≤ mass 0 (U ∩ W) := by unfold mass; positivity
     have e : mass 0 (U ∪ W) + mass 0 (U ∩ W) = mass 0 U + mass 0 W :=
-      sum_union_inter _ _ _
+      by unfold mass; exact sum_union_inter
     linarith
   have sub : ps D ⊆ (ps L ∪ V) ∪ sources n s D := by
     intro p hp

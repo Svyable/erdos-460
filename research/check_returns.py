@@ -41,3 +41,25 @@ assert all(all(p%i for i in range(2,p)) for p in [q]+rows)
 assert all(p<n and n%p and (n-p)%q==0 for p in rows)
 assert sum(F(q,p) for p in rows)>1
 print("Seventh-return unit cap fails",n,q,rows)
+
+# Check the arbitrary-return construction independently of the Lean sieve.
+for J in (1,2,3,6,12,24,50):
+    L,D=2*(J+1),500
+    for t in (p for p in primes if L<p<=D):
+        if t>L+40:
+            break
+        b=t%L
+        x,mod=0,1
+        for q in primes:
+            if q>D:break
+            a=b if q>L else (0 if q==2 else b+1+((b+1-t)%q==0))
+            x+=mod*((a-x)*pow(mod,-1,q)%q)
+            mod*=q
+        n=x+mod
+        assert n%2==0 and 0<b<L
+        assert all((n-b)%q for q in primes if q<=b)
+        assert n%t
+        for q in primes:
+            if q<=t and (n-t)%q==0:
+                assert q>L and (n-b)%q==0 and t-b>J*q
+print('Arbitrary-return wheel controls passed')
