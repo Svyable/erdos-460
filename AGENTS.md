@@ -62,3 +62,12 @@ is certified merely by this module.
   statement and public commit, then reproduce the proof and Comparator results
   at that commit. Preserve licensing, provenance and author authorization.
   Do not submit or register automatically.
+
+## Pincer and Book-proof compression
+
+Follow the pinned [Svyable Lean research playbook](https://github.com/Svyable/500/blob/18b7f733c1dfd786eaec4393d8ad7aec55ee12df/docs/SVYABLE-LEAN-PLAYBOOK.md).
+For #460, both jaws must use the very same endpoint, centre, cutoff and
+reciprocal-weight convention. A count of exceptions, a fixed-prefix CRT
+construction, or a density-one estimate cannot replace an eventual
+pointwise lower bound. Name the remaining uncharged invariant explicitly,
+test it at the first failing scale, and compress only proved implications.

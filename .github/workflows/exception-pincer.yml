@@ -1,0 +1,140 @@
+name: 460 weighted exception pincer
+on:
+  pull_request:
+    paths:
+      - 'research/ExceptionPincer.lean'
+      - 'research/ExceptionBand.lean'
+      - 'research/ExceptionGrowth.lean'
+      - 'research/LargeLabel.lean'
+      - 'research/ChronologyArithmetic.lean'
+      - 'research/ChronologicalPincer.lean'
+      - 'research/LargeLabelDecay.lean'
+      - 'research/WheelChronologyCore.lean'
+      - 'research/WheelChronologyUniform.lean'
+      - 'research/check_chronological_pincer.py'
+      - 'research/CHRONOLOGICAL-PINCER.md'
+      - 'research/CumulativeEscape.lean'
+      - 'research/SixReturns.lean'
+      - 'research/check_exception_pincer.py'
+      - '.github/workflows/exception-pincer.yml'
+      - 'lean-toolchain'
+  push:
+    paths:
+      - 'research/ExceptionPincer.lean'
+      - 'research/ExceptionBand.lean'
+      - 'research/ExceptionGrowth.lean'
+      - 'research/LargeLabel.lean'
+      - 'research/ChronologyArithmetic.lean'
+      - 'research/ChronologicalPincer.lean'
+      - 'research/LargeLabelDecay.lean'
+      - 'research/WheelChronologyCore.lean'
+      - 'research/WheelChronologyUniform.lean'
+      - 'research/check_chronological_pincer.py'
+      - 'research/CHRONOLOGICAL-PINCER.md'
+      - 'research/CumulativeEscape.lean'
+      - 'research/SixReturns.lean'
+      - 'research/check_exception_pincer.py'
+      - '.github/workflows/exception-pincer.yml'
+      - 'lean-toolchain'
+  workflow_dispatch:
+permissions:
+  contents: read
+jobs:
+  verify:
+    runs-on: ubuntu-latest
+    timeout-minutes: 30
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1
+        with:
+          ref: ${{ github.event.pull_request.head.sha || github.sha }}
+          persist-credentials: false
+      - uses: leanprover/lean-action@38fbc41a8c28c4cbaec22d7f7de508ec2e7c0dd9
+        with:
+          build: false
+          test: false
+      - name: Lean and independent kernel replay
+        run: |
+          set -euo pipefail
+          test "$(git rev-parse HEAD)" = "${{ github.event.pull_request.head.sha || github.sha }}"
+          lake build ProblemSpec Oscillation WeightedDivisorBudget
+          mkdir -p .lake/build/lib/lean/research
+          r=research/ExceptionPincer.lean
+          if grep -En '\b(sorry|sorryAx|admit|native_decide)\b|^[[:space:]]*(axiom|constant)[[:space:]]' "$r" research/ExceptionBand.lean research/ExceptionGrowth.lean research/LargeLabel.lean; then exit 1; fi
+          lake env lean -DwarningAsError=true -o .lake/build/lib/lean/research/CumulativeEscape.olean research/CumulativeEscape.lean
+          lake env lean -DwarningAsError=true -o .lake/build/lib/lean/research/SixReturns.olean research/SixReturns.lean
+          lake env lean -DwarningAsError=true -o .lake/build/lib/lean/research/ExceptionPincer.olean "$r" | tee pincer.log
+          lake env leanchecker -v research.ExceptionPincer
+          lake env lean -DwarningAsError=true -o .lake/build/lib/lean/research/ExceptionBand.olean research/ExceptionBand.lean | tee band.log
+          lake env leanchecker -v research.ExceptionBand
+          lake env lean -DwarningAsError=true -o .lake/build/lib/lean/research/ExceptionGrowth.olean research/ExceptionGrowth.lean | tee growth.log
+          lake env leanchecker -v research.ExceptionGrowth
+          lake env lean -DwarningAsError=true -o .lake/build/lib/lean/research/LargeLabel.olean research/LargeLabel.lean | tee large.log
+          lake env leanchecker -v research.LargeLabel
+          python3 - <<'PY'
+          import re
+          rows = re.findall(r"'Erdos460\.ExceptionPincer\.(\w+)' depends on axioms: \[([^\]]*)\]",open("pincer.log").read())
+          assert len(rows)==9 and {x for x,_ in rows} == {'smooth_bill_euler','rough_cap_euler','euler_cap_exp','rough_cap_weighted','height_card','height_holes','height_distant_mass','zero_center_prefix','weighted_holes_not_enough'}
+          for _,s in rows:
+              assert set(filter(None,s.split(', '))) <= {'propext','Classical.choice','Quot.sound'}
+          PY
+          python3 - <<'PY'
+          import re
+          rows = re.findall(r"'Erdos460\.ExceptionPincer\.(\w+)' depends on axioms: \[([^\]]*)\]",open("band.log").read())
+          assert len(rows)==4 and {x for x,_ in rows} == {'oddEuler_sq','small_euler_sq','harmonic_band','moving_pincer'}
+          for _,s in rows:
+              assert set(filter(None,s.split(', '))) <= {'propext','Classical.choice','Quot.sound'}
+          PY
+          python3 - <<'PY'
+          import re
+          rows = re.findall(r"'Erdos460\.ExceptionPincer\.(\w+)' depends on axioms: \[([^\]]*)\]",open("growth.log").read())
+          assert len(rows)==1 and rows[0][0]=='combined_diverges'
+          assert set(filter(None,rows[0][1].split(', '))) <= {'propext','Classical.choice','Quot.sound'}
+          PY
+          python3 - <<'PY'
+          import re
+          rows = re.findall(r"'Erdos460\.LargeLabel\.(\w+)' depends on axioms: \[([^\]]*)\]",open("large.log").read())
+          assert len(rows)==3 and {x for x,_ in rows}=={'all_returns_mass','owner_large_mass','large_probe_mass'}
+          for _,s in rows:
+              assert set(filter(None,s.split(', '))) <= {'propext','Classical.choice','Quot.sound'}
+          PY
+          python3 research/check_exception_pincer.py
+          python3 -O research/check_exception_pincer.py
+          printf 'import research.ExceptionBand\nexample : Erdos460.ExceptionPincer.oddEuler 1 ^ 2 ≤ 2 := by norm_num [Erdos460.ExceptionPincer.oddEuler, Finset.prod_range_succ]\n' > BadPincer.lean
+          if lake env lean BadPincer.lean > bad.log 2>&1; then exit 1; fi
+          grep -q 'unsolved goals' bad.log
+
+      - name: Chronology and delayed-wheel kernel replay
+        run: |
+          set -euo pipefail
+          for m in ChronologyArithmetic LargeLabelDecay ChronologicalPincer WheelChronologyCore WheelChronologyUniform; do
+            if grep -En '\b(sorry|sorryAx|admit|native_decide)\b|^[[:space:]]*(axiom|constant)[[:space:]]' "research/$m.lean"; then exit 1; fi
+            lake env lean -DwarningAsError=true -o ".lake/build/lib/lean/research/$m.olean" "research/$m.lean" | tee "$m.log"
+            lake env leanchecker -v "research.$m"
+          done
+          python3 - <<'PY'
+          import re
+          expected = {
+              'ChronologyArithmetic': {'complete_slots','slots_bound','ratio19_fails'},
+              'LargeLabelDecay': {'large_probe_decay'},
+              'ChronologicalPincer': {'fiber18_bound','ledger18','far18_only','combined18_diverges','distant18_subset','residual18_growth','residual18_blockers'},
+              'WheelChronologyCore': {'wheel_residue_card','periodic_wheel_count','finite_wheel_charge'},
+              'WheelChronologyUniform': {'uniform_delayed_wheel'},
+          }
+          for module, names in expected.items():
+              rows = re.findall(r"'Erdos460\.(?:Chronology|LargeLabel)\.(\w+)' depends on axioms: \[([^\]]*)\]", open(module+'.log').read())
+              if len(rows)!=len(names) or {n for n,_ in rows}!=names: raise RuntimeError((module,rows))
+              for n, axioms in rows:
+                  if not set(filter(None,axioms.split(', '))) <= {'propext','Classical.choice','Quot.sound'}: raise RuntimeError((n,axioms))
+          PY
+          python3 research/check_chronological_pincer.py
+          python3 -O research/check_chronological_pincer.py
+          cat > BadChronology.lean <<'LEAN'
+          import research.ChronologyArithmetic
+          open Finset
+          set_option maxRecDepth 100000 in
+          set_option maxHeartbeats 0 in
+          example : (∑ j ∈ range 100, if (j+1)%3=0 then 0 else 1/((100:ℚ)/18+(j:ℚ)+1)) ≤ (39/20:ℚ) := by
+            exact le_of_lt Erdos460.Chronology.ratio19_fails
+          LEAN
+          if lake env lean BadChronology.lean > bad-chron.log 2>&1; then exit 1; fi
+          grep -qi 'type mismatch' bad-chron.log
