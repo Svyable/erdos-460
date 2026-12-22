@@ -109,7 +109,11 @@ private theorem fourth_power {v : ℕ} (hv : 16 ≤ v) : v^4 ≤ 2^v := by
     have ht := Nat.pow_le_pow_left h 4
     rw [mul_pow,mul_pow] at ht
     rw [pow_succ 2 v]
-    nlinarith
+    apply le_of_mul_le_mul_right _ (by decide : 0 < (16:ℕ)^4)
+    calc
+      _ ≤ 17^4 * v^4 := ht
+      _ ≤ (2*16^4) * 2^v := Nat.mul_le_mul (by decide) ih
+      _ = _ := by ring
 
 def reach (M X : ℕ) := 2^(6*(2^M*(Nat.log 2 (Nat.log 2 X)+2))^2)
 
