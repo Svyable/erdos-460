@@ -43,7 +43,7 @@ def exponent (M v : ℕ) := 6*(2^M*(v+6))^2
 def radiusBound (M n : ℕ) :=
   2^exponent M (exponent M (Nat.log 2 (Nat.log 2 n)))
 
-private theorem room {v : ℕ} (hv : 32 ≤ v) : v^8 ≤ 2^v := by
+private theorem room {v : ℕ} (hv : 64 ≤ v) : v^8 ≤ 2^v := by
   induction v, hv using Nat.le_induction with
   | base => norm_num
   | succ v hv ih =>
@@ -57,7 +57,7 @@ private theorem room {v : ℕ} (hv : 32 ≤ v) : v^8 ≤ 2^v := by
       _ ≤ (2*32^8) * 2^v := Nat.mul_le_mul (by decide) ih
       _ = _ := by ring
 
-private theorem fit {M v : ℕ} (hv : 32+24*(2^M)^2 ≤ v) :
+private theorem fit {M v : ℕ} (hv : 64+24*(2^M)^2 ≤ v) :
     exponent M (exponent M v)+2 ≤ 2^v := by
   have step (x : ℕ) (hx : 6 ≤ x) : exponent M x ≤ v*x^2 := by
     calc
@@ -90,11 +90,11 @@ theorem fixed_middle (hm : MertensLower) (C : ℝ) :
     unfold r
     push_cast at h
     refine (show c / Real.log 2 / b ≤ c / ((b:ℝ)*Real.log 2) from le_of_eq (by rw [div_div,mul_comm (Real.log 2)])).trans (h.trans_eq ?_)
-    · refine prod_congr rfl fun p hp => ?_
+    · refine Finset.prod_congr rfl fun p hp => ?_
       have hp' : (p:ℝ) ≠ 0 := by exact_mod_cast (Nat.mem_primesLE.mp hp).2.ne_zero
       field_simp
   obtain ⟨M,hM'⟩ := exists_nat_gt (8*C/r)
-  let W : ℕ := 32+24*(2^M)^2
+  let W : ℕ := 64+24*(2^M)^2
   refine ⟨M,2^(2^W),?_⟩
   intro n hn B L
   let v := Nat.log 2 L
