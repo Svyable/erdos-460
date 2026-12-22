@@ -4,7 +4,7 @@ import PrimeNumberTheoremAnd.IEANTN.Mertens
 open Finset Filter
 namespace Erdos460.SixReturns
 
-private def ps (y : ℕ) := (Ioc 0 y).filter Nat.Prime
+def ps (y : ℕ) := (Ioc 0 y).filter Nat.Prime
 
 private theorem height {n s L : ℕ} (h : s < n) (hn : n < 2^(L+1))
     (V : Finset ℕ) (hv : ∀ p ∈ V, Nat.Prime p ∧ L < p ∧ p ∣ n-s) :
@@ -28,7 +28,7 @@ private theorem height {n s L : ℕ} (h : s < n) (hn : n < 2^(L+1))
       rw [sum_const,nsmul_eq_mul,← mul_div_assoc,mul_one,div_le_iff₀ (by positivity),one_mul]
       exact_mod_cast (show V.card ≤ L+1 by omega)
 
-private theorem supply {n s L D : ℕ} (h : s < n) (hn : n < 2^(L+1)) (hl : 4 ≤ L) :
+theorem supply {n s L D : ℕ} (h : s < n) (hn : n < 2^(L+1)) (hl : 4 ≤ L) :
     mass 0 (ps D) ≤ mass 0 (ps L) + 1 + mass 0 (sources n s D) := by
   classical
   let V := (ps D).filter fun p => L < p ∧ p ∣ n-s
@@ -54,7 +54,7 @@ private theorem supply {n s L D : ℕ} (h : s < n) (hn : n < 2^(L+1)) (hl : 4 �
     sum_le_sum_of_subset_of_nonneg sub (by intros; positivity)
   exact u.trans ((mono _ _).trans (add_le_add (by linarith [mono (ps L) V]) le_rfl))
 
-private theorem prime_bound :
+theorem prime_bound :
     ∃ B : ℝ, ∀ t : ℕ, 2 ≤ t → |mass 0 (ps t) - Real.log (Real.log t)| ≤ B := by
   obtain ⟨B,h⟩ := Mertens.sum_prime_div_eq_log_log
   refine ⟨B,fun t ht => ?_⟩

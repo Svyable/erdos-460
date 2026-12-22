@@ -32,7 +32,7 @@ private theorem cover {S T : Finset ℕ} {R : ℕ → ℕ → Prop}
   obtain ⟨i,hi,u⟩ := h x hx
   have z := single_le_sum (f := fun j => if R j x then (1:ℝ)/((n-x:ℕ):ℝ) else 0)
     (fun j _ => by split <;> positivity) hi
-  rwa [if_pos u] at z
+  rwa [ite_eq_left u] at z
 
 /-- Sum every return of q once, including returns after the probe window. -/
 theorem progression {m n q : ℕ} (mn : m ≤ n) (hq : 0 < q) (d : q ∣ m)
@@ -65,7 +65,7 @@ theorem progression {m n q : ℕ} (mn : m ≤ n) (hq : 0 < q) (d : q ∣ m)
     have l : f x * q ≤ n-x := by rw [mul_comm,eq x hx]; omega
     have pos : 0 < f x := by omega
     exact one_div_le_one_div_of_le (by positivity) (by exact_mod_cast l)
-  · intro i _
+  · intro i _ _
     rw [Rat.cast_inv,Rat.cast_natCast]
     positivity
 

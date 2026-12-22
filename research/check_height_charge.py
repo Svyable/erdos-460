@@ -39,3 +39,26 @@ m=128
 assert len(P[m])==1 and 2>=len(P[m])
 assert sum(F(1,m-x) for x in range(2,m,2))>1
 print("height charge passed through",N,"and harmonic deletion rejected")
+first={}
+for n in range(5,N+1):
+    s=n%2
+    A=[n]
+    for x in range(n-1,0,-1):
+        blocks=[(m,q) for m in A for q in P[m] if x%q==0]
+        p=n-x-s
+        if not blocks:
+            A.append(x)
+        elif p>=5 and P[p]==[p] and (n-s)%p and all(m-x>=14*q for m,q in blocks):
+            cheap=any(H[m//q]*len(P[m])*(n-m+1)<=q for m,q in blocks)
+            first.setdefault(cheap,(n,p))
+assert first=={False:(45,41),True:(119,97)}
+print("First surviving and first paid distant prime probes", first)
+for D in range(2,32):
+    M=1
+    for p in range(2,D+1):
+        if P[p]==[p]:
+            M*=p
+    for X in (D,M-1,M,M+1,D+D*4**D):
+        for x in (0,1,M-1,M,2*M+1):
+            n=x%M+M*(X//M+1)
+            assert X<n<X+2*4**D and (n-x)%M==0

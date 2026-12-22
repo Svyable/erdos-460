@@ -64,8 +64,8 @@ private theorem rich {L : ℕ} (h : 2 ≤ L) (even : 2 ∣ L) (C : ℝ) :
     exact fun p hp => False.elim (ne ⟨p,hp⟩)
 
 private theorem lift {L D b t : ℕ} (lb : b < L) (_odd : ¬ 2 ∣ b)
-    (le : L ≤ D) (hL : 2 ≤ L) (K : ℕ) :
-    ∃ n, K < n ∧ D < n ∧ 2 ∣ n ∧
+    (le : L ≤ D) (hL : 2 ≤ L) (K : ℕ) (kd : D ≤ K) :
+    ∃ n, K < n ∧ n < K + 2*4^D ∧ D < n ∧ 2 ∣ n ∧
       (∀ q : ℕ, q.Prime → q ≤ L → ¬ q ∣ n-b ∧ ¬ n ≡ t [MOD q] ∨ q = 2) ∧
       ∀ q : ℕ, q.Prime → L < q → q ≤ D → q ∣ n-b := by
   classical
@@ -75,16 +75,25 @@ private theorem lift {L D b t : ℕ} (lb : b < L) (_odd : ¬ 2 ∣ b)
   obtain ⟨x,hx⟩ := Nat.chineseRemainderOfFinset a id P
     (fun _ hp => (mem_filter.mp hp).2.ne_zero)
     (fun _ hp _ hq e => (Nat.coprime_primes (mem_filter.mp hp).2 (mem_filter.mp hq).2).mpr e)
-  let M := (K+D+1).factorial
-  let n := x+M
-  have hm : K+D+1 ≤ M := Nat.self_le_factorial _
-  have big : K+D < n := by unfold n; omega
+  let M := primorial D
+  let n := x%M + M*(K/M+1)
+  have mp : 0 < M := primorial_pos D
+  have r : x%M < M := Nat.mod_lt _ mp
+  have krem : K%M < M := Nat.mod_lt _ mp
+  have e := Nat.mod_add_div K M
+  have c : M ≤ 4^D := primorial_le_four_pow D
+  have big : K < n ∧ n < K+2*4^D := by
+    unfold n
+    rw [Nat.mul_add,Nat.mul_one]
+    omega
   have hit : ∀ q : ℕ, q.Prime → q ≤ D → n ≡ a q [MOD q] := by
     intro q hq h
     have t' : x ≡ a q [MOD q] := hx q (mem_filter.mpr ⟨mem_Icc.mpr ⟨hq.two_le,h⟩,hq⟩)
-    have d : q ∣ M := Nat.dvd_factorial hq.pos (by omega)
-    simpa [n] using t'.add d.modEq_zero_nat
-  refine ⟨n,by omega,by omega,?_,?_,?_⟩
+    have d : q ∣ M := hq.dvd_primorial_iff.mpr h
+    have u : x%M ≡ a q [MOD q] := ((Nat.mod_modEq x M).of_dvd d).trans t'
+    have v := dvd_mul_of_dvd_left d (K/M+1)
+    simpa [n] using u.add v.modEq_zero_nat
+  refine ⟨n,big.1,big.2,by omega,?_,?_,?_⟩
   · apply Nat.modEq_zero_iff_dvd.mp
     simpa [a,not_lt_of_ge hL] using
       hit 2 Nat.prime_two (by omega)
@@ -157,8 +166,9 @@ private theorem selected_cap {n b D : ℕ} {A : Finset ℕ} (G : Greedy true n A
 /-- Arbitrarily much prime-probe mass can be pushed beyond any fixed
 return count, with a bounded selected tail through the very same cutoff.
 No assertion about offsets after D. -/
-theorem trap (J : ℕ) (C : ℝ) (K : ℕ) :
-    ∃ n D b : ℕ, ∃ P : Finset ℕ, K < n ∧ K ≤ D ∧ D < n ∧ 2 ∣ n ∧
+theorem trap_intervals (J : ℕ) (C : ℝ) (K : ℕ) :
+    ∃ D ≥ K, ∃ b : ℕ, ∃ P : Finset ℕ, ∀ X ≥ D,
+    ∃ n, X < n ∧ n < X + 2*4^D ∧ (∀ p ∈ P, 2*(J+1) < p) ∧ D < n ∧ 2 ∣ n ∧
       0 < b ∧ b < 2*(J+1) ∧
       C < (∑ p ∈ P, 1/(p:ℝ)) ∧
       (∀ p ∈ P, Nat.Prime p ∧ b < p ∧ p ≤ D ∧ ¬ p ∣ n) ∧
@@ -176,7 +186,9 @@ theorem trap (J : ℕ) (C : ℝ) (K : ℕ) :
     intro p hp
     have u : p ≤ P.sup id := Finset.le_sup (f := id) hp
     unfold D; omega
-  obtain ⟨n,kn,dn,ev,small,high⟩ := lift (t := t) lb odd ld hL K
+  refine ⟨D,by unfold D; omega,b,P,?_⟩
+  intro X hX
+  obtain ⟨n,kn,bound,dn,ev,small,high⟩ := lift (t := t) lb odd ld hL X hX
   have rough : n-b ∈ roughSet n := by
     refine mem_filter.mpr ⟨mem_Ico.mpr (by omega),Or.inr ?_⟩
     intro q hq d
@@ -184,7 +196,7 @@ theorem trap (J : ℕ) (C : ℝ) (K : ℕ) :
     rcases small q hq (by omega) with f | e
     · exact f.1 d
     · subst q; omega
-  refine ⟨n,D,b,P,kn,by unfold D; omega,dn,ev,pos,lb,big,?_,?_⟩
+  refine ⟨n,kn,bound,fun p hp => (data p hp).2.1,dn,ev,pos,lb,big,?_,?_⟩
   · intro p hp
     obtain ⟨pr,l,_,_⟩ := data p hp
     have d := high p pr l (pd p hp)
@@ -237,5 +249,19 @@ theorem trap (J : ℕ) (C : ℝ) (K : ℕ) :
     (cop.mul_dvd_of_dvd_of_dvd dl (Nat.dvd_sub qm qx))
   exact ⟨eq,lt_of_lt_of_le (Nat.mul_lt_mul_of_pos_right (by unfold L; omega : J < L) hq.pos) v⟩
 
+theorem trap (J : ℕ) (C : ℝ) (K : ℕ) :
+    ∃ n D b : ℕ, ∃ P : Finset ℕ, K < n ∧ K ≤ D ∧ D < n ∧ 2 ∣ n ∧
+      0 < b ∧ b < 2*(J+1) ∧
+      C < (∑ p ∈ P, 1/(p:ℝ)) ∧
+      (∀ p ∈ P, Nat.Prime p ∧ b < p ∧ p ≤ D ∧ ¬ p ∣ n) ∧
+      ∀ A, Greedy true n A → n-b ∈ A ∧
+        weight n (A.filter fun m => b < n-m ∧ n-m ≤ D) ≤ (2:ℝ)^(2*(J+1)) ∧
+        ∀ p ∈ P, ∀ m ∈ insert n A, n-p < m → ∀ q : ℕ, q.Prime → q ∣ m →
+          q ∣ n-p → m = n-b ∧ J*q < m-(n-p) := by
+  obtain ⟨D,le,b,P,h⟩ := trap_intervals J C K
+  obtain ⟨n,_,_,_,dn,r⟩ := h D le_rfl
+  exact ⟨n,D,b,P,le.trans_lt dn,le,dn,r⟩
+
 end Erdos460.LongReturnTrap
+#print axioms Erdos460.LongReturnTrap.trap_intervals
 #print axioms Erdos460.LongReturnTrap.trap
