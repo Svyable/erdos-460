@@ -93,9 +93,10 @@ theorem band_mean {u Z H b : ℕ} (hu : 2 ≤ u) (hz : Z = 2^u) (hb : 6*u^2 < b)
   calc
     _ = (X*den Z.primesLE/2) * (H*den R/2/Y) := by
       change H*V Y/8 = _
-      rw [hv,he,Nat.cast_add]
+      have hY : (Y:ℝ) = 2*X := by rw [he,Nat.cast_add]; ring
+      rw [hv,hY]
       have hx' : (0:ℝ)<X := by exact_mod_cast hx
-      field_simp <;> ring
+      field_simp
     _ ≤ T.card * (H*den R/2/Y) := by rw [hc]; exact mul_le_mul_of_nonneg_right hS (by positivity)
     _ = ∑ _a ∈ T, (H:ℝ)*den R/2/Y := by rw [sum_const,nsmul_eq_mul]
     _ ≤ ∑ a ∈ T, ∑ i ∈ range H, pay (point Z H i) a := by

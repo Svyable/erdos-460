@@ -25,7 +25,7 @@ theorem price {s : Finset ℕ} (hs : ∀ p ∈ s, Nat.Prime p) :
   · intro p hp
     have h : (2:ℝ) ≤ p := by exact_mod_cast (hs p hp).two_le
     have hp' : (0:ℝ)<p := by linarith
-    field_simp <;> nlinarith
+    field_simp; nlinarith
 
 theorem floor_den (Y : ℕ) (hy : 0 < Y) : 1 ≤ (Y:ℝ)*V Y := by
   induction Y with
@@ -54,8 +54,12 @@ theorem floor_den (Y : ℕ) (hy : 0 < Y) : 1 ≤ (Y:ℝ)*V Y := by
     · have he : Nat.primesLE (Y+1) = Nat.primesLE Y := by
         ext p
         simp only [Nat.mem_primesLE]
-        exact ⟨fun ⟨hl,hp⟩ => ⟨by by_contra! e; obtain rfl : p=Y+1 := by omega; contradiction,hp⟩,
-          fun ⟨hl,hp⟩ => ⟨by omega,hp⟩⟩
+        constructor
+        · rintro ⟨hl,hp⟩
+          have hn : p ≠ Y+1 := by intro e; rw [e] at hp; contradiction
+          exact ⟨by omega,hp⟩
+        · rintro ⟨hl,hp⟩
+          exact ⟨by omega,hp⟩
       rw [V_eq_prod,he,← V_eq_prod,Nat.cast_succ]
       by_cases hy0 : Y = 0
       · subst Y; norm_num [V_eq_prod,Nat.primesLE]
@@ -107,8 +111,8 @@ theorem lower {A b H : ℕ} (B : ℕ) {s : Finset ℕ} (hb : 2 ≤ b)
   have h1 : (H:ℝ)*cost s/X^4 ≤ H*den s/4 := by
     rw [div_le_div_iff₀ (by positivity) (by norm_num)]
     calc
-      _ ≤ (H:ℝ)*X^2*4 := by gcongr <;> assumption
-      _ ≤ H*X^2*(X^2*den s) := by gcongr <;> assumption
+      _ ≤ (H:ℝ)*X^2*4 := by gcongr
+      _ ≤ H*X^2*(X^2*den s) := by gcongr
       _ = _ := by ring
   have h2 : ((s.card:ℝ)+1)^(4*b) ≤ H*den s/4 := by
     apply (pow_le_pow_left₀ (by positivity) hc (4*b)).trans

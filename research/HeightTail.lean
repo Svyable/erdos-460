@@ -115,7 +115,7 @@ theorem scale_fit (M K : ℕ) :
     nlinarith
   refine ⟨u,by unfold u v; omega,by unfold u; omega,?_⟩
   calc
-    _ ≤ 2^3*(2^M*2^(v+9))^2 := by gcongr <;> norm_num
+    _ ≤ 2^3*(2^M*2^(v+9))^2 := by exact Nat.mul_le_mul (by decide) (Nat.pow_le_pow_left (Nat.mul_le_mul_left _ hc) 2)
     _ = 2^(3+(M+(v+9))*2) := by rw [pow_add 2 3,pow_mul,pow_add 2 M]
     _ ≤ _ := Nat.pow_le_pow_right (by decide) (by unfold u v; omega)
 
