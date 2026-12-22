@@ -50,7 +50,7 @@ theorem floor_den (Y : ℕ) (hy : 0 < Y) : 1 ≤ (Y:ℝ)*V Y := by
       have hy0 : 0 < Y := by have := h.two_le; omega
       specialize ih hy0
       convert ih using 1
-      field_simp <;> ring
+      field_simp; ring
     · have he : Nat.primesLE (Y+1) = Nat.primesLE Y := by
         ext p
         simp only [Nat.mem_primesLE]

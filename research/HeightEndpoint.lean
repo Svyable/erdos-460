@@ -1,4 +1,4 @@
-import research.HeightTail
+import research.HeightNearby
 import DensityOneUnconditional
 
 open Erdos460.DeepBlocks Erdos460.PeriodVariance
@@ -30,3 +30,41 @@ theorem empty_prefix_large_tail (C : ℝ) (K : ℕ) :
 
 end Erdos460.HeightSieve
 #print axioms Erdos460.HeightSieve.empty_prefix_large_tail
+
+namespace Erdos460.HeightSieve
+
+theorem frequent_tail (C : ℝ) :
+    ∃ M K : ℕ, ∀ X ≥ K, reach M X ≤ X ∧
+      ∃ i < reach M X, C < past (X+i) (Nat.log 8 (X+i)) :=
+  near_all mertensLower_holds C
+
+/-- Every low endpoint forces a large contribution born entirely in the
+subsequent short interval, outside the new logarithmic prefix. -/
+theorem fresh_after_low (C T : ℝ) :
+    ∃ M K : ℕ, ∀ X ≥ K, ProblemSpec.forcedWeight X ≤ C →
+      ∃ i < reach M X, T < weight (X+i) ((roughSet (X+i)).filter
+        fun m => Nat.log 8 (X+i) < X+i-m ∧ X ≤ m) := by
+  classical
+  obtain ⟨M,K,h⟩ := frequent_tail (C+T)
+  refine ⟨M,K,?_⟩
+  intro X hx hc
+  obtain ⟨i,hi,ht⟩ := (h X hx).2
+  refine ⟨i,hi,?_⟩
+  let S := (roughSet (X+i)).filter fun m => Nat.log 8 (X+i) < X+i-m
+  have hold : weight (X+i) (S.filter (fun m => ¬X ≤ m)) ≤ C := by
+    refine le_trans ?_ ((past_le (n:=X) (t:=X+i) (D:=i) (by omega) le_rfl).trans hc)
+    unfold past weight
+    refine Finset.sum_le_sum_of_subset_of_nonneg ?_ (fun _ _ _ => by positivity)
+    intro m hm
+    obtain ⟨hs,hl⟩ := Finset.mem_filter.mp hm
+    exact Finset.mem_filter.mpr ⟨(Finset.mem_filter.mp hs).1,by omega⟩
+  have he : weight (X+i) (S.filter (fun m => X ≤ m)) +
+      weight (X+i) (S.filter (fun m => ¬X ≤ m)) = past (X+i) (Nat.log 8 (X+i)) :=
+    Finset.sum_filter_add_sum_filter_not (s:=S) (p:=fun m => X ≤ m)
+      (f:=fun m => (1:ℝ)/((X+i-m:ℕ):ℝ))
+  have hw : T < weight (X+i) (S.filter (fun m => X ≤ m)) := by linarith
+  simpa only [S,Finset.filter_filter] using hw
+
+end Erdos460.HeightSieve
+#print axioms Erdos460.HeightSieve.frequent_tail
+#print axioms Erdos460.HeightSieve.fresh_after_low
