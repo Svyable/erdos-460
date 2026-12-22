@@ -68,7 +68,7 @@ theorem split {A B H d p : ℕ} {s : Finset ℕ} (h : d.Coprime p) :
        fun e => h.mul_dvd_of_dvd_of_dvd e.1 e.2⟩
     simp only [sift,U,mem_filter,he]; tauto
   rw [hx,hy,add_comm]
-  exact card_filter_add_card_filter_not _ _
+  exact card_filter_add_card_filter_not _
 
 /-- Truncated inclusion-exclusion. The rounding cost has polynomial degree l,
 independent of the number of sieving primes. -/
@@ -99,8 +99,10 @@ theorem remainder (A B H : ℕ) (s : Finset ℕ) (d l : ℕ) (hd : 0 < d) (ha : 
         · intro q hq
           have : (0:ℝ)<q := by exact_mod_cast (hs q hq).1.pos
           rw [div_le_iff₀ this]; linarith
-      have h2 : 1 ≤ cost T := one_le_prod
-        (fun q _ => le_add_of_nonneg_right (by positivity))
+      have h2 : 1 ≤ cost T := by
+        calc
+          (1:ℝ) = ∏ _q ∈ T, (1:ℝ) := by simp
+          _ ≤ cost T := prod_le_prod (fun _ _ => by norm_num) (fun _ _ => le_add_of_nonneg_right (by positivity))
       have sub : sift A B H d T ⊆ sift A B H d ∅ := by
         intro i hi
         obtain ⟨h,h',_⟩ := mem_filter.mp hi
@@ -129,10 +131,10 @@ theorem remainder (A B H : ℕ) (s : Finset ℕ) (d l : ℕ) (hd : 0 < d) (ha : 
         card_insert_of_notMem hp,Nat.cast_add,Nat.cast_one]
       rw [Nat.cast_mul] at h2
       have em : H/(d:ℝ)*(((p:ℝ)-1)/p*den s) = H/(d:ℝ)*den s - H/((d:ℝ)*p)*den s := by
-        field_simp; ring
+        field_simp
       have ec : H/(d:ℝ)*((1+2/(p:ℝ))*cost s)/2^(l+1) =
           H/(d:ℝ)*cost s/2^(l+1) + H/((d:ℝ)*p)*cost s/2^l := by
-        rw [pow_succ]; field_simp; ring
+        rw [pow_succ]; field_simp
       have eb : ((s.card:ℝ)+1)^(l+1) + ((s.card:ℝ)+1)^l ≤ ((s.card:ℝ)+1+1)^(l+1) := by
         rw [pow_succ,pow_succ]
         nlinarith [pow_le_pow_left₀ (by positivity : (0:ℝ) ≤ s.card+1)
