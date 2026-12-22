@@ -573,7 +573,7 @@ theorem forcedWeight_gt_of_second_offset {n p r : ℕ}
     exact Finset.sum_le_sum_of_subset_of_nonneg hsub
       (fun m _ _ => by positivity)
   have hlt : (1 : ℝ) / (p : ℝ) ^ 2 < 1 / (r : ℝ) := by
-    apply one_div_lt_one_div_of_lt (pow_pos (Nat.cast_pos.mpr hp.pos) 2)
+    apply one_div_lt_one_div_of_lt (Nat.cast_pos.mpr hr.pos)
     exact_mod_cast hrp
   linarith
 /-- A prime offset dividing `n` blocks itself: `r ∣ n - r` with `r ≤ r`,
