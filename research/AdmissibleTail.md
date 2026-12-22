@@ -1,0 +1,7 @@
+# A full-sum sieve, not just the rough subseries
+
+At a fixed endpoint n, take any admissible set of pairwise coprime translates m. On offsets A ≤ n−m < 2A, split at z = floor(sqrt A). If m has a prime factor ≤ z, charge it to its least prime factor. No other chosen m can use the same prime. At most z points are charged. The rest, including 1, belong to the same sifted interval handled by RoughLongBand.
+
+The existing interval sieve with Y=O(A) gives a count O(A/log A + sqrt(A)(1+log A)^3), uniformly in n and in the admissible set. Dividing by A, each dyadic band's weight is O(1/k), k=log₂ A, since the remaining error decays exponentially up to a polynomial factor. Summing from k≥floor(α log₂ n) to floor(log₂ n) shows that, for each fixed 0<α≤1, the full selected weight on offsets ≥n^α is O(1+log(1/α)), uniformly in n, for either convention. Hence the full pointwise divergence problem is equivalent to its version restricted to subpolynomial scales in the sense that it suffices to prove divergence below any one fixed power n^α. This written consequence does not assert any lower bound or resolve pointwise divergence.
+
+Lean here targets the exact admissible interval bound and the generic divergence transfer. The dyadic summation with the new donor is written, not formalized in this snapshot. RoughLongBand already proves the analogous cutoff for the rough subseries; the new application covers all accepted translates.
