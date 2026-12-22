@@ -31,7 +31,7 @@ private theorem telescope (L N : ℕ) (hL : 0 < L) :
         have hi' : (0:ℝ) < i := by exact_mod_cast hL.trans_le (mem_Ico.mp hi).1
         push_cast
         field_simp
-        <;> ring
+        ring
       _ ≤ _ := by
         rw [sum_Ico_sub (f := fun i : ℕ => (1:ℝ)/i) hn]
         linarith [show 0 ≤ (1:ℝ)/N by positivity]
@@ -49,7 +49,7 @@ theorem collision_bound (N B : ℕ) (hb : 0 < B) :
         have hp : 0 < h := (pow_pos ha 3).trans_le (mem_Ico.mp hh).1
         have hc : (layer N a b h).card ≤ 2*N/(h*(h+1)) := by
           unfold layer
-          exact card_image_le.trans (by rw [Nat.card_Icc]; omega)
+          exact card_image_le.trans (by rw [Nat.card_Icc,Nat.add_sub_cancel])
         have hd := (Nat.le_div_iff_mul_le (by positivity : 0 < h*(h+1))).mp hc
         rw [← mul_div_assoc, mul_one, le_div_iff₀ (by positivity)]
         exact_mod_cast hd
@@ -73,7 +73,7 @@ theorem collision_bound (N B : ℕ) (hb : 0 < B) :
         _ ≤ _ := by
           rw [sum_const,card_range,nsmul_eq_mul]
           field_simp
-          <;> nlinarith [mul_le_mul_of_nonneg_left h1 (Nat.cast_nonneg (α := ℝ) N)]
+          nlinarith [mul_le_mul_of_nonneg_left h1 (Nat.cast_nonneg (α := ℝ) N)]
     _ ≤ _ := by
       rw [← mul_sum]
       have hx := mul_le_mul_of_nonneg_left (telescope B N hb) (by positivity : (0:ℝ) ≤ 4*N)
@@ -97,8 +97,10 @@ theorem member {n B a : ℕ} (ha : a ∈ pool n B) :
     exact Int.natCast_dvd_natCast.mpr (Nat.minFac_dvd _)
   have hle : a ≤ a^4 := by simpa using Nat.pow_le_pow_right h1 (show 1 ≤ 4 by decide)
   refine ⟨h1,hb,by omega,hd,?_⟩
-  simp only [Live,expires,Nat.add_sub_cancel]
-  omega
+  change (n-a).minFac < n-a+(n-a).minFac ∧ n-a+(n-a).minFac-(n-a).minFac < n ∧
+    n < n-a+(n-a).minFac ∧ (n-a+(n-a).minFac-(n-a).minFac).minFac = (n-a).minFac
+  rw [Nat.add_sub_cancel]
+  exact ⟨by omega,by omega,by omega,rfl⟩
 
 private theorem clash {n N B a b : ℕ} (hn : n < N) (hB : 2 ≤ B)
     (ha : a ∈ pool n B) (hb : b ∈ pool n B) (hba : b < a)

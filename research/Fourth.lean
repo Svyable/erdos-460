@@ -92,8 +92,8 @@ theorem shift_cast (z a h : ℕ) : (pairP z a (a + h) : ℝ) = pairR z h := by
     rw [add_sub_cancel_left]
     exact Int.natCast_dvd_natCast
   by_cases hph : p ∣ h
-  · rw [if_pos (hd.mpr hph), if_pos hph]; push_cast [Nat.cast_sub h2]; ring
-  · rw [if_neg (fun hh ↦ hph (hd.mp hh)), if_neg hph]; push_cast [Nat.cast_sub h2]; ring
+  · rw [ite_eq_left (hd.mpr hph), ite_eq_left hph]; push_cast [Nat.cast_sub h2]; ring
+  · rw [ite_eq_right (fun hh ↦ hph (hd.mp hh)), ite_eq_right hph]; push_cast [Nat.cast_sub h2]; ring
 
 noncomputable def Cov4 (D a b : ℕ) : ℝ :=
   (∑ r ∈ range (primorial (D^4)), (hit a r / a) * (hit b r / b)) / primorial (D^4) -
@@ -163,7 +163,7 @@ theorem fourth_row {D a : ℕ} (ha : 1 ≤ a) (haD : a ≤ D) :
     ∑ b ∈ Icc 1 D with a < b, Cov4 D a b ≤ 0 := by
   have hset : (Icc 1 D).filter (a < ·) = (Ioc 0 (D - a)).map ⟨(a + ·), add_right_injective a⟩ := by
     ext b
-    simp only [mem_filter, mem_Icc, mem_map, mem_Ioc, Function.Embedding.coeFn_mk]
+    simp only [mem_filter, mem_Icc, Finset.mem_map, mem_Ioc, Function.Embedding.coeFn_mk]
     constructor
     · rintro ⟨⟨_, h2⟩, h3⟩; exact ⟨b - a, ⟨by omega, by omega⟩, by omega⟩
     · rintro ⟨h, ⟨h1, h2⟩, rfl⟩; exact ⟨⟨by omega, by omega⟩, by omega⟩
@@ -221,7 +221,7 @@ theorem periodic (D : ℕ) : Function.Periodic (score D) (primorial (D^4)) := by
     refine forall_congr' fun p => imp_congr_right fun hp => ?_
     have hpd := Nat.primesLE_mono (Nat.pow_le_pow_left (mem_Icc.mp ha).2 4) hp
     rw [primorial_eq_prod, dvd_shift_iff (dvd_prod_of_mem (fun p : ℕ => p) hpd)]
-  rw [he]
+  exact congrArg (fun x : ℝ => x / a) (if_congr he rfl rfl)
 
 theorem mean (D : ℕ) : periodMean (score D) (primorial (D^4)) =
     ∑ a ∈ Icc 1 D, V (a^4) / a := by
