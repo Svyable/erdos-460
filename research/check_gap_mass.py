@@ -193,6 +193,14 @@ def check():
                 assert any(p <= q <= r and (n - r) % q == 0
                            for q in sq_primes if q <= r), (n, p, r)
                 blockers += 1
+    # Rough-blocker falsifier (n=32, p=3, r=7): killed by q=5, but offset
+    # 5 is not rough (3 | 27) and 3 does not divide 25, so no rough prime
+    # blocker in [p, r) exists. Explicit raise so python3 -O keeps it.
+    if not ((32 - 7) % 5 == 0 and not rough_sq(32, 7)
+            and not rough_sq(32, 5) and (32 - 7) % 3 != 0
+            and not any((32 - 7) % q == 0 and rough_sq(32, q)
+                        for q in sq_primes if 3 <= q < 7)):
+        raise AssertionError("rough-blocker falsifier control failed")
     print(tests, "prime divisor checks,", count, "charges across 513 endpoints,",
           game, "skip-p primorial windows,", square, "square windows,",
           blockers, "blocker localizations")
