@@ -461,28 +461,31 @@ theorem roughDiverges_iff_short (b : Bool) {ε : ℝ} (hε : 0 < ε) (hε1 : ε 
 /-! ## The two cuts for the full sum -/
 
 def kept (n : ℕ) (A : Finset ℕ) : Finset ℕ :=
-  A.filter fun m => n - m < m.minFac ^ 2
+  A.filter fun m => (m = 1 ∨ n - m < m.minFac ^ 2)
 
 noncomputable def window (ε : ℝ) (n : ℕ) (A : Finset ℕ) : ℝ :=
-  weight n ((kept n A).filter fun m => ((n - m : ℕ) : ℝ) < (n : ℝ) ^ ε)
+  weight n ((kept n A).filter fun m => ((n - m : ℕ) : ℝ) ≤ (n : ℝ) ^ ε)
 
 theorem kept_sieved {n : ℕ} {A : Finset ℕ} (ha : Admissible n A) :
     AboveSqrt n (kept n A) := by
   refine ⟨(Finset.filter_subset _ _).trans ha.1, ?_⟩
   intro m hm p hp hd
-  exact (Finset.mem_filter.mp hm).2.trans_le
+  rcases (Finset.mem_filter.mp hm).2 with h | h
+  · exact (hp.not_dvd_one (h ▸ hd)).elim
+  exact h.trans_le
     (Nat.pow_le_pow_left (Nat.minFac_le_of_dvd hp.two_le hd) 2)
 
-/-- The label 1 belongs only to the unit. All other labels are primes,
-and pairwise coprimality permits each label at most once. -/
+/-- Spend each prime once and telescope. The unit is retained. -/
 theorem charge {n : ℕ} {A : Finset ℕ} (ha : Admissible n A) :
-    weight n A ≤ weight n (kept n A) + ∑' j : ℕ, 1 / (j : ℝ) ^ 2 := by
-  let B := A.filter fun m => ¬ n - m < m.minFac ^ 2
+    weight n A ≤ weight n (kept n A) + 1 := by
+  let B := A.filter fun m => ¬ (m = 1 ∨ n - m < m.minFac ^ 2)
   have split : weight n (kept n A) + weight n B = weight n A :=
-    Finset.sum_filter_add_sum_filter_not A (fun m => n - m < m.minFac ^ 2)
+    Finset.sum_filter_add_sum_filter_not A (fun m => (m = 1 ∨ n - m < m.minFac ^ 2))
       (fun m => 1 / ((n - m : ℕ) : ℝ))
   rw [← split]
   refine add_le_add le_rfl ?_
+  have bad (m : ℕ) (hm : m ∈ B) : m ≠ 1 ∧ m.minFac ^ 2 ≤ n - m := by
+    simpa only [not_or, not_lt] using (Finset.mem_filter.mp hm).2
   have inj : Set.InjOn Nat.minFac (B : Set ℕ) := by
     intro m hm t ht he
     by_contra hne
@@ -490,37 +493,65 @@ theorem charge {n : ℕ} {A : Finset ℕ} (ha : Admissible n A) :
     have hd : m.minFac ∣ Nat.gcd m t :=
       Nat.dvd_gcd (Nat.minFac_dvd m) (he.symm ▸ Nat.minFac_dvd t)
     rw [hc.gcd_eq_one] at hd
-    have hm1 := Nat.dvd_one.mp hd
-    exact hne ((Nat.minFac_eq_one_iff.mp hm1).trans
-      (Nat.minFac_eq_one_iff.mp (he.symm.trans hm1)).symm)
+    exact (Nat.minFac_prime (bad m hm).1).not_dvd_one hd
+  have sub : B.image Nat.minFac ⊆ Finset.Ico 2 (n + 2) := by
+    intro j hj
+    obtain ⟨m,hm,rfl⟩ := Finset.mem_image.mp hj
+    have hi := Finset.mem_Ico.mp (ha.1 (Finset.mem_filter.mp hm).1)
+    exact Finset.mem_Ico.mpr ⟨(Nat.minFac_prime (bad m hm).1).two_le,
+      (Nat.minFac_le hi.1).trans_lt (by omega)⟩
+  let f := fun j : ℕ => -(1 / ((j : ℝ) - 1))
   calc
     weight n B ≤ ∑ m ∈ B, 1 / (m.minFac : ℝ) ^ 2 := by
       apply Finset.sum_le_sum
       intro m hm
       have hp := Nat.minFac_pos m
       apply one_div_le_one_div_of_le (by positivity)
-      exact_mod_cast not_lt.mp (Finset.mem_filter.mp hm).2
+      exact_mod_cast (bad m hm).2
     _ = ∑ j ∈ B.image Nat.minFac, 1 / (j : ℝ) ^ 2 := by rw [Finset.sum_image inj]
-    _ ≤ _ := (Real.summable_one_div_nat_pow.mpr (by decide : 1 < 2)).sum_le_tsum _
-      (fun _ _ => by positivity)
+    _ ≤ ∑ j ∈ Finset.Ico 2 (n + 2), 1 / (j : ℝ) ^ 2 :=
+      Finset.sum_le_sum_of_subset_of_nonneg sub (fun _ _ _ => by positivity)
+    _ ≤ ∑ j ∈ Finset.Ico 2 (n + 2), (f (j+1) - f j) := by
+      apply Finset.sum_le_sum
+      intro j hj
+      have hj2 : (2 : ℝ) ≤ j := by exact_mod_cast (Finset.mem_Ico.mp hj).1
+      have h0 : (0 : ℝ) < j := by linarith
+      have h1 : (0 : ℝ) < (j : ℝ) - 1 := by linarith
+      simp only [f, Nat.cast_add, Nat.cast_one, add_sub_cancel_right]
+      field_simp
+      nlinarith
+    _ ≤ 1 := by
+      rw [Finset.sum_Ico_sub f (by omega : 2 ≤ n + 2)]
+      have hn : 0 ≤ 1 / (((n + 2 : ℕ) : ℝ) - 1) := by
+        push_cast
+        exact div_nonneg zero_le_one (by linarith [(Nat.cast_nonneg (α := ℝ) n)])
+      have hf : f 2 = -1 := by norm_num [f]
+      rw [hf]
+      unfold f
+      linarith
 
 /-- A single uniform error for every admissible family at every endpoint. -/
 theorem two_cuts {ε : ℝ} (he : 0 < ε) (he1 : ε ≤ 1) :
     ∃ D : ℝ, ∀ n A, Admissible n A →
       window ε n A ≤ weight n A ∧ weight n A ≤ window ε n A + D := by
   obtain ⟨C,hC⟩ := farWeight_le
-  refine ⟨C * (1 + Real.log (1 / ε)) + (∑' j : ℕ, 1 / (j : ℝ) ^ 2), ?_⟩
+  refine ⟨C * (1 + Real.log (1 / ε)) + 1, ?_⟩
   intro n A ha
   constructor
   · exact Finset.sum_le_sum_of_subset_of_nonneg
       ((Finset.filter_subset _ _).trans (Finset.filter_subset _ _)) (fun _ _ _ => by positivity)
-  · have split : window ε n A + farWeight ε n (kept n A) = weight n (kept n A) :=
+  · let T := (kept n A).filter fun m => ¬ ((n - m : ℕ) : ℝ) ≤ (n : ℝ) ^ ε
+    have split : window ε n A + weight n T = weight n (kept n A) :=
       Finset.sum_filter_add_sum_filter_not (kept n A)
-        (fun m => ((n - m : ℕ) : ℝ) < (n : ℝ) ^ ε) (fun m => 1 / ((n - m : ℕ) : ℝ))
+        (fun m => ((n - m : ℕ) : ℝ) ≤ (n : ℝ) ^ ε) (fun m => 1 / ((n - m : ℕ) : ℝ))
     rw [← add_assoc]
     apply (charge ha).trans
     rw [← split]
-    exact add_le_add (add_le_add le_rfl (hC ε he he1 n _ (kept_sieved ha))) le_rfl
+    refine add_le_add (add_le_add le_rfl (le_trans ?_ (hC ε he he1 n _ (kept_sieved ha)))) le_rfl
+    apply Finset.sum_le_sum_of_subset_of_nonneg _ (fun _ _ _ => by positivity)
+    intro m hm
+    obtain ⟨hm,h⟩ := Finset.mem_filter.mp hm
+    exact Finset.mem_filter.mpr ⟨hm, fun lt => h lt.le⟩
 
 theorem full_iff_window (b : Bool) {ε : ℝ} (he : 0 < ε) (he1 : ε ≤ 1) :
     ProblemSpec.FullDiverges b ↔ ProblemSpec.Diverges b (window ε) := by
@@ -533,6 +564,10 @@ theorem full_iff_window (b : Bool) {ε : ℝ} (he : 0 < ε) (he1 : ε ≤ 1) :
   · intro H M
     obtain ⟨K,hK⟩ := H M
     exact ⟨K, fun n hn A hg => (hK n hn A hg).trans_le (h n A hg.1).1⟩
+
+theorem anchored_book :
+    ProblemSpec.FullDiverges true ↔ ProblemSpec.Diverges true (window (1/2)) :=
+  full_iff_window true (by norm_num) (by norm_num)
 
 example : 2 ∈ kept 5 {2} ∧ 2 ∉ kept 6 {2} ∧ 2 ∉ kept 7 {2} := by
   simp [kept, Nat.minFac_two]
@@ -561,3 +596,4 @@ end Erdos460.RoughLongBand
 #print axioms Erdos460.RoughLongBand.charge
 #print axioms Erdos460.RoughLongBand.two_cuts
 #print axioms Erdos460.RoughLongBand.full_iff_window
+#print axioms Erdos460.RoughLongBand.anchored_book
