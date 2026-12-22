@@ -10,9 +10,9 @@ theorem empty_prefix_large_tail (C : ℝ) (K : ℕ) :
     ∃ n ≥ K, (∀ a : ℕ, 2 ≤ a → a ≤ Nat.log 8 n → ¬ Rough (n-a) a) ∧
       C < past n (Nat.log 8 n) := by
   classical
-  obtain ⟨Z,_,n,hn,hp,hl,hc⟩ := trap_tail mertensLower_holds K C
+  obtain ⟨Z,_,n,hn,hp,hl,hc⟩ := trap_tail mertensLower_holds (K+1) C
   have hz : Nat.log 8 n ≤ Z := Nat.le_of_lt_succ (Nat.log_lt_of_lt_pow (by omega) hl)
-  refine ⟨n,hn,?_,hc.trans_le ?_⟩
+  refine ⟨n,by omega,?_,hc.trans_le ?_⟩
   · intro a ha hb
     have hq := Nat.minFac_prime (show a ≠ 1 by omega)
     have hf := Nat.minFac_le (show 0 < a by omega)
