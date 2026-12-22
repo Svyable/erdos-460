@@ -1,0 +1,38 @@
+name: Admissible full-tail sieve
+on:
+  push:
+    branches: [research/460-admissible-tail]
+permissions:
+  contents: read
+jobs:
+  kernel:
+    runs-on: ubuntu-latest
+    timeout-minutes: 45
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          ref: ${{ github.sha }}
+          persist-credentials: false
+      - uses: leanprover/lean-action@v1
+        with:
+          build: false
+          test: false
+      - name: Warning-fatal build and axiom replay
+        shell: bash
+        run: |
+          set -euo pipefail
+          test "$(git rev-parse HEAD)" = "$GITHUB_SHA"
+          lake exe cache get
+          lake build RoughLongBand ProblemSpec
+          src=research/AdmissibleTail.lean
+          ! grep -En '\b(sorry|admit|native_decide|sorryAx)\b|^[[:space:]]*(axiom|constant)[[:space:]]' "$src"
+          lake env lean -R research -DwarningAsError=true -o AdmissibleTail.olean "$src" | tee audit.log
+          LEAN_PATH="$PWD:$(lake env printenv LEAN_PATH)" leanchecker --fresh AdmissibleTail
+          python3 - <<'PY'
+          import re
+          data=open("audit.log").read()
+          expected={"small_owners_card","interval_card_le","interval_sieve_bound","diverges_iff_prefix"}
+          rows=re.findall(r"'Erdos460\.AdmissibleTail\.(\w+)' depends on axioms: \[([^\]]*)\]",data)
+          assert len(rows)==len(expected) and {n for n,a in rows}==expected,data
+          assert all({p.strip() for p in a.split(",")} <= {"propext","Classical.choice","Quot.sound"} for n,a in rows),data
+          PY
