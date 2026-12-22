@@ -23,12 +23,7 @@ jobs:
           set -euo pipefail
           test "$(git rev-parse HEAD)" = "$GITHUB_SHA"
           mkdir -p .lake/build/lib/lean/research
-          if ! lake env lean -DwarningAsError=true -o .lake/build/lib/lean/research/Fourth.olean research/Fourth.lean | tee audit.log; then
-            # Collect downstream diagnostics even if the first module fails.
-            { echo "import ProblemSpec"; cat research/Fourth.lean; sed '/^import /d' research/DeepBlocks.lean research/Distinct.lean; } > Combined.lean
-            lake env lean -DwarningAsError=true Combined.lean
-            exit 1
-          fi
+          lake env lean -DwarningAsError=true -o .lake/build/lib/lean/research/Fourth.olean research/Fourth.lean | tee audit.log
           test "$(grep -Ec "depends on axioms: \[propext, Classical.choice, Quot.sound\]$" audit.log)" = 3
           lake env leanchecker -v research.Fourth
       - name: Check distinct expiry times at the same endpoint
@@ -44,11 +39,16 @@ jobs:
           open Erdos460.Distinct
           set_option maxRecDepth 8192
           set_option maxHeartbeats 800000
-          example : expires 17297523 2 ≠ expires 17297523 4 := by
-            unfold expires
+          example : expires 11 1 ≠ expires 11 2 := by
+            have h9 : Nat.minFac 9 = 3 := by
+              rw [Nat.minFac, ite_eq_right (by decide), Nat.minFacAux,
+                ite_eq_right (by decide), ite_eq_left (by decide)]
+            change 10 + Nat.minFac 10 ≠ 9 + Nat.minFac 9
+            rw [h9, show Nat.minFac 10 = 2 by rfl]
             decide
           LEAN
           if lake env lean Negative.lean > bad.log 2>&1; then exit 1; fi
+          cat bad.log
           grep 'is false' bad.log
           python3 -O research/check_distinct.py
       - name: Discharge Mertens and replay unconditional endpoint

@@ -74,5 +74,32 @@ exceptions on the progression. Neither (iii) nor (i) follows yet.
   density result under the repository's Mertens lower bound.
 * ExpiryDensity.lean discharges Mertens via DensityOneUnconditional.
 * check_distinct.py checks independent least-factor arithmetic and the
-  collision formula. The negative Lean test changes equality of the
-  concrete expiry times to inequality.
+  collision formula. The Lean negative test asserts different expiry times
+  at n = 11 for marks 10 and 9. Both expire at 12. This small test
+  checks the expiry definition. The larger fourth-power collision is
+  checked separately in Python.
+
+## Written extension to arbitrary long intervals
+
+The exceptional set even has upper Banach density zero. Here are the
+additional steps beyond the Lean density statement. Fix an error ε > 0.
+First take B ≥ max(2,L) with 4/B < ε. Choose D ≥ B so the fourth-power
+score up to D has period mean above C+B+sqrt(2/ε). The variance bound
+makes its low fraction at most ε. Next choose Y ≥ D⁴ so D·V(Y) < ε,
+using divergence of prime reciprocals. By a union bound at most ε of
+residues modulo Y# have an offset in [1,D] without a divisor prime ≤ Y.
+
+For the remaining residues, least primes for all D translates are
+determined by the residue. Equality of two expiry times depends only
+on their least primes minus their offsets. Thus a collision among
+retained offsets in [B,D] on those residues repeats on the whole
+progression once n > D+1. Its fraction is at most 4/B by applying
+collision_bound to arbitrarily many complete periods and passing to
+the limit. This argument uses the actual collision event, since the
+larger counting envelope itself need not be periodic.
+
+Outside at most 3ε of the residues, every n > D+1 has a witness.
+On any interval of length H, the missed fraction is at most
+3ε + (Y# + D + 2)/H, independently of its starting point.
+This proves the stated extension. The period depends on the cutoff.
+The estimate does not ensure a witness within distance B of every n.
