@@ -95,6 +95,7 @@ theorem center {C : ℝ} {t D r : ℕ} (x : ℕ) (hd : 0 < D)
   let u := (t-r-y)%D
   have hy : y < D := Nat.mod_lt _ hd
   have hu : u < D := Nat.mod_lt _ hd
+  have hu' : u ≤ t-r-y := Nat.mod_le _ _
   have hlt : Nat.log 8 t ≤ t := Nat.log_le_self _ _
   have hd' : D ∣ t-r-u-y := by
     rw [show t-r-u-y=t-r-y-u by omega]
@@ -102,6 +103,22 @@ theorem center {C : ℝ} {t D r : ℕ} (x : ℕ) (hd : 0 < D)
   refine ⟨t-r-u,?_,by omega,by omega,donor (by omega) (by omega) (by omega) ht⟩
   have he : y ≡ t-r-u [MOD D] := (Nat.modEq_iff_dvd' (by omega : y ≤ t-r-u)).mpr hd'
   exact he.symm.trans (Nat.mod_modEq _ _)
+
+/-- One donor serves all budgets and all classes at once. -/
+theorem local_windows (hm : DensityOne.MertensLower) (C : ℝ) :
+    ∃ M K : ℕ, ∀ X ≥ K, let L := Nat.log 8 X;
+      ∃ t < X + L + reach M (X+L), X+L ≤ t ∧
+        ∀ r D : ℕ, 0 < D → 2*r+D ≤ L → ∀ x : ℕ,
+          ∃ c, c % D = x % D ∧ X ≤ c-r ∧ c+r ≤ t ∧ Window C c r := by
+  obtain ⟨M,K,h⟩ := near_all hm (C+1)
+  refine ⟨M,K,?_⟩
+  intro X hx L
+  obtain ⟨i,hi,ht⟩ := (h (X+L) (by omega)).2
+  refine ⟨X+L+i,by omega,by omega,?_⟩
+  intro r D hd hb x
+  have hl : L ≤ Nat.log 8 (X+L+i) := Nat.log_mono_right (by omega : X ≤ X+L+i)
+  obtain ⟨c,he,hlow,hup,hw⟩ := center x hd (hb.trans hl) ht
+  exact ⟨c,he,by omega,hup,hw⟩
 
 /-- The full residue topology, with one coordinate per positive modulus. -/
 def address (n : ℕ) : ℕ → ℕ := fun j => n % (j+1)
@@ -113,9 +130,9 @@ theorem shadows (hm : DensityOne.MertensLower) (f : ℕ → ℕ) :
       c % (j+1).factorial = f j % (j+1).factorial := by
     obtain ⟨_,K,hK⟩ := near_all hm ((j:ℝ)+1)
     let X := K+8^(2*j+(j+1).factorial)
-    obtain ⟨i,_,hi⟩ := (hK X (by unfold X; omega)).2
+    obtain ⟨i,_,hi⟩ := (hK X (Nat.le_add_right _ _)).2
     have hl : 2*j+(j+1).factorial ≤ Nat.log 8 (X+i) :=
-      Nat.le_log_of_pow_le (by decide) (by unfold X; omega)
+      Nat.le_log_of_pow_le (by decide) (le_trans (Nat.le_add_left _ K) (Nat.le_add_right X i))
     obtain ⟨c,he,_,_,hw⟩ := center (f j) (Nat.factorial_pos _) hl hi
     exact ⟨c,hw.1,hw,he⟩
   choose g hg using step
@@ -150,3 +167,4 @@ end Erdos460.HeightSieve
 #print axioms Erdos460.HeightSieve.center
 #print axioms Erdos460.HeightSieve.shadows
 #print axioms Erdos460.HeightSieve.dense_windows
+#print axioms Erdos460.HeightSieve.local_windows

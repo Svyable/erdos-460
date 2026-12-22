@@ -83,3 +83,13 @@ theorem mirror_shadow (f : ℕ → ℕ) :
 end Erdos460.HeightSieve
 #print axioms Erdos460.HeightSieve.mirror_closure
 #print axioms Erdos460.HeightSieve.mirror_shadow
+
+namespace Erdos460.HeightSieve
+theorem mirror_intervals (C : ℝ) :
+    ∃ M K : ℕ, ∀ X ≥ K, let L := Nat.log 8 X;
+      ∃ t < X + L + reach M (X+L), X+L ≤ t ∧
+        ∀ r D : ℕ, 0 < D → 2*r+D ≤ L → ∀ x : ℕ,
+          ∃ c, c % D = x % D ∧ X ≤ c-r ∧ c+r ≤ t ∧ Window C c r :=
+  local_windows mertensLower_holds C
+end Erdos460.HeightSieve
+#print axioms Erdos460.HeightSieve.mirror_intervals

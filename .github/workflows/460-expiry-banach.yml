@@ -60,6 +60,7 @@ jobs:
           python3 -O research/check_distinct.py
           python3 -O research/check_banach.py
           python3 -O research/check_height_tail.py
+          python3 research/check_mirror_window.py
       - name: Discharge Mertens and replay unconditional endpoint
         run: |
           set -euo pipefail
@@ -68,5 +69,5 @@ jobs:
           test "$(grep -Ec "depends on axioms: \[propext,( Classical.choice,)? Quot.sound\]$" result.log)" = 6
           lake env leanchecker -v research.ExpiryBanach
           lake env lean -DwarningAsError=true -o .lake/build/lib/lean/research/HeightEndpoint.olean research/HeightEndpoint.lean | tee height.log
-          test "$(grep -Ec "depends on axioms: \[propext, Classical.choice, Quot.sound\]$" height.log)" = 5
+          test "$(grep -Ec "depends on axioms: \[propext, Classical.choice, Quot.sound\]$" height.log)" = 6
           lake env leanchecker -v research.HeightEndpoint
