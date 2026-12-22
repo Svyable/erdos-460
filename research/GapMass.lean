@@ -477,6 +477,347 @@ theorem prime_of_mem_roughSet_lt_two_mul {n p a : ℕ}
     _ = a := by rw [mul_comm]; exact hk.symm
   exact not_mem_roughSet_of_minFac_lt hmin ha han (by omega) hmem
 
+
+/-- Second-offset dichotomy below `p ^ 2`, priced in blocker residues.
+Either some prime offset `r` with `p < r < p ^ 2` is rough (a genuine
+second forced offset), or every such prime is killed by a blocker prime
+`q` with `p ≤ q ≤ r` and `q ∣ n - r`, i.e. the residue condition
+`n ≡ r (mod q)`. No prime below `p` can block: it divides `n` but not
+the prime `r > p`. This is the exact budget the adversary must spend to
+keep the forced floor at `1 + 1 / p` through the whole window; it does
+not settle (iii), whose wall is pricing these residues across bands. -/
+theorem second_offset_dichotomy {n p : ℕ}
+    (hmin : ∀ q : ℕ, q.Prime → q < p → q ∣ n)
+    (hn : p ^ 2 ≤ n) :
+    (∃ r : ℕ, r.Prime ∧ p < r ∧ r < p ^ 2 ∧ n - r ∈ roughSet n) ∨
+    (∀ r : ℕ, r.Prime → p < r → r < p ^ 2 →
+      ∃ q : ℕ, q.Prime ∧ p ≤ q ∧ q ≤ r ∧ q ∣ n - r) := by
+  classical
+  by_cases h : ∃ r : ℕ, r.Prime ∧ p < r ∧ r < p ^ 2 ∧ n - r ∈ roughSet n
+  · exact Or.inl h
+  right
+  intro r hr hpr hrp
+  have hnot : n - r ∉ roughSet n := fun hm => h ⟨r, hr, hpr, hrp, hm⟩
+  have hr2 := hr.two_le
+  have hne1 : n - r ≠ 1 := by
+    intro h1
+    exact hnot (Finset.mem_filter.mpr
+      ⟨Finset.mem_Ico.mpr ⟨by nlinarith [hr.two_le], by nlinarith⟩, Or.inl h1⟩)
+  refine ⟨(n - r).minFac, Nat.minFac_prime hne1, ?_, ?_, Nat.minFac_dvd _⟩
+  · by_contra hlt
+    have hlt' : (n - r).minFac < p := Nat.lt_of_not_le hlt
+    have hq := Nat.minFac_prime hne1
+    have hqdvd : (n - r).minFac ∣ r := by
+      have h1 := Nat.dvd_sub (hmin _ hq hlt') (Nat.minFac_dvd _)
+      rwa [show n - (n - r) = r by omega] at h1
+    have he : r = (n - r).minFac := (hr.dvd_iff_eq hq.ne_one).mp hqdvd
+    omega
+  · by_contra hgt
+    have hgt' : r < (n - r).minFac := Nat.lt_of_not_le hgt
+    exact hnot (Finset.mem_filter.mpr
+      ⟨Finset.mem_Ico.mpr ⟨by omega, by omega⟩,
+        Or.inr fun q hq hd => by
+          have := Nat.minFac_le_of_dvd hq.two_le hd
+          omega⟩)
+
+/-- A non-self blocker does not divide `n`: if `q < r`, `q ∣ n` and
+`q ∣ n - r` then `q ∣ r`, forcing `q = r`. So every killed prime offset
+is paid for either by self-divisibility `r ∣ n` (the skip-`p` shape) or
+by a residue condition at a prime nondivisor `q ∈ [p, r)` — itself a
+candidate offset the adversary must also kill. Falsifier control:
+`n = 12`, `p = 5`, `r = 7` is killed by `q = 5`, and `5 ∤ 12`. -/
+theorem blocker_not_dvd_n_of_lt {n q r : ℕ} (hq : q.Prime) (hr : r.Prime)
+    (hlt : q < r) (hd : q ∣ n - r) (hrn : r ≤ n) : ¬ q ∣ n := by
+  intro hqn
+  have h : q ∣ r := by
+    have h1 := Nat.dvd_sub hqn hd
+    rwa [show n - (n - r) = r by omega] at h1
+  have he : r = q := (hr.dvd_iff_eq hq.ne_one).mp h
+  omega
+
+/-- Weight form of the dichotomy's first horn: a second rough prime
+offset `r ∈ (p, p ^ 2)` raises the forced floor above
+`1 + 1 / p + 1 / p ^ 2`. Hence a stall at or below that floor through
+the window forces the full blocker-residue budget of
+`second_offset_dichotomy`. -/
+theorem forcedWeight_gt_of_second_offset {n p r : ℕ}
+    (hp : p.Prime) (hpn : ¬ p ∣ n)
+    (hmin : ∀ q : ℕ, q.Prime → q < p → q ∣ n)
+    (hr : r.Prime) (hpr : p < r) (hrp : r < p ^ 2)
+    (hmem : n - r ∈ roughSet n) (hn : p ^ 2 ≤ n) :
+    1 + 1 / (p : ℝ) + 1 / (p : ℝ) ^ 2 < ProblemSpec.forcedWeight n := by
+  classical
+  have hp2 := hp.two_le
+  have hsub : ({n - 1, n - p, n - r} : Finset ℕ) ⊆ roughSet n := by
+    intro m hm
+    simp only [Finset.mem_insert, Finset.mem_singleton] at hm
+    rcases hm with rfl | rfl | rfl
+    · exact top_mem_roughSet (by nlinarith)
+    · exact sub_least_nondivisor_mem_roughSet hp hpn hmin (by nlinarith)
+    · exact hmem
+  have hle : 1 + 1 / (p : ℝ) + 1 / (r : ℝ) ≤ ProblemSpec.forcedWeight n := by
+    unfold ProblemSpec.forcedWeight weight
+    have hsum : ∑ m ∈ ({n - 1, n - p, n - r} : Finset ℕ),
+          (1 : ℝ) / ((n - m : ℕ) : ℝ)
+        = 1 + 1 / (p : ℝ) + 1 / (r : ℝ) := by
+      have hplt : p < n := by nlinarith
+      have hrlt : r < n := by omega
+      rw [Finset.sum_insert (by
+          simp only [Finset.mem_insert, Finset.mem_singleton]
+          exact not_or.mpr ⟨by omega, by omega⟩),
+        Finset.sum_pair (by omega : n - p ≠ n - r),
+        show n - (n - 1) = 1 by omega, show n - (n - p) = p by omega,
+        show n - (n - r) = r by omega]
+      simp only [Nat.cast_one, one_div, inv_one]
+      exact (add_assoc _ _ _).symm
+    rw [← hsum]
+    exact Finset.sum_le_sum_of_subset_of_nonneg hsub
+      (fun m _ _ => by positivity)
+  have hlt : (1 : ℝ) / (p : ℝ) ^ 2 < 1 / (r : ℝ) := by
+    apply one_div_lt_one_div_of_lt (Nat.cast_pos.mpr hr.pos)
+    exact_mod_cast hrp
+  linarith
+/-- A prime offset dividing `n` blocks itself: `r ∣ n - r` with `r ≤ r`,
+so `n - r` is not rough. This is the adversary's move in the prime-offset
+residue game: to kill a prime offset `r` in `(p, 2p)`, where `p` is the
+least prime nondivisor of `n`, it suffices to also divide `n` by `r`
+itself — a larger blocker than every prime below `p`. -/
+theorem not_mem_roughSet_of_prime_dvd {n r : ℕ} (hr : r.Prime)
+    (hd : r ∣ n) (hlt : r < n) : n - r ∉ roughSet n := by
+  classical
+  intro hmem
+  have hrough : Rough (n - r) (n - (n - r)) := (Finset.mem_filter.mp hmem).2
+  rw [show n - (n - r) = r by omega] at hrough
+  rcases hrough with h1 | hgt
+  · have : r ∣ 1 := by
+      have h := Nat.dvd_sub hd (Nat.dvd_refl r)
+      rwa [h1] at h
+    exact hr.not_dvd_one this
+  · exact absurd (hgt r hr (Nat.dvd_sub hd (Nat.dvd_refl r))) (by omega)
+
+/-- The adversary wins the whole `(p, 2p)` window: if every prime below
+`p` divides `n`, `p` does not, and every prime strictly between `p` and
+`2p` also divides `n` (the skip-`p` primorial shape, e.g. the product of
+all primes `< 2p` other than `p`), then the only rough offsets below `2p`
+are the top translate `1` and `p` itself. Composites below `2p` die by
+their least prime factor, primes in `(1, p)` by the exact gap, and
+primes in `(p, 2p)` block themselves. So no second forced offset exists
+in `(p, 2p)` in general: the `1 + 1 / p` floor cannot be improved from
+this window alone. The window is sharp — rough offsets at or above `2p`
+return in the controls (`check_gap_mass.py`: skip-`p` primorials have
+rough prime offsets in `(2p, 3p)`), and the plain primorial (primes
+below `p` only) leaves every prime in `(p, 2p)` rough in the same
+controls, so the extra divisibility is load-bearing. -/
+theorem rough_offsets_lt_two_mul_eq {n p a : ℕ} (hp : p.Prime)
+    (hpn : ¬ p ∣ n) (hmin : ∀ q : ℕ, q.Prime → q < p → q ∣ n)
+    (hkill : ∀ r : ℕ, r.Prime → p < r → r < 2 * p → r ∣ n)
+    (hlt : p < n) (ha : a < 2 * p) :
+    n - a ∈ roughSet n ↔ a = 1 ∨ a = p := by
+  classical
+  constructor
+  · intro hmem
+    rcases prime_of_mem_roughSet_lt_two_mul hmin hmem ha with h1 | hprime
+    · exact Or.inl h1
+    · rcases lt_trichotomy a p with hlt' | heq | hgt
+      · exact absurd hmem
+          (not_mem_roughSet_of_between_one_and_least_nondivisor hp hmin hlt
+            hprime.one_lt hlt')
+      · exact Or.inr heq
+      · have hi := Finset.mem_Ico.mp (Finset.mem_filter.mp hmem).1
+        exact absurd hmem
+          (not_mem_roughSet_of_prime_dvd hprime (hkill a hprime hgt ha)
+            (by omega))
+  · rintro (rfl | rfl)
+    · exact top_mem_roughSet (by have := hp.two_le; omega)
+    · exact sub_least_nondivisor_mem_roughSet hp hpn hmin hlt
+
+/-- The prime-only window extends from `2p` to `p ^ 2`: a composite
+offset `a < p ^ 2` has `a.minFac ^ 2 ≤ a`, so `a.minFac < p` and the
+general gap theorem kills it. Hence every rough offset below `p ^ 2`
+other than the top translate is prime. Sharp: `a = p ^ 2` itself can be
+rough (next theorems), so `p ^ 2` is the exact end of the prime-only
+window, not `2p`. -/
+theorem prime_of_mem_roughSet_lt_sq {n p a : ℕ}
+    (hmin : ∀ q : ℕ, q.Prime → q < p → q ∣ n)
+    (hmem : n - a ∈ roughSet n) (hlt : a < p ^ 2) :
+    a = 1 ∨ a.Prime := by
+  classical
+  by_cases ha1 : a = 1
+  · exact Or.inl ha1
+  right
+  by_contra hnp
+  have hi := (Finset.mem_filter.mp hmem).1
+  rw [Finset.mem_Ico] at hi
+  have ha : 1 < a := by
+    rcases Nat.lt_trichotomy a 1 with h | h | h
+    · interval_cases a
+      simp at hi
+    · exact absurd h ha1
+    · exact h
+  have han : a < n := by omega
+  have hsq : a.minFac ^ 2 ≤ a := Nat.minFac_sq_le_self (by omega) hnp
+  have hlt' : a.minFac < p := by
+    by_contra hge
+    push Not at hge
+    have := Nat.pow_le_pow_left hge 2
+    omega
+  exact not_mem_roughSet_of_minFac_lt hmin ha han hlt' hmem
+
+/-- Exact kill characterization at every scale `X ≤ p ^ 2`, generalizing
+the `(p, 2p)` window: if every prime in `(p, X)` divides `n` (self-block),
+the only rough offsets below `X` are `1` and `p`. The adversary can in
+principle extend the kill window all the way to `p ^ 2`, but only by
+spending divisibility by every prime in `(p, p ^ 2)` — or, by the blocker
+theorem below, an equivalent residue budget. -/
+theorem rough_offsets_lt_eq_of_kill {n p X a : ℕ} (hp : p.Prime)
+    (hpn : ¬ p ∣ n) (hmin : ∀ q : ℕ, q.Prime → q < p → q ∣ n)
+    (hkill : ∀ r : ℕ, r.Prime → p < r → r < X → r ∣ n)
+    (hlt : p < n) (hX : X ≤ p ^ 2) (ha : a < X) :
+    n - a ∈ roughSet n ↔ a = 1 ∨ a = p := by
+  classical
+  constructor
+  · intro hmem
+    have han : a < n := by
+      have hi := (Finset.mem_filter.mp hmem).1
+      rw [Finset.mem_Ico] at hi
+      omega
+    rcases prime_of_mem_roughSet_lt_sq hmin hmem (by omega) with h1 | hprime
+    · exact Or.inl h1
+    · rcases lt_trichotomy a p with hlt' | heq | hgt
+      · exact absurd hmem
+          (not_mem_roughSet_of_between_one_and_least_nondivisor hp hmin hlt
+            hprime.one_lt hlt')
+      · exact Or.inr heq
+      · have hi := Finset.mem_Ico.mp (Finset.mem_filter.mp hmem).1
+        exact absurd hmem
+          (not_mem_roughSet_of_prime_dvd hprime (hkill a hprime hgt ha)
+            (by omega))
+  · rintro (rfl | rfl)
+    · exact top_mem_roughSet (by have := hp.two_le; omega)
+    · exact sub_least_nondivisor_mem_roughSet hp hpn hmin hlt
+
+/-- Blocker localization — the adversary's budget, priced exactly. A prime
+offset `r > p` that is not rough must be killed by a prime blocker
+`q ∈ [p, r]` with `q ∣ n - r`, i.e. `n ≡ r (mod q)`. No prime below `p`
+can block (it divides `n` but not `r`), so every killed prime offset in
+`(p, p ^ 2)` consumes a residue condition at a prime in `[p, r]`;
+self-divisibility `r ∣ n` is the special case `q = r`, not the only move
+(falsifier control: `n = 12`, `p = 5`, `r = 7` is killed by `q = 5`
+with `7 ∤ 12`). -/
+theorem exists_blocker_of_prime_not_mem_roughSet {n p r : ℕ}
+    (hmin : ∀ q : ℕ, q.Prime → q < p → q ∣ n)
+    (hr : r.Prime) (hpr : p < r) (hlt : r < n)
+    (hnot : n - r ∉ roughSet n) :
+    ∃ q : ℕ, q.Prime ∧ p ≤ q ∧ q ≤ r ∧ q ∣ n - r := by
+  classical
+  have hr2 := hr.two_le
+  have hne1 : n - r ≠ 1 := by
+    intro h1
+    exact hnot (Finset.mem_filter.mpr
+      ⟨Finset.mem_Ico.mpr ⟨by omega, by omega⟩, Or.inl h1⟩)
+  refine ⟨(n - r).minFac, Nat.minFac_prime hne1, ?_, ?_, Nat.minFac_dvd _⟩
+  · by_contra hlt'
+    push Not at hlt'
+    have hq := Nat.minFac_prime hne1
+    have hqdvd : (n - r).minFac ∣ r := by
+      have h := Nat.dvd_sub (hmin _ hq hlt') (Nat.minFac_dvd _)
+      rwa [show n - (n - r) = r by omega] at h
+    have he : r = (n - r).minFac := (hr.dvd_iff_eq hq.ne_one).mp hqdvd
+    omega
+  · by_contra hgt
+    push Not at hgt
+    exact hnot (Finset.mem_filter.mpr
+      ⟨Finset.mem_Ico.mpr ⟨by omega, by omega⟩,
+        Or.inr fun q hq hd => by
+          have := Nat.minFac_le_of_dvd hq.two_le hd
+          omega⟩)
+
+/-- The kill window's endpoint fights back: if the adversary kills every
+prime in `(p, p ^ 2)` by divisibility, the composite offset `p ^ 2` is
+forced rough. Every prime blocker `q ≤ p ^ 2` either divides `n` and not
+`p ^ 2` (for `q ≠ p`), or is `p` itself, which does not divide `n - p ^ 2`
+since `p ∤ n`. So extending the kill to `p ^ 2` buys a forced `1 / p ^ 2`
+term; killing `p ^ 2` instead requires spending a residue condition
+`n ≡ p ^ 2 (mod q)` at some prime `q ≤ p ^ 2`, `q ≠ p`, which then does
+not self-block `q`. That trade is the exact wall of this window. -/
+theorem sq_sub_mem_roughSet_of_kill {n p : ℕ} (hp : p.Prime)
+    (hpn : ¬ p ∣ n) (hmin : ∀ q : ℕ, q.Prime → q < p → q ∣ n)
+    (hkill : ∀ q : ℕ, q.Prime → p < q → q < p ^ 2 → q ∣ n)
+    (hlt : p ^ 2 < n) : n - p ^ 2 ∈ roughSet n := by
+  classical
+  have hp2 := hp.two_le
+  have hp2sq : 4 ≤ p ^ 2 := by nlinarith
+  refine Finset.mem_filter.mpr
+    ⟨Finset.mem_Ico.mpr ⟨by omega, by omega⟩, ?_⟩
+  rw [show n - (n - p ^ 2) = p ^ 2 by omega]
+  by_cases h1 : n - p ^ 2 = 1
+  · exact Or.inl h1
+  · refine Or.inr fun q hq hd => ?_
+    by_contra hle
+    push Not at hle
+    have hqp : q ≠ p := by
+      rintro rfl
+      apply hpn
+      have h := Nat.dvd_add hd (dvd_pow_self q (by norm_num : 2 ≠ 0))
+      rwa [show n - q ^ 2 + q ^ 2 = n by omega] at h
+    have hq2 : q ≠ p ^ 2 := by
+      intro h
+      rw [h] at hq
+      have hdvd : p ∣ p ^ 2 := dvd_pow_self p (by norm_num : 2 ≠ 0)
+      have h' : p = p ^ 2 := ((hq.dvd_iff_eq hp.ne_one).mp hdvd).symm
+      nlinarith
+    have hqn : q ∣ n := by
+      rcases lt_trichotomy q p with h | h | h
+      · exact hmin q hq h
+      · exact absurd h hqp
+      · exact hkill q hq h (by omega)
+    have hdvd : q ∣ p ^ 2 := by
+      have h := Nat.dvd_sub hqn hd
+      rwa [show n - (n - p ^ 2) = p ^ 2 by omega] at h
+    rw [pow_two] at hdvd
+    rcases hq.dvd_mul.mp hdvd with h | h
+    · exact hqp (((hp.dvd_iff_eq hq.ne_one).mp h).symm)
+    · exact hqp (((hp.dvd_iff_eq hq.ne_one).mp h).symm)
+
+/-- Forced floor under the full kill shape: `1 + 1 / p + 1 / p ^ 2`,
+from offsets `1`, `p`, `p ^ 2`. Together with
+`rough_offsets_lt_eq_of_kill` at `X = p ^ 2`, the rough offsets at or
+below `p ^ 2` are exactly `{1, p, p ^ 2}` in this shape — the adversary's
+best divisibility-only stall still pays `1 / p ^ 2` at the window's edge.
+A floor in a special shape only: it does not settle part (iii), whose
+wall remains pricing residue blockers across successive bands. -/
+theorem one_add_inv_add_inv_sq_le_forcedWeight_of_kill {n p : ℕ}
+    (hp : p.Prime) (hpn : ¬ p ∣ n)
+    (hmin : ∀ q : ℕ, q.Prime → q < p → q ∣ n)
+    (hkill : ∀ q : ℕ, q.Prime → p < q → q < p ^ 2 → q ∣ n)
+    (hlt : p ^ 2 < n) :
+    1 + 1 / (p : ℝ) + 1 / (p : ℝ) ^ 2 ≤ ProblemSpec.forcedWeight n := by
+  classical
+  have hp2 := hp.two_le
+  have hp2sq : 4 ≤ p ^ 2 := by nlinarith
+  have hplt : p < p ^ 2 := by nlinarith
+  have hpn2 : p < n := by omega
+  have hsub : ({n - 1, n - p, n - p ^ 2} : Finset ℕ) ⊆ roughSet n := by
+    intro m hm
+    simp only [Finset.mem_insert, Finset.mem_singleton] at hm
+    rcases hm with rfl | rfl | rfl
+    · exact top_mem_roughSet (by omega)
+    · exact sub_least_nondivisor_mem_roughSet hp hpn hmin hpn2
+    · exact sq_sub_mem_roughSet_of_kill hp hpn hmin hkill hlt
+  unfold ProblemSpec.forcedWeight weight
+  have hsum : ∑ m ∈ ({n - 1, n - p, n - p ^ 2} : Finset ℕ),
+        (1 : ℝ) / ((n - m : ℕ) : ℝ)
+      = 1 + 1 / (p : ℝ) + 1 / (p : ℝ) ^ 2 := by
+    rw [Finset.sum_insert (by simp; constructor <;> omega),
+      Finset.sum_pair (by omega : n - p ≠ n - p ^ 2),
+      show n - (n - 1) = 1 by omega, show n - (n - p) = p by omega,
+      show n - (n - p ^ 2) = p ^ 2 by omega]
+    push_cast
+    ring
+  rw [← hsum]
+  exact Finset.sum_le_sum_of_subset_of_nonneg hsub
+    (fun m _ _ => by positivity)
+
 /-- Corollary in loss coordinates: the gap loss never reaches the full
 harmonic weight; it falls short by at least the forced floor. -/
 theorem loss_add_one_le {n : ℕ} (hn : 2 ≤ n) :
@@ -494,6 +835,30 @@ example : gate 45 3 := by
   exact (by decide : ¬ 2 ∣ (45 : ℕ)) hd
 
 example : ¬ gate 45 5 := fun h => h.2 3 (by decide) (by decide) (by decide) (by decide)
+
+/-- FALSIFIER for rough-blocker pricing: a killed prime offset need not
+have a *rough* blocker. At `n = 32` (least prime nondivisor `p = 3`),
+prime offset `r = 7` is killed by blocker `q = 5` (`5 ∣ 32 - 7`), but
+offset `5` is itself not rough (`3 ∣ 32 - 5 = 27`), and the only other
+candidate `q = 3` does not divide `32 - 7 = 25`. So kill capacity cannot
+be priced by charging each killed prime to a rough prime below it; the
+blocker chain `7 ← 5 ← 3` does not compose residues. Pricing must use
+all prime nondivisors `q` (rough or killed), not rough ones only. -/
+theorem not_exists_rough_blocker_32 :
+    ¬ ∃ q : ℕ, q.Prime ∧ 3 ≤ q ∧ q < 7 ∧ q ∣ 32 - 7 ∧
+      32 - q ∈ roughSet 32 := by
+  classical
+  rintro ⟨q, hq, h3, h7, hd, hmem⟩
+  interval_cases q
+  · norm_num at hd
+  · norm_num at hq
+  · have hrough : Rough (32 - 5) (32 - (32 - 5)) :=
+      (Finset.mem_filter.mp hmem).2
+    rcases hrough with h1 | hgt
+    · norm_num at h1
+    · have := hgt 3 (by norm_num) (by norm_num)
+      norm_num at this
+  · norm_num at hq
 
 end Erdos460.GapMass
 
@@ -513,3 +878,14 @@ end Erdos460.GapMass
 #print axioms Erdos460.GapMass.not_mem_roughSet_of_between_one_and_least_nondivisor
 #print axioms Erdos460.GapMass.not_mem_roughSet_of_minFac_lt
 #print axioms Erdos460.GapMass.prime_of_mem_roughSet_lt_two_mul
+#print axioms Erdos460.GapMass.second_offset_dichotomy
+#print axioms Erdos460.GapMass.blocker_not_dvd_n_of_lt
+#print axioms Erdos460.GapMass.forcedWeight_gt_of_second_offset
+#print axioms Erdos460.GapMass.not_mem_roughSet_of_prime_dvd
+#print axioms Erdos460.GapMass.rough_offsets_lt_two_mul_eq
+#print axioms Erdos460.GapMass.prime_of_mem_roughSet_lt_sq
+#print axioms Erdos460.GapMass.rough_offsets_lt_eq_of_kill
+#print axioms Erdos460.GapMass.exists_blocker_of_prime_not_mem_roughSet
+#print axioms Erdos460.GapMass.sq_sub_mem_roughSet_of_kill
+#print axioms Erdos460.GapMass.one_add_inv_add_inv_sq_le_forcedWeight_of_kill
+#print axioms Erdos460.GapMass.not_exists_rough_blocker_32
