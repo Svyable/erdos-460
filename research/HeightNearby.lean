@@ -24,7 +24,7 @@ theorem interval_band {X H b : ℕ} (hb : 2 ≤ b) (hH : 2^(6*b^2) ≤ H) (hx : 
       change H*V Y/4 = _
       have hc'' : ((band b).card:ℝ) = Y/2 := by linarith
       rw [hc'']
-      field_simp
+      field_simp; norm_num
     _ ≤ _ := by
       refine sum_le_sum fun a ha => ?_
       have h1 : 2^(b-1) ≤ a ∧ a < Y := mem_Ico.mp ha
@@ -44,7 +44,7 @@ theorem interval_band {X H b : ℕ} (hb : 2 ≤ b) (hH : 2^(6*b^2) ≤ H) (hx : 
             by_contra! h
             apply (mem_filter.mp hi).2.2 p (Nat.mem_primesLE.mpr ⟨by omega,hp⟩)
             rwa [one_mul,show X-a+i=X+i-a by omega]
-          rw [pay,if_pos hr]
+          rw [pay,ite_eq_left hr]
           exact one_div_le_one_div_of_le (by exact_mod_cast h0) (by exact_mod_cast h1.2.le)
         _ ≤ _ := sum_le_sum_of_subset_of_nonneg (filter_subset _ _) (fun _ _ _ => pay_nonneg _ _)
 
@@ -125,7 +125,7 @@ theorem near_all (hm : Erdos460.DensityOne.MertensLower) (C : ℝ) :
     rw [V_eq_prod]
     unfold r
     push_cast at h
-    refine (show c / Real.log 2 / b ≤ c / ((b:ℝ)*Real.log 2) from le_of_eq (by ring)).trans (h.trans_eq ?_)
+    refine (show c / Real.log 2 / b ≤ c / ((b:ℝ)*Real.log 2) from le_of_eq (by rw [div_div,mul_comm (Real.log 2)])).trans (h.trans_eq ?_)
     · refine prod_congr rfl fun p hp => ?_
       have hp' : (p:ℝ) ≠ 0 := by exact_mod_cast (Nat.mem_primesLE.mp hp).2.ne_zero
       field_simp

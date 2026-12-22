@@ -56,7 +56,7 @@ theorem off_mean {Z H Y b a : ℕ} (hb : 2 ≤ b) (hH : 2^(6*b^2) ≤ H)
         · rw [he] at hd
           exact (mem_filter.mp hi).2.2 p (mem_sdiff.mpr ⟨Nat.mem_primesLE.mpr
             ⟨by omega,hp⟩,fun e => hZ (Nat.mem_primesLE.mp e).1⟩) hd
-      rw [pay,if_pos hr]
+      rw [pay,ite_eq_left hr]
       exact one_div_le_one_div_of_le (by exact_mod_cast ha) (by exact_mod_cast haY.le)
     _ ≤ _ := sum_le_sum_of_subset_of_nonneg (filter_subset _ _) (fun i _ _ => pay_nonneg _ _)
 
@@ -96,7 +96,7 @@ theorem band_mean {u Z H b : ℕ} (hu : 2 ≤ u) (hz : Z = 2^u) (hb : 6*u^2 < b)
       have hY : (Y:ℝ) = 2*X := by rw [he,Nat.cast_add]; ring
       rw [hv,hY]
       have hx' : (0:ℝ)<X := by exact_mod_cast hx
-      field_simp
+      field_simp; norm_num
     _ ≤ T.card * (H*den R/2/Y) := by rw [hc]; exact mul_le_mul_of_nonneg_right hS (by positivity)
     _ = ∑ _a ∈ T, (H:ℝ)*den R/2/Y := by rw [sum_const,nsmul_eq_mul]
     _ ≤ ∑ a ∈ T, ∑ i ∈ range H, pay (point Z H i) a := by

@@ -161,7 +161,7 @@ theorem trap_tail (hm : MertensLower) (K : ℕ) (C : ℝ) :
     rw [V_eq_prod]
     unfold r
     push_cast at h
-    refine (show c / Real.log 2 / b ≤ c / ((b:ℝ)*Real.log 2) from le_of_eq (by ring)).trans (h.trans_eq ?_)
+    refine (show c / Real.log 2 / b ≤ c / ((b:ℝ)*Real.log 2) from le_of_eq (by rw [div_div,mul_comm (Real.log 2)])).trans (h.trans_eq ?_)
     · refine prod_congr rfl fun p hp => ?_
       have hp' : (p:ℝ) ≠ 0 := by exact_mod_cast (Nat.mem_primesLE.mp hp).2.ne_zero
       field_simp
