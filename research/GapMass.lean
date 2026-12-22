@@ -477,6 +477,60 @@ theorem prime_of_mem_roughSet_lt_two_mul {n p a : ℕ}
     _ = a := by rw [mul_comm]; exact hk.symm
   exact not_mem_roughSet_of_minFac_lt hmin ha han (by omega) hmem
 
+/-- A prime offset dividing `n` blocks itself: `r ∣ n - r` with `r ≤ r`,
+so `n - r` is not rough. This is the adversary's move in the prime-offset
+residue game: to kill a prime offset `r` in `(p, 2p)`, where `p` is the
+least prime nondivisor of `n`, it suffices to also divide `n` by `r`
+itself — a larger blocker than every prime below `p`. -/
+theorem not_mem_roughSet_of_prime_dvd {n r : ℕ} (hr : r.Prime)
+    (hd : r ∣ n) (hlt : r < n) : n - r ∉ roughSet n := by
+  classical
+  intro hmem
+  have hrough : Rough (n - r) (n - (n - r)) := (Finset.mem_filter.mp hmem).2
+  rw [show n - (n - r) = r by omega] at hrough
+  rcases hrough with h1 | hgt
+  · have : r ∣ 1 := by
+      have h := Nat.dvd_sub hd (Nat.dvd_refl r)
+      rwa [h1] at h
+    exact hr.not_dvd_one this
+  · exact absurd (hgt r hr (Nat.dvd_sub hd (Nat.dvd_refl r))) (by omega)
+
+/-- The adversary wins the whole `(p, 2p)` window: if every prime below
+`p` divides `n`, `p` does not, and every prime strictly between `p` and
+`2p` also divides `n` (the skip-`p` primorial shape, e.g. the product of
+all primes `< 2p` other than `p`), then the only rough offsets below `2p`
+are the top translate `1` and `p` itself. Composites below `2p` die by
+their least prime factor, primes in `(1, p)` by the exact gap, and
+primes in `(p, 2p)` block themselves. So no second forced offset exists
+in `(p, 2p)` in general: the `1 + 1 / p` floor cannot be improved from
+this window alone. The window is sharp — rough offsets at or above `2p`
+return in the controls (`check_gap_mass.py`: skip-`p` primorials have
+rough prime offsets in `(2p, 3p)`), and the plain primorial (primes
+below `p` only) leaves every prime in `(p, 2p)` rough in the same
+controls, so the extra divisibility is load-bearing. -/
+theorem rough_offsets_lt_two_mul_eq {n p a : ℕ} (hp : p.Prime)
+    (hpn : ¬ p ∣ n) (hmin : ∀ q : ℕ, q.Prime → q < p → q ∣ n)
+    (hkill : ∀ r : ℕ, r.Prime → p < r → r < 2 * p → r ∣ n)
+    (hlt : p < n) (ha : a < 2 * p) :
+    n - a ∈ roughSet n ↔ a = 1 ∨ a = p := by
+  classical
+  constructor
+  · intro hmem
+    rcases prime_of_mem_roughSet_lt_two_mul hmin hmem ha with h1 | hprime
+    · exact Or.inl h1
+    · rcases lt_trichotomy a p with hlt' | heq | hgt
+      · exact absurd hmem
+          (not_mem_roughSet_of_between_one_and_least_nondivisor hp hmin hlt
+            hprime.one_lt hlt')
+      · exact Or.inr heq
+      · have hi := Finset.mem_Ico.mp (Finset.mem_filter.mp hmem).1
+        exact absurd hmem
+          (not_mem_roughSet_of_prime_dvd hprime (hkill a hprime hgt ha)
+            (by omega))
+  · rintro (rfl | rfl)
+    · exact top_mem_roughSet (by have := hp.two_le; omega)
+    · exact sub_least_nondivisor_mem_roughSet hp hpn hmin hlt
+
 /-- Corollary in loss coordinates: the gap loss never reaches the full
 harmonic weight; it falls short by at least the forced floor. -/
 theorem loss_add_one_le {n : ℕ} (hn : 2 ≤ n) :
@@ -513,3 +567,5 @@ end Erdos460.GapMass
 #print axioms Erdos460.GapMass.not_mem_roughSet_of_between_one_and_least_nondivisor
 #print axioms Erdos460.GapMass.not_mem_roughSet_of_minFac_lt
 #print axioms Erdos460.GapMass.prime_of_mem_roughSet_lt_two_mul
+#print axioms Erdos460.GapMass.not_mem_roughSet_of_prime_dvd
+#print axioms Erdos460.GapMass.rough_offsets_lt_two_mul_eq
