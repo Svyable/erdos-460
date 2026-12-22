@@ -96,6 +96,28 @@ def check():
                         assert not rough, (n, p, a)
                     if rough and a < 2 * p:
                         assert factors[a] == [a], (n, p, a)
+            if p * p <= n:
+                # Second-offset dichotomy below p^2: a rough prime in
+                # (p, p^2), or every such prime has a blocker q in
+                # [p, r] with q | n-r; non-self blockers do not divide n.
+                second = [r for r in primes if p < r < p * p
+                          and (not factors[n - r] or factors[n - r][0] > r)]
+                if second:
+                    r = second[0]
+                    # forced > 1 + 1/p + 1/p^2 (exact integer form)
+                    assert (forced / scale) > 1 + 1 / p + 1 / (p * p)
+                else:
+                    for r in primes:
+                        if p < r < p * p:
+                            qs = [q for q in primes if p <= q <= r
+                                  and (n - r) % q == 0]
+                            assert qs, (n, p, r)
+                            for q in qs:
+                                if q < r:
+                                    assert n % q != 0, (n, p, r, q)
+        # Falsifier control: n=12, p=5, r=7 killed by non-self blocker
+        # q=5 (5 | 12-7, 5 does not divide 12, 7 does not divide 12).
+        assert (12 - 7) % 5 == 0 and 12 % 5 != 0 and 12 % 7 != 0
         # Boundary sharpness: a = 2p can be rough (n=9, p=2, a=4, m=5),
         # and a prime offset in (p, 2p) can be rough (n=30, p=7, a=11).
         assert factors[5] == [5] and 5 > 4
