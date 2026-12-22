@@ -6,6 +6,13 @@ on:
       - 'research/ExceptionBand.lean'
       - 'research/ExceptionGrowth.lean'
       - 'research/LargeLabel.lean'
+      - 'research/ChronologyArithmetic.lean'
+      - 'research/ChronologicalPincer.lean'
+      - 'research/LargeLabelDecay.lean'
+      - 'research/WheelChronologyCore.lean'
+      - 'research/WheelChronologyUniform.lean'
+      - 'research/check_chronological_pincer.py'
+      - 'research/CHRONOLOGICAL-PINCER.md'
       - 'research/CumulativeEscape.lean'
       - 'research/SixReturns.lean'
       - 'research/check_exception_pincer.py'
@@ -17,6 +24,13 @@ on:
       - 'research/ExceptionBand.lean'
       - 'research/ExceptionGrowth.lean'
       - 'research/LargeLabel.lean'
+      - 'research/ChronologyArithmetic.lean'
+      - 'research/ChronologicalPincer.lean'
+      - 'research/LargeLabelDecay.lean'
+      - 'research/WheelChronologyCore.lean'
+      - 'research/WheelChronologyUniform.lean'
+      - 'research/check_chronological_pincer.py'
+      - 'research/CHRONOLOGICAL-PINCER.md'
       - 'research/CumulativeEscape.lean'
       - 'research/SixReturns.lean'
       - 'research/check_exception_pincer.py'
@@ -88,3 +102,39 @@ jobs:
           printf 'import research.ExceptionBand\nexample : Erdos460.ExceptionPincer.oddEuler 1 ^ 2 ≤ 2 := by norm_num [Erdos460.ExceptionPincer.oddEuler, Finset.prod_range_succ]\n' > BadPincer.lean
           if lake env lean BadPincer.lean > bad.log 2>&1; then exit 1; fi
           grep -q 'unsolved goals' bad.log
+
+      - name: Chronology and delayed-wheel kernel replay
+        run: |
+          set -euo pipefail
+          for m in ChronologyArithmetic LargeLabelDecay ChronologicalPincer WheelChronologyCore WheelChronologyUniform; do
+            if grep -En '\b(sorry|sorryAx|admit|native_decide)\b|^[[:space:]]*(axiom|constant)[[:space:]]' "research/$m.lean"; then exit 1; fi
+            lake env lean -DwarningAsError=true -o ".lake/build/lib/lean/research/$m.olean" "research/$m.lean" | tee "$m.log"
+            lake env leanchecker -v "research.$m"
+          done
+          python3 - <<'PY'
+          import re
+          expected = {
+              'ChronologyArithmetic': {'complete_slots','slots_bound','ratio19_fails'},
+              'LargeLabelDecay': {'large_probe_decay'},
+              'ChronologicalPincer': {'fiber18_bound','ledger18','far18_only','combined18_diverges','distant18_subset','residual18_growth','residual18_blockers'},
+              'WheelChronologyCore': {'wheel_residue_card','periodic_wheel_count','finite_wheel_charge'},
+              'WheelChronologyUniform': {'uniform_delayed_wheel'},
+          }
+          for module, names in expected.items():
+              rows = re.findall(r"'Erdos460\.(?:Chronology|LargeLabel)\.(\w+)' depends on axioms: \[([^\]]*)\]", open(module+'.log').read())
+              if len(rows)!=len(names) or {n for n,_ in rows}!=names: raise RuntimeError((module,rows))
+              for n, axioms in rows:
+                  if not set(filter(None,axioms.split(', '))) <= {'propext','Classical.choice','Quot.sound'}: raise RuntimeError((n,axioms))
+          PY
+          python3 research/check_chronological_pincer.py
+          python3 -O research/check_chronological_pincer.py
+          cat > BadChronology.lean <<'LEAN'
+          import research.ChronologyArithmetic
+          open Finset
+          set_option maxRecDepth 100000 in
+          set_option maxHeartbeats 0 in
+          example : (∑ j ∈ range 100, if (j+1)%3=0 then 0 else 1/((100:ℚ)/18+(j:ℚ)+1)) ≤ (39/20:ℚ) := by
+            exact le_of_lt Erdos460.Chronology.ratio19_fails
+          LEAN
+          if lake env lean BadChronology.lean > bad-chron.log 2>&1; then exit 1; fi
+          grep -qi 'type mismatch' bad-chron.log
