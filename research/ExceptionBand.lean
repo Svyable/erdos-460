@@ -50,7 +50,10 @@ theorem small_euler_sq (E : Finset ℕ) (Y : ℕ)
     refine mem_image.mpr ⟨(p-3)/2,mem_range.mpr (by unfold J; omega),by omega⟩
   have bound : (∏ p ∈ E, (p:ℝ)/((p:ℝ)-1)) ≤
       ∏ p ∈ insert 2 O, (p:ℝ)/((p:ℝ)-1) := by
-    apply prod_le_prod_of_subset_of_one_le sub
+    apply prod_le_prod_of_subset_of_one_le₀ sub
+    · intro p hp
+      have hr : 1 < (p:ℝ) := by exact_mod_cast (hE p hp).1.one_lt
+      positivity
     intro p hp _
     have h : 2 ≤ p := by
       rcases mem_insert.mp hp with rfl | mem
@@ -158,7 +161,11 @@ theorem moving_pincer {n s D Y K : ℕ} {A : Finset ℕ}
   have l := height_distant_mass (P := P) G hs lo hi (by omega) pr height
   have b : 4*∑ p ∈ P, 1/(p:ℝ) ≤
       400*(weight n A + SixReturns.mass s (SixReturns.distant n s D A) + 102)
-        + 4*(K:ℝ)/(Y:ℝ) := by linarith
+        + 4*(K:ℝ)/(Y:ℝ) := by
+    have key : 4*∑ p ∈ P, 1/(p:ℝ) =
+        400*((∑ p ∈ P, 1/(p:ℝ)) - (K:ℝ)/(Y:ℝ))/100 + 4*(K:ℝ)/(Y:ℝ) := by ring
+    rw [key]
+    linarith [l]
   exact (harmonic_band D Y).trans (mul_le_mul_of_nonneg_left (Real.exp_le_exp.mpr b) (by positivity))
 
 end Erdos460.ExceptionPincer
