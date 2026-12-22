@@ -29,10 +29,11 @@ jobs:
       - name: Check distinct expiry times at the same endpoint
         run: |
           set -euo pipefail
-          for m in DeepBlocks Distinct Banach ExpiryBarrier; do
+          for m in HeightSieve DeepBlocks Distinct Banach ExpiryBarrier; do
             lake env lean -DwarningAsError=true -o ".lake/build/lib/lean/research/$m.olean" "research/$m.lean" | tee "$m.log"
             test "$(grep -Ec "depends on axioms: \[propext,( Classical.choice,)? Quot.sound\]$" "$m.log")" = "$(grep -c "^#print axioms" research/$m.lean)"
           done
+          lake env leanchecker -v research.HeightSieve
           lake env leanchecker -v research.Banach
           lake env leanchecker -v research.ExpiryBarrier
           cat > Negative.lean <<'LEAN'
