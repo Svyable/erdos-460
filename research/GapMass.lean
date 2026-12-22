@@ -836,6 +836,29 @@ example : gate 45 3 := by
 
 example : ¬ gate 45 5 := fun h => h.2 3 (by decide) (by decide) (by decide) (by decide)
 
+/-- FALSIFIER for rough-blocker pricing: a killed prime offset need not
+have a *rough* blocker. At `n = 32` (least prime nondivisor `p = 3`),
+prime offset `r = 7` is killed by blocker `q = 5` (`5 ∣ 32 - 7`), but
+offset `5` is itself not rough (`3 ∣ 32 - 5 = 27`), and the only other
+candidate `q = 3` does not divide `32 - 7 = 25`. So kill capacity cannot
+be priced by charging each killed prime to a rough prime below it; the
+blocker chain `7 ← 5 ← 3` does not compose residues. Pricing must use
+all prime nondivisors `q` (rough or killed), not rough ones only. -/
+theorem not_exists_rough_blocker_32 :
+    ¬ ∃ q : ℕ, q.Prime ∧ 3 ≤ q ∧ q < 7 ∧ q ∣ 32 - 7 ∧
+      32 - q ∈ roughSet 32 := by
+  rintro ⟨q, hq, h3, h7, hd, hmem⟩
+  interval_cases q
+  · norm_num at hd
+  · norm_num at hq
+  · have hrough : Rough (32 - 5) (32 - (32 - 5)) :=
+      (Finset.mem_filter.mp hmem).2
+    rcases hrough with h1 | hgt
+    · norm_num at h1
+    · have := hgt 3 (by norm_num) (by norm_num)
+      norm_num at this
+  · norm_num at hq
+
 end Erdos460.GapMass
 
 #print axioms Erdos460.GapMass.gate_iff
@@ -864,3 +887,4 @@ end Erdos460.GapMass
 #print axioms Erdos460.GapMass.exists_blocker_of_prime_not_mem_roughSet
 #print axioms Erdos460.GapMass.sq_sub_mem_roughSet_of_kill
 #print axioms Erdos460.GapMass.one_add_inv_add_inv_sq_le_forcedWeight_of_kill
+#print axioms Erdos460.GapMass.not_exists_rough_blocker_32
