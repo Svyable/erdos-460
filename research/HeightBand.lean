@@ -16,7 +16,7 @@ theorem point_large (Z H i : ℕ) : H ≤ point Z H i :=
   (Nat.le_mul_of_pos_right H (primorial_pos _)).trans (Nat.le_add_right _ _)
 
 theorem off_mean {Z H Y b a : ℕ} (hb : 2 ≤ b) (hH : 2^(6*b^2) ≤ H)
-    (hy : Y = 2^b) (hz : Z ≤ Y) (ha : 0 < a) (haY : a < Y)
+    (hy : Y = 2^b) (ha : 0 < a) (haY : a < Y)
     (hf : ∀ p ∈ Nat.primesLE Z, ¬p ∣ a) :
     (H:ℝ)*den (Y.primesLE \ Z.primesLE)/2 / Y ≤
       ∑ i ∈ range H, pay (point Z H i) a := by
@@ -102,7 +102,7 @@ theorem band_mean {u Z H b : ℕ} (hu : 2 ≤ u) (hz : Z = 2^u) (hb : 6*u^2 < b)
     _ ≤ ∑ a ∈ T, ∑ i ∈ range H, pay (point Z H i) a := by
       refine sum_le_sum fun a ha => ?_
       have ha' : X ≤ a ∧ a < Y := mem_Ico.mp (ht ha)
-      apply off_mean (b:=b) (by nlinarith) hH rfl hZ (hx.trans_le ha'.1) ha'.2
+      apply off_mean (b:=b) (by nlinarith) hH rfl (hx.trans_le ha'.1) ha'.2
       obtain ⟨i,hi,rfl⟩ := mem_image.mp ha
       simpa only [one_mul] using (mem_filter.mp hi).2.2
     _ ≤ _ := sum_le_sum_of_subset_of_nonneg ht (fun _ _ _ => sum_nonneg fun _ _ => pay_nonneg _ _)
