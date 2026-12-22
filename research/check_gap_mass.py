@@ -68,6 +68,24 @@ def check():
             assert 5*forced == 6*scale and 3*forced < 4*scale
         if n == 12:
             assert 3*forced < 4*scale
+        # Unified least-nondivisor floor: p = least prime not dividing n,
+        # p < n implies forced >= 1 + 1/p. Sharp at n=6 (p=5, forced=6/5);
+        # p<n essential: n=2 has p=3 and forced=1 < 4/3 (falsifier).
+        if n >= 2:
+            p = next(q for q in primes + [1009] if n % q != 0)
+            if p < n:
+                assert forced * p >= (p + 1) * scale, (n, p)
+            if n == 6:
+                assert p == 5 and forced * 5 == 6 * scale
+            if p < n:
+                # Exact gap: no rough offset in (1, p); offset p is rough.
+                for a in range(2, p):
+                    m = n - a
+                    assert factors[m] and factors[m][0] <= a, (n, p, a)
+                m = n - p
+                assert not factors[m] or factors[m][0] > p, (n, p)
+            if n == 2:
+                assert p == 3 and forced == scale and 3 * forced < 4 * scale
         count += len(charged)
     print(tests, "prime divisor checks,", count, "charges across 513 endpoints")
 

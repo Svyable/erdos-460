@@ -334,6 +334,89 @@ theorem four_thirds_le_forcedWeight_of_even {n : ℕ} (hn : 4 ≤ n)
   exact Finset.sum_le_sum_of_subset_of_nonneg hsub
     (fun m _ _ => by positivity)
 
+/-- The offset at the least prime not dividing `n` is always rough:
+a prime divisor `q ≤ p` of `n - p` either is `p`, forcing `p ∣ n`, or is
+smaller, hence divides `n` by minimality and then divides `p`. This is
+the mechanism behind the `3/2` (odd `n`, `p = 2`), `4/3` (even `n`,
+`3 ∤ n`, `p = 3`) and `6/5` (`6 ∣ n`, `5 ∤ n`, `p = 5`) floors above,
+and it explains the primorial stall: when every small prime divides `n`
+the least nondivisor is large, so this floor tends to `1` and cannot by
+itself give a uniform constant above `1`. -/
+theorem sub_least_nondivisor_mem_roughSet {n p : ℕ} (hp : p.Prime)
+    (hpn : ¬ p ∣ n) (hmin : ∀ q : ℕ, q.Prime → q < p → q ∣ n)
+    (hlt : p < n) : n - p ∈ roughSet n := by
+  classical
+  have hp2 := hp.two_le
+  refine Finset.mem_filter.mpr ⟨Finset.mem_Ico.mpr ⟨by omega, by omega⟩, ?_⟩
+  rw [show n - (n - p) = p by omega]
+  by_cases h : n - p = 1
+  · exact Or.inl h
+  · refine Or.inr fun q hq hd => ?_
+    by_contra hnot
+    have hle : q ≤ p := Nat.le_of_not_lt hnot
+    rcases lt_or_eq_of_le hle with hqp | heq
+    · have hqdvd : q ∣ p := by
+        have h1 : q ∣ n - (n - p) := Nat.dvd_sub (hmin q hq hqp) hd
+        rwa [show n - (n - p) = p by omega] at h1
+      have he : p = q := (hp.dvd_iff_eq hq.ne_one).mp hqdvd
+      omega
+    · have hd' : p ∣ n - p := heq ▸ hd
+      exact hpn (by
+        have h1 : p ∣ n - p + p := Nat.dvd_add hd' (Nat.dvd_refl p)
+        rwa [show n - p + p = n by omega] at h1)
+
+/-- Unified forced floor `1 + 1 / p` at the least prime nondivisor `p`
+of `n` (top translate plus offset `p`). Sharp at `n = 6`, `p = 5`,
+where the forced weight is exactly `6 / 5`. The hypothesis `p < n` is
+essential: at `n = 2` the least nondivisor is `3` and the forced weight
+is `1 < 4 / 3` (falsifier control in `check_gap_mass.py`). A floor only:
+it does not settle part (iii), whose wall remains
+`weight (Ico 1 n) - squareLoss n → ∞`. -/
+theorem one_add_inv_le_forcedWeight_of_least_nondivisor {n p : ℕ}
+    (hp : p.Prime) (hpn : ¬ p ∣ n)
+    (hmin : ∀ q : ℕ, q.Prime → q < p → q ∣ n) (hlt : p < n) :
+    1 + 1 / (p : ℝ) ≤ ProblemSpec.forcedWeight n := by
+  classical
+  have htop : n - 1 ∈ roughSet n := top_mem_roughSet (by
+    have := hp.two_le; omega)
+  have hsub : ({n - 1, n - p} : Finset ℕ) ⊆ roughSet n := by
+    intro m hm
+    simp only [Finset.mem_insert, Finset.mem_singleton] at hm
+    rcases hm with rfl | rfl
+    · exact htop
+    · exact sub_least_nondivisor_mem_roughSet hp hpn hmin hlt
+  unfold ProblemSpec.forcedWeight weight
+  have hsum : ∑ m ∈ ({n - 1, n - p} : Finset ℕ), (1 : ℝ) / ((n - m : ℕ) : ℝ)
+      = 1 + 1 / (p : ℝ) := by
+    rw [Finset.sum_pair (by have := hp.two_le; omega : n - 1 ≠ n - p),
+      show n - (n - 1) = 1 by omega, show n - (n - p) = p by omega]
+    norm_num
+  rw [← hsum]
+  exact Finset.sum_le_sum_of_subset_of_nonneg hsub
+    (fun m _ _ => by positivity)
+
+/-- Converse gap: no offset strictly between `1` and the least prime
+nondivisor `p` is rough. The least prime factor of such an offset `a`
+is `< p`, hence divides `n`, and divides `a`, so it divides `n - a`
+while being `≤ a`. Together with the previous theorem, `p` is exactly
+the first rough offset after the top translate — the primorial gap is
+exact, not approximate. -/
+theorem not_mem_roughSet_of_between_one_and_least_nondivisor {n p a : ℕ}
+    (_hp : p.Prime) (hmin : ∀ q : ℕ, q.Prime → q < p → q ∣ n)
+    (hlt : p < n) (ha1 : 1 < a) (hap : a < p) :
+    n - a ∉ roughSet n := by
+  classical
+  intro hmem
+  have hrough : Rough (n - a) (n - (n - a)) := (Finset.mem_filter.mp hmem).2
+  rw [show n - (n - a) = a by omega] at hrough
+  have hq : a.minFac.Prime := Nat.minFac_prime (by omega)
+  have hqle : a.minFac ≤ a := Nat.minFac_le (by omega)
+  have hqdvd : a.minFac ∣ n - a :=
+    Nat.dvd_sub (hmin a.minFac hq (by omega)) (Nat.minFac_dvd a)
+  rcases hrough with h1 | hgt
+  · omega
+  · exact absurd (hgt a.minFac hq hqdvd) (by omega)
+
 /-- Corollary in loss coordinates: the gap loss never reaches the full
 harmonic weight; it falls short by at least the forced floor. -/
 theorem loss_add_one_le {n : ℕ} (hn : 2 ≤ n) :
@@ -365,3 +448,6 @@ end Erdos460.GapMass
 #print axioms Erdos460.GapMass.three_halves_le_forcedWeight_of_odd
 #print axioms Erdos460.GapMass.loss_add_one_le
 #print axioms Erdos460.GapMass.four_thirds_le_forcedWeight_of_even
+#print axioms Erdos460.GapMass.sub_least_nondivisor_mem_roughSet
+#print axioms Erdos460.GapMass.one_add_inv_le_forcedWeight_of_least_nondivisor
+#print axioms Erdos460.GapMass.not_mem_roughSet_of_between_one_and_least_nondivisor
