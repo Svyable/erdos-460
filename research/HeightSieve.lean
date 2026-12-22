@@ -102,7 +102,7 @@ theorem remainder (A B H : ℕ) (s : Finset ℕ) (d l : ℕ) (hd : 0 < d) (ha : 
       have h2 : 1 ≤ cost T := by
         calc
           (1:ℝ) = ∏ _q ∈ T, (1:ℝ) := by simp
-          _ ≤ cost T := prod_le_prod (fun _ _ => by norm_num) (fun _ _ => le_add_of_nonneg_right (by positivity))
+          _ ≤ cost T := prod_le_prod₀ (fun _ _ => by norm_num) (fun _ _ => le_add_of_nonneg_right (by positivity))
       have sub : sift A B H d T ⊆ sift A B H d ∅ := by
         intro i hi
         obtain ⟨h,h',_⟩ := mem_filter.mp hi

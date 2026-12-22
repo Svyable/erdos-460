@@ -57,6 +57,7 @@ jobs:
           grep 'is false' bad.log
           python3 -O research/check_distinct.py
           python3 -O research/check_banach.py
+          python3 -O research/check_height_tail.py
       - name: Discharge Mertens and replay unconditional endpoint
         run: |
           set -euo pipefail
