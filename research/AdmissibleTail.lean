@@ -62,7 +62,7 @@ theorem interval_sieve_bound (A : Finset ℕ) (hA : (A : Set ℕ).Pairwise Nat.C
   have hc : (A.card : ℝ) ≤ z + ((siftedInterval L Y (z : ℝ)).card : ℝ) := by
     exact_mod_cast interval_card_le A hA L Y z hI
   have hz' : (1 : ℝ) < z := by exact_mod_cast hz
-  exact hc.trans (add_le_add_left (siftedInterval_card_le L Y hL hY hz') _)
+  exact hc.trans (add_le_add_right (siftedInterval_card_le L Y hL hY hz') (z : ℝ))
 
 /-- Generic endpoint transfer, with the uniform tail estimate left explicit. -/
 theorem diverges_iff_prefix (b : Bool) (w u : ℕ → Finset ℕ → ℝ) (D : ℝ)
