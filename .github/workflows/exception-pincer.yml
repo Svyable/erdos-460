@@ -1,0 +1,69 @@
+name: 460 weighted exception pincer
+on:
+  pull_request:
+    paths:
+      - 'research/ExceptionPincer.lean'
+      - 'research/ExceptionBand.lean'
+      - 'research/CumulativeEscape.lean'
+      - 'research/SixReturns.lean'
+      - 'research/check_exception_pincer.py'
+      - '.github/workflows/exception-pincer.yml'
+      - 'lean-toolchain'
+  push:
+    paths:
+      - 'research/ExceptionPincer.lean'
+      - 'research/ExceptionBand.lean'
+      - 'research/CumulativeEscape.lean'
+      - 'research/SixReturns.lean'
+      - 'research/check_exception_pincer.py'
+      - '.github/workflows/exception-pincer.yml'
+      - 'lean-toolchain'
+  workflow_dispatch:
+permissions:
+  contents: read
+jobs:
+  verify:
+    runs-on: ubuntu-latest
+    timeout-minutes: 30
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1
+        with:
+          ref: ${{ github.event.pull_request.head.sha || github.sha }}
+          persist-credentials: false
+      - uses: leanprover/lean-action@38fbc41a8c28c4cbaec22d7f7de508ec2e7c0dd9
+        with:
+          build: false
+          test: false
+      - name: Lean and independent kernel replay
+        run: |
+          set -euo pipefail
+          test "$(git rev-parse HEAD)" = "${{ github.event.pull_request.head.sha || github.sha }}"
+          lake build ProblemSpec Oscillation WeightedDivisorBudget
+          mkdir -p .lake/build/lib/lean/research
+          r=research/ExceptionPincer.lean
+          if grep -En '\b(sorry|sorryAx|admit|native_decide)\b|^[[:space:]]*(axiom|constant)[[:space:]]' "$r"; then exit 1; fi
+          lake env lean -DwarningAsError=true -o .lake/build/lib/lean/research/CumulativeEscape.olean research/CumulativeEscape.lean
+          lake env lean -DwarningAsError=true -o .lake/build/lib/lean/research/SixReturns.olean research/SixReturns.lean
+          lake env lean -DwarningAsError=true -o .lake/build/lib/lean/research/ExceptionPincer.olean "$r" | tee pincer.log
+          lake env leanchecker -v research.ExceptionPincer
+          lake env lean -DwarningAsError=true -o .lake/build/lib/lean/research/ExceptionBand.olean research/ExceptionBand.lean | tee band.log
+          lake env leanchecker -v research.ExceptionBand
+          python3 - <<'PY'
+          import re
+          rows = re.findall(r"'Erdos460\.ExceptionPincer\.(\w+)' depends on axioms: \[([^\]]*)\]",open("pincer.log").read())
+          assert len(rows)==9 and {x for x,_ in rows} == {'smooth_bill_euler','rough_cap_euler','euler_cap_exp','rough_cap_weighted','height_card','height_holes','height_distant_mass','zero_center_prefix','weighted_holes_not_enough'}
+          for _,s in rows:
+              assert set(filter(None,s.split(', '))) <= {'propext','Classical.choice','Quot.sound'}
+          PY
+          python3 - <<'PY'
+          import re
+          rows = re.findall(r"'Erdos460\.ExceptionPincer\.(\w+)' depends on axioms: \[([^\]]*)\]",open("band.log").read())
+          assert len(rows)==4 and {x for x,_ in rows} == {'oddEuler_sq','small_euler_sq','harmonic_band','moving_pincer'}
+          for _,s in rows:
+              assert set(filter(None,s.split(', '))) <= {'propext','Classical.choice','Quot.sound'}
+          PY
+          python3 research/check_exception_pincer.py
+          python3 -O research/check_exception_pincer.py
+          printf 'import research.ExceptionPincer\nexample : (2:ℕ) ≤ 1 := by decide\n' > BadPincer.lean
+          if lake env lean BadPincer.lean > bad.log 2>&1; then exit 1; fi
+          grep -q 'decide' bad.log
