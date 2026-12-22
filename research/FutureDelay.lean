@@ -35,8 +35,9 @@ private theorem one_label {n s D T m q B : ℕ} {S : Finset ℕ}
       · exact l
       · have := Nat.le_of_dvd (by omega : 0 < n-(s+r)-(n-(s+p))) (Nat.dvd_sub b a)
         omega
-    · exact separated (D := T) (n := n) (s := s) (q := q) (by omega)
-        (pd.trans dt) (rd.trans dt) (kp.2.resolve_left u) (kr.2.resolve_left (mt heq.mpr u))
+    · obtain ⟨i,li,di⟩ := kp.2.resolve_left u
+      obtain ⟨j,lj,dj⟩ := kr.2.resolve_left (mt heq.mpr u)
+      exact separated (q := q) hi pd rd ⟨i,dt.trans_lt li,di⟩ ⟨j,dt.trans_lt lj,dj⟩
   have card : S.card ≤ 2 := by
     have a : S.image F ⊆ (univ : Finset Bool) := subset_univ _
     simpa [card_image_of_injOn inj] using card_le_card a

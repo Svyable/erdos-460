@@ -99,7 +99,7 @@ theorem hard_intervals (C : ℝ) (K : ℕ) :
         rcases mem_insert.mp hm with e | z
         · omega
         · exact (mem_Ico.mp (G.1.1 z)).2.le
-      have jh := mem_Icc.mp hj
+      have jh : 1 ≤ j ∧ j ≤ 6 := mem_Icc.mp hj
       have qpos := pq.pos
       have pos : 0 < 2*j*q := by
         have : 0 < j := by omega
