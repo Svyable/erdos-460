@@ -60,6 +60,16 @@ def run():
             for h in range(1,6):
                 W = [t-p for p in primes if p>5]
                 check(weight(t-h,W) >= sum((F(1,p) for p in primes if p>5), F()))
+    for k,n in [(1,6),(2,30030)]:
+        caps = {}
+        for m in range(2,n):
+            q = least(m)
+            if 1 < n-m < q:
+                caps[m+q] = caps.get(m+q, F()) + F(1,n-m)
+        check(all(k*w <= 1 for w in caps.values()))
+        # Including offset 1 defeats the cap at k=2.
+        if k==2:
+            check(k*F(1,1)>1 and least(n-1)>1)
     print(N-1,'endpoints,',checks,'tail transports, 12 CRT centers')
 
 if __name__ == '__main__':

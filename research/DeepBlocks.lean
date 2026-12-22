@@ -205,6 +205,8 @@ theorem past_le {n t D : ℕ} (h : n ≤ t) (hd : t ≤ n+D) :
     · exact Or.inr fun p hp hpm => lt_of_le_of_lt (Nat.sub_le_sub_right h m) (hr p hp hpm)
   calc
     past t D ≤ weight n S := by
+      change weight t S ≤ weight n S
+      unfold weight
       apply Finset.sum_le_sum
       intro m hm
       have := (hs m hm).1
@@ -264,9 +266,84 @@ theorem sparse_iff (b : Bool) (r : ℕ) (D : ℕ → ℕ) (hd : ∀ i, 0 < D i) 
       exact dvd_add (Nat.dvd_sub_mod _) (dvd_refl _)
     exact (hK (n+D i-u) (by omega) ht).trans_le (past_le (by omega) (by omega))
 
+
+/-- At n = primorial (4^k), the entire nontrivial contribution from
+one future expiry time is at most 1/k. This is uniform in T. -/
+theorem expiry_cap {n T k : ℕ} (hn : n = primorial (4^k))
+    (P : Finset ℕ) (h : ∀ p ∈ P, Live n (T,p) ∧ 1 < n-(T-p)) :
+    (k : ℝ) * (∑ p ∈ P, (1:ℝ) / ((n-(T-p) : ℕ) : ℝ)) ≤ 1 := by
+  let H : ℕ := 4^k
+  have hH : 0 < H := pow_pos (by decide) _
+  have row : ∀ p ∈ P, p.Prime ∧ p ∣ T ∧ H < n-(T-p) ∧ n-(T-p) < p ∧ T < 2*n := by
+    intro p hp
+    obtain ⟨hl,ha⟩ := h p hp
+    change p < T ∧ T-p < n ∧ n < T ∧ (T-p).minFac = p at hl
+    obtain ⟨ht,hm,hu,he⟩ := hl
+    have hne : T-p ≠ 1 := by
+      intro hx
+      rw [hx,Nat.minFac_one] at he
+      omega
+    have hpp : p.Prime := by
+      have hpr := Nat.minFac_prime hne
+      rwa [he] at hpr
+    have hpd : p ∣ T-p := by
+      have hd := Nat.minFac_dvd (T-p)
+      rwa [he] at hd
+    have hpt := Nat.dvd_add hpd (dvd_refl p)
+    rw [Nat.sub_add_cancel ht.le] at hpt
+    have := Nat.le_of_dvd (by omega : 0 < T-p) hpd
+    refine ⟨hpp,hpt,?_,by omega,by omega⟩
+    by_contra! hsmall
+    let a := n-(T-p)
+    have hq : a.minFac.Prime := Nat.minFac_prime (show a ≠ 1 by unfold a; omega)
+    have hqa := Nat.minFac_dvd a
+    have hle : a.minFac ≤ a := Nat.minFac_le (by unfold a; omega)
+    have hqn : a.minFac ∣ n := by
+      rw [hn,primorial_eq_prod_primesLE]
+      exact Finset.dvd_prod_of_mem (fun i : ℕ => i) (Nat.mem_primesLE.mpr ⟨hle.trans hsmall,hq⟩)
+    have hqm := Nat.dvd_sub hqn hqa
+    rw [show n-a=T-p by unfold a; omega] at hqm
+    have hmin := Nat.minFac_le_of_dvd hq.two_le hqm
+    unfold a at hle hmin
+    omega
+  by_cases h0 : P.Nonempty
+  · obtain ⟨p,hp⟩ := h0
+    have ht := (row p hp).2.2.2.2
+    have hT := (h p hp).1.2.2.1
+    change n < T at hT
+    have hprod : (∏ q ∈ P, q) ∣ T :=
+      Finset.prod_primes_dvd T (fun q hq => (row q hq).1.prime)
+        (fun q hq => (row q hq).2.1)
+    have hpow : (4:ℕ)^(k*P.card) < 4^(H+1) := by
+      calc
+        (4:ℕ)^(k*P.card) = ∏ _q ∈ P, H := by simp only [H,pow_mul,Finset.prod_const]
+        _ ≤ ∏ q ∈ P, q := Finset.prod_le_prod fun q hq =>
+          ((row q hq).2.2.1.trans (row q hq).2.2.2.1).le
+        _ ≤ T := Nat.le_of_dvd (by omega) hprod
+        _ < 4^(H+1) := by
+          have hbound : n ≤ 4^H := by rw [hn]; exact primorial_le_four_pow H
+          rw [pow_succ]
+          omega
+    have hcard : k*P.card ≤ H := by
+      by_contra! he
+      exact (not_le_of_gt hpow) (Nat.pow_le_pow_right (by decide) he)
+    have hH' : (0:ℝ) < H := by exact_mod_cast hH
+    calc
+      _ ≤ (k:ℝ) * ∑ _q ∈ P, (1:ℝ) / H := by
+        apply mul_le_mul_of_nonneg_left _ (by positivity)
+        apply Finset.sum_le_sum
+        intro q hq
+        exact one_div_le_one_div_of_le hH' (by exact_mod_cast (row q hq).2.2.1.le)
+      _ = (k:ℝ) * P.card / H := by
+        rw [Finset.sum_const,nsmul_eq_mul]
+        ring
+      _ ≤ 1 := (div_le_iff₀ hH').mpr (by rw [one_mul]; exact_mod_cast hcard)
+  · simp [Finset.not_nonempty_iff_eq_empty.mp h0]
+
 end Erdos460.DeepBlocks
 
 #print axioms Erdos460.DeepBlocks.cumulative
 #print axioms Erdos460.DeepBlocks.deep_blocks
 #print axioms Erdos460.DeepBlocks.past_le
 #print axioms Erdos460.DeepBlocks.sparse_iff
+#print axioms Erdos460.DeepBlocks.expiry_cap
