@@ -523,7 +523,8 @@ theorem rough_offsets_lt_two_mul_eq {n p a : ℕ} (hp : p.Prime)
           (not_mem_roughSet_of_between_one_and_least_nondivisor hp hmin hlt
             hprime.one_lt hlt')
       · exact Or.inr heq
-      · exact absurd hmem
+      · have hi := Finset.mem_Ico.mp (Finset.mem_filter.mp hmem).1
+        exact absurd hmem
           (not_mem_roughSet_of_prime_dvd hprime (hkill a hprime hgt ha)
             (by omega))
   · rintro (rfl | rfl)
