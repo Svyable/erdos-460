@@ -10,6 +10,7 @@ noncomputable def late (n s Y : ℕ) (A : Finset ℕ) :=
 
 private theorem split_cost (n s Y : ℕ) (A : Finset ℕ) :
     mass s (hard n s (n-2) A) ≤ mass 0 (ps Y) + mass s (late n s Y A) := by
+  classical
   let P := hard n s (n-2) A
   have sub : late n s Y A ⊆ P := filter_subset _ _
   have t : mass s (P \ late n s Y A) + mass s (late n s Y A) = mass s P := by
