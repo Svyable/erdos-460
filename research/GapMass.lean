@@ -477,6 +477,101 @@ theorem prime_of_mem_roughSet_lt_two_mul {n p a : ℕ}
     _ = a := by rw [mul_comm]; exact hk.symm
   exact not_mem_roughSet_of_minFac_lt hmin ha han (by omega) hmem
 
+
+/-- Second-offset dichotomy below `p ^ 2`, priced in blocker residues.
+Either some prime offset `r` with `p < r < p ^ 2` is rough (a genuine
+second forced offset), or every such prime is killed by a blocker prime
+`q` with `p ≤ q ≤ r` and `q ∣ n - r`, i.e. the residue condition
+`n ≡ r (mod q)`. No prime below `p` can block: it divides `n` but not
+the prime `r > p`. This is the exact budget the adversary must spend to
+keep the forced floor at `1 + 1 / p` through the whole window; it does
+not settle (iii), whose wall is pricing these residues across bands. -/
+theorem second_offset_dichotomy {n p : ℕ}
+    (hmin : ∀ q : ℕ, q.Prime → q < p → q ∣ n)
+    (hn : p ^ 2 ≤ n) :
+    (∃ r : ℕ, r.Prime ∧ p < r ∧ r < p ^ 2 ∧ n - r ∈ roughSet n) ∨
+    (∀ r : ℕ, r.Prime → p < r → r < p ^ 2 →
+      ∃ q : ℕ, q.Prime ∧ p ≤ q ∧ q ≤ r ∧ q ∣ n - r) := by
+  classical
+  by_cases h : ∃ r : ℕ, r.Prime ∧ p < r ∧ r < p ^ 2 ∧ n - r ∈ roughSet n
+  · exact Or.inl h
+  right
+  intro r hr hpr hrp
+  have hnot : n - r ∉ roughSet n := fun hm => h ⟨r, hr, hpr, hrp, hm⟩
+  have hr2 := hr.two_le
+  have hne1 : n - r ≠ 1 := by
+    intro h1
+    exact hnot (Finset.mem_filter.mpr
+      ⟨Finset.mem_Ico.mpr ⟨by nlinarith [hr.two_le], by nlinarith⟩, Or.inl h1⟩)
+  refine ⟨(n - r).minFac, Nat.minFac_prime hne1, ?_, ?_, Nat.minFac_dvd _⟩
+  · by_contra hlt
+    push_neg at hlt
+    have hq := Nat.minFac_prime hne1
+    have hqdvd : (n - r).minFac ∣ r :=
+      Nat.dvd_sub (hmin _ hq hlt) (Nat.minFac_dvd _)
+    have he : r = (n - r).minFac := (hr.dvd_iff_eq hq.ne_one).mp hqdvd
+    omega
+  · by_contra hgt
+    push_neg at hgt
+    exact hnot (Finset.mem_filter.mpr
+      ⟨Finset.mem_Ico.mpr ⟨by nlinarith, by nlinarith⟩,
+        Or.inr fun q hq hd => by
+          have := Nat.minFac_le_of_dvd hq.two_le hd
+          omega⟩)
+
+/-- A non-self blocker does not divide `n`: if `q < r`, `q ∣ n` and
+`q ∣ n - r` then `q ∣ r`, forcing `q = r`. So every killed prime offset
+is paid for either by self-divisibility `r ∣ n` (the skip-`p` shape) or
+by a residue condition at a prime nondivisor `q ∈ [p, r)` — itself a
+candidate offset the adversary must also kill. Falsifier control:
+`n = 12`, `p = 5`, `r = 7` is killed by `q = 5`, and `5 ∤ 12`. -/
+theorem blocker_not_dvd_n_of_lt {n q r : ℕ} (hq : q.Prime) (hr : r.Prime)
+    (hlt : q < r) (hd : q ∣ n - r) (hrn : r ≤ n) : ¬ q ∣ n := by
+  intro hqn
+  have h : q ∣ r := by
+    have h1 := Nat.dvd_sub hqn hd
+    rwa [show n - (n - r) = r by omega] at h1
+  have he : r = q := (hr.dvd_iff_eq hq.ne_one).mp h
+  omega
+
+/-- Weight form of the dichotomy's first horn: a second rough prime
+offset `r ∈ (p, p ^ 2)` raises the forced floor above
+`1 + 1 / p + 1 / p ^ 2`. Hence a stall at or below that floor through
+the window forces the full blocker-residue budget of
+`second_offset_dichotomy`. -/
+theorem forcedWeight_gt_of_second_offset {n p r : ℕ}
+    (hp : p.Prime) (hpn : ¬ p ∣ n)
+    (hmin : ∀ q : ℕ, q.Prime → q < p → q ∣ n)
+    (hr : r.Prime) (hpr : p < r) (hrp : r < p ^ 2)
+    (hmem : n - r ∈ roughSet n) (hn : p ^ 2 ≤ n) :
+    1 + 1 / (p : ℝ) + 1 / (p : ℝ) ^ 2 < ProblemSpec.forcedWeight n := by
+  classical
+  have hp2 := hp.two_le
+  have hsub : ({n - 1, n - p, n - r} : Finset ℕ) ⊆ roughSet n := by
+    intro m hm
+    simp only [Finset.mem_insert, Finset.mem_singleton] at hm
+    rcases hm with rfl | rfl | rfl
+    · exact top_mem_roughSet (by nlinarith)
+    · exact sub_least_nondivisor_mem_roughSet hp hpn hmin (by nlinarith)
+    · exact hmem
+  have hle : 1 + 1 / (p : ℝ) + 1 / (r : ℝ) ≤ ProblemSpec.forcedWeight n := by
+    unfold ProblemSpec.forcedWeight weight
+    have hsum : ∑ m ∈ ({n - 1, n - p, n - r} : Finset ℕ),
+          (1 : ℝ) / ((n - m : ℕ) : ℝ)
+        = 1 + 1 / (p : ℝ) + 1 / (r : ℝ) := by
+      rw [Finset.sum_insert (by simp; constructor <;> omega),
+        Finset.sum_pair (by omega : n - p ≠ n - r),
+        show n - (n - 1) = 1 by omega, show n - (n - p) = p by omega,
+        show n - (n - r) = r by omega]
+      norm_num
+    rw [← hsum]
+    exact Finset.sum_le_sum_of_subset_of_nonneg hsub
+      (fun m _ _ => by positivity)
+  have hlt : (1 : ℝ) / (p : ℝ) ^ 2 < 1 / (r : ℝ) := by
+    apply one_div_lt_one_div_of_lt (by positivity)
+    exact_mod_cast hrp
+  linarith
+
 /-- Corollary in loss coordinates: the gap loss never reaches the full
 harmonic weight; it falls short by at least the forced floor. -/
 theorem loss_add_one_le {n : ℕ} (hn : 2 ≤ n) :
@@ -513,3 +608,6 @@ end Erdos460.GapMass
 #print axioms Erdos460.GapMass.not_mem_roughSet_of_between_one_and_least_nondivisor
 #print axioms Erdos460.GapMass.not_mem_roughSet_of_minFac_lt
 #print axioms Erdos460.GapMass.prime_of_mem_roughSet_lt_two_mul
+#print axioms Erdos460.GapMass.second_offset_dichotomy
+#print axioms Erdos460.GapMass.blocker_not_dvd_n_of_lt
+#print axioms Erdos460.GapMass.forcedWeight_gt_of_second_offset
