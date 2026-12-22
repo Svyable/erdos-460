@@ -1,7 +1,7 @@
 name: Compatible triples
 on:
   push:
-    paths: ['research/CompatibleTriples.lean', 'research/check_triples.py', '.github/workflows/compatible-triples.yml']
+    paths: ['research/SquareEscape.lean', 'research/check_square.sh', 'research/CompatibleTriples.lean', 'research/check_triples.py', '.github/workflows/compatible-triples.yml']
   workflow_dispatch:
 permissions:
   contents: read
@@ -21,14 +21,17 @@ jobs:
         run: |
           set -euo pipefail
           test "$(git rev-parse HEAD)" = "$GITHUB_SHA"
+          lake env bash research/check_square.sh
           lake build ProblemSpec
           mkdir -p .lake/build/lib/lean/research
+          lake env lean -o .lake/build/lib/lean/research/AcquisitionFixedPoint.olean research/AcquisitionFixedPoint.lean
+          lake env lean -DwarningAsError=true -o .lake/build/lib/lean/research/SquareEscape.olean research/SquareEscape.lean
           lake env lean -DwarningAsError=true -o .lake/build/lib/lean/research/CompatibleTriples.olean research/CompatibleTriples.lean | tee audit.log
           lake env leanchecker -v research.CompatibleTriples
           python3 - <<'PY'
           import re
           rows = re.findall(r"'Erdos460\.CompatibleTriples\.(\w+)' depends on axioms: \[([^\]]*)\]",open("audit.log").read())
-          assert {x for x,_ in rows} == {'rough_first','first_selected','obstruction','two_free'}
+          assert {x for x,_ in rows} == {'rough_first','first_selected','obstruction','two_free','anchored','same_endpoint'}
           for _,s in rows:
               assert set(s.split(', ')) <= {'propext','Classical.choice','Quot.sound'}
           PY

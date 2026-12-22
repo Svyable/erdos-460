@@ -1,4 +1,5 @@
 import ProblemSpec
+import research.SquareEscape
 
 /-! A one-step, scan-free lower test for anchored #460, and its obstruction. -/
 namespace Erdos460.CompatibleTriples
@@ -43,7 +44,7 @@ theorem obstruction (G : Greedy true n A) (hm : m ∈ A) (hf : ¬ First n m) :
     apply hf
     refine ⟨G.1.1 hm, G.2.1 m hm rfl, ?_⟩
     intro y h k c
-    exact of_not_not fun w => hn ⟨y,h,k,c,w⟩
+    exact Classical.byContradiction fun w => hn ⟨y,h,k,c,w⟩
   obtain ⟨y,hmy,hyn,cy,bad⟩ := ex
   obtain ⟨p,hp,pm,py⟩ := Nat.Prime.not_coprime_iff_dvd.mp bad
   have ez : ∃ z ∈ A, y < z ∧ ¬ Nat.Coprime y z := by
@@ -52,7 +53,7 @@ theorem obstruction (G : Greedy true n A) (hm : m ∈ A) (hf : ¬ First n m) :
     refine G.1.2 hm ?_ (ne_of_lt hmy)
     apply G.2.2 y (Finset.mem_Ico.mpr (by omega)) (fun _ => cy)
     intro z hz hyz
-    exact of_not_not fun w => hn ⟨z,hz,hyz,w⟩
+    exact Classical.byContradiction fun w => hn ⟨z,hz,hyz,w⟩
   obtain ⟨z,hz,hyz,badz⟩ := ez
   obtain ⟨q,hq,qy,qz⟩ := Nat.Prime.not_coprime_iff_dvd.mp badz
   have hzn := (Finset.mem_Ico.mp (G.1.1 hz)).2
@@ -100,3 +101,65 @@ end Erdos460.CompatibleTriples
 #print axioms Erdos460.CompatibleTriples.first_selected
 #print axioms Erdos460.CompatibleTriples.obstruction
 #print axioms Erdos460.CompatibleTriples.two_free
+
+namespace Erdos460.CompatibleTriples
+
+theorem anchored {n : ℕ} {A : Finset ℕ} (hn : 0 < n) (G : Greedy true n A) :
+    Acquisition.Greedy n (fun a => a = 0 ∨ n-a ∈ A) := by
+  intro d
+  constructor
+  · rintro (rfl | hd)
+    · exact ⟨hn, fun a h => by omega⟩
+    have := Finset.mem_Ico.mp (G.1.1 hd)
+    refine ⟨by omega,?_⟩
+    rintro a ha (rfl | h)
+    · exact G.2.1 _ hd rfl
+    · exact G.1.2 hd h (by omega)
+  · rintro ⟨hd,h⟩
+    by_cases z : d = 0
+    · exact Or.inl z
+    right
+    apply G.2.2 _ (Finset.mem_Ico.mpr (by omega)) (fun _ => h 0 (by omega) (Or.inl rfl))
+    intro b hb lt
+    have := Finset.mem_Ico.mp (G.1.1 hb)
+    have e : n-(n-b) = b := by omega
+    have t := h (n-b) (by omega) (Or.inr (by rw [e]; exact hb))
+    rw [e] at t
+    exact t
+
+theorem same_endpoint {p q : ℕ} (hp : p.Prime) (hq : q.Prime)
+    (hp3 : 3 ≤ p) (lt : p < q) (sq : q < p*p) (K : ℕ) :
+    ∃ n, K < n ∧ p*q < n ∧
+      (∀ a, 0 < a → a ≤ p*q → (n-a ∈ roughSet n ↔ a = 1 ∨ a = p ∨ a = p*q)) ∧
+      (∀ A, Greedy true n A → ∃ d, p < d ∧ d ≤ p*p ∧ n-d ∈ A) := by
+  classical
+  obtain ⟨n,big,cut,rough,full⟩ := Acquisition.SquareEscape.separation
+    (Nat.prime_def.mp hp) (Nat.prime_def.mp hq) hp3 lt sq K
+  refine ⟨n,big,cut,?_,?_⟩
+  · intro a lo hi
+    rw [← rough a lo hi]
+    have e : n-(n-a) = a := by omega
+    constructor
+    · intro h
+      have t : Rough (n-a) (n-(n-a)) := (Finset.mem_filter.mp h).2
+      rw [e] at t
+      refine ⟨lo,by omega,?_⟩
+      intro r hr le rd
+      have pr := Nat.prime_def.mpr hr
+      rcases t with u | f
+      · rw [u] at rd
+        exact pr.not_dvd_one rd
+      · exact (not_lt_of_ge le) (f r pr rd)
+    · intro h
+      apply Finset.mem_filter.mpr
+      refine ⟨Finset.mem_Ico.mpr (by omega), Or.inr ?_⟩
+      intro r pr rd
+      rw [e]
+      exact lt_of_not_ge fun le => h.2.2 r (Nat.prime_def.mp pr) le rd
+  · intro A G
+    obtain ⟨d,h,k,s⟩ := full _ (anchored (by omega) G)
+    exact ⟨d,h,k,s.resolve_left (by omega)⟩
+
+end Erdos460.CompatibleTriples
+#print axioms Erdos460.CompatibleTriples.anchored
+#print axioms Erdos460.CompatibleTriples.same_endpoint
