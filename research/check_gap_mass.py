@@ -86,6 +86,20 @@ def check():
                 assert not factors[m] or factors[m][0] > p, (n, p)
             if n == 2:
                 assert p == 3 and forced == scale and 3 * forced < 4 * scale
+            if p < n:
+                # Below 2p every rough offset > 1 is prime; any offset
+                # whose least prime factor is < p is not rough.
+                for a in range(2, n):
+                    m = n - a
+                    rough = not factors[m] or factors[m][0] > a
+                    if factors[a][0] < p:
+                        assert not rough, (n, p, a)
+                    if rough and a < 2 * p:
+                        assert factors[a] == [a], (n, p, a)
+        # Boundary sharpness: a = 2p can be rough (n=9, p=2, a=4, m=5),
+        # and a prime offset in (p, 2p) can be rough (n=30, p=7, a=11).
+        assert factors[5] == [5] and 5 > 4
+        assert factors[19] == [19] and 19 > 11
         count += len(charged)
     print(tests, "prime divisor checks,", count, "charges across 513 endpoints")
 

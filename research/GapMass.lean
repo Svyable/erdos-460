@@ -417,6 +417,66 @@ theorem not_mem_roughSet_of_between_one_and_least_nondivisor {n p a : ℕ}
   · omega
   · exact absurd (hgt a.minFac hq hqdvd) (by omega)
 
+/-- General form of the gap: any offset `a > 1` whose least prime factor
+is below the least prime nondivisor `p` is not rough, at every scale.
+That factor divides both `n` (by minimality of `p`) and `a`, hence
+divides `n - a` while being `≤ a`. The `(1, p)` gap is the special case
+`a.minFac ≤ a < p`. -/
+theorem not_mem_roughSet_of_minFac_lt {n p a : ℕ}
+    (hmin : ∀ q : ℕ, q.Prime → q < p → q ∣ n)
+    (ha1 : 1 < a) (han : a < n) (hlt : a.minFac < p) :
+    n - a ∉ roughSet n := by
+  classical
+  intro hmem
+  have hrough : Rough (n - a) (n - (n - a)) := (Finset.mem_filter.mp hmem).2
+  rw [show n - (n - a) = a by omega] at hrough
+  have hq : a.minFac.Prime := Nat.minFac_prime (by omega)
+  have hqle : a.minFac ≤ a := Nat.minFac_le (by omega)
+  have hqdvd : a.minFac ∣ n - a :=
+    Nat.dvd_sub (hmin a.minFac hq hlt) (Nat.minFac_dvd a)
+  rcases hrough with h1 | hgt
+  · omega
+  · exact absurd (hgt a.minFac hq hqdvd) (by omega)
+
+/-- Below twice the least prime nondivisor, every rough offset after the
+top translate is prime: a composite `a < 2p` has `a.minFac ≤ a / 2 < p`,
+so the previous theorem kills it. In particular the second rough offset
+(if any) in `(p, 2p)` is a prime offset, and no composite offset in that
+window can rescue the primorial stall. The bound is sharp: at `a = 2p`
+roughness returns, e.g. `n = 9`, `p = 2`, `a = 4`, `n - a = 5`
+(boundary control in `check_gap_mass.py`). -/
+theorem prime_of_mem_roughSet_lt_two_mul {n p a : ℕ}
+    (hmin : ∀ q : ℕ, q.Prime → q < p → q ∣ n)
+    (hmem : n - a ∈ roughSet n) (hlt : a < 2 * p) :
+    a = 1 ∨ a.Prime := by
+  classical
+  by_cases ha1 : a = 1
+  · exact Or.inl ha1
+  right
+  by_contra hnp
+  have hi := (Finset.mem_filter.mp hmem).1
+  rw [Finset.mem_Ico] at hi
+  have ha : 1 < a := by
+    rcases Nat.lt_trichotomy a 1 with h | h | h
+    · interval_cases a
+      simp at hi
+    · exact absurd h ha1
+    · exact h
+  have han : a < n := by omega
+  obtain ⟨k, hk⟩ := Nat.minFac_dvd a
+  have hk2 : 2 ≤ k := by
+    rcases Nat.lt_trichotomy k 2 with h | h | h
+    · interval_cases k
+      · simp at hk; omega
+      · rw [mul_one] at hk
+        exact hnp (hk ▸ Nat.minFac_prime (by omega))
+    · omega
+    · omega
+  have hle : 2 * a.minFac ≤ a := by
+    calc 2 * a.minFac ≤ k * a.minFac := Nat.mul_le_mul_right _ hk2
+    _ = a := by rw [mul_comm]; exact hk.symm
+  exact not_mem_roughSet_of_minFac_lt hmin ha han (by omega) hmem
+
 /-- Corollary in loss coordinates: the gap loss never reaches the full
 harmonic weight; it falls short by at least the forced floor. -/
 theorem loss_add_one_le {n : ℕ} (hn : 2 ≤ n) :
@@ -451,3 +511,5 @@ end Erdos460.GapMass
 #print axioms Erdos460.GapMass.sub_least_nondivisor_mem_roughSet
 #print axioms Erdos460.GapMass.one_add_inv_le_forcedWeight_of_least_nondivisor
 #print axioms Erdos460.GapMass.not_mem_roughSet_of_between_one_and_least_nondivisor
+#print axioms Erdos460.GapMass.not_mem_roughSet_of_minFac_lt
+#print axioms Erdos460.GapMass.prime_of_mem_roughSet_lt_two_mul
