@@ -1,0 +1,40 @@
+name: Six returns
+on:
+  push:
+    paths: ['research/SixReturns.lean','research/ReturnSupply.lean','research/check_returns.py','.github/workflows/six-returns.yml']
+  workflow_dispatch:
+permissions:
+  contents: read
+jobs:
+  verify:
+    runs-on: ubuntu-latest
+    timeout-minutes: 30
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1
+        with:
+          persist-credentials: false
+      - uses: leanprover/lean-action@38fbc41a8c28c4cbaec22d7f7de508ec2e7c0dd9
+        with:
+          build: false
+          test: false
+      - name: Kernel replay and axiom gate
+        run: |
+          set -euo pipefail
+          test "$(git rev-parse HEAD)" = "$GITHUB_SHA"
+          lake build ProblemSpec
+          mkdir -p .lake/build/lib/lean/research
+          for name in SixReturns; do
+            src=research/$name.lean
+            if grep -En '\b(sorry|sorryAx|admit|native_decide)\b|^[[:space:]]*(axiom|constant)[[:space:]]' "$src"; then exit 1; fi
+            lake env lean -DwarningAsError=true -o ".lake/build/lib/lean/research/$name.olean" "$src" | tee "$name.log"
+            lake env leanchecker -v research.$name
+            python3 - "$name" <<'PY'
+          import re,sys,pathlib
+          name=sys.argv[1]
+          exp=set(re.findall(r'^#print axioms (\S+)', pathlib.Path('research/'+name+'.lean').read_text(),re.M))
+          rows=re.findall(r"'([^']+)' depends on axioms: \[([^\]]*)\]",open(name+'.log').read())
+          assert exp and len(rows)==len(exp) and {x for x,_ in rows}==exp,rows
+          for _,s in rows:
+              assert set(s.split(', ')) <= {'propext','Classical.choice','Quot.sound'}
+          PY
+          done
