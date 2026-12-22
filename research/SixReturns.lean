@@ -10,11 +10,17 @@ def labels (D : ℕ) : Finset ℕ := (Icc 3 D).filter Nat.Prime
 
 noncomputable def mass (s : ℕ) (P : Finset ℕ) : ℝ := ∑ p ∈ P, 1 / ((s+p : ℕ):ℝ)
 
-def Near (n s : ℕ) (A : Finset ℕ) (q p : ℕ) : Prop :=
-  ∃ m ∈ insert n A, q ∣ m ∧ ∃ j ∈ Icc 1 6, s+p = n-m+2*j*q
+def steps (short : Bool) : ℕ := if short then 4 else 6
+def rate (short : Bool) : ℝ := if short then 7/8 else 39/40
 
-noncomputable def fiber (n s D : ℕ) (A : Finset ℕ) (q : ℕ) : Finset ℕ :=
-  open Classical in (sources n s D).filter (Near n s A q)
+def Within (short : Bool) (n s : ℕ) (A : Finset ℕ) (q p : ℕ) : Prop :=
+  ∃ m ∈ insert n A, q ∣ m ∧ ∃ j ∈ Icc 1 (steps short), s+p = n-m+2*j*q
+
+noncomputable def groupAt (short : Bool) (n s D : ℕ) (A : Finset ℕ) (q : ℕ) : Finset ℕ :=
+  open Classical in (sources n s D).filter (Within short n s A q)
+
+abbrev Near : ℕ → ℕ → Finset ℕ → ℕ → ℕ → Prop := Within false
+noncomputable abbrev fiber := groupAt false
 
 private theorem unique {n q m b : ℕ} {A : Finset ℕ}
     (G : Greedy true n A) (hq : q.Prime) (hm : m ∈ insert n A) (hb : b ∈ insert n A)
@@ -27,10 +33,11 @@ private theorem unique {n q m b : ℕ} {A : Finset ℕ}
   · exact bad (G.2.1 _ u rfl)
   · exact bad (G.1.2 u v h)
 
-/-- Omitting one class modulo three makes the first six returns contractive. -/
-private theorem slots (b s q : ℕ) (hq : q.Prime) (_lq : 3 ≤ q) :
-    ∃ J : Finset ℕ, (∑ j ∈ J, (1:ℝ)/(2*j)) ≤ (if q = 3 then 2 else 39/40 : ℝ) ∧
-      ∀ p j : ℕ, p.Prime → 5 ≤ p → j ∈ Icc 1 6 → s+p = b+2*j*q → j ∈ J := by
+/-- Omitting one class modulo three makes either return window contractive. -/
+private theorem slots (short : Bool) (b s q : ℕ) (hq : q.Prime) (_lq : 3 ≤ q) :
+    ∃ J : Finset ℕ, (∑ j ∈ J, (1:ℝ)/(2*j)) ≤ (if q = 3 then 2 else rate short : ℝ) ∧
+      ∀ p j : ℕ, p.Prime → 5 ≤ p → j ∈ Icc 1 (steps short) → s+p = b+2*j*q → j ∈ J := by
+  have lim : steps short ≤ 6 := by cases short <;> decide
   by_cases e : q = 3
   · refine ⟨{1,2,3,4,5,6},by norm_num [e],?_⟩
     intro p j _ _ hj _
@@ -61,41 +68,66 @@ private theorem slots (b s q : ℕ) (hq : q.Prime) (_lq : 3 ≤ q) :
     constructor
     · intro a; rw [a] at t; omega
     · intro a; rw [a,show 2*(r+3)*q = 2*r*q + 6*q by ring] at t; omega
-  interval_cases r
-  · refine ⟨{2,3,5,6},by norm_num [e],?_⟩
+  interval_cases r <;> cases short
+  · refine ⟨{2,3,5,6},by norm_num [e,rate],?_⟩
     intro p j hp lp hj t
     have := avoid p j hp lp t
-    have := mem_Icc.mp hj
+    have hj' := mem_Icc.mp hj
+    norm_num [steps] at hj'
     simp only [mem_insert,mem_singleton]
     omega
-  · refine ⟨{1,3,4,6},by norm_num [e],?_⟩
+  · refine ⟨{2,3},by norm_num [e,rate],?_⟩
     intro p j hp lp hj t
     have := avoid p j hp lp t
-    have := mem_Icc.mp hj
+    have hj' := mem_Icc.mp hj
+    norm_num [steps] at hj'
     simp only [mem_insert,mem_singleton]
     omega
-  · refine ⟨{1,2,4,5},by norm_num [e],?_⟩
+  · refine ⟨{1,3,4,6},by norm_num [e,rate],?_⟩
     intro p j hp lp hj t
     have := avoid p j hp lp t
-    have := mem_Icc.mp hj
+    have hj' := mem_Icc.mp hj
+    norm_num [steps] at hj'
+    simp only [mem_insert,mem_singleton]
+    omega
+  · refine ⟨{1,3,4},by norm_num [e,rate],?_⟩
+    intro p j hp lp hj t
+    have := avoid p j hp lp t
+    have hj' := mem_Icc.mp hj
+    norm_num [steps] at hj'
+    simp only [mem_insert,mem_singleton]
+    omega
+  · refine ⟨{1,2,4,5},by norm_num [e,rate],?_⟩
+    intro p j hp lp hj t
+    have := avoid p j hp lp t
+    have hj' := mem_Icc.mp hj
+    norm_num [steps] at hj'
+    simp only [mem_insert,mem_singleton]
+    omega
+  · refine ⟨{1,2,4},by norm_num [e,rate],?_⟩
+    intro p j hp lp hj t
+    have := avoid p j hp lp t
+    have hj' := mem_Icc.mp hj
+    norm_num [steps] at hj'
     simp only [mem_insert,mem_singleton]
     omega
 
-theorem fiber_bound {n s D q : ℕ} {A : Finset ℕ}
+theorem group_bound (short : Bool) {n s D q : ℕ} {A : Finset ℕ}
     (G : Greedy true n A) (h : q ∈ labels D) :
-    mass s (fiber n s D A q) ≤ (39/40:ℝ) * (1/q) + (if q = 3 then 1 else 0) := by
+    mass s (groupAt short n s D A q) ≤ rate short * (1/q) + (if q = 3 then 1 else 0) := by
   classical
   obtain ⟨ran,hq⟩ := mem_filter.mp h
   have lq := (mem_Icc.mp ran).1
-  let P := fiber n s D A q
+  let P := groupAt short n s D A q
   by_cases empty : P = ∅
   · change mass s P ≤ _
     rw [empty,mass,sum_empty]
+    have hr : 0 ≤ rate short := by cases short <;> norm_num [rate]
     split <;> positivity
   obtain ⟨a,ha⟩ := Finset.nonempty_iff_ne_empty.mpr empty
-  have mem : ∀ p ∈ P, p ∈ sources n s D ∧ Near n s A q p := fun _ h => mem_filter.mp h
+  have mem : ∀ p ∈ P, p ∈ sources n s D ∧ Within short n s A q p := fun _ h => mem_filter.mp h
   obtain ⟨m,hm,dm,_⟩ := (mem a ha).2
-  obtain ⟨J,cap,into⟩ := slots (n-m) s q hq lq
+  obtain ⟨J,cap,into⟩ := slots short (n-m) s q hq lq
   have ex : ∀ p ∈ P, ∃ j ∈ J, s+p = n-m+2*j*q := by
     intro p hp
     obtain ⟨src,b,hb,db,j,hj,t⟩ := mem p hp
@@ -127,21 +159,28 @@ theorem fiber_bound {n s D q : ℕ} {A : Finset ℕ}
     · intros; positivity
   refine bnd.trans ((mul_le_mul_of_nonneg_right cap (by positivity : (0:ℝ) ≤ 1/q)).trans ?_)
   split
-  · subst q; norm_num
+  · subst q; cases short <;> norm_num [rate]
   · simp
 
-/-- A rejected prime probe with no blocker among the first six even returns. -/
-noncomputable def distant (n s D : ℕ) (A : Finset ℕ) : Finset ℕ :=
-  open Classical in (sources n s D).filter fun p =>
-    n-(s+p) ∉ A ∧ ∀ q ∈ insert 3 (sources n s D), ¬ Near n s A q p
+theorem fiber_bound {n s D q : ℕ} {A : Finset ℕ}
+    (G : Greedy true n A) (h : q ∈ labels D) :
+    mass s (fiber n s D A q) ≤ (39/40:ℝ) * (1/q) + (if q = 3 then 1 else 0) :=
+  group_bound false G h
 
-theorem ledger {n s D : ℕ} {A : Finset ℕ} (G : Greedy true n A)
+/-- A rejected prime probe with no blocker among the specified even returns. -/
+noncomputable def outside (short : Bool) (n s D : ℕ) (A : Finset ℕ) : Finset ℕ :=
+  open Classical in (sources n s D).filter fun p =>
+    n-(s+p) ∉ A ∧ ∀ q ∈ insert 3 (sources n s D), ¬ Within short n s A q p
+
+noncomputable abbrev distant := outside false
+
+theorem account (short : Bool) {n s D : ℕ} {A : Finset ℕ} (G : Greedy true n A)
     (hs : s ≤ 1) (lo : 3 ≤ D) (hi : s+D < n) :
-    mass 0 (sources n s D) ≤ 100 * (weight n A + mass s (distant n s D A) + 102) := by
+    (99/100 - rate short) * mass 0 (sources n s D) ≤ weight n A + mass s (outside short n s D A) + 102 := by
   classical
   let P := sources n s D
   let Q := insert 3 P
-  let R := distant n s D A
+  let R := outside short n s D A
   let W := P.filter fun p => n-(s+p) ∈ A
   have pos : ∀ p ∈ P, 5 ≤ p ∧ p ≤ D :=
     fun _ h => mem_Icc.mp (mem_filter.mp h).1
@@ -159,46 +198,46 @@ theorem ledger {n s D : ℕ} {A : Finset ℕ} (G : Greedy true n A)
       have := pos p (mem_filter.mp hp).1
       rw [show n-f p = s+p by unfold f; omega]
     · intros; positivity
-  have cover : mass s P ≤ mass s W + mass s R + ∑ q ∈ Q, mass s (fiber n s D A q) := by
+  have cover : mass s P ≤ mass s W + mass s R + ∑ q ∈ Q, mass s (groupAt short n s D A q) := by
     let w := fun p : ℕ => (1:ℝ) / ((s+p : ℕ):ℝ)
     have nn : ∀ p, 0 ≤ w p := by intro p; unfold w; positivity
-    have rdef : R = P.filter (fun p => n-(s+p) ∉ A ∧ ∀ q ∈ Q, ¬ Near n s A q p) := rfl
-    have fdef : ∀ q, fiber n s D A q = P.filter (Near n s A q) := fun _ => rfl
+    have rdef : R = P.filter (fun p => n-(s+p) ∉ A ∧ ∀ q ∈ Q, ¬ Within short n s A q p) := rfl
+    have fdef : ∀ q, groupAt short n s D A q = P.filter (Within short n s A q) := fun _ => rfl
     unfold mass
     rw [rdef,show W = P.filter (fun p => n-(s+p) ∈ A) from rfl]
     simp_rw [fdef, sum_filter]
     rw [sum_comm (s := Q), ← sum_add_distrib, ← sum_add_distrib]
     apply sum_le_sum
     intro p _
-    have z : 0 ≤ ∑ q ∈ Q, if Near n s A q p then w p else 0 :=
+    have z : 0 ≤ ∑ q ∈ Q, if Within short n s A q p then w p else 0 :=
       sum_nonneg fun q _ => by split <;> simp [nn]
     by_cases a : n-(s+p) ∈ A
     · rw [ite_eq_left a]
       exact le_add_of_le_of_nonneg (le_add_of_nonneg_right (by split <;> positivity)) z
-    by_cases b : ∀ q ∈ Q, ¬ Near n s A q p
-    · rw [ite_eq_left (show n-(s+p) ∉ A ∧ ∀ q ∈ Q, ¬ Near n s A q p from ⟨a,b⟩)]
+    by_cases b : ∀ q ∈ Q, ¬ Within short n s A q p
+    · rw [ite_eq_left (show n-(s+p) ∉ A ∧ ∀ q ∈ Q, ¬ Within short n s A q p from ⟨a,b⟩)]
       exact le_add_of_le_of_nonneg (le_add_of_nonneg_left (by split <;> positivity)) z
     push Not at b
     obtain ⟨q,hq,t⟩ := b
-    have u : w p ≤ ∑ r ∈ Q, if Near n s A r p then w p else 0 := by
-      have v := single_le_sum (f := fun r => if Near n s A r p then w p else 0)
+    have u : w p ≤ ∑ r ∈ Q, if Within short n s A r p then w p else 0 := by
+      have v := single_le_sum (f := fun r => if Within short n s A r p then w p else 0)
         (fun r _ => by split <;> simp [nn]) hq
       rwa [ite_eq_left t] at v
     exact le_add_of_nonneg_of_le (add_nonneg (by split <;> positivity) (by split <;> positivity)) u
   have bad3 : 3 ∉ P := fun h => by have := pos 3 h; omega
-  have cost : (∑ q ∈ Q, mass s (fiber n s D A q)) ≤ 2 + 39/40 * mass 0 P := by
+  have cost : (∑ q ∈ Q, mass s (groupAt short n s D A q)) ≤ 2 + rate short * mass 0 P := by
     unfold Q
     rw [sum_insert bad3]
     apply add_le_add
-    · have t := fiber_bound (s := s) (q := 3) (D := D) G
+    · have t := group_bound short (s := s) (q := 3) (D := D) G
         (mem_filter.mpr ⟨mem_Icc.mpr ⟨le_rfl,lo⟩,by decide⟩)
-      exact t.trans (by norm_num)
+      exact t.trans (by cases short <;> norm_num [rate])
     · unfold mass
       rw [mul_sum]
       apply sum_le_sum
       intro q hq
       have l := pos q hq
-      have t := fiber_bound (s := s) (q := q) (D := D) G
+      have t := group_bound short (s := s) (q := q) (D := D) G
         (mem_filter.mpr ⟨mem_Icc.mpr ⟨by omega,l.2⟩,(mem_filter.mp hq).2.1⟩)
       simpa [mass,show q ≠ 3 by omega] using t
   have cmp : 99/100 * mass 0 P ≤ mass s P + 100 := by
@@ -226,16 +265,26 @@ theorem ledger {n s D : ℕ} {A : Finset ℕ} (G : Greedy true n A)
       fun _ h => mem_range.mpr (mem_filter.mp h).2
     exact_mod_cast (card_le_card b).trans_eq (card_range 100)
   have hn : 0 ≤ mass 0 P := by unfold mass; positivity
-  change mass 0 P ≤ 100 * (weight n A + mass s R + 102)
+  change (99/100 - rate short) * mass 0 P ≤ weight n A + mass s R + 102
+  rw [sub_mul]
   linarith
 
-/-- A genuine rejected row has a blocker. Every one is at least fourteen
+theorem ledger {n s D : ℕ} {A : Finset ℕ} (G : Greedy true n A)
+    (hs : s ≤ 1) (lo : 3 ≤ D) (hi : s+D < n) :
+    mass 0 (sources n s D) ≤ 100 * (weight n A + mass s (distant n s D A) + 102) := by
+  have t := account false G hs lo hi
+  norm_num [rate] at t
+  have u : 0 ≤ mass 0 (sources n s D) := by unfold mass; positivity
+  unfold distant
+  linarith
+
+/-- A genuine rejected row has a blocker. Every one is at least the prescribed number of
 prime steps away, including when the earlier mark is the anchor. -/
-theorem far_only {n s D p : ℕ} {A : Finset ℕ} (G : Greedy true n A)
-    (hs : s ≤ 1) (even : 2 ∣ n-s) (hi : s+D < n) (h : p ∈ distant n s D A) :
+theorem outside_gap (short : Bool) {n s D p : ℕ} {A : Finset ℕ} (G : Greedy true n A)
+    (hs : s ≤ 1) (even : 2 ∣ n-s) (hi : s+D < n) (h : p ∈ outside short n s D A) :
     (∃ m ∈ insert n A, n-(s+p) < m ∧ ¬ Nat.Coprime (n-(s+p)) m) ∧
     ∀ m ∈ insert n A, n-(s+p) < m → ∀ q : ℕ, q.Prime → q ∣ m → q ∣ n-(s+p) →
-      (q ∈ sources n s D ∨ q = 3) ∧ 14*q ≤ m-(n-(s+p)) := by
+      (q ∈ sources n s D ∨ q = 3) ∧ (2*(steps short+1))*q ≤ m-(n-(s+p)) := by
   classical
   obtain ⟨hp,rej,near⟩ := mem_filter.mp h
   obtain ⟨ran,pr,pn⟩ := mem_filter.mp hp
@@ -304,7 +353,7 @@ theorem far_only {n s D p : ℕ} {A : Finset ℕ} (G : Greedy true n A)
       have ne : q ≠ 4 := fun e => (by decide : ¬ Nat.Prime 4) (e ▸ hq)
       omega
     exact Or.inl (mem_filter.mpr ⟨mem_Icc.mpr ⟨q5,by omega⟩,hq,miss⟩)
-  have far : 7 ≤ j := by
+  have far : steps short+1 ≤ j := by
     by_contra bad
     apply near q (mem_insert.mpr src.symm)
     refine ⟨m,hm,qm,j,mem_Icc.mpr ⟨jp,by omega⟩,?_⟩
@@ -312,9 +361,19 @@ theorem far_only {n s D p : ℕ} {A : Finset ℕ} (G : Greedy true n A)
     unfold g
     omega
   have l := Nat.mul_le_mul_left (2*q) far
+  rw [show 2*q*(steps short+1) = (2*(steps short+1))*q by ring] at l
   exact ⟨src,by unfold g at eq; omega⟩
+
+theorem far_only {n s D p : ℕ} {A : Finset ℕ} (G : Greedy true n A)
+    (hs : s ≤ 1) (even : 2 ∣ n-s) (hi : s+D < n) (h : p ∈ distant n s D A) :
+    (∃ m ∈ insert n A, n-(s+p) < m ∧ ¬ Nat.Coprime (n-(s+p)) m) ∧
+    ∀ m ∈ insert n A, n-(s+p) < m → ∀ q : ℕ, q.Prime → q ∣ m → q ∣ n-(s+p) →
+      (q ∈ sources n s D ∨ q = 3) ∧ 14*q ≤ m-(n-(s+p)) :=
+  outside_gap false G hs even hi h
 
 end Erdos460.SixReturns
 #print axioms Erdos460.SixReturns.fiber_bound
 #print axioms Erdos460.SixReturns.ledger
 #print axioms Erdos460.SixReturns.far_only
+#print axioms Erdos460.SixReturns.account
+#print axioms Erdos460.SixReturns.outside_gap

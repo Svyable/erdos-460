@@ -161,7 +161,7 @@ theorem height_eventually (a : ℕ) (ha : 0 < a) :
   change ‖Real.log L ^ (3:ℝ)‖ ≤ 1/(4*c) * ‖(L:ℝ) ^ (1:ℝ)‖ at y
   rw [Real.rpow_one,show (3:ℝ) = ((3:ℕ):ℝ) by norm_num,Real.rpow_natCast,
     Real.norm_eq_abs,Real.norm_eq_abs,abs_of_nonneg (by exact pow_nonneg (by linarith : 0 ≤ Real.log L) 3),
-    abs_of_nonneg (by positivity),← mul_div_right_comm,one_mul,div_le_iff₀ (by positivity)] at y
+    abs_of_nonneg (by positivity),← mul_div_right_comm,one_mul,le_div_iff₀ (by positivity)] at y
   have z : Real.log D = a*Real.log L := by unfold D; rw [Nat.cast_pow,Real.log_pow]
   have u : Real.log (s+D:ℕ) ≤ Real.log 2 + Real.log D := by
     rw [← Real.log_mul (by norm_num) (by exact_mod_cast (show D ≠ 0 by omega))]

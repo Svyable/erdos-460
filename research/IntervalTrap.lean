@@ -86,7 +86,7 @@ theorem hard_intervals (C : ℝ) (K : ℕ) :
     obtain ⟨r,u⟩ := mem_sdiff.mp hp
     obtain ⟨pr,_,pd,miss⟩ := data p r
     have pl := lp p r
-    simp only [hard,distant,mem_filter,zero_add]
+    simp only [hard,residual,outside,mem_filter,zero_add]
     refine ⟨⟨mem_filter.mpr ⟨mem_Icc.mpr (by omega),pr,by simpa using miss⟩,
       fun e => u (mem_filter.mpr ⟨r,e⟩),?_⟩,?_⟩
     · intro q hq near

@@ -257,16 +257,16 @@ theorem rough_iff (b : Bool) :
     exact lt_of_add_lt_add_left this
 
 /-- No blocker of these distant probes is payable by the height estimate. -/
-noncomputable def hard (n s D : ℕ) (A : Finset ℕ) :=
-  open Classical in (distant n s D A).filter fun p =>
+noncomputable def residual (short : Bool) (n s D : ℕ) (A : Finset ℕ) :=
+  open Classical in (outside short n s D A).filter fun p =>
     ¬ Paid 1 n (insert n A) (n-(s+p))
 
-theorem distant_charge {n s D : ℕ} {A : Finset ℕ} (G : Greedy true n A)
+theorem residual_charge (short : Bool) {n s D : ℕ} {A : Finset ℕ} (G : Greedy true n A)
     (hi : s+D < n) :
-    mass s (distant n s D A) ≤ 1 + weight n A + mass s (hard n s D A) := by
+    mass s (outside short n s D A) ≤ 1 + weight n A + mass s (residual short n s D A) := by
   classical
-  let T := distant n s D A
-  let U := T \ hard n s D A
+  let T := outside short n s D A
+  let U := T \ residual short n s D A
   let f := fun p => n-(s+p)
   have up : ∀ p ∈ U, p ≤ D := fun _ h =>
     (mem_Icc.mp (mem_filter.mp (mem_filter.mp (mem_sdiff.mp h).1).1).1).2
@@ -293,14 +293,21 @@ theorem distant_charge {n s D : ℕ} {A : Finset ℕ} (G : Greedy true n A)
       have := up q hq
       unfold f at e
       omega
-  have sub : hard n s D A ⊆ T := filter_subset _ _
-  have t : mass s U + mass s (hard n s D A) = mass s T := by
+  have sub : residual short n s D A ⊆ T := filter_subset _ _
+  have t : mass s U + mass s (residual short n s D A) = mass s T := by
     unfold mass
     exact sum_sdiff sub
   rw [eq] at a
   change mass s T ≤ _
   rw [← t]
   exact add_le_add (a.trans (greedy_budget G)) le_rfl
+
+noncomputable abbrev hard := residual false
+
+theorem distant_charge {n s D : ℕ} {A : Finset ℕ} (G : Greedy true n A)
+    (hi : s+D < n) :
+    mass s (distant n s D A) ≤ 1 + weight n A + mass s (hard n s D A) :=
+  residual_charge false G hi
 
 theorem unavoidable_hard (C : ℝ) :
     ∃ a N : ℕ, 0 < a ∧ ∀ n ≥ N, ∀ A, Greedy true n A →
