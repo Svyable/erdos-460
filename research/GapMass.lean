@@ -505,16 +505,17 @@ theorem second_offset_dichotomy {n p : ℕ}
       ⟨Finset.mem_Ico.mpr ⟨by nlinarith [hr.two_le], by nlinarith⟩, Or.inl h1⟩)
   refine ⟨(n - r).minFac, Nat.minFac_prime hne1, ?_, ?_, Nat.minFac_dvd _⟩
   · by_contra hlt
-    push_neg at hlt
+    have hlt' : (n - r).minFac < p := Nat.lt_of_not_le hlt
     have hq := Nat.minFac_prime hne1
-    have hqdvd : (n - r).minFac ∣ r :=
-      Nat.dvd_sub (hmin _ hq hlt) (Nat.minFac_dvd _)
+    have hqdvd : (n - r).minFac ∣ r := by
+      have h1 := Nat.dvd_sub (hmin _ hq hlt') (Nat.minFac_dvd _)
+      rwa [show n - (n - r) = r by omega] at h1
     have he : r = (n - r).minFac := (hr.dvd_iff_eq hq.ne_one).mp hqdvd
     omega
   · by_contra hgt
-    push_neg at hgt
+    have hgt' : r < (n - r).minFac := Nat.lt_of_not_le hgt
     exact hnot (Finset.mem_filter.mpr
-      ⟨Finset.mem_Ico.mpr ⟨by nlinarith, by nlinarith⟩,
+      ⟨Finset.mem_Ico.mpr ⟨by omega, by omega⟩,
         Or.inr fun q hq hd => by
           have := Nat.minFac_le_of_dvd hq.two_le hd
           omega⟩)
@@ -559,7 +560,7 @@ theorem forcedWeight_gt_of_second_offset {n p r : ℕ}
     have hsum : ∑ m ∈ ({n - 1, n - p, n - r} : Finset ℕ),
           (1 : ℝ) / ((n - m : ℕ) : ℝ)
         = 1 + 1 / (p : ℝ) + 1 / (r : ℝ) := by
-      rw [Finset.sum_insert (by simp; constructor <;> omega),
+      rw [Finset.sum_insert (by simp only [Finset.mem_insert, Finset.mem_singleton, not_or]; omega),
         Finset.sum_pair (by omega : n - p ≠ n - r),
         show n - (n - 1) = 1 by omega, show n - (n - p) = p by omega,
         show n - (n - r) = r by omega]
@@ -568,7 +569,7 @@ theorem forcedWeight_gt_of_second_offset {n p r : ℕ}
     exact Finset.sum_le_sum_of_subset_of_nonneg hsub
       (fun m _ _ => by positivity)
   have hlt : (1 : ℝ) / (p : ℝ) ^ 2 < 1 / (r : ℝ) := by
-    apply one_div_lt_one_div_of_lt (by positivity)
+    apply one_div_lt_one_div_of_lt (pow_pos (by exact_mod_cast hp.pos) 2)
     exact_mod_cast hrp
   linarith
 
