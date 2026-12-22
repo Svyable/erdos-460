@@ -847,6 +847,7 @@ all prime nondivisors `q` (rough or killed), not rough ones only. -/
 theorem not_exists_rough_blocker_32 :
     ¬ ∃ q : ℕ, q.Prime ∧ 3 ≤ q ∧ q < 7 ∧ q ∣ 32 - 7 ∧
       32 - q ∈ roughSet 32 := by
+  classical
   rintro ⟨q, hq, h3, h7, hd, hmem⟩
   interval_cases q
   · norm_num at hd
