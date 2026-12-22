@@ -1,0 +1,36 @@
+name: Deep rough blocks
+on:
+  push:
+    branches: [research/460-deep-blocks]
+  workflow_dispatch:
+permissions:
+  contents: read
+jobs:
+  verify:
+    runs-on: ubuntu-latest
+    timeout-minutes: 30
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          persist-credentials: false
+      - uses: leanprover/lean-action@v1
+        with:
+          build: false
+          test: false
+      - run: lake build ProblemSpec
+      - name: Verify deep blocks
+        run: |
+          set -euo pipefail
+          test "$(git rev-parse HEAD)" = "$GITHUB_SHA"
+          mkdir -p .lake/build/lib/lean/research
+          lake env lean -DwarningAsError=true -o .lake/build/lib/lean/research/DeepBlocks.olean research/DeepBlocks.lean | tee audit.log
+          test "$(grep -Ec "depends on axioms: \[propext, Classical.choice, Quot.sound\]$" audit.log)" = 2
+          lake env leanchecker -v research.DeepBlocks
+          cat > Negative.lean <<'LEAN'
+          import research.DeepBlocks
+          example : Erdos460.DeepBlocks.Live 10 (10,5) := by
+            unfold Erdos460.DeepBlocks.Live
+            decide
+          LEAN
+          if lake env lean Negative.lean > bad.log 2>&1; then exit 1; fi
+          grep 'is false' bad.log
