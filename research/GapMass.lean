@@ -358,11 +358,11 @@ theorem sub_least_nondivisor_mem_roughSet {n p : ℕ} (hp : p.Prime)
     · have hqdvd : q ∣ p := by
         have h1 : q ∣ n - (n - p) := Nat.dvd_sub (hmin q hq hqp) hd
         rwa [show n - (n - p) = p by omega] at h1
-      have he : q = p := (hp.dvd_iff_eq hq.ne_one).mp hqdvd
+      have he : p = q := (hp.dvd_iff_eq hq.ne_one).mp hqdvd
       omega
-    · subst heq
+    · have hd' : p ∣ n - p := heq ▸ hd
       exact hpn (by
-        have h1 : p ∣ n - p + p := Nat.dvd_add hd (Nat.dvd_refl p)
+        have h1 : p ∣ n - p + p := Nat.dvd_add hd' (Nat.dvd_refl p)
         rwa [show n - p + p = n by omega] at h1)
 
 /-- Unified forced floor `1 + 1 / p` at the least prime nondivisor `p`
