@@ -146,7 +146,8 @@ theorem mean_tail {u Z H M : ℕ} (hu : 2 ≤ u) (hz : Z = 2^u) (hh : H = 2^Z)
       intro b hb
       obtain ⟨h1,h2⟩ := bounds b hb
       refine ⟨?_,?_,by omega⟩
-      · rw [hz]; exact Nat.pow_lt_pow_right (by decide) (by nlinarith : u < b-1)
+      · have hlt : u+1 < b := by nlinarith
+        rw [hz]; exact Nat.pow_lt_pow_right (by decide) (by omega : u < b-1)
       · apply le_trans _ (point_large Z H i)
         rw [hh]; exact Nat.pow_le_pow_right (by decide) (by nlinarith)
 
