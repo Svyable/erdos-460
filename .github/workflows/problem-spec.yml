@@ -64,7 +64,7 @@ jobs:
           python3 - <<'PY'
           import pathlib, re
           log = pathlib.Path('gap-mass.log').read_text()
-          names = {'gate_iff','gate_test_below_cube','loss_eq','balance','rough_iff','square_bracket','rough_iff_square','one_le_forcedWeight','three_halves_le_forcedWeight_of_odd','loss_add_one_le'}
+          names = {'gate_iff','gate_test_below_cube','loss_eq','balance','rough_iff','square_bracket','rough_iff_square','one_le_forcedWeight','three_halves_le_forcedWeight_of_odd','loss_add_one_le','four_thirds_le_forcedWeight_of_even'}
           rows = re.findall(r"'Erdos460\.GapMass\.(\w+)' depends on axioms: \[([^\]]*)\]", log)
           assert len(rows) == len(names) and {n for n,_ in rows} == names, rows
           for name, ax in rows:

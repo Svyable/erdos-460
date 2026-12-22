@@ -47,6 +47,10 @@ integer denominators for all reciprocals.
 The top translate `n-1` is always rough (offset 1), so forced weight
 is at least 1 for `n ≥ 2`, sharp at `n = 2`. For odd `n ≥ 3` the next
 translate `n-2` is odd, hence rough at offset 2, raising the floor to
-`3/2`, sharp at `n = 3`. Even endpoints get no second term — the parity
-obstruction. Equivalently `loss n + 1 ≤ H(n-1)`. Floor only; part (iii)
+`3/2`, sharp at `n = 3`. Even endpoints get no offset-2 term (parity),
+but for even `n ≥ 4` with `3 ∤ n`, `n-3` is odd, not divisible by 3, and
+rough at offset 3, giving `4/3`, sharp at `n = 4`. Roughness is strict
+(`minFac > offset`): at `n = 6` the forced weight is `6/5 < 4/3`, so no
+unified `4/3` floor. Equivalently `loss n + 1 ≤ H(n-1)`.
+Floor only; part (iii)
 (divergence) remains open.

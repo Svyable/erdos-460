@@ -54,6 +54,20 @@ def check():
         assert full == forced + sum(scale//t for t in charged)
         error = full - forced - sum(scale//t for t in square)
         assert 0 <= error <= 2*scale
+        # Forced floors: >=1 (n>=2), >=3/2 odd n>=3,
+        # >=4/3 even n>=4 with 3∤n; sharp at n=2,3,4.
+        if n >= 2:
+            assert forced >= scale
+        if n >= 3 and n % 2 == 1:
+            assert 2*forced >= 3*scale
+        if n >= 4 and n % 2 == 0 and n % 3 != 0:
+            assert 3*forced >= 4*scale
+        # Falsifier: strict roughness kills the unified 4/3 floor at n=6
+        # (forced = 6/5) and n=12 (forced < 4/3).
+        if n == 6:
+            assert 5*forced == 6*scale and 3*forced < 4*scale
+        if n == 12:
+            assert 3*forced < 4*scale
         count += len(charged)
     print(tests, "prime divisor checks,", count, "charges across 513 endpoints")
 

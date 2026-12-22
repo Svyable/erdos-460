@@ -248,11 +248,11 @@ theorem one_le_forcedWeight {n : ℕ} (hn : 2 ≤ n) :
     1 ≤ ProblemSpec.forcedWeight n := by
   classical
   unfold ProblemSpec.forcedWeight weight
-  have hterm : (1 : ℝ) = 1 / ((n - (n - 1) : ℕ) : ℝ) := by
-    rw [show n - (n - 1) = 1 by omega]
-    norm_num
-  rw [hterm]
-  exact Finset.single_le_sum (fun m _ => by positivity) (top_mem_roughSet hn)
+  have h := Finset.single_le_sum
+    (f := fun m => (1 : ℝ) / ((n - m : ℕ) : ℝ))
+    (fun m _ => by positivity) (top_mem_roughSet hn)
+  rw [show n - (n - 1) = 1 by omega] at h
+  simpa using h
 
 /-- For odd endpoints the next translate is odd, so its least prime factor
 exceeds its offset 2: the forced floor rises to `3 / 2`. Sharp at `n = 3`.
@@ -290,6 +290,50 @@ theorem three_halves_le_forcedWeight_of_odd {n : ℕ} (hn : 3 ≤ n)
   exact Finset.sum_le_sum_of_subset_of_nonneg hsub
     (fun m _ _ => by positivity)
 
+/-- For even endpoints not divisible by 3, the translate at offset 3 is
+odd and not divisible by 3, so every prime divisor exceeds 3: the forced
+floor is `1 + 1/3 = 4/3`. Sharp at `n = 4`. The hypothesis is essential:
+roughness is strict (`minFac > offset`), so at `n = 6` the offset-3
+translate `3` is not rough and the forced weight is only `6/5 < 4/3`
+(falsifier control in `check_gap_mass.py`). -/
+theorem four_thirds_le_forcedWeight_of_even {n : ℕ} (hn : 4 ≤ n)
+    (heven : Even n) (h3 : ¬ 3 ∣ n) :
+    4 / 3 ≤ ProblemSpec.forcedWeight n := by
+  classical
+  have htop : n - 1 ∈ roughSet n := top_mem_roughSet (by omega)
+  have hthird : n - 3 ∈ roughSet n := by
+    refine Finset.mem_filter.mpr ⟨Finset.mem_Ico.mpr ⟨by omega, by omega⟩, ?_⟩
+    by_cases h : n - 3 = 1
+    · exact Or.inl h
+    · refine Or.inr fun p hp hd => ?_
+      have hp2 : p ≠ 2 := by
+        rintro rfl
+        obtain ⟨k, hk⟩ := heven
+        obtain ⟨j, hj⟩ := hd
+        omega
+      have hp3 : p ≠ 3 := by
+        rintro rfl
+        apply h3
+        obtain ⟨j, hj⟩ := hd
+        exact ⟨j + 1, by omega⟩
+      have := hp.two_le
+      omega
+  have hsub : ({n - 1, n - 3} : Finset ℕ) ⊆ roughSet n := by
+    intro m hm
+    simp only [Finset.mem_insert, Finset.mem_singleton] at hm
+    rcases hm with rfl | rfl
+    · exact htop
+    · exact hthird
+  unfold ProblemSpec.forcedWeight weight
+  have hsum : ∑ m ∈ ({n - 1, n - 3} : Finset ℕ), (1 : ℝ) / ((n - m : ℕ) : ℝ)
+      = 4 / 3 := by
+    rw [Finset.sum_pair (by omega : n - 1 ≠ n - 3),
+      show n - (n - 1) = 1 by omega, show n - (n - 3) = 3 by omega]
+    norm_num
+  rw [← hsum]
+  exact Finset.sum_le_sum_of_subset_of_nonneg hsub
+    (fun m _ _ => by positivity)
+
 /-- Corollary in loss coordinates: the gap loss never reaches the full
 harmonic weight; it falls short by at least the forced floor. -/
 theorem loss_add_one_le {n : ℕ} (hn : 2 ≤ n) :
@@ -320,3 +364,4 @@ end Erdos460.GapMass
 #print axioms Erdos460.GapMass.one_le_forcedWeight
 #print axioms Erdos460.GapMass.three_halves_le_forcedWeight_of_odd
 #print axioms Erdos460.GapMass.loss_add_one_le
+#print axioms Erdos460.GapMass.four_thirds_le_forcedWeight_of_even
