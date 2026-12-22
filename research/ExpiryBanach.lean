@@ -1,4 +1,4 @@
-import research.Banach
+import research.ExpiryBarrier
 import DensityOneUnconditional
 
 open Erdos460.PeriodVariance
@@ -34,6 +34,10 @@ theorem packet_banach (L : ℕ) (C : ℝ) :
     BanachZero (fun n => ¬Packet n L C) :=
   (thin_packets mertensLower_holds small_product L C).banach
 
+theorem sparse_banach (D r : ℕ) (hd : 0 < D) (C : ℝ) :
+    BanachZero (fun i => ¬Packet (r+D*i) (D+1) C) :=
+  (packet_banach (D+1) C).progression r D hd
+
 /-- Rough or full low endpoints are covered by the same sparse residues. -/
 theorem low_banach (C : ℝ) :
     BanachZero (fun n => ProblemSpec.forcedWeight n ≤ C ∨
@@ -55,3 +59,23 @@ end Erdos460.Distinct
 #print axioms Erdos460.Distinct.small_product
 #print axioms Erdos460.Distinct.packet_banach
 #print axioms Erdos460.Distinct.low_banach
+
+#print axioms Erdos460.Distinct.sparse_banach
+
+namespace Erdos460.Distinct
+open Filter
+
+theorem slow_prefix (f : ℕ → ℕ) (hf : Tendsto f atTop atTop) (L : ℕ) (C : ℝ) :
+    Thin (fun n => ¬CutPacket n L C (f n)) :=
+  thin_cut f hf mertensLower_holds small_product L C
+
+/-- The same set is null in every uniform interval test and cofinal. -/
+theorem sparse_separation (D r : ℕ) (hd : 0 < D) (C : ℝ) (hc : 0 ≤ C) :
+    let E := fun i => ¬CutPacket (r+D*i) (D+1) C (Nat.log 8 (r+D*i))
+    BanachZero E ∧ ∀ K : ℕ, ∃ i ≥ K, E i :=
+  ⟨(slow_prefix _ log_grows (D+1) C).banach.progression r D hd, log_misses D r hd C hc⟩
+
+end Erdos460.Distinct
+
+#print axioms Erdos460.Distinct.slow_prefix
+#print axioms Erdos460.Distinct.sparse_separation

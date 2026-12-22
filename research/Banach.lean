@@ -58,6 +58,29 @@ theorem Thin.banach {E : ℕ → Prop} (ht : Thin E) : BanachZero E := by
     _ ≤ ε/4 * (2*H) := mul_le_mul_of_nonneg_left (by exact_mod_cast hsize) (by positivity)
     _ < ε*H := by nlinarith
 
+/-- Relative upper Banach density zero along each fixed progression. -/
+theorem BanachZero.progression {E : ℕ → Prop} (h : BanachZero E)
+    (r d : ℕ) (hd : 0 < d) : BanachZero (fun i => E (r+d*i)) := by
+  classical
+  intro ε he
+  have hd' : (0:ℝ) < d := by exact_mod_cast hd
+  obtain ⟨K,hK⟩ := h (ε/d) (by positivity)
+  refine ⟨K,?_⟩
+  intro H hH x
+  have hb := hK (d*H) (hH.trans (Nat.le_mul_of_pos_left H hd)) (r+d*x)
+  rw [Nat.cast_mul,← mul_assoc,div_mul_cancel₀ _ hd'.ne'] at hb
+  refine lt_of_le_of_lt ?_ hb
+  apply Nat.cast_le.mpr
+  refine card_le_card_of_injOn (fun i => r+d*i) ?_ ?_
+  · intro i hi
+    obtain ⟨hmem,he'⟩ := mem_filter.mp hi
+    obtain ⟨h1,h2⟩ := mem_Ico.mp hmem
+    refine mem_filter.mpr ⟨mem_Ico.mpr ⟨Nat.add_le_add_left (Nat.mul_le_mul_left d h1) r,?_⟩,he'⟩
+    rw [Nat.add_assoc,← Nat.mul_add]
+    exact Nat.add_lt_add_left (Nat.mul_lt_mul_of_pos_left h2 hd) r
+  · intro i _ j _ hij
+    exact Nat.mul_left_cancel hd (Nat.add_left_cancel hij)
+
 private theorem rough_min {n a : ℕ} (hn : a+2 ≤ n) (s : ℕ) :
     RoughAt s a n ↔ s < (n-a).minFac := by
   have hp := Nat.minFac_prime (show n-a ≠ 1 by omega)
@@ -92,12 +115,21 @@ theorem frozen {n r a Y : ℕ} (hr : r = n % primorial Y) (ha : a+2 ≤ r)
     omega
   · omega
 
+/-- Restrict the witnesses to an arbitrary prefix. -/
+def CutPacket (n L : ℕ) (C : ℝ) (F : ℕ) : Prop :=
+  ∃ S : Finset ℕ, S ⊆ pool n L ∧ Set.InjOn (expires n) (S : Set ℕ) ∧
+    C < ∑ a ∈ S, (1:ℝ)/a ∧ ∀ a ∈ S, a ≤ F
+
+theorem CutPacket.packet {n L F : ℕ} {C : ℝ} (h : CutPacket n L C F) : Packet n L C := by
+  obtain ⟨S,hs,hi,hc,_⟩ := h
+  exact ⟨S,hs,hi,hc⟩
+
 /-- Test a bounded prefix at the least representative, then lift the
 distinct expiry witnesses, including their exact prime labels. -/
-theorem lift_packet {n r Y D B L : ℕ} {C : ℝ}
+theorem lift_packet {n r Y D B L F : ℕ} (hF : D ≤ F) {C : ℝ}
     (hr : r = n % primorial Y) (hd : D+2 ≤ r) (hb : 2 ≤ B) (hl : L ≤ B)
     (hs : C+B < score D r) (hgood : r ∉ bad (primorial Y) B)
-    (hv : ∀ a ∈ Icc 1 D, ¬ RoughAt Y a r) : Packet n L C := by
+    (hv : ∀ a ∈ Icc 1 D, ¬ RoughAt Y a r) : CutPacket n L C F := by
   let S := (Icc 1 D).filter fun a => B ≤ a ∧ RoughAt (a^4) a r
   have hle : r ≤ n := by rw [hr]; exact Nat.mod_le _ _
   have hrp : r < primorial Y := by rw [hr]; exact Nat.mod_lt _ (primorial_pos Y)
@@ -108,7 +140,7 @@ theorem lift_packet {n r Y D B L : ℕ} {C : ℝ}
     exact mem_filter.mpr ⟨mem_Icc.mpr ⟨h1,by omega⟩,h⟩
   have row : ∀ a ∈ S, (n-a).minFac = (r-a).minFac := fun a ha =>
     frozen hr (member (sub ha)).2.2.1 (hv a (mem_filter.mp ha).1)
-  refine ⟨S,?_,?_,?_⟩
+  refine ⟨S,?_,?_,?_,fun a ha => (mem_Icc.mp (mem_filter.mp ha).1).2.trans hF⟩
   · intro a ha
     obtain ⟨h1,hb',han,h4,_⟩ := member (sub ha)
     refine mem_filter.mpr ⟨mem_Icc.mpr ⟨h1,by omega⟩,hl.trans hb',
@@ -202,8 +234,8 @@ def SmallProduct : Prop := ∀ D : ℕ, ∀ δ : ℝ, 0 < δ →
     ∃ Y ≥ D^4, (D+2:ℝ)*V Y ≤ δ
 
 /-- A *single* periodic cover works at every height, for any fixed tolerance. -/
-theorem thin_packets (hm : MertensLower) (hv : SmallProduct) (L : ℕ) (C : ℝ) :
-    Thin (fun n => ¬Packet n L C) := by
+theorem thin_cut (f : ℕ → ℕ) (hf : Tendsto f atTop atTop) (hm : MertensLower) (hv : SmallProduct) (L : ℕ) (C : ℝ) :
+    Thin (fun n => ¬CutPacket n L C (f n)) := by
   classical
   intro ε he
   let δ := ε/4
@@ -216,32 +248,36 @@ theorem thin_packets (hm : MertensLower) (hv : SmallProduct) (L : ℕ) (C : ℝ)
     rw [mul_comm]
     exact ((div_lt_iff₀ hd).mp hh).le
   obtain ⟨D,hD⟩ := small_score hm (C+B) δ hd
-  obtain ⟨Y,hy,hY⟩ := hv D δ hd
+  obtain ⟨K,hK⟩ := eventually_atTop.1 (hf.eventually (eventually_ge_atTop D))
+  let A := D+K
+  have hDA : D ≤ A := by unfold A; omega
+  obtain ⟨Y,hy,hY⟩ := hv A δ hd
   let P := primorial Y
   have hp : 0 < P := primorial_pos _
   have hp' : (0:ℝ) < P := by exact_mod_cast hp
   let U := (Icc 1 D).biUnion fun a => (range P).filter (RoughAt Y a)
   let W := (range P).filter fun r => score D r ≤ C+B
-  have hW : (W.card:ℝ) ≤ δ*P := hD Y hy
+  have hW : (W.card:ℝ) ≤ δ*P := hD Y ((Nat.pow_le_pow_left hDA 4).trans hy)
+  have hDA' : (D:ℝ) ≤ A := by exact_mod_cast hDA
   have hU : (U.card:ℝ) ≤ δ*P := by
     have hh : (D:ℝ)*V Y ≤ δ :=
-      (mul_le_mul_of_nonneg_right (by linarith : (D:ℝ) ≤ D+2) (V_nonneg Y)).trans hY
+      (mul_le_mul_of_nonneg_right (by linarith : (D:ℝ) ≤ A+2) (V_nonneg Y)).trans hY
     exact (invisible Y D).trans (mul_le_mul_of_nonneg_right hh hp'.le)
-  have hstart : ((range (D+2)).card:ℝ) ≤ δ*P := by
+  have hstart : ((range (A+2)).card:ℝ) ≤ δ*P := by
     rw [card_range,Nat.cast_add,Nat.cast_ofNat]
     have hphi : (1:ℝ) ≤ phiP Y := by exact_mod_cast (phiP_pos Y)
     have hh : V Y * P = (phiP Y:ℝ) := div_mul_cancel₀ _ hp'.ne'
     calc
-      (D:ℝ)+2 ≤ (D+2:ℝ)*phiP Y := le_mul_of_one_le_right (by positivity) hphi
-      _ = ((D+2:ℝ)*V Y)*P := by rw [mul_assoc,hh]
+      (A:ℝ)+2 ≤ (A+2:ℝ)*phiP Y := le_mul_of_one_le_right (by positivity) hphi
+      _ = ((A+2:ℝ)*V Y)*P := by rw [mul_assoc,hh]
       _ ≤ _ := mul_le_mul_of_nonneg_right hY hp'.le
   have hbad : ((bad P B).card:ℝ) ≤ δ*P := by
     refine (collision_bound P B (by omega)).trans ?_
     rw [div_le_iff₀ (by exact_mod_cast (show 0 < B by omega))]
     exact (mul_le_mul_of_nonneg_right hb' hp'.le).trans_eq (by ring)
-  refine ⟨P,hp,range (D+2) ∪ W ∪ bad P B ∪ U,?_,?_⟩
-  · have hc : (range (D+2) ∪ W ∪ bad P B ∪ U).card ≤
-        (range (D+2)).card + W.card + (bad P B).card + U.card :=
+  refine ⟨P,hp,range (A+2) ∪ W ∪ bad P B ∪ U,?_,?_⟩
+  · have hc : (range (A+2) ∪ W ∪ bad P B ∪ U).card ≤
+        (range (A+2)).card + W.card + (bad P B).card + U.card :=
       (card_union_le _ _).trans (Nat.add_le_add_right
         ((card_union_le _ _).trans (Nat.add_le_add_right (card_union_le _ _) _)) _)
     have hh := Nat.cast_le (α:=ℝ) |>.mpr hc
@@ -255,9 +291,11 @@ theorem thin_packets (hm : MertensLower) (hv : SmallProduct) (L : ℕ) (C : ℝ)
     simp only [mem_union]
     by_contra! hh
     apply hn
-    apply lift_packet (Y:=Y) (r:=r) (B:=B) (D:=D) rfl
-    · have := mt mem_range.mpr hh.1.1.1
-      omega
+    have hra : A+2 ≤ r := le_of_not_gt (fun h => hh.1.1.1 (mem_range.mpr h))
+    have hrn : r ≤ n := Nat.mod_le _ _
+    have hka : K ≤ A := by unfold A; omega
+    apply lift_packet (Y:=Y) (r:=r) (B:=B) (D:=D) (hK n (by omega)) rfl
+    · omega
     · exact hb
     · omega
     · exact lt_of_not_ge fun h => hh.1.1.2 (mem_filter.mpr ⟨mem_range.mpr hr,h⟩)
@@ -265,9 +303,19 @@ theorem thin_packets (hm : MertensLower) (hv : SmallProduct) (L : ℕ) (C : ℝ)
     · intro a ha hx
       exact hh.2 (mem_biUnion.mpr ⟨a,ha,mem_filter.mpr ⟨mem_range.mpr hr,hx⟩⟩)
 
+theorem thin_packets (hm : MertensLower) (hv : SmallProduct) (L : ℕ) (C : ℝ) :
+    Thin (fun n => ¬Packet n L C) := by
+  intro ε he
+  obtain ⟨P,hP,S,hS,h⟩ := thin_cut id tendsto_id hm hv L C ε he
+  exact ⟨P,hP,S,hS,fun n hn => h n fun hc => hn hc.packet⟩
+
 end Erdos460.Distinct
+
+#print axioms Erdos460.Distinct.thin_cut
 
 #print axioms Erdos460.Distinct.Thin.banach
 #print axioms Erdos460.Distinct.frozen
 #print axioms Erdos460.Distinct.lift_packet
 #print axioms Erdos460.Distinct.thin_packets
+
+#print axioms Erdos460.Distinct.BanachZero.progression
