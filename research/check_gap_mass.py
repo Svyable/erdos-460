@@ -101,7 +101,37 @@ def check():
         assert factors[5] == [5] and 5 > 4
         assert factors[19] == [19] and 19 > 11
         count += len(charged)
-    print(tests, "prime divisor checks,", count, "charges across 513 endpoints")
+    # Prime-offset residue game (p, 2p): the adversary CAN kill every
+    # prime offset in the window by dividing n by those primes too
+    # (skip-p primorial: product of all primes < 2p except p). Then the
+    # only rough offsets below 2p are exactly {1, p}. Controls: the
+    # plain primorial (primes < p only) leaves prime offsets in (p, 2p)
+    # rough, so the extra divisibility is load-bearing; rough offsets
+    # return at/above 2p in the skip-p shape, so the window is sharp.
+    # Roughness at huge n is tested by blockers: a > 1 is rough iff no
+    # prime q <= a divides n - a (n - a > 1 throughout here).
+    from math import prod
+    big_primes = [i for i in range(2, 500) if all(i % d for d in range(2, isqrt(i) + 1))]
+
+    def rough_big(n, a):
+        return a == 1 or all((n - a) % q for q in big_primes if q <= a)
+
+    game = 0
+    for p in big_primes:
+        if p < 5 or p > 47:
+            continue
+        prim = prod(q for q in big_primes if q < p)
+        skip = prod(q for q in big_primes if q < 2 * p and q != p)
+        assert skip % p != 0 and all(skip % q == 0 for q in big_primes if q < p)
+        assert [a for a in range(1, 2 * p) if rough_big(skip, a)] == [1, p], p
+        assert [r for r in big_primes if p < r < 2 * p and rough_big(prim, r)], p
+        assert [a for a in range(2 * p, 3 * p) if rough_big(skip, a)], p
+        # Falsifier: dropping one window prime r0 from the product can
+        # resurrect it (checked below at p = 7, r0 = 11).
+        game += 1
+    assert rough_big(2 * 3 * 5 * 13, 11) and not rough_big(2 * 3 * 5 * 11 * 13, 11)
+    print(tests, "prime divisor checks,", count, "charges across 513 endpoints,",
+          game, "skip-p primorial windows")
 
 
 if __name__ == "__main__":
