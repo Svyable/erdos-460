@@ -76,7 +76,6 @@ theorem smooth_bill_euler (E : Finset ℕ) (D : ℕ) (pr : ∀ q ∈ E, Nat.Prim
     have qrpos : 0 ≤ (q:ℝ) := by positivity
     have r := mul_le_mul_of_nonneg_left rest qrpos
     have qbal := congrArg (fun x : ℝ => (q:ℝ)*x) bal
-    dsimp at qbal
     nlinarith [scaled, qbal, r]
 
 theorem rough_cap_euler (n s D : ℕ) :
@@ -126,8 +125,7 @@ theorem euler_cap_exp (E : Finset ℕ) (pr : ∀ q ∈ E, Nat.Prime q) :
     _ = ∏ q ∈ E, (1+1/((q:ℝ)-1)) := by
       apply Finset.prod_congr rfl
       intro q h
-      field_simp [ne_of_gt (hp q h)]
-      <;> ring
+      field_simp [ne_of_gt (hp q h)]; ring
     _ ≤ _ := SieveMoments.product_one_add_le_exp_sum E _
       (fun q h => div_nonneg (by norm_num) (hp q h).le)
 
