@@ -130,8 +130,50 @@ def check():
         # resurrect it (checked below at p = 7, r0 = 11).
         game += 1
     assert rough_big(2 * 3 * 5 * 13, 11) and not rough_big(2 * 3 * 5 * 11 * 13, 11)
+    # Square window: prime-only below p^2, exact kill to p^2, forced p^2.
+    # Extended skip-p shape (all primes < p^2 except p divide n): rough
+    # offsets <= p^2 are exactly [1, p, p^2]; rough weight returns in the
+    # next doubling band [p^2, 2p^2) (prediction) -- a stall below p^2 is
+    # a bounded-subsequence lead, not a disproof of (iii).
+    sq_primes = [i for i in range(2, 2000)
+                 if all(i % d for d in range(2, isqrt(i) + 1))]
+    def rough_sq(n, a):
+        return a == 1 or all((n - a) % q for q in sq_primes if q <= a)
+    square = 0
+    for p in [5, 7, 11, 13]:
+        n = prod(q for q in sq_primes if q < p * p and q != p)
+        assert n % p != 0
+        assert [a for a in range(1, p * p + 1) if rough_sq(n, a)] == [1, p, p * p], p
+        band = [a for a in range(p * p, 2 * p * p) if rough_sq(n, a)]
+        assert band and sum(1.0 / a for a in band) > 0.1, (p, band)
+        # Composite rough offset below p^2 never occurs (prime-only window);
+        # boundary a = p^2 composite rough is the sharpness witness above.
+        assert all(a in sq_primes for a in range(2, p * p) if rough_sq(n, a)), p
+        square += 1
+    # Primorial exact controls: n = kP (P through y) rough weight through
+    # y is exactly 1 (offset 1 only); n = P + 1 through y + 1 exactly 3/2
+    # (offsets 1, 2). Growth/stall on these families rules out those
+    # constructions only, not the worst case.
+    for y in [5, 7, 11, 13, 17, 19]:
+        P = prod(q for q in sq_primes if q <= y)
+        for n, lim, want in [(P, y, [1]), (2 * P, y, [1]), (P + 1, y + 1, [1, 2])]:
+            got = [a for a in range(1, lim + 1) if rough_sq(n, a)]
+            assert got == want, (y, n, got)
+    # Blocker localization, exhaustive small case + falsifier: a killed
+    # prime offset r > p has a prime blocker q in [p, r] with q | n - r;
+    # self-divisibility is not necessary (n = 12, p = 5, r = 7, q = 5).
+    assert (12 - 7) % 5 == 0 and 12 % 7 != 0 and not rough_sq(12, 7)
+    blockers = 0
+    for n in range(4, 513):
+        p = next(q for q in sq_primes if n % q != 0)
+        for r in sq_primes:
+            if p < r < n and not rough_sq(n, r):
+                assert any(p <= q <= r and (n - r) % q == 0
+                           for q in sq_primes if q <= r), (n, p, r)
+                blockers += 1
     print(tests, "prime divisor checks,", count, "charges across 513 endpoints,",
-          game, "skip-p primorial windows")
+          game, "skip-p primorial windows,", square, "square windows,",
+          blockers, "blocker localizations")
 
 
 if __name__ == "__main__":
