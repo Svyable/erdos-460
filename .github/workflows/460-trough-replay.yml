@@ -1,0 +1,43 @@
+name: Exact rough trough replay
+on:
+  pull_request:
+    paths:
+      - 'research/depth460/**'
+      - '.github/workflows/460-trough-replay.yml'
+  workflow_dispatch:
+permissions:
+  contents: read
+jobs:
+  trough:
+    runs-on: ubuntu-latest
+    timeout-minutes: 10
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          persist-credentials: false
+      - name: Install Lean
+        run: |
+          curl -fsSL --retry 3 https://github.com/leanprover/lean4/releases/download/v4.36.0/lean-4.36.0-linux.tar.zst -o "$RUNNER_TEMP/lean.tar.zst"
+          tar --zstd -xf "$RUNNER_TEMP/lean.tar.zst" -C "$RUNNER_TEMP"
+          echo "$RUNNER_TEMP/lean-4.36.0-linux/bin" >> "$GITHUB_PATH"
+      - name: Verify exact theorem
+        working-directory: research/depth460
+        run: |
+          set -euo pipefail
+          export LEAN_PATH=.
+          for m in Depth460 Retry460 Quotient460 Trough460; do
+            lean -DwarningAsError=true -o "$m.olean" "$m.lean"
+          done
+          leanchecker -v Trough460
+          python3 trough-audit.py
+          python3 -O trough-audit.py
+          cat > NegativeTrough.lean <<'EOF'
+          import Trough460
+          open ErdosGen.Depth460
+          example : roughList 2342 11 = [1,3] := by decide
+          EOF
+          if lean -DwarningAsError=true NegativeTrough.lean >negative.log 2>&1; then
+            cat negative.log
+            exit 1
+          fi
+          grep -q 'is false' negative.log
