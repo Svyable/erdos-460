@@ -27,7 +27,7 @@ jobs:
         run: |
           set -euo pipefail
           tmp=$(mktemp -d)
-          cp research/AcquisitionFixedPoint.lean research/shift-tail/ShiftTail.lean research/shift-tail/ShiftTailWeight.lean research/shift-tail/DefectGap.lean research/shift-tail/Simultaneous.lean "$tmp/"
+          cp research/AcquisitionFixedPoint.lean research/shift-tail/ShiftTail.lean research/shift-tail/ShiftTailWeight.lean research/shift-tail/DefectGap.lean research/shift-tail/Simultaneous.lean research/shift-tail/ManyOwners.lean "$tmp/"
           lean_bin="$(lean --print-prefix)/bin/lean"
           lake env bash -c '
             set -euo pipefail
@@ -38,13 +38,14 @@ jobs:
             "$2" -DwarningAsError=true -o ShiftTailWeight.olean ShiftTailWeight.lean | tee weight.log
             "$2" -DwarningAsError=true -o DefectGap.olean DefectGap.lean | tee gap.log
             "$2" -DwarningAsError=true -o Simultaneous.olean Simultaneous.lean | tee simultaneous.log
+            "$2" -DwarningAsError=true -o ManyOwners.olean ManyOwners.lean | tee many.log
           ' _ "$tmp" "$lean_bin"
-          cp "$tmp/core.log" "$tmp/weight.log" "$tmp/gap.log" "$tmp/simultaneous.log" .
+          cp "$tmp/core.log" "$tmp/weight.log" "$tmp/gap.log" "$tmp/simultaneous.log" "$tmp/many.log" .
           python3 - <<'PY'
           import re
           from pathlib import Path
           prefix = 'Erdos460.Acquisition.ShiftTail.'
-          for source, log, count in [('ShiftTail.lean','core.log',15),('ShiftTailWeight.lean','weight.log',12),('DefectGap.lean','gap.log',2),('Simultaneous.lean','simultaneous.log',4)]:
+          for source, log, count in [('ShiftTail.lean','core.log',15),('ShiftTailWeight.lean','weight.log',12),('DefectGap.lean','gap.log',2),('Simultaneous.lean','simultaneous.log',4),('ManyOwners.lean','many.log',1)]:
               s = Path('research/shift-tail', source).read_text()
               names = [prefix+n for n in re.findall(r'^#print axioms (\w+)$',s,re.M)]
               assert len(names)==len(set(names))==count
@@ -55,6 +56,7 @@ jobs:
               for name, axioms in rows:
                   assert {a.strip() for a in axioms.split(',') if a.strip()} <= {'propext','Classical.choice','Quot.sound'}, (name,axioms)
           PY
+          python3 research/shift-tail/check_many.py
           python3 research/shift-tail/replay.py
           python3 -O research/shift-tail/replay.py
       - uses: actions/upload-artifact@v4
@@ -66,4 +68,5 @@ jobs:
             weight.log
             gap.log
             simultaneous.log
+            many.log
           if-no-files-found: ignore
