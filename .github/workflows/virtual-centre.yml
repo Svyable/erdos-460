@@ -1,0 +1,67 @@
+name: 460 virtual-centre carrier
+on:
+  pull_request:
+    paths:
+      - 'research/VirtualCentre*.lean'
+      - 'research/VIRTUAL-CENTRE.md'
+      - 'research/check_virtual_centre.py'
+      - 'Finite.lean'
+      - '.github/workflows/virtual-centre.yml'
+      - 'lean-toolchain'
+  push:
+    paths:
+      - 'research/VirtualCentre*.lean'
+      - 'research/VIRTUAL-CENTRE.md'
+      - 'research/check_virtual_centre.py'
+      - 'Finite.lean'
+      - '.github/workflows/virtual-centre.yml'
+      - 'lean-toolchain'
+  workflow_dispatch:
+permissions:
+  contents: read
+jobs:
+  verify:
+    runs-on: ubuntu-latest
+    timeout-minutes: 30
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1
+        with:
+          ref: ${{ github.event.pull_request.head.sha || github.sha }}
+          persist-credentials: false
+      - uses: leanprover/lean-action@38fbc41a8c28c4cbaec22d7f7de508ec2e7c0dd9
+        with:
+          build: false
+          test: false
+      - name: Compile, independently replay and audit the finite interface
+        run: |
+          set -euo pipefail
+          test "$(git rev-parse HEAD)" = "${{ github.event.pull_request.head.sha || github.sha }}"
+          lake build Finite
+          mkdir -p .lake/build/lib/lean/research
+          for m in VirtualCentre VirtualCentreGreedy; do
+            if grep -En '\b(sorry|sorryAx|admit|native_decide)\b|^[[:space:]]*(axiom|constant)[[:space:]]' "research/$m.lean"; then exit 1; fi
+            lake env lean -DwarningAsError=true -o ".lake/build/lib/lean/research/$m.olean" "research/$m.lean" | tee "$m.log"
+            lake env leanchecker -v "research.$m"
+          done
+          python3 - <<'PY'
+          import re
+          expected = {
+            'VirtualCentre': {'translate_eq','wheel_prime_iff','no_small_prime','coprime_early','blocking_prime_large'},
+            'VirtualCentreGreedy': {'late_blocker','accepted_mass_le','rejected_mass_ge','nonrough_prime','late_blocker_cutoff','integer_carrier_rejected_mass_ge','late_pool_reflection'},
+          }
+          for module,names in expected.items():
+              rows = re.findall(r"'Erdos460\.VirtualCentre\.(\w+)' depends on axioms: \[([^\]]*)\]",open(module+'.log').read())
+              if len(rows)!=len(names) or {n for n,_ in rows}!=names:
+                  raise RuntimeError((module,rows))
+              for n,a in rows:
+                  if not set(filter(None,a.split(', '))) <= {'propext','Classical.choice','Quot.sound'}:
+                      raise RuntimeError((n,a))
+          PY
+          python3 research/check_virtual_centre.py
+          python3 -O research/check_virtual_centre.py
+          cat > BadVirtualCentre.lean <<'LEAN'
+          import research.VirtualCentre
+          example : ¬ 3 ∣ 30 - Erdos460.VirtualCentre.probe 30 6 3 := by decide
+          LEAN
+          if lake env lean BadVirtualCentre.lean > bad-virtual.log 2>&1; then exit 1; fi
+          grep -qi 'is false' bad-virtual.log
