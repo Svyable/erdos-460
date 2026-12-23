@@ -1,8 +1,8 @@
 # Erdős 460 — Mangoldt mirror, summable pruning, weighted-hole escape
 
 **Research checkpoint, 23 December 2026. WRITTEN / finite computational controls.**
-Neither pointwise divergence (i) nor (iii) is resolved here. No new Lean, hosted
-proof-replay, priority, or registry claim. Existing `ProblemSpec`, Challenge,
+Neither pointwise divergence (i) nor (iii) is resolved here. The separate Lean
+file is an uncompiled candidate; no hosted proof-replay, priority, or registry claim. Existing `ProblemSpec`, Challenge,
 Solution, and Comparator are unchanged. The minFac reindex in merged #299 is
 not rebuilt.
 
@@ -61,23 +61,35 @@ most floor(log₂ n).
 
 ## 2. Common denominator and summable deletion
 
-Restrict to a≤n/2, dropping ≤1 mass. Replacing 1/a by
-log(n-a)/(a log n) loses at most 1/log n in total, because
-log(n/(n-a))≤2a/n for a≤n/2. After reindexing the contribution is
-Λ(d)/(r_d log n) and each eligible d appears at most once.
+**Global normalizer (stronger than the prefix-only bound).** For all n≥2,
+
+```
+0 ≤ R(n)-C(n)/log n ≤ (Σ_(k=1)^(n−1) 1/k²)/log n < 2/log n.
+```
+
+Indeed log(n/m)=Σ_(k=m)^(n−1)log(1+1/k)≤Σ_(k=m)^(n−1)1/k.
+We may bound the loss over every m∈[1,n), including m=1. With i=n−m,
+swapping sums gives the triangular sum T_n=Σ_(1≤i,j<n; i+j≥n)1/(ij).
+The exact identity T_n=Σ_(k<n)1/k² follows by induction: passing from n
+to n+1 adds row and column n, weight 2H_(n−1)/n+1/n², and removes
+the diagonal i+j=n of weight 2H_(n−1)/n, using
+1/[i(n−i)]=(1/i+1/(n−i))/n. Since Σ 1/k²<2, the claimed bound follows.
+After reindexing the contribution is Λ(d)/(r_d log n) and each eligible
+d appears at most once. This removes the need for a tail cutoff.
 
 Let A_j=2^j, j≥0. For each shell A_j≤r_d<2A_j discard labels
 d≤δ A_j log n/(j+1)^2, where δ>0 is fixed. Let H_δ(n) be the
-remaining common-denominator sum in the prefix. The Chebyshev ψ upper bound
+remaining common-denominator sum over all shells. The Chebyshev ψ upper bound
 ψ(x)≤(log 4+4)x and nonnegativity bound the discarded shell by
 (log 4+4)δ/(j+1)^2, using the actual injectivity in d. Summing
-the inverse-square bounds (≤2) proves, for n≥4,
+the inverse-square bounds (≤2) proves, for n≥2,
 
 ```
-0 ≤ R(n)-H_δ(n) ≤ 1 + 1/log n + 2(log 4+4)δ.
+0 ≤ R(n)-H_δ(n) < 2/log n + 2(log 4+4)δ.
 ```
 
 Thus (iii) is equivalent to divergence of the trimmed mirror for any fixed δ.
+Alternatively prune each prime-power label p^k by BASE p≤δ A_j log n/[(j+1)^2 k²]. For fixed j,k, θ(x)≤ψ(x) and each p supplies at most one eligible p^k, giving total loss ≤4(log 4+4)δ across j,k. Thus surviving p/r_d>δ log n/[2(j+1)^2 k²].
 For early shells j≤(log n)^(1/3), surviving d/r_d >
 δ log n/(2(j+1)^2), which tends uniformly to infinity. This cuts off small-label
 mass with bounded error at each actual endpoint. It gives no lower bound on
@@ -92,14 +104,17 @@ E_s(n,D)={q≤D prime: q does not divide n-s}. For each fixed s,B,C≥0
 with s rejected and Σ_(q∈E_s(n,D))1/q≤B has selected proper mass >C
 in (s,D]. This is a strengthening of bounded **number** of holes to
 bounded reciprocal weight. It is a written theorem using classical
-Mertens and Brun–Titchmarsh, not a Lean verification.
+Brun–Titchmarsh and an elementary reciprocal-prime lower bound, not a Lean verification.
 
 **Finite band proof.** Fix ε=1/100. At any starting cutoff L≥2 put
 K=∏_(q≤L prime)q. Select k equal to the product of exceptional primes
 ≤L at this endpoint, so 1≤k≤K. Consider source primes p>max(s,K,L)
 with p≤(D-s)/(K+1); exclude those not dividing n-s. The total source
-reciprocal weight before exclusion is log log D−O_(L,s)(1) by Mertens,
-and exclusion costs at most B.
+reciprocal weight before exclusion is at least log log D−O_(L,s)(1),
+and exclusion costs at most B. Mertens' asymptotic is unnecessary:
+H_X≤∏_(p≤X)(1−1/p)^(-1)≤exp(Σ_(p≤X)1/(p−1)),
+Σ_(p≤X)1/[p(p−1)]≤1 and H_X≥log(X+1) imply
+Σ_(p≤X)1/p≥log log(X+1)−1.
 
 Probe a=s+kp≤D. Since p divides n-s, p divides n-a. If a different
 prime q≤a divides n-a and also divides n-s, then q divides kp, hence
@@ -142,7 +157,7 @@ exceptional reciprocal budget cannot remain bounded through all cutoffs.
 
 Analytic sources: [Montgomery–Vaughan, The large sieve, Mathematika 20
 (1973), Theorem 2](https://doi.org/10.1112/S0025579300004708);
-Mertens' estimate for the sum of reciprocal primes. Explicit finite
+the elementary Euler-product harmonic estimate above. Explicit finite
 union and source-owner charging extend the existing CumulativeEscape
 mechanism; do not rebuild the already certified count-only theorem.
 
@@ -168,7 +183,16 @@ same endpoint. For fixed 0<θ<φ<1 and A<n^θ/2, count prime p in
 weighted by log p. A lower bound ≫A log n/log A on enough shells
 (e.g. exp(√log n)≤A≤n^{θ/2}) gives ≫1/log A shell mass and hence divergence.
 Ordinary square-root discrepancy cannot control these narrow remainder
-windows. No such uniform lower bound has been established. The weighted-hole
+windows. No such uniform aggregate lower bound has been established. Individual-shell
+positivity for the restricted θ=.5, φ=.9 carrier fails at finite admissible
+scales: n=16,877,036,A=64 has six rough translates (offsets
+67,69,75,79,97,117), all prime >n^.9, so the restricted weighted count is
+zero. n=269,414,508,A=128 is another finite example, despite 12 rough
+offsets; the two composite translates have factors 199·571·2371 and
+367·719·1021, all below sqrt n. These do not falsify an eventual aggregate
+bound. A sufficient revised target is to bound the sum of deficits
+(c/log A−S(n,A)/(A log n))_+ = o(log log n) over the chosen dyadic window,
+rather than assert every individual shell succeeds. The weighted-hole
 result concerns proper mass and is not a proof of (iii).
 
 **Next:** formalize the finite Mangoldt bijection, mirror fold and summable
