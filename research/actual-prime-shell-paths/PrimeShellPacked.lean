@@ -54,16 +54,16 @@ theorem packed_even_gap_dual (T : Finset ℕ) (g : ℕ → ℕ) (B q : ℕ)
     simp only [Finset.sum_const, nsmul_eq_mul]
     exact mul_le_mul_of_nonneg_right (by exact_mod_cast hc)
       (by have := Finset.mem_range.mp hj; omega)
-  have hp : (∑ _x ∈ T, (q:ℤ)+1) ≤
+  have hp : (∑ _x ∈ T, ((q:ℤ)+1)) ≤
       ∑ x ∈ T, (((g x:ℤ)+1)+max 0 ((q:ℤ)-(g x:ℤ))) := by
     apply Finset.sum_le_sum
     intro x _
     have h := le_max_right (0:ℤ) ((q:ℤ)-(g x:ℤ))
     omega
-  simp only [Finset.sum_const, nsmul_eq_mul, Finset.sum_add_distrib] at hp
+  rw [Finset.sum_const, nsmul_eq_mul, Finset.sum_add_distrib] at hp
   have htri := sum_linear_deficit q
   have htri' := congrArg (fun x : ℤ => (B:ℤ)*x) htri
-  rw [← Finset.mul_sum, Finset.sum_add_distrib]
+  rw [← Finset.mul_sum]
   linarith only [hp,hbound,htri']
 
 /-- The positive even gap of every actual internal edge equals
@@ -120,7 +120,7 @@ theorem actual_gap_capacity (n A B j : ℕ) (hA : 3 ≤ A) (hn : 2*A ≤ n)
         omega
       rw [he]
       exact Nat.dvd_add hd (dvd_refl _)
-    have hc := gap_power_capacity hδ hF
+    have hc := gap_power_capacity F hδ hF
     rw [hFcard] at hc
     change S.card ≤ B
     by_contra! hb
@@ -146,7 +146,7 @@ theorem actual_shell_packed (n A B q : ℕ) (hA : 3 ≤ A) (hn : 2*A ≤ n)
     have hle := (target_mem hp).2.2.le
     omega
   rw [he] at hl
-  exact hl.trans (add_le_add_right (actual_shell_budget n A hA hn) _)
+  exact hl.trans (add_le_add_left (actual_shell_budget n A hA hn) _)
 
 end PrimeShellPath
 
