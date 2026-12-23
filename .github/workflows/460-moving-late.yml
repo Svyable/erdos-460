@@ -4,6 +4,9 @@ on:
     paths:
       - 'research/MovingLate*.lean'
       - 'research/SoleOwnerMass.lean'
+      - 'research/SimultaneousOwnerMass.lean'
+      - 'research/SIMULTANEOUS-OWNER-MASS.md'
+      - 'research/audit_simultaneous_owner_mass.py'
       - 'research/SOLE-OWNER-MASS.md'
       - 'research/audit_sole_owner_mass.py'
       - 'research/FixedWheelUpper.lean'
@@ -46,12 +49,12 @@ jobs:
         run: |
           set -euo pipefail
           mkdir -p mathlib/research
-          cp research/{AcquisitionFixedPoint,MovingLateMass,FixedWheelUpper,WheelDensity,MovingLateSupply,MovingLateAssemble,SoleOwnerMass}.lean mathlib/research/
+          cp research/{AcquisitionFixedPoint,MovingLateMass,FixedWheelUpper,WheelDensity,MovingLateSupply,MovingLateAssemble,SoleOwnerMass,SimultaneousOwnerMass}.lean mathlib/research/
           cd mathlib
           lake env bash -c '
             set -euo pipefail
             export LEAN_PATH="$LEAN_PATH:$PWD"
-            for m in AcquisitionFixedPoint MovingLateMass FixedWheelUpper WheelDensity MovingLateSupply MovingLateAssemble SoleOwnerMass; do
+            for m in AcquisitionFixedPoint MovingLateMass FixedWheelUpper WheelDensity MovingLateSupply MovingLateAssemble SoleOwnerMass SimultaneousOwnerMass; do
               lean -DwarningAsError=true -o "research/$m.olean" "research/$m.lean" | tee "$m.log"
               leanchecker "research.$m"
             done
@@ -60,13 +63,13 @@ jobs:
           import re
           from pathlib import Path
           allowed={"propext","choice","Classical.choice","Quot.sound"}
-          names={"railSet_card_lower","rejected_late_of_large_prime","late_mass_average","actual_late_mass_average","full_fixed_wheel_upper","tail_weight_le","exists_sparse_wheel","full_mass_uniform_log","prime_band_mass","moving_late_mass_unbounded_ratio","sole_owner_mark","exists_common_residue_mass","sole_owner_mass_unbounded"}
+          names={"railSet_card_lower","rejected_late_of_large_prime","late_mass_average","actual_late_mass_average","full_fixed_wheel_upper","tail_weight_le","exists_sparse_wheel","full_mass_uniform_log","prime_band_mass","moving_late_mass_unbounded_ratio","sole_owner_mark","exists_common_residue_mass","sole_owner_mass_unbounded","selected_replay","extended_unique_prime","extend_owner_mass","simultaneous_owner_mass"}
           rows={}
           for f in Path(".").glob("*.log"):
-              rows.update(dict(re.findall(r"'Erdos460\.(?:MovingLate|SoleOwnerMass)\.([^']+)' depends on axioms:\s*\[([^\]]*)\]",f.read_text())))
+              rows.update(dict(re.findall(r"'Erdos460\.(?:MovingLate|SoleOwnerMass|SimultaneousOwnerMass)\.([^']+)' depends on axioms:\s*\[([^\]]*)\]",f.read_text())))
           if set(rows)!=names or any(not set(s.strip() for s in ax.split(","))<=allowed for ax in rows.values()):
               raise SystemExit(f"Bad audit: {rows}")
-          print("Thirteen named theorems: standard axioms only")
+          print("Seventeen named theorems: standard axioms only")
           PY
       - name: Independent exact greedy controls
         run: |
@@ -75,3 +78,6 @@ jobs:
 
           python3 research/audit_sole_owner_mass.py
           python3 -O research/audit_sole_owner_mass.py
+
+          python3 research/audit_simultaneous_owner_mass.py
+          python3 -O research/audit_simultaneous_owner_mass.py
