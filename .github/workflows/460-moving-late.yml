@@ -1,0 +1,71 @@
+name: 460 moving-tail late-rail obstruction
+on:
+  pull_request:
+    paths:
+      - 'research/MovingLate*.lean'
+      - 'research/FixedWheelUpper.lean'
+      - 'research/WheelDensity.lean'
+      - 'research/AcquisitionFixedPoint.lean'
+      - 'research/MOVING-LATE-MASS.md'
+      - 'research/audit_moving_late.py'
+      - '.github/workflows/460-moving-late.yml'
+  workflow_dispatch:
+permissions:
+  contents: read
+jobs:
+  proof:
+    runs-on: ubuntu-latest
+    timeout-minutes: 30
+    env:
+      EXPECTED_SHA: ${{ github.event.pull_request.head.sha || github.sha }}
+    steps:
+      - uses: actions/checkout@11d5960a326750d5838078e36cf38b85af677262
+        with:
+          ref: ${{ env.EXPECTED_SHA }}
+          persist-credentials: false
+      - run: test "$(git rev-parse HEAD)" = "$EXPECTED_SHA"
+      - uses: actions/checkout@11d5960a326750d5838078e36cf38b85af677262
+        with:
+          repository: leanprover-community/mathlib4
+          ref: fc4f59e577feb1a4956671bc04ac18aaaf8cd842
+          path: mathlib
+          persist-credentials: false
+      - uses: leanprover/lean-action@50fcf42d2e460296f1a34b402e990d1b24f8b596
+        with:
+          lake-package-directory: mathlib
+          auto-config: 'false'
+          build: 'false'
+          test: 'false'
+          lint: 'false'
+          use-mathlib-cache: 'true'
+          use-github-cache: 'false'
+      - name: Proof and independent replay
+        run: |
+          set -euo pipefail
+          mkdir -p mathlib/research
+          cp research/{AcquisitionFixedPoint,MovingLateMass,FixedWheelUpper,WheelDensity,MovingLateSupply,MovingLateAssemble}.lean mathlib/research/
+          cd mathlib
+          lake env bash -c '
+            set -euo pipefail
+            export LEAN_PATH="$LEAN_PATH:$PWD"
+            for m in AcquisitionFixedPoint MovingLateMass FixedWheelUpper WheelDensity MovingLateSupply MovingLateAssemble; do
+              lean -DwarningAsError=true -o "research/$m.olean" "research/$m.lean" | tee "$m.log"
+              leanchecker "research.$m"
+            done
+          '
+          python3 - <<'PY'
+          import re
+          from pathlib import Path
+          allowed={"propext","choice","Classical.choice","Quot.sound"}
+          names={"railSet_card_lower","rejected_late_of_large_prime","late_mass_average","actual_late_mass_average","full_fixed_wheel_upper","tail_weight_le","exists_sparse_wheel","full_mass_uniform_log","prime_band_mass","moving_late_mass_unbounded_ratio"}
+          rows={}
+          for f in Path(".").glob("*.log"):
+              rows.update(dict(re.findall(r"'Erdos460\.MovingLate\.([^']+)' depends on axioms:\s*\[([^\]]*)\]",f.read_text())))
+          if set(rows)!=names or any(not set(s.strip() for s in ax.split(","))<=allowed for ax in rows.values()):
+              raise SystemExit(f"Bad audit: {rows}")
+          print("Ten named theorems: standard axioms only")
+          PY
+      - name: Independent exact greedy controls
+        run: |
+          python3 research/audit_moving_late.py
+          python3 -O research/audit_moving_late.py
