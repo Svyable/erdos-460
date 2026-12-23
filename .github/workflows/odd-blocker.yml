@@ -1,0 +1,90 @@
+name: Odd blocker proof
+on:
+  push:
+    paths: &proof
+      - 'OddBlocker.lean'
+      - 'ResidueBands.lean'
+      - 'CofactorSieve.lean'
+      - 'Saturation.lean'
+      - 'Oscillation.lean'
+      - 'ShiftDefect.lean'
+      - 'CenterPair.lean'
+      - 'research/check_center_pair.py'
+      - 'research/check_shift_defect.py'
+      - 'research/check_saturation.py'
+      - 'research/check_cofactor_sieve.py'
+      - 'research/check_residue_bands.py'
+      - 'lakefile.toml'
+      - 'lake-manifest.json'
+      - 'Finite.lean'
+      - 'ProblemSpec.lean'
+      - 'lean-toolchain'
+      - '.github/workflows/odd-blocker.yml'
+  pull_request:
+    paths: *proof
+  workflow_dispatch:
+permissions:
+  contents: read
+jobs:
+  odd-blocker:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          ref: ${{ github.event.pull_request.head.sha || github.sha }}
+      - name: Verify revision
+        env:
+          HEAD_SHA: ${{ github.event.pull_request.head.sha || github.sha }}
+        run: test "$(git rev-parse HEAD)" = "$HEAD_SHA"
+      - uses: leanprover/lean-action@v1
+        with:
+          build: false
+          test: false
+      - name: Replay and audit
+        shell: bash
+        run: |
+          set -euo pipefail
+          lake build Saturation ShiftDefect
+          /usr/bin/time -v lake env lean -DwarningAsError=true OddBlocker.lean | tee audit.log
+          /usr/bin/time -v lake env lean -DwarningAsError=true ResidueBands.lean | tee -a audit.log
+          /usr/bin/time -v lake env lean -DwarningAsError=true CofactorSieve.lean | tee -a audit.log
+          /usr/bin/time -v lake env lean -DwarningAsError=true Saturation.lean | tee -a audit.log
+          /usr/bin/time -v lake env lean -DwarningAsError=true ShiftDefect.lean | tee -a audit.log
+          /usr/bin/time -v lake env lean -DwarningAsError=true CenterPair.lean | tee -a audit.log
+          python3 research/check_center_pair.py
+          python3 research/check_shift_defect.py
+          python3 research/check_saturation.py
+          python3 research/check_cofactor_sieve.py
+          python3 research/check_residue_bands.py
+          python3 - <<'PY'
+          import pathlib, re
+          log = pathlib.Path('audit.log').read_text()
+          names = {'Erdos460.OddBlocker.' + x for x in ('recover', 'balance', 'aggregate', 'divergence')}
+          names.update('Erdos460.ResidueBands.' + x for x in ('excluded', 'exact_band', 'sandwich', 'divergence_iff'))
+          names.update('Erdos460.CofactorSieve.' + x for x in ('exact_loss', 'exact_remaining', 'squeeze', 'uniform', 'local_expansion', 'inverse', 'free_neighbors', 'bad_endpoint', 'divergence_of_packing', 'pattern'))
+          names.update('Erdos460.Saturation.' + x for x in ('empty_band', 'prefix_iff', 'perfect', 'progression', 'prefix_cost', 'escape', 'dyadic_iff'))
+          names.update('Erdos460.ShiftDefect.' + x for x in ('blocker', 'cost', 'shared', 'transfer', 'window'))
+          names.update('Erdos460.CenterPair.' + x for x in ('force', 'common', 'primorial_prefix', 'primorial_mass', 'joint_blocks', 'paired_iff', 'repeated_centers', 'basic_delay', 'release_delay', 'retained', 'direct_cost', 'common_mass', 'shift_credit', 'successor_mass', 'spent', 'no_branch', 'chain_charge', 'both_charges', 'global_transfer', 'long_jumps', 'shallow_cost', 'deep_iff', 'peel', 'dense_rank', 'simultaneous', 'residual_power', 'power_tail', 'prime_budget', 'discarded', 'tight_prime', 'tight_iff', 'tight_simultaneous', 'change_labels', 'change_prefix', 'change_total'))
+          rows = re.findall(r"'([^']+)' depends on axioms: \[([^\]]*)\]", log)
+          assert {n for n, _ in rows} == names, log
+          for name, deps in rows:
+              assert set(map(str.strip, deps.split(','))) <= {'propext', 'Classical.choice', 'Quot.sound'}, name
+          PY
+          sed '/^public import ProblemSpec$/d' OddBlocker.lean > NegativeControl.lean
+          if lake env lean NegativeControl.lean > negative.log 2>&1; then exit 1; fi
+          grep -m1 'error:' negative.log
+          sed '/^public import OddBlocker$/d' ResidueBands.lean > NegativeBands.lean
+          if lake env lean NegativeBands.lean > negative-bands.log 2>&1; then exit 1; fi
+          grep -m1 'error:' negative-bands.log
+          sed '/^public import ResidueBands$/d' CofactorSieve.lean > NegativeSieve.lean
+          if lake env lean NegativeSieve.lean > negative-sieve.log 2>&1; then exit 1; fi
+          grep -m1 'error:' negative-sieve.log
+          sed '/^public import CofactorSieve$/d' Saturation.lean > NegativeSaturation.lean
+          if lake env lean NegativeSaturation.lean > negative-saturation.log 2>&1; then exit 1; fi
+          grep -m1 'error:' negative-saturation.log
+          sed '/^public import ProblemSpec$/d' ShiftDefect.lean > NegativeShift.lean
+          if lake env lean NegativeShift.lean > negative-shift.log 2>&1; then exit 1; fi
+          grep -m1 'error:' negative-shift.log
+          sed '/^public import ShiftDefect$/d' CenterPair.lean > NegativePair.lean
+          if lake env lean NegativePair.lean > negative-pair.log 2>&1; then exit 1; fi
+          grep -m1 'error:' negative-pair.log

@@ -1,6 +1,6 @@
 name = "Erdos460"
 version = "0.2.0"
-defaultTargets = ["Solution"]
+defaultTargets = ["Solution", "ChowlaAdapter"]
 
 [[require]]
 name = "mathlib"
@@ -164,6 +164,34 @@ name = "DensityOneUnconditional"
 roots = ["DensityOneUnconditional"]
 
 [[lean_lib]]
+name = "ChowlaAdapter"
+roots = ["ChowlaAdapter"]
+
+[[lean_lib]]
 name = "RoughDensityOne"
 srcDir = "roughdensity"
 roots = ["RoughDensityOne"]
+
+[[lean_lib]]
+name = "OddBlocker"
+roots = ["OddBlocker"]
+
+[[lean_lib]]
+name = "ResidueBands"
+roots = ["ResidueBands"]
+
+[[lean_lib]]
+name = "CofactorSieve"
+roots = ["CofactorSieve"]
+
+[[lean_lib]]
+name = "Saturation"
+roots = ["Saturation"]
+
+[[lean_lib]]
+name = "ShiftDefect"
+roots = ["ShiftDefect"]
+
+[[lean_lib]]
+name = "CenterPair"
+roots = ["CenterPair"]
