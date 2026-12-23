@@ -163,8 +163,8 @@ theorem unwanted_late {n s D L k p q : ℕ}
     exact nk ((mask q hq).mpr (mem_holes.mpr ⟨hq,le_of_not_gt h,ns⟩))
   exact mem_filter.mpr ⟨mem_holes.mpr ⟨hq,lq.trans bound,ns⟩,large⟩
 
-/-- Weighted union bound for a finite collection of overlapping bad classes. -/
 open Classical in
+/-- Weighted union bound for a finite collection of overlapping bad classes. -/
 theorem weighted_union_cover {α β : Type*} (P : Finset α) (Q : Finset β)
     (w : α → ℝ) (R : α → β → Prop)
     (hnonneg : ∀ x ∈ P, 0 ≤ w x)
@@ -213,7 +213,7 @@ theorem weighted_source_cover {n s D L k : ℕ} {A P : Finset ℕ} {W : ℝ}
     intro p hp
     have hnot := (mem_filter.mp hp).2
     unfold Good at hnot
-    push_neg at hnot
+    push Not at hnot
     obtain ⟨q,hq,lq,dq,ne⟩ := hnot
     have ed : Edge n s k p q := ⟨lq,dq⟩
     exact ⟨q,unwanted_late dn (rows p (mem_filter.mp hp).1) mask hq ed ne,ed⟩
@@ -324,7 +324,7 @@ theorem holeMass_split (n s D L : ℕ) (hLD : L ≤ D) :
 
 /-- Finite iteration. This lemma needs only a one-band implication,
 not any specific sieve or distribution theorem. -/
-theorem weighted_cumulative_of_band (s : ℕ) (hs : 0 < s) {B C ε : ℝ}
+theorem weighted_cumulative_of_band (s : ℕ) (_hs : 0 < s) {B C ε : ℝ}
     (hε : 0 < ε)
     (band : ∀ L : ℕ, ∃ D > L, ∀ n > D, ∀ A : Finset ℕ,
       Greedy true n A → n-s ∉ A → holeMass n s D ≤ B →
