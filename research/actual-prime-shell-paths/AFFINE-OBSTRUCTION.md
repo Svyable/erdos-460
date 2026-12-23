@@ -167,3 +167,25 @@ Cofactor generating function with this weight factors exactly as
 The second product has uniformly bounded sum at 1. The first is coefficientwise dominated by \(e^{Cz}e^{(\log j)z}E_1(z)\), with \(E_1(1)<\infty\), from the prime reciprocal Mertens bound and the higher powers of \(q^{-1}\). The measure with weights \(j^{-2}+2^{-j/5}\) at \(\log j\) again has tail \(O(e^{-T})\), so the same factorial-moment argument bounds every coefficient. The constants are independent of the layer \(d=k-1\). Enlarge to cover finitely many small \(y\) and the finitely many initial \(P\). This proves the theorem for every fixed shift.
 
 **Consequence.** For a centered endpoint with total rough mass \(F\), let \(F'=F-\sum_{a\le s,\,a\text{ rough}}1/a\ge F-H_s\). The first \(K+1\) depth layers contain at most \(C_{c,s}(K+1)\), so for \(K+1\le F'/(2C_{c,s})\), at least \(F'/2\) of rough mass sits beyond layer \(K\). This is a quantitative barrier to any proof that only produces a bounded number of factor layers. Neither sharpness of the numerical constant nor a matching lower bound on any layer is asserted.
+
+
+## Raw-carrier concentration versus actual rough mass (written route-kill)
+
+Take \(n=P(y)+c\) and consider positive centered raw offsets \(a=c+u<n\) with \((u,P(y))=1\), without asserting roughness of their translates. Put
+\[
+L=\sum_{y<p\le P(y)}\frac1p=\log y-\log\log y+O(1)
+\]
+by Mertens and Chebyshev's estimates for \(\log P(y)\). The total raw reciprocal mass is \(\gg_c e^L\): indeed \(\sum_{u<P(y),(u,P(y))=1}1/u\gg\log P(y)/\log y\) by the smooth/rough harmonic factorization, and \(1/(c+u)\ge(1+c)^{-1}/u\).
+
+For \(z\) near 1, the entire generating sum of raw weights is bounded above by
+\[
+\sum_{\substack{u<P(y)\\(u,P(y))=1}}\frac{z^{\Omega(u)}}{c+u}
+\le\prod_{y<p\le P(y)}(1-z/p)^{-1}
+\ll e^{zL}.
+\]
+The bound is uniform for \(1/2\le z\le2\) and sufficiently large \(y\), since the higher-power logarithmic terms sum to \(O(1)\). Set \(z=e^{1/\sqrt L}\) for the upper-depth tail, and \(z=e^{-1/\sqrt L}\) for the lower-depth tail. For each fixed \(B>0\) the mass outside \(L-B\sqrt L\le\Omega(u)\le L+B\sqrt L\) is \(O(e^{L-B+O(1)})\), by multiplying by the appropriate threshold power of \(z^{-1}\). Choose \(B\) a sufficiently large constant depending on \(c\). At least a positive constant times \(e^L\) raw mass is in this window of \(O(\sqrt L)\) depth layers. In particular some depth \(k_y=L+O(\sqrt L)\) has raw reciprocal mass
+\[
+\gg_c\frac{e^L}{\sqrt L}\asymp \frac{y}{(\log y)^{3/2}}.
+\]
+
+The uniform layer theorem above, however, gives \(O_c(1)\) actual rough reciprocal mass in every centered depth layer, including \(k_y\). Thus the actual-to-raw mass ratio at that layer is \(O_c((\log y)^{3/2}/y)\), tending to zero. This explicitly rules out a uniform positive-fraction transfer from raw centered deep carriers, even at their typical growing factor depth. It does not rule out a lower bound on actual surviving mass spread over an unbounded range of depth layers, and does not prove or disprove #460(iii). Both the concentration and the uniform layer theorem here are written analytical results, not Lean endpoints.
