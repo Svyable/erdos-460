@@ -36,3 +36,28 @@ open. No closure, novelty, or priority claim.
 Next flip: charge ladder transport across shells with `capacity` +
 `separation` as the pricing invariant for late owners (cross-shell
 blocker pricing / weight − squareLoss wall).
+
+## Lemma L: single-rail accumulation (`SingleRailAccumulation.lean`)
+
+Pinned form: rungs `R` on one rail `p` at endpoint `n`, inside one
+dyadic shell `[X, 2X)`, with reciprocal weight `W(R) = ∑_{a∈R} 1/a`.
+Is accumulation `M(R) ≤ C(1 + W(R))` for a universal `C`? The
+single-rail arithmetic progression decides both readings (Mathlib
+Lean, same axiom standard; replay in `replay_single_rail.py`):
+
+- **FALSIFIER (raw count).** `M(R) = |R|`: no universal `C` exists,
+  even on prime rail `2` in one shell. The progression
+  `K², K²+2, …, K²+2(K−1)` has `K` rungs and `W(R) ≤ 1/K ≤ 1`
+  (`not_exists_count_bound`). Count cannot be charged to reciprocal
+  weight; shell height is load-bearing.
+- **THEOREM (repaired, weighted).** Separation gives
+  `|R| ≤ X/p + 1` (`card_le_of_single_rail`), hence
+  `W(R) ≤ 1/p + 1/X` (`weight_le_of_single_rail`), in particular the
+  `C = 1` form `W(R) ≤ 1 + 1/p` with `W` read as label weight.
+  Separation spacing is elementary (cf. prime-offset version in
+  `research/BlockerCapacity.lean`); no novelty claim.
+- **WALL (owner price).** Label price `1/p` is not owner price `1/b`:
+  on rail `2` the ratio is unbounded
+  (`owner_price_ratio_unbounded`). Charging shell mass to actual
+  owner weights across shells remains open; Erdős 460 (i)/(iii) are
+  untouched by this file.
