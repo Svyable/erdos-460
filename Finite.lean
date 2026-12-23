@@ -681,3 +681,156 @@ theorem triangular_pair_bound (a h k : ℝ)
   nlinarith only [h1,h2]
 
 end Erdos460
+
+
+/-! # Sparse prime replay of a finite greedy history
+
+Independently formulated using the generating-rule rigidity idea in
+Dao42/UseCases.lean, yuj1r0/dao42 @
+745cc46d48b08a2cacc2753bbeac0c94983cbe9e.
+No donor code or dependency is imported. The original Greedy predicate
+is unchanged. This establishes a finite replay criterion, not divergence.
+-/
+namespace Erdos460
+
+/-- Earlier selected offsets, including the optional initial anchor. -/
+def ReplayEarlier (b : Bool) (P : ℕ → Prop) (e : ℕ) : Prop :=
+  (e = 0 ∧ b = true) ∨ (0 < e ∧ P e)
+
+/-- A prime conflict is witnessed by an earlier selected offset and a
+prime dividing both the gap and the current translate. -/
+def ReplayBlocked (b : Bool) (P : ℕ → Prop) (n d : ℕ) : Prop :=
+  ∃ e p : ℕ, e < d ∧ ReplayEarlier b P e ∧ p.Prime ∧
+    p ∣ d-e ∧ p ∣ n-d
+
+/-- A complete signed description of the prefix: accepted offsets have
+no earlier conflict, rejected offsets have at least one. -/
+def PrimeReplay (b : Bool) (P : ℕ → Prop) (n D : ℕ) : Prop :=
+  ∀ d : ℕ, 0 < d → d ≤ D → (P d ↔ ¬ ReplayBlocked b P n d)
+
+/-- Causal rigidity on the prefix, with no hypotheses on the tail. -/
+theorem primeReplay_rigid {b : Bool} {P R : ℕ → Prop} {n D : ℕ}
+    (hP : PrimeReplay b P n D) (hR : PrimeReplay b R n D) :
+    ∀ d : ℕ, 0 < d → d ≤ D → (P d ↔ R d) := by
+  intro d
+  induction d using Nat.strong_induction_on with
+  | ind d ih =>
+    intro hd hdD
+    have heq : ∀ e : ℕ, e < d →
+        (ReplayEarlier b P e ↔ ReplayEarlier b R e) := by
+      intro e hed
+      unfold ReplayEarlier
+      constructor
+      · rintro (h | ⟨he,hPe⟩)
+        · exact Or.inl h
+        · exact Or.inr ⟨he,(ih e hed he (by omega)).mp hPe⟩
+      · rintro (h | ⟨he,hRe⟩)
+        · exact Or.inl h
+        · exact Or.inr ⟨he,(ih e hed he (by omega)).mpr hRe⟩
+    have hb : ReplayBlocked b P n d ↔ ReplayBlocked b R n d := by
+      constructor
+      · rintro ⟨e,p,hed,he,hp,hgap,hdiv⟩
+        exact ⟨e,p,hed,(heq e hed).mp he,hp,hgap,hdiv⟩
+      · rintro ⟨e,p,hed,he,hp,hgap,hdiv⟩
+        exact ⟨e,p,hed,(heq e hed).mpr he,hp,hgap,hdiv⟩
+    exact (hP d hd hdD).trans ((not_congr hb).trans (hR d hd hdD).symm)
+
+/-- The actual finite greedy rule satisfies the signed prime replay
+equations. This is the bridge to the repository's existing definition. -/
+theorem greedy_primeReplay {b : Bool} {n D : ℕ} {A : Finset ℕ}
+    (hn : D < n) (hG : Greedy b n A) :
+    PrimeReplay b (fun d ↦ n-d ∈ A) n D := by
+  classical
+  intro d hd hdD
+  constructor
+  · intro hm
+    rintro ⟨e,p,hed,he,hp,hgap,hpd⟩
+    have hsum : n-e = (n-d)+(d-e) := by omega
+    have hpe : p ∣ n-e := by
+      rw [hsum]
+      exact Nat.dvd_add hpd hgap
+    have hc : Nat.Coprime (n-d) (n-e) := by
+      rcases he with ⟨he0,hb⟩ | ⟨hepos,heA⟩
+      · subst e
+        simpa using hG.2.1 (n-d) hm hb
+      · exact hG.1.2 hm heA (by omega)
+    exact (Nat.Prime.not_coprime_iff_dvd.mpr ⟨p,hp,hpd,hpe⟩) hc
+  · intro hnb
+    apply (greedy_mem_iff hG).mpr
+    refine ⟨Finset.mem_Ico.mpr (by omega), ?_, ?_⟩
+    · intro hb
+      by_contra hc
+      obtain ⟨p,hp,hpd,hpn⟩ := Nat.Prime.not_coprime_iff_dvd.mp hc
+      have hgap := Nat.dvd_sub hpn hpd
+      rw [show n-(n-d)=d by omega] at hgap
+      exact hnb ⟨0,p,hd,Or.inl ⟨rfl,hb⟩,hp,by simpa using hgap,hpd⟩
+    · intro t ht hdt
+      have hi := Finset.mem_Ico.mp (hG.1.1 ht)
+      let e := n-t
+      have hepos : 0 < e := by dsimp [e]; omega
+      have hed : e < d := by dsimp [e]; omega
+      have heq : n-e = t := by dsimp [e]; omega
+      have heA : n-e ∈ A := by rwa [heq]
+      by_contra hc
+      obtain ⟨p,hp,hpd,hpt⟩ := Nat.Prime.not_coprime_iff_dvd.mp hc
+      have hgap := Nat.dvd_sub hpt hpd
+      rw [show t-(n-d)=d-e by dsimp [e]; omega] at hgap
+      exact hnb ⟨e,p,hed,Or.inr ⟨hepos,heA⟩,hp,hgap,hpd⟩
+
+/-- Any proposed signed prefix satisfying the equations agrees with the
+actual greedy prefix, without importing or changing its definition. -/
+theorem primeReplay_certifies_prefix {b : Bool} {n D : ℕ}
+    {A : Finset ℕ} {P : ℕ → Prop} (hn : D < n)
+    (hG : Greedy b n A) (hP : PrimeReplay b P n D) :
+    ∀ d : ℕ, 0 < d → d ≤ D → (P d ↔ n-d ∈ A) :=
+  primeReplay_rigid hP (greedy_primeReplay hn hG)
+
+private theorem replay_dvd_add_iff {n d Q p : ℕ} (hd : d ≤ n)
+    (hp : p ∣ Q) : p ∣ n-d ↔ p ∣ n+Q-d := by
+  have he : n+Q-d = (n-d)+Q := by omega
+  rw [he]
+  exact ⟨fun h ↦ Nat.dvd_add h hp, fun h ↦ by
+    have hh := Nat.dvd_sub h hp
+    simpa using hh⟩
+
+/-- Sparse period criterion: keep the gap primes for accepted pairs
+and ONE certified blocker for each rejection. Other primes through D
+need not divide the shift Q. No upper bound on Q is claimed. -/
+theorem primeReplay_sparse_shift {b : Bool} {P : ℕ → Prop}
+    {n D Q : ℕ} (hn : D < n) (hR : PrimeReplay b P n D)
+    (haccept : ∀ d e p : ℕ, 0 < d → d ≤ D → P d →
+      e < d → ReplayEarlier b P e → p.Prime → p ∣ d-e → p ∣ Q)
+    (hreject : ∀ d : ℕ, 0 < d → d ≤ D → ¬ P d →
+      ∃ e p : ℕ, e < d ∧ ReplayEarlier b P e ∧ p.Prime ∧
+        p ∣ d-e ∧ p ∣ n-d ∧ p ∣ Q) :
+    PrimeReplay b P (n+Q) D := by
+  classical
+  intro d hd hdD
+  constructor
+  · intro hPd
+    rintro ⟨e,p,hed,he,hp,hgap,hdiv⟩
+    have hq := haccept d e p hd hdD hPd hed he hp hgap
+    have hdiv0 := (replay_dvd_add_iff (by omega : d ≤ n) hq).mpr hdiv
+    exact (hR d hd hdD).mp hPd ⟨e,p,hed,he,hp,hgap,hdiv0⟩
+  · intro hnb
+    by_contra hPd
+    obtain ⟨e,p,hed,he,hp,hgap,hdiv,hq⟩ := hreject d hd hdD hPd
+    have hdiv' := (replay_dvd_add_iff (by omega : d ≤ n) hq).mp hdiv
+    exact hnb ⟨e,p,hed,he,hp,hgap,hdiv'⟩
+
+/-- Replay an actual greedy prefix at any shifted endpoint satisfying
+the sparse certificate, in either initial convention. -/
+theorem greedy_sparse_prefix_period {b : Bool} {n D Q : ℕ}
+    {A B : Finset ℕ} (hn : D < n) (hA : Greedy b n A)
+    (hB : Greedy b (n+Q) B)
+    (haccept : ∀ d e p : ℕ, 0 < d → d ≤ D → n-d ∈ A →
+      e < d → ReplayEarlier b (fun t ↦ n-t ∈ A) e →
+      p.Prime → p ∣ d-e → p ∣ Q)
+    (hreject : ∀ d : ℕ, 0 < d → d ≤ D → n-d ∉ A →
+      ∃ e p : ℕ, e < d ∧ ReplayEarlier b (fun t ↦ n-t ∈ A) e ∧
+        p.Prime ∧ p ∣ d-e ∧ p ∣ n-d ∧ p ∣ Q) :
+    ∀ d : ℕ, 0 < d → d ≤ D → (n-d ∈ A ↔ n+Q-d ∈ B) :=
+  primeReplay_certifies_prefix (by omega : D < n+Q) hB
+    (primeReplay_sparse_shift hn (greedy_primeReplay hn hA) haccept hreject)
+
+end Erdos460
