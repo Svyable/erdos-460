@@ -35,10 +35,14 @@ jobs:
           if grep -En '\b(sorry|admit|native_decide|sorryAx)\b|^[[:space:]]*axiom[[:space:]]' "$target2"; then exit 1; fi
           lake env lean -DwarningAsError=true --root=research/actual-prime-shell-paths -o .lake/build/lib/lean/PrimeShellPacked.olean "$target2" | tee -a audit.log
           lake env leanchecker -v PrimeShellPacked
+          target3=research/actual-prime-shell-paths/AffineCarrierObstruction.lean
+          if grep -En '\b(sorry|admit|native_decide|sorryAx)\b|^[[:space:]]*axiom[[:space:]]' "$target3"; then exit 1; fi
+          lake env lean -DwarningAsError=true --root=research/actual-prime-shell-paths -o .lake/build/lib/lean/AffineCarrierObstruction.olean "$target3" | tee -a audit.log
+          lake env leanchecker -v AffineCarrierObstruction
           python3 - <<'PY'
           import re
           s=open('audit.log').read()
-          for n in ('pred_mem_shell','pred_injOn','actual_shell_budget','gap_power_capacity','packed_even_gap_dual','gapIndex_exact','actual_gap_capacity','actual_shell_packed'):
+          for n in ('pred_mem_shell','pred_injOn','actual_shell_budget','gap_power_capacity','packed_even_gap_dual','gapIndex_exact','actual_gap_capacity','actual_shell_packed','rough_iff_residue_avoidance','affine_rough_residue_avoidance','centered_multiplier_blocked','center_two_small_prime_iff'):
               name='PrimeShellPath.'+n
               m=re.search(re.escape("'"+name+"'")+" depends on axioms: \\[([^\\]]*)\\]",s)
               if m: axs={x.strip() for x in m.group(1).split(',') if x.strip()}
@@ -48,3 +52,5 @@ jobs:
           PY
           python3 research/actual-prime-shell-paths/check.py
           python3 -O research/actual-prime-shell-paths/check.py
+
+          node research/actual-prime-shell-paths/check_affine.mjs
