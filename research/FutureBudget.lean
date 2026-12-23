@@ -22,8 +22,10 @@ theorem fresh (Z D : ℕ) (hz : 0 < Z) :
   refine ⟨r p,(hr p).1,lt_of_le_of_lt (Nat.le_mul_of_pos_right _ (by positivity))
     (hr p).2.1,?_,Function.leftInverse_invFun hi.injective p⟩
   apply (hr p).2.2.trans
-  rw [pow_succ,← mul_assoc,mul_comm _ 2]
-  exact Nat.mul_le_mul_left _ (Nat.mul_le_mul_left _ (Nat.pow_le_pow_right (by decide : 0 < 2) h))
+  calc
+    2*(Z*2^p) ≤ 2*(Z*2^D) :=
+      Nat.mul_le_mul_left 2 (Nat.mul_le_mul_left Z (Nat.pow_le_pow_right (by decide : 0 < 2) h))
+    _ = Z*2^(D+1) := by ring
 
 noncomputable def future (n p : ℕ) (A : Finset ℕ) :=
   open Classical in A.filter (Link n 0 p)
