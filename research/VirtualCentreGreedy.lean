@@ -137,6 +137,38 @@ theorem integer_carrier_rejected_mass_ge {n : ℕ} {P A : Finset ℕ}
     simpa only [hprobe] using ha
   simpa only [hprobe] using (rejected_mass_ge (A := A) h)
 
+
+/-- Reflect a whole pool of later-owned primes backwards. Every earlier
+cutoff-rough hit of that pool, avoiding the fixed early owners, forces
+an actual earlier blocker outside the entire pool, not just outside
+the prime that certified the hit. -/
+theorem late_pool_reflection {n a L Y R : ℕ} {A Q : Finset ℕ}
+    (G : Greedy true n A) (ha : 0 < a ∧ a < n) (haL : a < L)
+    (hpool : ∀ q ∈ Q, q.Prime ∧ ∃ t ∈ A, L ≤ n-t ∧ q ∣ t)
+    (hhit : ∃ q ∈ Q, q ∣ n-a)
+    (hY : ∀ q : ℕ, q.Prime → q ≤ Y → ¬ q ∣ n-a)
+    (hearly : ∀ t ∈ insert n A, n-t ≤ R → Nat.Coprime (n-a) t) :
+    ∃ t ∈ A, R < n-t ∧ n-t < a ∧
+      ∃ r : ℕ, r.Prime ∧ Y < r ∧ r ∉ Q ∧ r ∣ n-a ∧ r ∣ t := by
+  have hrej : n-a ∉ A := by
+    intro hsel
+    obtain ⟨q,hq,hqa⟩ := hhit
+    obtain ⟨hp,t,ht,htL,hqt⟩ := hpool q hq
+    have hne : n-a ≠ t := by omega
+    exact (Nat.Prime.not_coprime_iff_dvd.mpr ⟨q,hp,hqa,hqt⟩)
+      (G.1.2 hsel ht hne)
+  obtain ⟨t,ht,htR,hta,r,hr,hrY,hra,hrt⟩ :=
+    late_blocker_cutoff G ha hY hearly hrej
+  have hrQ : r ∉ Q := by
+    intro hrmem
+    obtain ⟨_hp,u,hu,huL,hru⟩ := hpool r hrmem
+    have hne : t ≠ u := by omega
+    exact (Nat.Prime.not_coprime_iff_dvd.mpr ⟨r,hr,hrt,hru⟩)
+      (G.1.2 ht hu hne)
+  exact ⟨t,ht,htR,hta,r,hr,hrY,hrQ,hra,hrt⟩
+
+#print axioms late_pool_reflection
+
 #print axioms late_blocker_cutoff
 #print axioms integer_carrier_rejected_mass_ge
 

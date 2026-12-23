@@ -61,6 +61,7 @@ def integer_carrier_controls():
                 x//=p
         return out
     count=accepted=rejected=composite_sources=0
+    reflections=multi_pool=twice_late=0
     for n in range(40,N+1):
         owners={p:0 for p in factors(n)}
         selected=set()
@@ -69,6 +70,16 @@ def integer_carrier_controls():
             if not any(p in owners for p in fs):
                 selected.add(a)
                 owners.update((p,a) for p in fs)
+        for a in range(1,n):
+            fs=factors(n-a)
+            if any(p<=2 or owners.get(p)==0 for p in fs):
+                continue
+            future={p for p in fs if owners.get(p,-1)>a}
+            if future:
+                reflections+=1
+                multi_pool+=len(future)>1
+                twice_late+=any(owners[p]>=2*a for p in future)
+                require(a not in selected and any(p not in future and 0<owners.get(p,-1)<a for p in fs), (n,a,fs,'reflected pool'))
         for a in range(16,n):
             fs=factors(n-a)
             if any(p<=7 or (p in owners and owners[p]<=15) for p in fs):
@@ -84,6 +95,11 @@ def integer_carrier_controls():
                         (n,a,"late owner"))
     require(count==accepted+rejected and composite_sources>0 and rejected>0,
             (count,accepted,rejected,composite_sources))
+    require((reflections,multi_pool,twice_late)==(135187,732,84806), (reflections,multi_pool,twice_late))
+    # Actual n=40, a=2: 38=2*19; 2 belongs to anchor, 19 acquired at 21.
+    # Dropping anchor avoidance gives no positive earlier blocker.
+    require(gcd(38,40)==2 and gcd(38,39)==1, "anchor necessity")
+    print(f"PASS {reflections} reflected carriers; {multi_pool} multi-label pools; {twice_late} twice-late pools")
     print(f"PASS {count} integer carriers; {accepted} accepted; {rejected} late rejects; {composite_sources} composite offsets")
 
 if __name__ == "__main__":

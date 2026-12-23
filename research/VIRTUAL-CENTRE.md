@@ -167,3 +167,91 @@ subsequence, remains the exact mathematical wall.
 Classical sieve input: [Tao's linear sieve notes](https://terrytao.wordpress.com/2015/01/29/254a-supplement-5-the-linear-sieve-and-chens-theorem-optional/)
 and the Ford notes cited above. Only the finite greedy transfer is
 a Lean statement; the shell estimates and the pincer are written.
+
+
+## Backward reflection of a late wallet (finite interface and written sieve cut)
+
+Let \(Q\) be any finite set of primes all of whose actual selected
+owners occur at offsets at least \(L\). If \(a<L\) and some \(q\in Q\)
+divides \(n-a\), then \(a\) cannot be selected: this would consume a
+prime that belongs to a strictly later selected translate. If this
+candidate also avoids early owners and primes through \(Y\),
+the earlier blocking label supplied by the exact greedy rule is
+**outside all of \(Q\)**, by pairwise coprimality of selected
+translates. The Lean endpoint is \(\texttt{late_pool_reflection}\)
+and uses the original greedy predicate. An anchor condition is
+essential: at \(n=40,a=2\), the translate 38 shares 19 with the
+future owner at 21, but its rejection is entirely paid by the anchor
+prime 2, not a positive earlier selected offset.
+
+Here is a written analytic application that does not multiply-count
+probes shared by delayed labels. Fix \(0<\kappa<\theta<1/2\),
+\(0<\zeta<\min(\kappa,(1-\theta)/2)\). Let
+\(Q\subseteq[X^\kappa,X^\theta]\) with all its owners at offsets at
+least \(L>2X\), and put \(S=\sum_{q\in Q}1/q\), \(Y=X^\zeta\).
+For each \(q\in Q\), count hits in \(X\le a<2X\) with \(q\mid n-a\)
+and \(n-a\) free of primes through \(Y\).
+By the lower linear sieve on the quotient interval of length \(X/q\),
+the count is \(\gg X/(q\log X)\). Indeed \(q>Y\) and
+\(\log(X/q)/\log Y\ge(1-\theta)/\zeta>2\).
+For two distinct labels their paired quotient interval has length
+\(X/(qq')\ge X^{1-2\theta}\). The upper sieve at
+\(\min(Y,(X/(qq'))^{1/8})\) bounds their common hits by
+\(O_{\theta,\zeta}(X/(qq'\log X))\).
+Therefore, if \(d(a)\) counts incident late labels among these hits,
+\[
+ \sum_a d(a)\gg X S/\log X,\qquad
+ \sum_a d(a)^2\ll X(S+S^2)/\log X.
+\]
+Cauchy–Schwarz gives at least
+\(\gg X S/((1+S)\log X)\) **distinct** backward hits.
+
+In the earlier subpower shell range, delete owners through
+\(R=\lfloor Y/K^2\rfloor\) as above. The cost is
+\(O(X/(K\log X))\) (with the exponentially small rounding term).
+Thus if \(S/(1+S)\gg 1/K\), in the sense that the ratio tends
+to infinity, the surviving reflected mass per shell is
+\(\gg S/((1+S)\log X)\). Every one of these hits is rejected
+without using any label from \(Q\); each has a real earlier
+positive owner at \(b>R\).
+
+A second, cross-wallet sieve strengthens the charge. Fix
+\(0<\varepsilon<1-\theta-\zeta\) and \(0<\varepsilon'<\theta+\varepsilon\).
+Divide the new blocker labels \(r\notin Q\) into three classes:
+\[
+ Y<r\le X^{1-\theta-\varepsilon},\quad
+ X^{1-\theta-\varepsilon}<r\le X^{1-\varepsilon'},\quad
+ X^{1-\varepsilon'}<r<2X.
+\]
+If the first class covers at least one third of the reflected hits,
+use \(qr\le X^{1-\varepsilon}\) and the same quotient upper sieve on
+the two distinct labels. Its capacity is
+\[
+ O(X S T_1/\log X), \qquad T_i=\sum_{r\text{ in class }i}1/r .
+\]
+In the second class discard the condition of meeting \(Q\) and
+upper-sieve the single label progression, giving capacity
+\(O(XT_2/\log X)\). In the third class use the elementary
+count \(3X/r\), giving capacity \(O(XT_3)\).
+At least one class must cover at least a third of the reflected hits.
+Consequently at least one of
+\[
+ T_1\gg\frac1{1+S},\qquad
+ T_2\gg\frac{S}{1+S},\qquad
+ T_3\gg\frac{S}{(1+S)\log X}
+\]
+holds. The constants depend only on the fixed exponents. In
+particular a tiny delayed wallet with \(1/K=o(S)\) can require
+a much larger **disjoint** earlier wallet if it is blocked in the
+first class. This applies at the same endpoint and every earlier
+shell satisfying the scale and ownership premises; it is not a
+statement that all late labels satisfy those premises.
+
+This is the backward analogue of the forward carrier, with the
+earlier owner pool separated exactly. It neither proves that the
+first branch must occur nor excludes reuse of one earlier wallet
+for many later ones. Charging the actual earlier owner offsets
+across scales remains the wall. The sieve and Cauchy–Schwarz
+argument above are written, not new Lean analytic prerequisites;
+the finite reflection is the certified target. Classical input
+and cutoff choices are as in the Ford/Tao references above.
