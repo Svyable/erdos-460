@@ -40,3 +40,22 @@ weight uses 1/(n-m), potentially much smaller, with repeated owners
 counted only once. With bounded rough weight, rough_escape replaces W
 by proper selected weight in the conclusion. Neither conclusion by itself
 forces rough or full divergence.
+
+## Reverse transfer on both sides
+
+PowerWindow.obstruction strengthens the consequence of W ≤ R. There
+is a subfamily U of surviving probes of arbitrarily large mass and a
+set T of selected marks containing **every** selected neighbor of U,
+earlier or later, even via a non-key prime. For every V ⊆ T,
+
+    mass(probes in U touching V) ≥ B weight(V).
+
+The left side counts each probe only once. To see this, maximize
+
+    mass(probes whose selected neighbors all lie in T) − B weight(T)
+
+over T ⊆ A. Taking T = A gives the baseline. Comparing the maximizer
+with T minus V gives all the inequalities at once. In particular an
+argument that finds even one under-supplied group in every such large
+closed family would suffice for (i). This is a necessary condition on
+bounded endpoints. It does not manufacture a bounded endpoint.

@@ -159,7 +159,7 @@ theorem escape (B : ℕ) (C : ℝ) :
   have hs : s ≤ 1 := by unfold s; omega
   have ev : 2 ∣ n-s := by unfold s; omega
   refine ⟨s,hs,ev,?_⟩
-  intro S sub size
+  intro _ _ _ S sub size
   obtain ⟨hk,t⟩ := h n hn s hs
   obtain ⟨ly,_,lo,np,big⟩ := window (n := n) (k := k) rfl hk hs
   have hi : s+D < n := by change 1 < n-(s+D) at np; omega
@@ -167,6 +167,7 @@ theorem escape (B : ℕ) (C : ℝ) :
     have eq : Y = (tower k)^4 := by
       unfold Y tower
       rw [pow_add,← pow_mul]
+      rfl
     rw [eq]
     calc
       _ ≤ tower k * tower k * tower k := Nat.mul_le_mul (Nat.mul_le_mul size ly) ly

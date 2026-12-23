@@ -42,3 +42,31 @@ for n in range(6,N+1):
         checks+=1
 assert double
 print("sets",checks,"first failure of a one-hit cap",double)
+
+# Independent brute force for the two-sided cut. Use all rejected rows.
+from itertools import combinations
+def subsets(xs):
+    for k in range(len(xs)+1):
+        for a in combinations(xs,k):
+            yield frozenset(a)
+cuts=0
+for n in range(6,22):
+    A=[]
+    for m in range(n-1,0,-1):
+        if all(gcd(m,x)==1 for x in [n]+A):
+            A.append(m)
+    P={n-m:{x for x in A if gcd(x,m)>1} for m in range(1,n) if m not in A}
+    def inside(T):
+        return {d for d,v in P.items() if v<=T}
+    def mass(U):
+        return sum(F(1,d) for d in U)
+    def weight(T):
+        return mass(n-x for x in T)
+    for b in (F(1,8),1,2,5):
+        T=max(subsets(A),key=lambda t:mass(inside(t))-b*weight(t))
+        U=inside(T)
+        assert mass(P)<=mass(U)+b*weight(A)
+        for V in subsets(T):
+            assert b*weight(V)<=mass(d for d in U if P[d]&V)
+            cuts+=1
+print("reverse cuts",cuts)
