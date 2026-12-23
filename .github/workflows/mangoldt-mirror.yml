@@ -1,0 +1,45 @@
+name: 460 Mangoldt mirror candidate
+on:
+  push:
+    paths:
+      - 'research/mangoldt-weighted-escape/**'
+      - '.github/workflows/mangoldt-mirror.yml'
+  pull_request:
+    paths:
+      - 'research/mangoldt-weighted-escape/**'
+      - '.github/workflows/mangoldt-mirror.yml'
+  workflow_dispatch:
+permissions:
+  contents: read
+jobs:
+  verify:
+    runs-on: ubuntu-latest
+    timeout-minutes: 20
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1
+        with:
+          ref: ${{ github.event.pull_request.head.sha || github.sha }}
+          persist-credentials: false
+      - uses: leanprover/lean-action@38fbc41a8c28c4cbaec22d7f7de508ec2e7c0dd9
+        with:
+          build: false
+          test: false
+      - name: Exact integer mirror replay
+        run: node research/mangoldt-weighted-escape/check-mirror.mjs
+      - name: Exact-head Lean build and axiom audit
+        run: |
+          set -euo pipefail
+          test "$(git rev-parse HEAD)" = "${{ github.event.pull_request.head.sha || github.sha }}"
+          lake build Finite
+          target=research/mangoldt-weighted-escape/LogCarrier.lean
+          if grep -En '\b(sorry|sorryAx|admit|native_decide)\b|^[[:space:]]*(axiom|constant)[[:space:]]' "$target"; then exit 1; fi
+          lake env lean -DwarningAsError=true --root=research/mangoldt-weighted-escape -o .lake/build/lib/lean/LogCarrier.olean "$target" | tee carrier.log
+          lake env leanchecker -v LogCarrier
+          python3 - <<'PY'
+          import re
+          expected = {'divisor_carrier','carrier_divisor','cofactor_mirror','carrier_sum_eq_log_weight'}
+          rows = re.findall(r"'Erdos460\.LogCarrier\.(\w+)' depends on axioms: \[([^\]]*)\]", open('carrier.log').read())
+          assert len(rows)==len(expected) and {name for name,_ in rows}==expected, rows
+          for name, axioms in rows:
+              assert set(filter(None, axioms.split(', '))) <= {'propext','Classical.choice','Quot.sound'}, (name,axioms)
+          PY
