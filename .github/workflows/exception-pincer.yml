@@ -8,6 +8,7 @@ on:
       - 'research/LargeLabel.lean'
       - 'research/ChronologyArithmetic.lean'
       - 'research/ChronologicalPincer.lean'
+      - 'research/DelayedOwnerPricing.lean'
       - 'research/LargeLabelDecay.lean'
       - 'research/WheelChronologyCore.lean'
       - 'research/WheelChronologyUniform.lean'
@@ -26,6 +27,7 @@ on:
       - 'research/LargeLabel.lean'
       - 'research/ChronologyArithmetic.lean'
       - 'research/ChronologicalPincer.lean'
+      - 'research/DelayedOwnerPricing.lean'
       - 'research/LargeLabelDecay.lean'
       - 'research/WheelChronologyCore.lean'
       - 'research/WheelChronologyUniform.lean'
@@ -106,7 +108,7 @@ jobs:
       - name: Chronology and delayed-wheel kernel replay
         run: |
           set -euo pipefail
-          for m in ChronologyArithmetic LargeLabelDecay ChronologicalPincer WheelChronologyCore WheelChronologyUniform; do
+          for m in ChronologyArithmetic LargeLabelDecay ChronologicalPincer DelayedOwnerPricing WheelChronologyCore WheelChronologyUniform; do
             if grep -En '\b(sorry|sorryAx|admit|native_decide)\b|^[[:space:]]*(axiom|constant)[[:space:]]' "research/$m.lean"; then exit 1; fi
             lake env lean -DwarningAsError=true -o ".lake/build/lib/lean/research/$m.olean" "research/$m.lean" | tee "$m.log"
             lake env leanchecker -v "research.$m"
@@ -117,6 +119,7 @@ jobs:
               'ChronologyArithmetic': {'complete_slots','slots_bound','ratio19_fails'},
               'LargeLabelDecay': {'large_probe_decay'},
               'ChronologicalPincer': {'fiber18_bound','ledger18','far18_only','combined18_diverges','distant18_subset','residual18_growth','residual18_blockers'},
+              'DelayedOwnerPricing': {'residual18_card_growth','residual18_blocker_price'},
               'WheelChronologyCore': {'wheel_residue_card','periodic_wheel_count','finite_wheel_charge'},
               'WheelChronologyUniform': {'uniform_delayed_wheel'},
           }
