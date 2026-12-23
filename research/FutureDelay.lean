@@ -56,7 +56,7 @@ private theorem one_label {n s D T m q B : ℕ} {S : Finset ℕ}
       rw [sum_const,nsmul_eq_mul]
       exact mul_le_mul_of_nonneg_right (by exact_mod_cast card) (by unfold c; positivity)
 
-private theorem family {S M : Finset ℕ} (s : ℕ) {R : ℕ → ℕ → Prop}
+theorem family {S M : Finset ℕ} (s : ℕ) {R : ℕ → ℕ → Prop}
     [∀ m, DecidablePred (R m)] (h : ∀ p ∈ S, ∃ m ∈ M, R m p) :
     mass s S ≤ ∑ m ∈ M, mass s (S.filter (R m)) := by
   unfold mass

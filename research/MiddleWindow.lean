@@ -48,6 +48,7 @@ theorem window {n k s : ℕ} (e : k = level n) (hk : 20 ≤ k) (hs : s ≤ 1) :
     apply le_trans _ (Nat.pow_log_le_self 2 np.ne')
     have a := Nat.pow_le_pow_right (by decide : 0 < 2) tL
     rw [pow_add] at a
+    change 4*D ≤ 2^L
     unfold D
     omega
   change L ≤ tower k ∧ 4 ≤ L ∧ 3 ≤ D ∧ 1 < n-(s+D) ∧ _
