@@ -9,6 +9,7 @@ earlier than the probe, and `18*q < K^3*(s+p+18)`.
 (i)/(iii) remain open; this is the residual ledger, not closure. -/
 open Finset
 namespace Erdos460.Chronology
+open SixReturns (mass)
 
 theorem residual18_card_growth (C M : ℝ) :
     ∃ N : ℕ, ∀ n ≥ N, ∀ A : Finset ℕ, Greedy true n A →
@@ -46,15 +47,8 @@ theorem residual18_blocker_price {n : ℕ} {A : Finset ℕ}
     18 * q < heightK n ^ 3 * (centre n + p + 18) := by
   obtain ⟨h14, h18, hK⟩ := residual18_blockers hn G hp hm ear hq qm qp
   refine ⟨h14, h18, ?_⟩
-  have h1 : 18 * q < 18 * (heightK n ^ 3 * (n - m + 1)) :=
-    Nat.mul_lt_mul_left (by norm_num) hK
-  have h2 : 18 * (heightK n ^ 3 * (n - m + 1)) =
-      heightK n ^ 3 * (18 * (n - m) + 18) := by ring
-  have h3 : heightK n ^ 3 * (18 * (n - m) + 18) <
-      heightK n ^ 3 * (centre n + p + 18) := by
-    apply Nat.mul_lt_mul_left _ (by omega)
-    exact Nat.pos_of_ne_zero (by positivity)
-  omega
+  have hpos : 0 < heightK n ^ 3 := Nat.pow_pos (by unfold heightK; omega) 3
+  nlinarith [hK, h18, hpos]
 
 end Erdos460.Chronology
 #print axioms Erdos460.Chronology.residual18_card_growth
