@@ -24,32 +24,32 @@ theorem rough_iff_residue_avoidance {n c a : ℕ} (ha : 0<a) (han : a<n)
 exclude the two residue conditions used in the upper sieve. -/
 theorem affine_rough_residue_avoidance {n m s p q : ℕ}
     (hp : p.Prime) (hq : q.Prime) (hqp : q<p)
-    (hqa : q≤m*p+s) (hr : RoughOffset n (m*p+s)) :
-    p%q ≠ 0 ∧ (m*p+s)%q ≠ n%q := by
+    (hqa : q ≤ m * p + s) (hr : RoughOffset n (m * p + s)) :
+    p%q ≠ 0 ∧ (m * p + s)%q ≠ n%q := by
   constructor
   · intro he
     have hd := Nat.dvd_of_mod_eq_zero he
     have hh := (Nat.prime_dvd_prime_iff_eq hq hp).mp hd
     omega
   · intro he
-    have hmod : m*p+s ≡ n [MOD q] := he
+    have hmod : m * p + s ≡ n [MOD q] := he
     exact hr.2.2 q hq hqa ((Nat.modEq_iff_dvd' hr.2.1.le).mp hmod)
 
 /-- A centered fixed multiplier with a shared small prime is impossible,
 even before using analytic sieve estimates. -/
 theorem centered_multiplier_blocked {M m c p q : ℕ}
-    (hq : q.Prime) (hqm : q∣m) (hqM : q∣M) (hqa : q≤m*p+c) :
-    ¬ RoughOffset (M+c) (m*p+c) := by
+    (hq : q.Prime) (hqm : q∣m) (hqM : q∣M) (hqa : q ≤ m * p + c) :
+    ¬ RoughOffset (M+c) (m * p + c) := by
   intro hr
-  have hsub : M+c-(m*p+c) = M-m*p := by omega
-  have hd : q ∣ M-m*p := Nat.dvd_sub hqM (dvd_mul_of_dvd_left hqm p)
+  have hsub : M+c-(m * p + c) = M - m * p := by omega
+  have hd : q ∣ M - m * p := Nat.dvd_sub hqM (dvd_mul_of_dvd_left hqm p)
   exact hr.2.2 q hq hqa (hsub.symm ▸ hd)
 
 /-- In the centered profile M+2, any prime offset in the primorial
 range is rough exactly at p=3. The global limiting tail bound requires
 the separate analytic argument. -/
 theorem center_two_small_prime_iff {M y p : ℕ}
-    (hM : 1≤M) (hy : 3≤y) (hp : p.Prime) (hpy : p≤y)
+    (_hM : 1≤M) (hy : 3≤y) (hp : p.Prime) (hpy : p≤y)
     (hpn : p<M+2)
     (hprofile : ∀ q : ℕ, q.Prime → q≤y → q∣M) :
     RoughOffset (M+2) p ↔ p=3 := by
