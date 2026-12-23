@@ -14,6 +14,7 @@ open SixReturns (mass)
 theorem residual18_card_growth (C M : ℝ) :
     ∃ N : ℕ, ∀ n ≥ N, ∀ A : Finset ℕ, Greedy true n A →
       weight n A ≤ C → 5 * M < (residual18 n A).card := by
+  classical
   obtain ⟨N, growth⟩ := residual18_growth C M
   refine ⟨N, fun n hn A G cap => ?_⟩
   have h := growth n hn A G cap
