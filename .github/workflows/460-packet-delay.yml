@@ -4,6 +4,17 @@ on:
     paths:
       - 'research/ActualPacketDelay.lean'
       - 'research/PacketExists.lean'
+      - 'research/PacketPrefix.lean'
+      - 'research/PacketPrefixMass.lean'
+      - 'research/ExceptionPincer.lean'
+      - 'research/CumulativeEscape.lean'
+      - 'research/SixReturns.lean'
+      - 'ProblemSpec.lean'
+      - 'Finite.lean'
+      - 'Oscillation.lean'
+      - 'WeightedDivisorBudget.lean'
+      - 'SieveMoments.lean'
+      - 'SieveCounts.lean'
       - 'research/AcquisitionFixedPoint.lean'
       - 'research/check_packet_delay.py'
       - 'research/ACTUAL-PACKET-DELAY.md'
@@ -42,12 +53,20 @@ jobs:
         run: |
           set -euo pipefail
           mkdir -p mathlib/research
-          cp research/{AcquisitionFixedPoint,ActualPacketDelay,PacketExists}.lean mathlib/research/
+          cp research/{AcquisitionFixedPoint,ActualPacketDelay,PacketExists,PacketPrefix,PacketPrefixMass,CumulativeEscape,SixReturns,ExceptionPincer}.lean mathlib/research/
+          cp {Finite,ProblemSpec,Oscillation,SieveCounts,SieveMoments,WeightedDivisorBudget}.lean mathlib/
           cd mathlib
           lake env bash -c '
             set -euo pipefail
-            export LEAN_PATH="$PWD:$LEAN_PATH"
-            for m in AcquisitionFixedPoint ActualPacketDelay PacketExists; do
+            export LEAN_PATH="$LEAN_PATH:$PWD"
+            # Unchanged main dependencies may emit existing lint warnings.
+            for m in Finite ProblemSpec Oscillation SieveCounts SieveMoments WeightedDivisorBudget; do
+              lean -o "$m.olean" "$m.lean"
+            done
+            for m in CumulativeEscape SixReturns ExceptionPincer; do
+              lean -o "research/$m.olean" "research/$m.lean"
+            done
+            for m in AcquisitionFixedPoint ActualPacketDelay PacketExists PacketPrefix PacketPrefixMass; do
               lean -DwarningAsError=true -o "research/$m.olean" "research/$m.lean" | tee "$m.log"
               leanchecker "research.$m"
             done
@@ -55,11 +74,11 @@ jobs:
           python3 - <<'PY'
           import re
           allowed={"propext","Classical.choice","Quot.sound"}
-          names={"delay_packet","concrete_packet","seven_not_packet","actual_owner_ratio_packets","no_uniform_actual_owner_ratio","packet_card_exists","arbitrarily_large_delayed_packet"}
-          rows=dict(re.findall(r"'Erdos460\.ActualPacketDelay\.([^']+)' depends on axioms:\s*\[([^\]]*)\]",open("ActualPacketDelay.log").read()+open("PacketExists.log").read()))
+          names={"delay_packet","concrete_packet","seven_not_packet","actual_owner_ratio_packets","no_uniform_actual_owner_ratio","packet_card_exists","arbitrarily_large_delayed_packet","packet_endpoint","packet_card_above","rough_prefix_eq_full","packet_height_cost","exists_exact_packet_prefix","exists_exact_prefix_weight","packet_mass_bound","fixed_packet_small_prefix"}
+          rows=dict(re.findall(r"'Erdos460\.ActualPacketDelay\.([^']+)' depends on axioms:\s*\[([^\]]*)\]","".join(open(m+".log").read() for m in ["ActualPacketDelay","PacketExists","PacketPrefix","PacketPrefixMass"])))
           if set(rows)!=names or any(not set(s.split(", "))<=allowed for s in rows.values()):
               raise SystemExit(f"Bad audit: {rows}")
-          print("7 named theorems: standard axioms only")
+          print("15 named theorems: standard axioms only")
           PY
       - name: Exact finite controls
         run: |

@@ -44,8 +44,8 @@ theorem square_reverse {p q : ℕ} (hp : Nat.Prime p) (hq : Nat.Prime q)
   rw [legendreSym.quadratic_reciprocity_one_mod_four hp4 hq2] at hqleg
   exact (squareMod_iff p q).mpr ((legendreSym.eq_one_iff' p (ZMod.prime_ne_zero p q hpq)).mp hqleg)
 
-theorem extend_packet (P : Finset ℕ) (hP : Packet P) :
-    ∃ p, p∉P ∧ Packet (insert p P) := by
+theorem extend_packet_above (P : Finset ℕ) (hP : Packet P) (L : ℕ) :
+    ∃ p, L<p ∧ p∉P ∧ Packet (insert p P) := by
   classical
   let M := ∏ q∈P,q
   have hM : 0<M := prod_pos (fun q hq => (hP.primes q hq).1.pos)
@@ -70,7 +70,7 @@ theorem extend_packet (P : Finset ℕ) (hP : Packet P) :
     rw [Nat.dvd_iff_mod_eq_zero]
     dsimp [a]; omega
   have ha8 : a.Coprime 8 := ha2.pow_right 3
-  obtain ⟨p,hpgt,hp,hpmod⟩ := Nat.forall_exists_prime_gt_and_modEq (M+4)
+  obtain ⟨p,hpgt,hp,hpmod⟩ := Nat.forall_exists_prime_gt_and_modEq (M+L+4)
     (q:=8*M) (a:=a) (by omega) (ha8.mul_right haM)
   have hp8 : p%8=5 := by
     have h := hpmod.of_dvd (dvd_mul_right 8 M)
@@ -94,7 +94,7 @@ theorem extend_packet (P : Finset ℕ) (hP : Packet P) :
       rw [Nat.add_mod, Nat.mul_mod, Nat.mod_eq_zero_of_dvd hqM]
       simp
     exact ⟨1,by simpa using (hh.trans h1).symm⟩
-  refine ⟨p,hnot,⟨?_,?_,?_⟩⟩
+  refine ⟨p,by omega,hnot,⟨?_,?_,?_⟩⟩
   · intro q hq
     rcases mem_insert.mp hq with rfl|h
     · exact ⟨hp,hp3⟩
@@ -115,6 +115,24 @@ theorem extend_packet (P : Finset ℕ) (hP : Packet P) :
     rcases mem_insert.mp hq with rfl|hq
     · exact two_nonsquare hp hp8
     · exact hP.two q hq
+
+theorem extend_packet (P : Finset ℕ) (hP : Packet P) :
+    ∃ p, p∉P ∧ Packet (insert p P) := by
+  obtain ⟨p,_,hp,hnew⟩ := extend_packet_above P hP 0
+  exact ⟨p,hp,hnew⟩
+
+theorem packet_card_above (k L : ℕ) : ∃ P : Finset ℕ,
+    P.card=k ∧ Packet P ∧ ∀ p∈P, L<p := by
+  induction k with
+  | zero => exact ⟨∅,by simp,⟨by simp,by simp,by simp⟩,by simp⟩
+  | succ k ih =>
+    obtain ⟨P,hcard,hpacket,habove⟩ := ih
+    obtain ⟨p,hpL,hp,hnew⟩ := extend_packet_above P hpacket L
+    refine ⟨insert p P,by rw [card_insert_of_notMem hp,hcard],hnew,?_⟩
+    intro q hq
+    rcases mem_insert.mp hq with rfl|hq
+    · exact hpL
+    · exact habove q hq
 
 theorem packet_card_exists (k : ℕ) : ∃ P : Finset ℕ, P.card=k ∧ Packet P := by
   induction k with
@@ -197,6 +215,7 @@ theorem seven_not_packet : ¬Packet ({7}:Finset ℕ) := by
 #print axioms seven_not_packet
 #print axioms actual_owner_ratio_packets
 #print axioms no_uniform_actual_owner_ratio
+#print axioms packet_card_above
 #print axioms packet_card_exists
 #print axioms arbitrarily_large_delayed_packet
 end Erdos460.ActualPacketDelay

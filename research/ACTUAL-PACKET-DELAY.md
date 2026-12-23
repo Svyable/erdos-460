@@ -69,3 +69,40 @@ AI-assisted. Exact Lean 4.36.0 / Mathlib fc4f59e. Independent direct-gcd
 controls exercise cutoffs through 2000, including 488 rejected target
 hits at B=2000 with a single 843-digit endpoint. No finite-tail or apex
 inference is made.
+
+## Exact profile and the price of the cutoff
+
+The same CRT endpoint has a stronger description. For every 2≤a≤B,
+the actual greedy selection is **equivalent** to a−1 being P-smooth.
+Necessity is the preceding argument for an arbitrary prime outside P.
+For sufficiency, no prime q≤B can divide n−a: if q∈P, the quadratic
+nonresidue obstruction applies; if q∉P, n≡1 mod q and q∣a−1 would
+contradict smoothness. Any earlier common prime would divide the
+nonzero gap a−b≤B, so none exists. Thus all accepted offsets after
+one are B-superrough, and full and rough reciprocal prefix weights
+coincide.
+
+The exact prefix weight is
+
+    1 + Σ_{1≤m<B, m P-smooth} 1/(m+1).
+
+The m=1 term is 1/2. Reusing the *existing* theorem
+`Erdos460.ExceptionPincer.smooth_bill_euler`, we get the upper bound
+1/2 + ∏_{p∈P} p/(p−1). By growing the packet with primes >L (the same
+Dirichlet construction), the bound is at most 1/2+(1+1/L)^k,
+arbitrarily close to 3/2 for each fixed k. Every prime in that fixed
+packet can still be forced past every cutoff B, simultaneously, at an
+endpoint with this bounded, entirely rough prefix.
+
+There is an explicit height price: the product of all primes q≤B
+outside P divides n−1, so is at most n−1. This prevents treating the
+prefix cutoff as freely large relative to the endpoint. The remaining
+wall is still the moving tail beyond the constructed cutoff; the
+pointwise conjectures are open.
+
+New audited endpoints: `packet_endpoint`, `packet_card_above`,
+`exists_exact_packet_prefix`, `exists_exact_prefix_weight`,
+`rough_prefix_eq_full`, `packet_height_cost`, `packet_mass_bound`,
+`fixed_packet_small_prefix`. The latter combines the genuine delayed
+owners, bounded full and rough prefix, and the exact CRT divisor cost at
+the same constructed n. It does not claim a bounded full subsequence.

@@ -111,11 +111,12 @@ theorem target_rejected {P : Finset ℕ} (hP : Packet P) {n B a p : ℕ}
   exact Nat.not_coprime_of_dvd_of_dvd hq.one_lt hqn hq1
     (greedy_pairwise (selected_greedy n) hs (one_selected hn1) (by omega))
 
-/-- For every finite packet and cutoff there is an integer endpoint
-where all target primes are still unacquired in the actual greedy set.
-The CRT height is not bounded uniformly in the cutoff. -/
-theorem delay_packet (P : Finset ℕ) (hP : Packet P) (B : ℕ) :
-    ∃ n, B<n ∧ ∀ p∈P, B<owner n (selected n) p ∧ owner n (selected n) p≤n-p := by
+/-- Expose the single CRT endpoint and every residue constraint, so
+subsequent prefix theorems share the exact same integer. -/
+theorem packet_endpoint (P : Finset ℕ) (hP : Packet P) (B : ℕ) :
+    ∃ n, B<n ∧ 1<n ∧
+      (∀ p∈P, p≤n ∧ n ≡ 3 [MOD p]) ∧
+      (∀ q, Nat.Prime q → q≤B → q∉P → n ≡ 1 [MOD q]) := by
   classical
   let Q := ((range (B+2)).filter Nat.Prime) ∪ P
   have hQ : ∀ q∈Q, Nat.Prime q := by
@@ -150,15 +151,25 @@ theorem delay_packet (P : Finset ℕ) (hP : Packet P) (B : ℕ) :
     intro q hq hqB hqP
     have hh : q∈Q := mem_union_left _ (mem_filter.mpr ⟨mem_range.mpr (by omega),hq⟩)
     simpa [r,hqP] using hm q hh
+  refine ⟨n,hn,hn1,?_,h2⟩
+  intro p hp
+  have hpM : p≤M := Nat.le_of_dvd hM (dvd_prod_of_mem id (mem_union_right _ hp))
+  exact ⟨by dsimp [n]; nlinarith,h1 p hp⟩
+
+/-- For every finite packet and cutoff all target primes remain
+unacquired in the actual greedy prefix of a single endpoint. -/
+theorem delay_packet (P : Finset ℕ) (hP : Packet P) (B : ℕ) :
+    ∃ n, B<n ∧ ∀ p∈P, B<owner n (selected n) p ∧ owner n (selected n) p≤n-p := by
+  obtain ⟨n,hn,hn1,h1,h2⟩ := packet_endpoint P hP B
   refine ⟨n,hn,?_⟩
   intro p hp
   have hp' := (hP.primes p hp).1
-  have hpM : p≤M := Nat.le_of_dvd hM (dvd_prod_of_mem id (mem_union_right _ hp))
-  have hpn : p≤n := by dsimp [n]; nlinarith
+  have hpn := (h1 p hp).1
   refine ⟨?_,prime_deadline (greedy_to_schedule (selected_greedy n)) (corePrime hp') hpn⟩
   by_contra! hown
   obtain ⟨hs,hdiv⟩ := (owner_spec (selected_greedy n) (corePrime hp') (by omega)).mp rfl
-  exact target_rejected hP hn hn1 hown hp h1 h2 hdiv hs
+  exact target_rejected hP hn hn1 hown hp (fun q hq => (h1 q hq).2) h2 hdiv hs
 
+#print axioms packet_endpoint
 #print axioms delay_packet
 end Erdos460.ActualPacketDelay
