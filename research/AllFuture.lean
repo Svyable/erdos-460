@@ -29,8 +29,11 @@ theorem all_future (C : ℝ) (B K : ℕ) :
   let H := 4*2^(D+1)
   let Z := 2^(H*(P.card*B)) + B*D + D + D*4^D
   have room : 2^(H*(P.card*B)) ≤ Z := by unfold Z; omega
-  have dz : D+D*4^D ≤ Z := by unfold Z; omega
-  have bz : B*D ≤ Z := by unfold Z; omega
+  have dz : D+D*4^D ≤ Z := Nat.add_le_add (Nat.le_add_left _ _) le_rfl
+  have bz : B*D ≤ Z := by
+    have nn : 0 ≤ (2:ℕ)^(H*(P.card*B)) := Nat.zero_le _
+    unfold Z
+    omega
   have zp : 0 < Z := by omega
   let Y := Z*2^(D+1)
   have zy : Z ≤ Y := Nat.le_mul_of_pos_right _ (by positivity)
@@ -173,7 +176,7 @@ theorem all_future (C : ℝ) (B K : ℕ) :
       omega
     apply mem_filter.mpr
     refine ⟨?_,q,⟨Nat.mem_primeFactors.mpr ⟨pr,by simpa using d,by omega⟩,Or.inl (by omega)⟩,Or.inl l⟩
-    simp only [residual,outside,mem_filter,zero_add]
+    simp only [HeightCharge.residual,outside,mem_filter,zero_add]
     refine ⟨⟨mem_filter.mpr ⟨mem_Icc.mpr (by omega),pp,by simpa using miss⟩,
       fun e => u (mem_filter.mpr ⟨r,e⟩),?_⟩,?_⟩
     · intro w hw near
