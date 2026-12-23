@@ -111,8 +111,8 @@ theorem rough_center_intermediate_blocked {M y c u : ℕ} (hu : 2≤u) (huy : u�
   let q := u.minFac
   have hq : q.Prime := Nat.minFac_prime (by omega)
   have hqu : q≤u := Nat.minFac_le (by omega)
-  exact centered_multiplier_blocked (m:=u) (p:=1) hq (Nat.minFac_dvd _)
-    (hprofile q hq (hqu.trans huy)) (by omega)
+  simpa using (centered_multiplier_blocked (m:=u) (p:=1) (c:=c) hq (Nat.minFac_dvd _)
+    (hprofile q hq (hqu.trans huy)) (by omega))
 
 /-- The shifted unit is a rough mark while the wheel covers the center. -/
 theorem rough_center_unit {M y c : ℕ} (hM : 1<M) (hcy : c+1≤y)
