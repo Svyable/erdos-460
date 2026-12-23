@@ -109,3 +109,61 @@ Starting at \(X\ge y/2\), the sum is bounded uniformly in \(y\) by the change of
 The error terms are also summable. This completes the written extension. It does not establish rough divergence, nor a bound uniform in \(K\). Its use is to rule out bounded-factor-depth offset supply, including the growing semiprime route, as the complete solution.
 
 Independent SPF controls through \(n=9,699,692\) also classified rough mass by \(\Omega(a)\) and \(\Omega(a-2)\). At this endpoint the centered depth 0,1,2,3,4 contributions are approximately 0.333333, 0.784254, 0.226170, 0.022759, 0.000294, with no larger positive centered depth observed. The total rough sum (including small offsets outside that classification) is 2.366811. These are finite controls only; the constants in the fixed-depth estimates can grow rapidly with \(K\).
+
+
+## Uniform layer bound (sharper quantitative spine)
+
+**Theorem (written, stronger):** For each fixed \(c\ge2,s\ge0\) there is a constant \(C_{c,s}\) such that for every \(y\) and every \(k\ge0\),
+\[
+\sum_{\substack{s<a<P(y)+c,\ a\ {\rm rough}\\\Omega(a-s)=k}}\frac1a\le C_{c,s}.
+\]
+In particular, the cumulative mass in the first \(K+1\) shifted depth layers is \(O_{c,s}(K+1)\), with the constant independent of \(K,y\). If the total rough weight tends to infinity along \(P(y)+c\), its shifted-depth median grows at least linearly in that total weight (up to the finite contribution from \(a\le s\)).
+
+**Proof spine: group by largest prime, not by offset size.** Ignore the single \(u=a-s=1\) term. Write \(u=mp\) with \(p\) its largest prime factor, and group \(p\in[P,2P)\), \(P=2^j\). The harmonic factor is at most \(1/(mP)\). Since \(m\le n=P(y)+c\) for every candidate counted, apply the same two-residue Selberg estimate uniformly to \(p\) for each such \(m\). The error is \(O(P^{4/5})\) before division by \(P\).
+
+### Centered shift \(s=c\)
+
+Every prime of \(m,p\) exceeds \(y\). The additional bad primes dividing \(m\) have reciprocal total at most \(\log n/(y\log y)=O(1/\log y)\), independently of its depth. Thus the earlier denominator bound holds with constants independent of \(m,k\), now with sieve scale \(P\):
+\[
+w_j=\frac{1}{j\max(1,j/j_0)}+2^{-j/5},\qquad
+j_0=\lfloor\log_2 y\rfloor\ge1,
+\]
+up to a uniform constant, and only \(j\ge j_0-1\) contribute.
+
+For depth \(k\ge1\), put \(d=k-1\). Dropping the cofactor size bound after applying the uniform sieve, its reciprocal mass is bounded by the coefficient of \(z^d\) in
+\[
+F_j(z)=\prod_{y<q\le2P,\ q\ {\rm prime}}(1-z/q)^{-1}.
+\]
+Write \(\preceq\) for coefficientwise inequality of nonnegative power series. For a fixed sufficiently large \(Y_0\), Mertens and Euler product expansion give, uniformly for \(y\ge Y_0\),
+\[
+F_j(z)\preceq e^{Cz}e^{t_jz}E(z),\quad t_j=\log^+(j/j_0),\quad
+E(z)=\exp\Big(\sum_{q>Y_0}\sum_{\ell\ge2}\frac{z^\ell}{\ell q^\ell}\Big),\quad E(1)<\infty.
+\]
+The finitely many smaller \(y\) can be covered by enlarging the constant. Indeed the linear coefficient of \(\log F_j\) is bounded by \(C+t_j\); all remaining coefficients are bounded by those in \(\log E\).
+
+The finite measure with atoms of mass \(w_j\) at \(t_j\) has tail
+\[
+\sum_{t_j\ge T}w_j\ll e^{-T}\quad(T\ge0),
+\]
+since for \(T>0\), \(j\ge j_0 e^T\), and the shell weights there are at most \(j_0/j^2+2^{-j/5}\). At \(T=0\) the entire sum is bounded. Consequently every coefficient of \(\sum_j w_je^{t_jz}\) is bounded by a common constant: for \(d\ge1\),
+\[
+\frac1{d!}\sum_j w_jt_j^d
+=\frac1{(d-1)!}\int_0^\infty T^{d-1}\sum_{t_j>T}w_j\,dT\ll1.
+\]
+The same bound for \(d=0\) is the total mass estimate. Multiplying by the nonnegative-coefficient series \(e^{Cz}E(z)\), whose sum at 1 is finite, leaves every coefficient uniformly bounded. This proves the centered layer bound without a loss depending on \(k\).
+
+### Off-center shift \(s\ne c\)
+
+Here \(m\) may have small prime factors. Set \(B(m)=\prod_{q\mid m}(1-1/q)^{-1}\). For sufficiently large \(y\), \(B(n-s)\) is bounded in terms of \(c,s\): small prime divisors divide \(c-s\), and the reciprocal budget of larger ones is \(O(1/\log y)\). In the denominator spine omit a fixed small-prime set in both \(d_1,d_2\), and additionally require \(d_2\) coprime to \(m(n-s)\). By the same unique smooth/rough harmonic factorization (now with the finite bad-prime set), the \(d_2\) harmonic mass at cutoff \(\sqrt R\) is at least a constant times \(\log R/B(m)\). The squarefree and mutually coprime losses are uniformly bounded by the reciprocal-weight union bound after omitting the fixed small-prime set. Therefore \(J\gg_{c,s}\log^2P/B(m)\), and the sieve contribution after harmonic weighting is bounded by
+\[
+O_{c,s}\big((j^{-2}+2^{-j/5})B(m)/m\big).
+\]
+
+Cofactor generating function with this weight factors exactly as
+\[
+\prod_{q\le2P}\Big(1+B(q)\sum_{\ell\ge1}(z/q)^\ell\Big)
+=\prod_{q\le2P}(1-z/q)^{-1}\prod_{q\le2P}\left(1+\frac{z}{q(q-1)}\right).
+\]
+The second product has uniformly bounded sum at 1. The first is coefficientwise dominated by \(e^{Cz}e^{(\log j)z}E_1(z)\), with \(E_1(1)<\infty\), from the prime reciprocal Mertens bound and the higher powers of \(q^{-1}\). The measure with weights \(j^{-2}+2^{-j/5}\) at \(\log j\) again has tail \(O(e^{-T})\), so the same factorial-moment argument bounds every coefficient. The constants are independent of the layer \(d=k-1\). Enlarge to cover finitely many small \(y\) and the finitely many initial \(P\). This proves the theorem for every fixed shift.
+
+**Consequence.** For a centered endpoint with total rough mass \(F\), let \(F'=F-\sum_{a\le s,\,a\text{ rough}}1/a\ge F-H_s\). The first \(K+1\) depth layers contain at most \(C_{c,s}(K+1)\), so for \(K+1\le F'/(2C_{c,s})\), at least \(F'/2\) of rough mass sits beyond layer \(K\). This is a quantitative barrier to any proof that only produces a bounded number of factor layers. Neither sharpness of the numerical constant nor a matching lower bound on any layer is asserted.
