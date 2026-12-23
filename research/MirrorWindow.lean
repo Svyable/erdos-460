@@ -58,17 +58,31 @@ theorem reserve (t : ℕ) : past t (Nat.log 8 t) ≤ past t (2*Nat.log 8 t) + 1 
   obtain ⟨hm',h1⟩ := mem_filter.mp hm
   exact mem_filter.mpr ⟨(mem_filter.mp hm').1,h1⟩
 
-theorem wide_donor {C : ℝ} {t c r D : ℕ} (hd : Nat.log 8 t ≤ D) (hc : r ≤ c) (hr : c+r ≤ t)
-    (hl : t ≤ c-r+D) (ht : C < past t (2*D)) : Window C c r := by
+/-- A window with an explicit upper bound on all witness offsets. -/
+def LocalWindow (C : ℝ) (c r U : ℕ) : Prop :=
+  r ≤ c ∧ ∃ S : Finset ℕ, (∀ m ∈ S, m < c ∧ c-m ≤ U) ∧
+    ∀ n : ℕ, c-r ≤ n → n ≤ c+r →
+    S ⊆ roughSet n ∧ (∀ m ∈ S, Nat.log 8 n < n-m) ∧ C < weight n S
+
+theorem LocalWindow.window {C : ℝ} {c r U : ℕ} (h : LocalWindow C c r U) :
+    Window C c r := by
+  obtain ⟨h,S,_,hs⟩ := h
+  exact ⟨h,S,hs⟩
+
+theorem local_donor {C : ℝ} {t c r D U : ℕ} (hd : Nat.log 8 t ≤ D) (hc : r ≤ c) (hr : c+r ≤ t)
+    (hl : t ≤ c-r+D) (ht : C < stripMass t (2*D) U) : LocalWindow C c r U := by
   classical
-  let S := (roughSet t).filter fun m => 2*D < t-m
+  let S := (roughSet t).filter fun m => 2*D < t-m ∧ t-m ≤ U
   have hx : C < weight t S := ht
-  refine ⟨hc,S,?_⟩
+  refine ⟨hc,S,?_,?_⟩
+  · intro m hm
+    obtain ⟨_,h1,h2⟩ := mem_filter.mp hm
+    omega
   intro n hn hu
   have hnt : n ≤ t := by omega
   have hlog : Nat.log 8 n ≤ Nat.log 8 t := Nat.log_mono_right hnt
   have hp (m : ℕ) (hm : m ∈ S) : Nat.log 8 n < n-m := by
-    have := (mem_filter.mp hm).2
+    have := (mem_filter.mp hm).2.1
     omega
   refine ⟨?_,hp,hx.trans_le ?_⟩
   · intro m hm
@@ -83,6 +97,16 @@ theorem wide_donor {C : ℝ} {t c r D : ℕ} (hd : Nat.log 8 t ≤ D) (hc : r �
     have := hp m hm
     exact one_div_le_one_div_of_le (by exact_mod_cast (show 0 < n-m by omega))
       (by exact_mod_cast Nat.sub_le_sub_right hnt m)
+
+theorem wide_donor {C : ℝ} {t c r D : ℕ} (hd : Nat.log 8 t ≤ D) (hc : r ≤ c) (hr : c+r ≤ t)
+    (hl : t ≤ c-r+D) (ht : C < past t (2*D)) : Window C c r := by
+  apply LocalWindow.window (U:=t)
+  refine local_donor hd hc hr hl (ht.trans_le ?_)
+  unfold past stripMass weight
+  refine sum_le_sum_of_subset_of_nonneg ?_ (fun _ _ _ => by positivity)
+  intro m hm
+  obtain ⟨hm',he⟩ := mem_filter.mp hm
+  exact mem_filter.mpr ⟨hm',he,Nat.sub_le _ _⟩
 
 theorem donor {C : ℝ} {t c r : ℕ} (hc : r ≤ c) (hr : c+r ≤ t)
     (hl : t ≤ c-r+Nat.log 8 t) (ht : C+1 < past t (Nat.log 8 t)) : Window C c r := by

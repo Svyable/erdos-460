@@ -1,4 +1,4 @@
-import research.Pincer
+import research.Midpoint
 import DensityOneUnconditional
 
 open Erdos460.DeepBlocks Erdos460.PeriodVariance
@@ -101,3 +101,14 @@ theorem symmetric_pincer (C : ℝ) :
   fixed_middle mertensLower_holds C
 end Erdos460.HeightSieve
 #print axioms Erdos460.HeightSieve.symmetric_pincer
+
+namespace Erdos460.HeightSieve
+theorem midpoint_barrier (C : ℝ) (q : ℕ) :
+    ∃ M K : ℕ, ∀ n ≥ K, let B := radiusBound M n; let L := Nat.log 2 n;
+      ∃ h S T, B ≤ h ∧ h ≤ 3*B ∧ 4*B ≤ n ∧
+        Pays C (n-h) L S ∧ Pays C (n+h) L T ∧
+        (∀ m ∈ T, n < m ∧ m < 2*n) ∧
+        (q:ℝ) * weight n (S ∪ T.image (fun m => 2*n-m)) ≤ 1 :=
+  tiny_pair mertensLower_holds C q
+end Erdos460.HeightSieve
+#print axioms Erdos460.HeightSieve.midpoint_barrier

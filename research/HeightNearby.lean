@@ -49,17 +49,17 @@ theorem interval_band {X H b : ℕ} (hb : 2 ≤ b) (hH : 2^(6*b^2) ≤ H) (hx : 
         _ ≤ _ := sum_le_sum_of_subset_of_nonneg (filter_subset _ _) (fun _ _ _ => pay_nonneg _ _)
 
 /-- A bound on runs of small post-log tails. Here k is of order log log X. -/
-theorem cutoff_near {X H k M D : ℕ} {c C : ℝ} (hc : 0 < c)
+theorem cutoff_strip {X H k M D : ℕ} {c C : ℝ} (hc : 0 < c)
     (hv : ∀ b : ℕ, 1 ≤ b → c / b ≤ V (2^b)) (hM : 8*C < M*c)
     (hk : 2 ≤ k) (hl : D < 2^(k-1))
     (hH : 2^(6*(2^M*k)^2) ≤ H) (hx : H ≤ X) :
-    ∃ i < H, C < past (X+i) D := by
+    ∃ i < H, C < stripMass (X+i) D H.sqrt := by
   let S := Ico k (2^M*k)
   have hb (b : ℕ) (h : b ∈ S) : 2 ≤ b ∧ 2^(6*b^2) ≤ H := by
     obtain ⟨h1,h2⟩ := mem_Ico.mp h
     exact ⟨hk.trans h1,(Nat.pow_le_pow_right (by decide)
       (Nat.mul_le_mul_left 6 (Nat.pow_le_pow_left h2.le 2))).trans hH⟩
-  have hm : (H:ℝ)*(c/4)*(M/2:ℝ) ≤ ∑ i ∈ range H, past (X+i) D := by
+  have hm : (H:ℝ)*(c/4)*(M/2:ℝ) ≤ ∑ i ∈ range H, stripMass (X+i) D H.sqrt := by
     calc
       _ ≤ (H:ℝ)*(c/4)*(∑ b ∈ S, (1:ℝ)/b) :=
         mul_le_mul_of_nonneg_left (harmonic_block k M (by omega)) (by positivity)
@@ -73,20 +73,37 @@ theorem cutoff_near {X H k M D : ℕ} {c C : ℝ} (hc : 0 < c)
         ring
       _ ≤ _ := by
         rw [sum_comm]
-        refine sum_le_sum fun i _ => gather S ?_
+        refine sum_le_sum fun i _ => gather_strip S ?_
         intro b h
         obtain ⟨h1,h2⟩ := hb b h
         have hkb := (mem_Ico.mp h).1
         refine ⟨hl.trans_le
-          (Nat.pow_le_pow_right (by decide) (by omega)),?_,by omega⟩
+          (Nat.pow_le_pow_right (by decide) (by omega)),?_,by omega,?_⟩
         exact (Nat.pow_le_pow_right (by decide) (by nlinarith : b ≤ 6*b^2)).trans
           (h2.trans (hx.trans (Nat.le_add_right _ _)))
+        apply Nat.le_sqrt'.mpr
+        rw [← pow_mul]
+        exact (Nat.pow_le_pow_right (by decide) (by nlinarith : b*2 ≤ 6*b^2)).trans h2
   have hpos : 0 < H := lt_of_lt_of_le (by positivity) hH
   by_contra! e
   have hle := hm.trans (sum_le_sum (fun i hi => e i (mem_range.mp hi)))
   rw [sum_const,card_range,nsmul_eq_mul,mul_assoc] at hle
   have := le_of_mul_le_mul_left hle (by exact_mod_cast hpos : (0:ℝ)<H)
   nlinarith
+
+/-- A bound on runs of small post-log tails. Here k is of order log log X. -/
+theorem cutoff_near {X H k M D : ℕ} {c C : ℝ} (hc : 0 < c)
+    (hv : ∀ b : ℕ, 1 ≤ b → c / b ≤ V (2^b)) (hM : 8*C < M*c)
+    (hk : 2 ≤ k) (hl : D < 2^(k-1))
+    (hH : 2^(6*(2^M*k)^2) ≤ H) (hx : H ≤ X) :
+    ∃ i < H, C < past (X+i) D := by
+  obtain ⟨i,hi,h⟩ := cutoff_strip hc hv hM hk hl hH hx
+  refine ⟨i,hi,h.trans_le ?_⟩
+  unfold stripMass past weight
+  refine sum_le_sum_of_subset_of_nonneg ?_ (fun _ _ _ => by positivity)
+  intro m hm
+  obtain ⟨hm',he,_⟩ := mem_filter.mp hm
+  exact mem_filter.mpr ⟨hm',he⟩
 
 /-- A bound on runs of small post-log tails. Here k is of order log log X. -/
 theorem nearby {X H k M : ℕ} {c C : ℝ} (hc : 0 < c)

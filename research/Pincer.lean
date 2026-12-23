@@ -39,6 +39,45 @@ theorem pincer {n A B L : ℕ} {C : ℝ} (hl : L = Nat.log 2 n) (ha : L ≤ A)
     rw [show 2*(2*L)=4*L by omega]
     exact hj'
 
+theorem narrow_pincer {n A B L : ℕ} {C : ℝ} (hl : L = Nat.log 2 n) (ha : L ≤ A)
+    (hb : 4*A ≤ B) (hn : 4*B ≤ n)
+    (left : ∀ X ≥ B, ∃ i < B, C < stripMass (X+i) (8*A) B.sqrt)
+    (right : ∀ X ≥ A, ∃ i < A, C < stripMass (X+i) (4*L) A.sqrt) :
+    ∃ h, B ≤ h ∧ h ≤ 3*B ∧ LocalWindow C (n-h) L B.sqrt ∧ LocalWindow C (n+h) L B.sqrt := by
+  obtain ⟨i,hi,hi'⟩ := left (n-2*B) (by omega)
+  let t := n-2*B+i
+  let X := 2*n-t+2*L
+  have ht : t+B ≤ n ∧ n ≤ t+2*B := by unfold t; omega
+  obtain ⟨j,hj,hj'⟩ := right X (by unfold X; omega)
+  let u := X+j
+  have hu : u+t=2*n+2*L+j := by unfold u X; omega
+  have hlog (x : ℕ) (hx : x ≤ 2*n) : Nat.log 8 x ≤ L := by
+    have hp : n < 2^(L+1) := by rw [hl]; exact Nat.lt_pow_succ_log_self (by decide) n
+    by_cases h : x = 0
+    · simp [h]
+    apply Nat.le_of_lt_succ
+    apply Nat.log_lt_of_lt_pow h
+    rw [show (8:ℕ)=4*2 by decide,mul_pow]
+    have he : 2 ≤ (4:ℕ)^(L+1) := (show 2 ≤ (4:ℕ)^1 by decide).trans
+      (Nat.pow_le_pow_right (by decide) (by omega))
+    exact lt_of_lt_of_le (by omega) (Nat.mul_le_mul_right _ he)
+  let h := u-L-n
+  have hh : h+n+L=u := by unfold h; omega
+  refine ⟨h,by omega,by omega,?_,?_⟩
+  · apply local_donor (t:=t) (D:=4*A) ((hlog t (by omega)).trans (by omega))
+      (by omega) (by omega) (by omega)
+    rw [show 2*(4*A)=8*A by omega]
+    exact hi'
+  · apply local_donor (t:=u) (D:=2*L) ((hlog u (by omega)).trans (by omega))
+      (by omega) (by omega) (by omega)
+    rw [show 2*(2*L)=4*L by omega]
+    refine hj'.trans_le ?_
+    unfold stripMass weight
+    refine Finset.sum_le_sum_of_subset_of_nonneg ?_ (fun _ _ _ => by positivity)
+    intro m hm
+    obtain ⟨hm',he,hs⟩ := Finset.mem_filter.mp hm
+    exact Finset.mem_filter.mpr ⟨hm',he,hs.trans (Nat.le_sqrt.mpr ((Nat.sqrt_le A).trans (by omega : A ≤ B)))⟩
+
 def exponent (M v : ℕ) := 6*(2^M*(v+6))^2
 def radiusBound (M n : ℕ) :=
   2^exponent M (exponent M (Nat.log 2 (Nat.log 2 n)))
@@ -77,9 +116,9 @@ private theorem fit {M v : ℕ} (hv : 64+24*(2^M)^2 ≤ v) :
     _ = v^8 := by ring
     _ ≤ _ := room (by omega)
 
-theorem fixed_middle (hm : MertensLower) (C : ℝ) :
+theorem narrow_middle (hm : MertensLower) (C : ℝ) :
     ∃ M K : ℕ, ∀ n ≥ K, let B := radiusBound M n; let L := Nat.log 2 n;
-      4*B ≤ n ∧ ∃ h, B ≤ h ∧ h ≤ 3*B ∧ Window C (n-h) L ∧ Window C (n+h) L := by
+      4*B ≤ n ∧ ∃ h, B ≤ h ∧ h ≤ 3*B ∧ LocalWindow C (n-h) L B.sqrt ∧ LocalWindow C (n+h) L B.sqrt := by
   obtain ⟨c,hc,hM⟩ := hm
   let r := c/Real.log 2
   have hr : 0 < r := div_pos hc (Real.log_pos (by norm_num))
@@ -119,17 +158,26 @@ theorem fixed_middle (hm : MertensLower) (C : ℝ) :
     unfold A
     rw [mul_comm,show (4:ℕ)=2^2 by decide,← pow_add]
     exact Nat.pow_le_pow_right (by decide) (hstep a)
-  refine ⟨hf,pincer rfl ha hb hf ?_ ?_⟩
+  refine ⟨hf,narrow_pincer rfl ha hb hf ?_ ?_⟩
   · intro X hx
-    refine cutoff_near (M:=M) (k:=a+6) hr hv ((div_lt_iff₀ hr).mp hM') (by omega) ?_ le_rfl hx
+    refine cutoff_strip (M:=M) (k:=a+6) hr hv ((div_lt_iff₀ hr).mp hM') (by omega) ?_ le_rfl hx
     rw [show a+6-1=a+5 by omega,pow_add]
     change 8*A < A*32
     have : 0 < A := by unfold A; positivity
     omega
   · intro X hx
-    refine cutoff_near (M:=M) (k:=v+6) hr hv ((div_lt_iff₀ hr).mp hM') (by omega) ?_ le_rfl hx
+    refine cutoff_strip (M:=M) (k:=v+6) hr hv ((div_lt_iff₀ hr).mp hM') (by omega) ?_ le_rfl hx
     rw [show v+6-1=v+1+4 by omega,pow_add]
     omega
+theorem fixed_middle (hm : MertensLower) (C : ℝ) :
+    ∃ M K : ℕ, ∀ n ≥ K, let B := radiusBound M n; let L := Nat.log 2 n;
+      4*B ≤ n ∧ ∃ h, B ≤ h ∧ h ≤ 3*B ∧ Window C (n-h) L ∧ Window C (n+h) L := by
+  obtain ⟨M,K,hk⟩ := narrow_middle hm C
+  refine ⟨M,K,?_⟩
+  intro n hn
+  obtain ⟨hf,h,hl,hu,ha,hb⟩ := hk n hn
+  exact ⟨hf,h,hl,hu,ha.window,hb.window⟩
+
 end Erdos460.HeightSieve
 #print axioms Erdos460.HeightSieve.pincer
 #print axioms Erdos460.HeightSieve.fixed_middle

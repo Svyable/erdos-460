@@ -61,9 +61,12 @@ theorem sq_le_two_pow {x : ℕ} (hx : 4 ≤ x) : x ^ 2 ≤ 2 ^ x := by
       _ = 2 ^ (x + 1) := by rw [pow_succ]; ring
 
 
-theorem gather {Z n : ℕ} (S : Finset ℕ)
-    (hs : ∀ b ∈ S, Z < 2^(b-1) ∧ 2^b ≤ n ∧ 1 ≤ b) :
-    (∑ b ∈ S, ∑ a ∈ band b, pay n a) ≤ past n Z := by
+noncomputable def stripMass (n Z U : ℕ) :=
+  weight n ((roughSet n).filter fun m => Z < n-m ∧ n-m ≤ U)
+
+theorem gather_strip {Z n U : ℕ} (S : Finset ℕ)
+    (hs : ∀ b ∈ S, Z < 2^(b-1) ∧ 2^b ≤ n ∧ 1 ≤ b ∧ 2^b ≤ U) :
+    (∑ b ∈ S, ∑ a ∈ band b, pay n a) ≤ stripMass n Z U := by
   have hd : Set.PairwiseDisjoint (S : Set ℕ) band := by
     have one (b c : ℕ) (h : b < c) : Disjoint (band b) (band c) := by
       rw [disjoint_left]
@@ -77,22 +80,23 @@ theorem gather {Z n : ℕ} (S : Finset ℕ)
     · exact one b c hl
     · exact (one c b hl).symm
   let T := (S.biUnion band).filter fun a => Rough (n-a) a
-  have ht (a : ℕ) (ha : a ∈ T) : Z < a ∧ a < n := by
+  have ht (a : ℕ) (ha : a ∈ T) : Z < a ∧ a < n ∧ a ≤ U := by
     obtain ⟨b,hb,h⟩ := mem_biUnion.mp (mem_filter.mp ha).1
-    exact ⟨(hs b hb).1.trans_le (mem_Ico.mp h).1,(mem_Ico.mp h).2.trans_le (hs b hb).2.1⟩
+    exact ⟨(hs b hb).1.trans_le (mem_Ico.mp h).1,(mem_Ico.mp h).2.trans_le (hs b hb).2.1,
+      (mem_Ico.mp h).2.le.trans (hs b hb).2.2.2⟩
   let f := fun a => n-a
   have hi : Set.InjOn f (T : Set ℕ) := by
     intro a ha b hb he
     have := ht a ha
     have := ht b hb
     unfold f at he; omega
-  have sub : T.image f ⊆ (roughSet n).filter fun m => Z < n-m := by
+  have sub : T.image f ⊆ (roughSet n).filter fun m => Z < n-m ∧ n-m ≤ U := by
     intro m hm
     obtain ⟨a,ha,rfl⟩ := mem_image.mp hm
     have := ht a ha
     unfold f
     refine mem_filter.mpr ⟨mem_filter.mpr ⟨mem_Ico.mpr ⟨by omega,by omega⟩,?_⟩,by omega⟩
-    rw [Nat.sub_sub_self this.2.le]
+    rw [Nat.sub_sub_self this.2.1.le]
     exact (mem_filter.mp ha).2
   calc
     _ = ∑ a ∈ T, (1:ℝ)/a := by rw [← sum_biUnion hd]; unfold T; rw [sum_filter]; rfl
@@ -100,8 +104,21 @@ theorem gather {Z n : ℕ} (S : Finset ℕ)
       unfold weight
       rw [sum_image hi]
       refine sum_congr rfl fun a ha => ?_
-      unfold f; rw [Nat.sub_sub_self (ht a ha).2.le]
+      unfold f; rw [Nat.sub_sub_self (ht a ha).2.1.le]
     _ ≤ _ := sum_le_sum_of_subset_of_nonneg sub (fun _ _ _ => by positivity)
+
+theorem gather {Z n : ℕ} (S : Finset ℕ)
+    (hs : ∀ b ∈ S, Z < 2^(b-1) ∧ 2^b ≤ n ∧ 1 ≤ b) :
+    (∑ b ∈ S, ∑ a ∈ band b, pay n a) ≤ past n Z := by
+  refine le_trans (gather_strip (U:=n) S ?_) ?_
+  · intro b hb
+    obtain ⟨h1,h2,h3⟩ := hs b hb
+    exact ⟨h1,h2,h3,h2⟩
+  · unfold stripMass past weight
+    refine sum_le_sum_of_subset_of_nonneg ?_ (fun _ _ _ => by positivity)
+    intro m hm
+    obtain ⟨hm',he,_⟩ := mem_filter.mp hm
+    exact mem_filter.mpr ⟨hm',he⟩
 
 theorem scale_fit (M K : ℕ) :
     ∃ u ≥ K, 2 ≤ u ∧ 6*(2^M*(6*u^2+1))^2 ≤ 2^u := by
