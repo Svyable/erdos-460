@@ -43,3 +43,18 @@ jobs:
           for name, axioms in rows:
               assert set(filter(None, axioms.split(', '))) <= {'propext','Classical.choice','Quot.sound'}, (name,axioms)
           PY
+      - name: Global logarithmic normalizer and triangular sum kernel audit
+        run: |
+          set -euo pipefail
+          target=research/mangoldt-weighted-escape/GlobalNormalizer.lean
+          if grep -En '\b(sorry|sorryAx|admit|native_decide)\b|^[[:space:]]*(axiom|constant)[[:space:]]' "$target"; then exit 1; fi
+          lake env lean -DwarningAsError=true --root=research/mangoldt-weighted-escape -o .lake/build/lib/lean/GlobalNormalizer.olean "$target" | tee normalizer.log
+          lake env leanchecker -v GlobalNormalizer
+          python3 - <<'PY'
+          import re
+          expected = {'triangle_eq_squareSum','log_gap_le_harmonic','log_loss_le_triangle','global_normalizer'}
+          rows = re.findall(r"'Erdos460\.LogCarrier\.Normalizer\.(\w+)' depends on axioms: \[([^\]]*)\]", open('normalizer.log').read())
+          assert len(rows)==len(expected) and {n for n,_ in rows}==expected, rows
+          for n,a in rows:
+              assert set(filter(None,a.split(', '))) <= {'propext','Classical.choice','Quot.sound'}, (n,a)
+          PY
