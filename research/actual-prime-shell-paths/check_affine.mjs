@@ -20,3 +20,42 @@ for(let i=0;i<ns.length;i++){
  console.log(y,n,count,sum.toFixed(9))
 }
 console.log('prime affine finite checks',checks);
+
+
+// Whole-tail center lifts and exact prime-payment injections (not a
+// numerical test of convergence). SPF infinity for the translate 1.
+{
+  let controls=0, paid=0;
+  for(const [y,M] of [[3,6],[5,30],[7,210],[11,2310],[13,30030],[17,510510]]) {
+    const spf=new Int32Array(M+y+1);
+    for(let i=2;i<spf.length;i++) if(!spf[i])
+      for(let j=i;j<spf.length;j+=i) if(!spf[j]) spf[j]=i;
+    const min=m=>m===1?Infinity:spf[m];
+    const rough=(n,a)=>a>0&&a<n&&min(n-a)>a;
+    for(let c=2;c<y;c++) {
+      for(let a=1;a<M+c;a++) {
+        const u=a-c;
+        const predicted=(a<c&&rough(c,a))||u===1||(u>y&&min(M-u)>a);
+        if(rough(M+c,a)!==predicted) throw Error('whole-center split failure '+[M,c,a]);
+        controls++;
+      }
+      for(let d=c+1;d<y;d++) {
+        const pay=new Set();
+        for(let u=y+1;u<M;u++) {
+          const low=rough(M+c,u+c),high=rough(M+d,u+d);
+          if(high&&!low) throw Error('tail monotonicity failure');
+          if(low&&!high) {
+            const p=min(M-u),s=p-u;
+            if(!(c<s&&s<=d&&p>y&&(M+s)%p===0&&p===spf[p]))
+              throw Error('invalid loss payment '+[M,c,d,u,p,s]);
+            const key=s+','+p;
+            if(pay.has(key)) throw Error('duplicate payment');
+            pay.add(key);
+            paid++;
+          }
+        }
+      }
+    }
+  }
+  process.stdout.write('Whole-center split controls '+controls+', distinct endpoint-prime payments '+paid+'\n');
+}
