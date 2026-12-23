@@ -147,7 +147,7 @@ theorem rough_center_tail_loss {M c d u : ℕ} (hcd : c≤d)
   have hbad : ¬ ∀ q : ℕ, q.Prime → q≤u+d → ¬ q∣M+d-(u+d) := by
     intro h
     exact hn ⟨by have := hr.1; omega,by have := hr.2.1; omega,h⟩
-  push_neg at hbad
+  push Not at hbad
   obtain ⟨p,hp,hple,hd⟩ := hbad
   have he : M+d-(u+d)=M+c-(u+c) := by omega
   rw [he] at hd
