@@ -112,3 +112,15 @@ theorem midpoint_barrier (C : ℝ) (q : ℕ) :
   tiny_pair mertensLower_holds C q
 end Erdos460.HeightSieve
 #print axioms Erdos460.HeightSieve.midpoint_barrier
+
+namespace Erdos460.HeightSieve
+theorem many_midpoint_barriers (C : ℝ) (q J : ℕ) (hJ : 0 < J) :
+    ∃ M K : ℕ, ∀ n ≥ K, let B := radiusBound M n; let L := Nat.log 2 n;
+      ∃ (h : Fin J → ℕ) (S T : Fin J → Finset ℕ),
+        (∀ j : Fin J, 4^j.val*B ≤ h j ∧ h j ≤ 3*(4^j.val*B) ∧
+          Pays C (n-h j) L (S j) ∧ Pays C (n+h j) L (T j) ∧
+          ∀ m ∈ T j, n < m ∧ m < 2*n) ∧
+        (q:ℝ) * (∑ j : Fin J, weight n (S j ∪ (T j).image (fun m => 2*n-m))) ≤ 1 :=
+  multiscale mertensLower_holds C q J hJ
+end Erdos460.HeightSieve
+#print axioms Erdos460.HeightSieve.many_midpoint_barriers

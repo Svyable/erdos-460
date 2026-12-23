@@ -110,7 +110,7 @@ theorem gather_strip {Z n U : ℕ} (S : Finset ℕ)
 theorem gather {Z n : ℕ} (S : Finset ℕ)
     (hs : ∀ b ∈ S, Z < 2^(b-1) ∧ 2^b ≤ n ∧ 1 ≤ b) :
     (∑ b ∈ S, ∑ a ∈ band b, pay n a) ≤ past n Z := by
-  refine le_trans (gather_strip (U:=n) S ?_) ?_
+  refine le_trans (gather_strip (Z:=Z) (U:=n) S ?_) ?_
   · intro b hb
     obtain ⟨h1,h2,h3⟩ := hs b hb
     exact ⟨h1,h2,h3,h2⟩
