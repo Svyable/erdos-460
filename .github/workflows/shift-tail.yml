@@ -27,7 +27,7 @@ jobs:
         run: |
           set -euo pipefail
           tmp=$(mktemp -d)
-          cp research/AcquisitionFixedPoint.lean research/shift-tail/ShiftTail.lean research/shift-tail/ShiftTailWeight.lean "$tmp/"
+          cp research/AcquisitionFixedPoint.lean research/shift-tail/ShiftTail.lean research/shift-tail/ShiftTailWeight.lean research/shift-tail/DefectGap.lean "$tmp/"
           lean_bin="$(lean --print-prefix)/bin/lean"
           lake env bash -c '
             set -euo pipefail
@@ -35,14 +35,15 @@ jobs:
             export LEAN_PATH="$PWD:${LEAN_PATH:-}"
             "$2" -DwarningAsError=true -o AcquisitionFixedPoint.olean AcquisitionFixedPoint.lean > parent.log
             "$2" -DwarningAsError=true -o ShiftTail.olean ShiftTail.lean | tee core.log
-            "$2" -DwarningAsError=true ShiftTailWeight.lean | tee weight.log
+            "$2" -DwarningAsError=true -o ShiftTailWeight.olean ShiftTailWeight.lean | tee weight.log
+            "$2" -DwarningAsError=true -o DefectGap.olean DefectGap.lean | tee gap.log
           ' _ "$tmp" "$lean_bin"
-          cp "$tmp/core.log" "$tmp/weight.log" .
+          cp "$tmp/core.log" "$tmp/weight.log" "$tmp/gap.log" .
           python3 - <<'PY'
           import re
           from pathlib import Path
           prefix = 'Erdos460.Acquisition.ShiftTail.'
-          for source, log, count in [('ShiftTail.lean','core.log',15),('ShiftTailWeight.lean','weight.log',12)]:
+          for source, log, count in [('ShiftTail.lean','core.log',15),('ShiftTailWeight.lean','weight.log',12),('DefectGap.lean','gap.log',2)]:
               s = Path('research/shift-tail', source).read_text()
               names = [prefix+n for n in re.findall(r'^#print axioms (\w+)$',s,re.M)]
               assert len(names)==len(set(names))==count
@@ -62,4 +63,5 @@ jobs:
           path: |
             core.log
             weight.log
+            gap.log
           if-no-files-found: ignore
