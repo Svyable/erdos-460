@@ -1,0 +1,67 @@
+name: 460 actual QR packet owner delay
+on:
+  pull_request:
+    paths:
+      - 'research/ActualPacketDelay.lean'
+      - 'research/PacketExists.lean'
+      - 'research/AcquisitionFixedPoint.lean'
+      - 'research/check_packet_delay.py'
+      - 'research/ACTUAL-PACKET-DELAY.md'
+      - '.github/workflows/460-packet-delay.yml'
+  workflow_dispatch:
+permissions:
+  contents: read
+jobs:
+  proof:
+    runs-on: ubuntu-latest
+    timeout-minutes: 30
+    env:
+      EXPECTED_SHA: ${{ github.event.pull_request.head.sha || github.sha }}
+    steps:
+      - uses: actions/checkout@11d5960a326750d5838078e36cf38b85af677262
+        with:
+          ref: ${{ env.EXPECTED_SHA }}
+          persist-credentials: false
+      - run: test "$(git rev-parse HEAD)" = "$EXPECTED_SHA"
+      - uses: actions/checkout@11d5960a326750d5838078e36cf38b85af677262
+        with:
+          repository: leanprover-community/mathlib4
+          ref: fc4f59e577feb1a4956671bc04ac18aaaf8cd842
+          path: mathlib
+          persist-credentials: false
+      - uses: leanprover/lean-action@50fcf42d2e460296f1a34b402e990d1b24f8b596
+        with:
+          lake-package-directory: mathlib
+          auto-config: 'false'
+          build: 'false'
+          test: 'false'
+          lint: 'false'
+          use-mathlib-cache: 'true'
+          use-github-cache: 'false'
+      - name: Proof and independent replay
+        run: |
+          set -euo pipefail
+          mkdir -p mathlib/research
+          cp research/{AcquisitionFixedPoint,ActualPacketDelay,PacketExists}.lean mathlib/research/
+          cd mathlib
+          lake env bash -c '
+            set -euo pipefail
+            export LEAN_PATH="$PWD:$LEAN_PATH"
+            for m in AcquisitionFixedPoint ActualPacketDelay PacketExists; do
+              lean -DwarningAsError=true -o "research/$m.olean" "research/$m.lean" | tee "$m.log"
+              leanchecker "research.$m"
+            done
+          '
+          python3 - <<'PY'
+          import re
+          allowed={"propext","Classical.choice","Quot.sound"}
+          names={"delay_packet","concrete_packet","seven_not_packet","actual_owner_ratio_packets","no_uniform_actual_owner_ratio","packet_card_exists","arbitrarily_large_delayed_packet"}
+          rows=dict(re.findall(r"'Erdos460\.ActualPacketDelay\.([^']+)' depends on axioms:\s*\[([^\]]*)\]",open("ActualPacketDelay.log").read()+open("PacketExists.log").read()))
+          if set(rows)!=names or any(not set(s.split(", "))<=allowed for s in rows.values()):
+              raise SystemExit(f"Bad audit: {rows}")
+          print("7 named theorems: standard axioms only")
+          PY
+      - name: Exact finite controls
+        run: |
+          python3 research/check_packet_delay.py
+          python3 -O research/check_packet_delay.py
