@@ -23,7 +23,7 @@ theorem fresh (Z D : ℕ) (hz : 0 < Z) :
     (hr p).2.1,?_,Function.leftInverse_invFun hi.injective p⟩
   apply (hr p).2.2.trans
   rw [pow_succ,← mul_assoc,mul_comm _ 2]
-  exact Nat.mul_le_mul_left _ (Nat.mul_le_mul_left _ (Nat.pow_le_pow_right (by decide) h))
+  exact Nat.mul_le_mul_left _ (Nat.mul_le_mul_left _ (Nat.pow_le_pow_right (by decide : 0 < 2) h))
 
 noncomputable def future (n p : ℕ) (A : Finset ℕ) :=
   open Classical in A.filter (Link n 0 p)
