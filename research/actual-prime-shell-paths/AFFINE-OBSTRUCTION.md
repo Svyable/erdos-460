@@ -189,3 +189,30 @@ The bound is uniform for \(1/2\le z\le2\) and sufficiently large \(y\), since th
 \]
 
 The uniform layer theorem above, however, gives \(O_c(1)\) actual rough reciprocal mass in every centered depth layer, including \(k_y\). Thus the actual-to-raw mass ratio at that layer is \(O_c((\log y)^{3/2}/y)\), tending to zero. This explicitly rules out a uniform positive-fraction transfer from raw centered deep carriers, even at their typical growing factor depth. It does not rule out a lower bound on actual surviving mass spread over an unbounded range of depth layers, and does not prove or disprove #460(iii). Both the concentration and the uniform layer theorem here are written analytical results, not Lean endpoints.
+
+
+## Center-lift renormalization and paid tail loss (written)
+
+Write \(R(n)=\sum_{0<a<n,\,a\text{ rough}}1/a\). Let \(M\) be divisible by all primes \(\le y\), with \(M>1\), and \(2\le c<y\). Define the deep tail
+\[
+D_M(c)=\sum_{y<u<M\,:\,P^-(M-u)>u+c}\frac{1}{u+c},
+\]
+where \(P^-(1)=+\infty\). Then the **whole** rough sum splits exactly:
+\[
+R(M+c)=R(c)+\frac1{c+1}+D_M(c).
+\]
+For \(a<c\), every relevant prime divides \(M\), so the rough predicate is exactly that of \(c\). The mark \(a=c\) is blocked by 2. The unit carrier \(a=c+1\) survives since \(M-1\) has no prime factor \(\le y\). Every \(a=c+u\), \(2\le u\le y\), is blocked by a prime divisor of \(u\). The remaining terms have exactly the displayed deep-tail form.
+
+On increasing \(c\) to \(d<y\), the translate \(M-u\) is unchanged, so the deep tail only decreases. For a surviving term, its weight decrease is at most \((d-c)/u^2\), and the sum of these bounds over \(u>y\) is \(\le(d-c)/y\). A disappearing term has a prime divisor \(p\) with \(u+c<p\le u+d\). Put \(s=p-u\); then \(c<s\le d\) and \(p\mid M+s\). The map from lost \(u\) to \((s,p)\) is injective, since \(u=p-s\). Also \(p/(u+c)\le2\), since \(s\le y<u\). Therefore
+\[
+0\le D_M(c)-D_M(d)
+\le \frac{d-c}{y}+2\sum_{c<s\le d}\sum_{\substack{p\mid M+s\\p>y}}\frac1p
+\le \frac{d-c}{y}+\frac{2(d-c)\log(M+d)}{y\log y}.
+\]
+The last estimate uses the product of distinct divisors \(p>y\) being at most \(M+s\). In particular for \(M=P(y)\), Chebyshev gives
+\[
+R(P(y)+d)-R(P(y)+c)=R(d)-R(c)+\frac1{d+1}-\frac1{c+1}+O((d-c)/\log y).
+\]
+This is uniform for \(2\le c\le d<y\). The normalized deep remainder becomes flat across a growing center window \(d-c=o(\log y)\), retaining all rough marks rather than truncating at a fixed offset. It does not supply a divergent lower bound for the base remainder \(D_{P(y)}(2)\).
+
+Finite exact predicate/translation transport and prime-payment core are staged in AffineCarrierObstruction.lean. Reciprocal sum and analytic bound here are written; finite numeric controls for y=3,5,7,11,13,17 agree with the split and payment bounds. No closure of (i) or (iii).
