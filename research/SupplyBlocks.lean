@@ -213,9 +213,12 @@ theorem short_block_failure (H K : ℕ) :
   have e := big.trans_le cap
   rw [weight,sum_singleton] at e
   by_cases z : n-(M+1) = 0
-  · simp [z] at e
-  · exact (not_lt_of_ge (one_div_le_one_div_of_le (by norm_num : (0:ℝ) < 1)
-      (by exact_mod_cast Nat.one_le_iff_ne_zero.mpr z))) (by simpa using e)
+  · norm_num [z] at e
+  · have one : (1:ℝ) ≤ ((n-(M+1):ℕ):ℝ) := by
+      exact_mod_cast Nat.one_le_iff_ne_zero.mpr z
+    have cap1 := one_div_le_one_div_of_le (by norm_num : (0:ℝ) < 1) one
+    rw [div_one] at cap1
+    exact (not_lt_of_ge cap1) e
 
 end Erdos460.SupplyBlocks
 #print axioms Erdos460.SupplyBlocks.run_bounds

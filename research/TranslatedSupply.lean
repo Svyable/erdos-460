@@ -16,6 +16,7 @@ private theorem hit_count {M X d : ℕ} (dm : d ≤ M) :
     have ze : (z.toNat:ℤ) = z := by omega
     refine mem_filter.mpr ⟨mem_Ioc.mpr (by omega),?_⟩
     rw [Nat.add_sub_cancel]
+    change IsRough z.toNat d
     apply isRough_iff_avoidsZeroForbidden.mpr
     rwa [ze]
   · intro i a j b eq
