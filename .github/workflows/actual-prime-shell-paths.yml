@@ -31,10 +31,14 @@ jobs:
           mkdir -p .lake/build/lib/lean
           lake env lean -DwarningAsError=true --root=research/actual-prime-shell-paths -o .lake/build/lib/lean/PrimeShellPath.olean "$target" | tee audit.log
           lake env leanchecker -v PrimeShellPath
+          target2=research/actual-prime-shell-paths/PrimeShellPacked.lean
+          if grep -En '\b(sorry|admit|native_decide|sorryAx)\b|^[[:space:]]*axiom[[:space:]]' "$target2"; then exit 1; fi
+          lake env lean -DwarningAsError=true --root=research/actual-prime-shell-paths -o .lake/build/lib/lean/PrimeShellPacked.olean "$target2" | tee -a audit.log
+          lake env leanchecker -v PrimeShellPacked
           python3 - <<'PY'
           import re
           s=open('audit.log').read()
-          for n in ('pred_mem_shell','pred_injOn','actual_shell_budget','gap_power_capacity'):
+          for n in ('pred_mem_shell','pred_injOn','actual_shell_budget','gap_power_capacity','packed_even_gap_dual','gapIndex_exact','actual_gap_capacity','actual_shell_packed'):
               name='PrimeShellPath.'+n
               m=re.search(re.escape("'"+name+"'")+" depends on axioms: \\[([^\\]]*)\\]",s)
               if m: axs={x.strip() for x in m.group(1).split(',') if x.strip()}
