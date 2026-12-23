@@ -73,7 +73,7 @@ theorem tiny_pair (hm : DensityOne.MertensLower) (C : ℝ) (q : ℕ) :
   let R := (4*q+2)^2
   refine ⟨M,K+2^(2^R),?_⟩
   intro n hn B L
-  obtain ⟨hf,h,hl,hh,hs,ht⟩ := hK n (by omega)
+  obtain ⟨hf,h,hl,hh,hs,ht⟩ := hK n ((Nat.le_add_right _ _).trans hn)
   have hR : 2^R ≤ L := Nat.le_log_of_pow_le (by decide)
     ((Nat.le_add_left _ K).trans hn)
   have hv : R ≤ Nat.log 2 L := Nat.le_log_of_pow_le (by decide) hR
@@ -109,7 +109,7 @@ theorem multiscale (hm : DensityOne.MertensLower) (C : ℝ) (q J : ℕ) (hJ : 0 
     have := Nat.le_mul_of_pos_left (x+6) (by positivity : 0 < (2:ℕ)^M)
     unfold exponent; nlinarith
   have hr : R ≤ B := hv.trans ((step _).trans ((step _).trans Nat.lt_two_pow_self.le))
-  have fit : 4*(4^J*B) ≤ n := hY n (by omega)
+  have fit : 4*(4^J*B) ≤ n := hY n ((Nat.le_add_left Y K).trans ((Nat.le_add_right _ _).trans hn))
   have one (j : Fin J) : ∃ (h : ℕ) (S T : Finset ℕ),
       (4^j.val*B ≤ h ∧ h ≤ 3*(4^j.val*B) ∧ Pays C (n-h) L S ∧ Pays C (n+h) L T ∧
         ∀ m ∈ T, n < m ∧ m < 2*n) ∧
@@ -117,7 +117,7 @@ theorem multiscale (hm : DensityOne.MertensLower) (C : ℝ) (q J : ℕ) (hJ : 0 
     have hlo : B ≤ 4^j.val*B := Nat.le_mul_of_pos_left _ (by positivity)
     have hf : 4*(4^j.val*B) ≤ n := (Nat.mul_le_mul_left 4 (Nat.mul_le_mul_right B
       (Nat.pow_le_pow_right (by decide) j.isLt.le))).trans fit
-    obtain ⟨h,hl,hu,hs,ht⟩ := (hK n (by omega)).2 _ hlo hf
+    obtain ⟨h,hl,hu,hs,ht⟩ := (hK n ((Nat.le_add_right K Y).trans ((Nat.le_add_right _ _).trans hn))).2 _ hlo hf
     obtain ⟨S,T,h1,h2,h3,h4⟩ := pair_cost (hr.trans hlo) hf hl hu hs ht
     exact ⟨h,S,T,⟨hl,hu,h1,h2,h3⟩,h4⟩
   choose h S T hh using one
