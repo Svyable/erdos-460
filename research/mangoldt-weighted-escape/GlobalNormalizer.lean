@@ -47,7 +47,7 @@ theorem diagonal_sum (n : ℕ) (hn : 0 < n) :
       exact_mod_cast Nat.sub_add_cancel (by omega : i ≤ n)
     unfold rr
     field_simp [hiR, hjR, hnR]
-    <;> nlinarith
+    nlinarith
   calc
     _ = ∑ i ∈ Finset.Ico 1 n, (rr i + rr (n-i)) * rr n :=
       Finset.sum_congr rfl hterm
@@ -99,7 +99,6 @@ theorem triangle_eq_squareSum (n : ℕ) : triangle n = squareSum n := by
     induction n with
     | zero => simp [triangle, squareSum]
     | succ n ih =>
-      change triangle (n+1+1) = squareSum (n+1+1)
       rw [triangle_step (n+1) (by omega), ih]
       unfold squareSum
       rw [Finset.sum_Ico_succ_top (by omega : 1 ≤ n+1)]
@@ -118,7 +117,8 @@ private theorem rr_sub_succ (k : ℕ) (hk : 0 < k) :
     positivity
   unfold rr
   push_cast
-  field_simp [hkR, hk1R] <;> ring
+  field_simp [hkR, hk1R]
+  ring
 
 private theorem squareSum_succ_le (k : ℕ) (hk : 1 ≤ k) :
     squareSum (k+1) ≤ 2 - rr k := by
@@ -158,7 +158,8 @@ private theorem log_step_le (k : ℕ) (hk : 0 < k) :
     _ = rr k := by
       unfold rr
       push_cast
-      field_simp [hkR.ne'] <;> ring
+      field_simp [hkR.ne']
+      ring
 
 theorem log_gap_le_harmonic (m n : ℕ) (hm : 1 ≤ m) (hmn : m ≤ n) :
     Real.log (n : ℝ) - Real.log (m : ℝ) ≤
@@ -166,8 +167,7 @@ theorem log_gap_le_harmonic (m n : ℕ) (hm : 1 ≤ m) (hmn : m ≤ n) :
   induction n with
   | zero => omega
   | succ n ih =>
-    change Real.log ((n+1 : ℕ) : ℝ) - Real.log (m : ℝ) ≤
-      ∑ j ∈ Finset.Ico m (n+1), rr j
+
     by_cases h : m ≤ n
     · have h1 := ih h
       have h2 := log_step_le n (by omega)
@@ -241,7 +241,7 @@ theorem global_normalizer (n : ℕ) (hn : 2 ≤ n) :
   have hp : 0 < Real.log (n : ℝ) := Real.log_pos (by exact_mod_cast (show 1 < n by omega))
   have he : weight n (roughSet n) - logMass n / Real.log (n : ℝ) =
       (Real.log (n : ℝ) * weight n (roughSet n) - logMass n) / Real.log (n : ℝ) := by
-    field_simp [hp.ne'] <;> ring
+    field_simp [hp.ne']
   rw [he]
   have hbound := log_loss_le_triangle n (by omega)
   rw [triangle_eq_squareSum] at hbound
