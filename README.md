@@ -2,6 +2,16 @@
 
 **Lean 4.36 migration candidate, not a registered result.** The analytic input is Eric Li's June 2026 paper, [An Average-Order Theorem for a Shifted Pairwise-Coprime Extremal Problem](https://arxiv.org/abs/2606.17955), and its [MIT-licensed Lean formalization at 2fb556fbe1d9ed4ff30eaf6cf4924d641a63cbc7](https://github.com/ericlisg/erdos1210partial-lean/tree/2fb556fbe1d9ed4ff30eaf6cf4924d641a63cbc7). No analytic priority or source author endorsement is asserted.
 
+## Which Erdős 460 statement is checked?
+
+| Scope | Evidence | What it does not establish |
+| --- | --- | --- |
+| Proper-only nondivergence (ii) | The analytic port and exact replay are documented below. | Pointwise boundedness or any conclusion about (iii). |
+| Rough-only divergence (iii), restricted to a density-one set | [PR #301](https://github.com/Svyable/erdos-460/pull/301), [exact-head replay](https://github.com/Svyable/erdos-460/actions/runs/50495289427) on `98303380`: `RoughDensityOne460.exists_density_one_tendsto` concerns the exact FC function `roughSum true`. This is branch evidence, not a statement about what main builds. | Divergence along every endpoint. |
+| Rough-only divergence (iii), every endpoint | [PR #298](https://github.com/Svyable/erdos-460/pull/298) reduces the claim to eventual availability of checked lower-bound packets at every endpoint, for each fixed threshold. [PR #300](https://github.com/Svyable/erdos-460/pull/300) surveys a separate sufficient good-scale condition. | Neither input supplies the missing uniform lower bound. The all-endpoint claim remains open in this work. |
+
+Do not infer closure of (iii) from density-one progress or from the correctness of a finite packet checker. For a future all-endpoint claim, require a replay of the actual target declaration, not just the reduction or its finite inputs.
+
 ## Mathematical statement and proof
 
 Fix n. In translated coordinates m=n-a, the finite greedy set A consists of pairwise coprime elements of [1,n). Scan m from n-1 down to 1, adding each element coprime to the previously selected ones; in the database convention require coprimality with n as well. This is equivalent to scanning offsets upward from 1. The Boolean includeZero selects the convention. The predicate Greedy expresses both acceptance and pairwise admissibility, without involving the irrelevant tail a>=n. A finite scan exists for each n. `Finite.lean` gives `greedy_exists_unique` for the finite rule. `OffsetTransport.lean` connects the infinite offset rule to finite prefixes via `offsetPrefix_greedy` and `greedy_eq_canonicalPrefix`.
