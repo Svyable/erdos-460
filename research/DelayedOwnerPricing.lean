@@ -32,10 +32,6 @@ theorem residual18_card_growth (C M : ℝ) :
     calc 1 / ((centre n + p : ℕ):ℝ) ≤ 1 / 5 :=
           one_div_le_one_div_of_le (by norm_num) hle
       _ = (1:ℝ) / 5 := rfl
-  have card_eq : (∑ _p ∈ residual18 n A, (1:ℝ) / 5) = (residual18 n A).card / 5 := by
-    rw [Finset.sum_const, nsmul_eq_mul]
-    ring
-  rw [card_eq] at bound
   linarith
 
 theorem residual18_blocker_price {n : ℕ} {A : Finset ℕ}
@@ -47,7 +43,8 @@ theorem residual18_blocker_price {n : ℕ} {A : Finset ℕ}
     18 * q < heightK n ^ 3 * (centre n + p + 18) := by
   obtain ⟨h14, h18, hK⟩ := residual18_blockers hn G hp hm ear hq qm qp
   refine ⟨h14, h18, ?_⟩
-  have hpos : 0 < heightK n ^ 3 := Nat.pow_pos (by unfold heightK; omega) 3
+  have hk : 0 < heightK n := by unfold heightK; omega
+  have hpos : 0 < heightK n ^ 3 := by positivity
   nlinarith [hK, h18, hpos]
 
 end Erdos460.Chronology
