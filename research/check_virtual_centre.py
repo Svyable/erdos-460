@@ -42,5 +42,50 @@ def main():
     require((checks,safe,rough31) == (756775,554295,430927), (checks,safe,rough31))
     require((30-(30%6+3))%3 == 0, "source-equals-wheel-prime negative control")
     print(f"PASS {checks} probes; {safe} early-owner survivors; {rough31} cutoff-31 rough")
+
+def integer_carrier_controls():
+    # Actual full anchored greedy; use independent least-factor lists.
+    N=1600
+    spf=list(range(N+1))
+    for p in range(2,isqrt(N)+1):
+        if spf[p]==p:
+            for j in range(p*p,N+1,p):
+                if spf[j]==j:
+                    spf[j]=p
+    def factors(x):
+        out=[]
+        while x>1:
+            p=spf[x]
+            out.append(p)
+            while x%p==0:
+                x//=p
+        return out
+    count=accepted=rejected=composite_sources=0
+    for n in range(40,N+1):
+        owners={p:0 for p in factors(n)}
+        selected=set()
+        for a in range(1,n):
+            fs=factors(n-a)
+            if not any(p in owners for p in fs):
+                selected.add(a)
+                owners.update((p,a) for p in fs)
+        for a in range(16,n):
+            fs=factors(n-a)
+            if any(p<=7 or (p in owners and owners[p]<=15) for p in fs):
+                continue
+            count+=1
+            composite_sources+=spf[a]!=a
+            if a in selected:
+                accepted+=1
+            else:
+                rejected+=1
+                require(any(p>7 and p in owners and 15<owners[p]<a
+                            and (a-owners[p])%p==0 for p in fs),
+                        (n,a,"late owner"))
+    require(count==accepted+rejected and composite_sources>0 and rejected>0,
+            (count,accepted,rejected,composite_sources))
+    print(f"PASS {count} integer carriers; {accepted} accepted; {rejected} late rejects; {composite_sources} composite offsets")
+
 if __name__ == "__main__":
     main()
+    integer_carrier_controls()

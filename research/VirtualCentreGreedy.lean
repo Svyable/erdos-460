@@ -98,6 +98,45 @@ theorem nonrough_prime {n M p Y : ℕ}
   by_contra! h
   exact hY q hq h hd
 
+/-- Every cutoff-rough offset, not just an affine prime probe, has
+a large-prime late-owner witness if it fails the scan.  This permits
+a full integer sieve rather than a sieve on source primes. -/
+theorem late_blocker_cutoff {n a Y R : ℕ} {A : Finset ℕ}
+    (G : Greedy true n A) (ha : 0 < a ∧ a < n)
+    (hY : ∀ q : ℕ, q.Prime → q ≤ Y → ¬ q ∣ n - a)
+    (hearly : ∀ t ∈ insert n A, n-t ≤ R → Nat.Coprime (n-a) t)
+    (hrej : n-a ∉ A) :
+    ∃ t ∈ A, R < n-t ∧ n-t < a ∧
+      ∃ q : ℕ, q.Prime ∧ Y < q ∧ q ∣ n-a ∧ q ∣ t := by
+  have hzero : Nat.Coprime (n-a) n :=
+    hearly n (mem_insert_self _ _) (by simp)
+  have hpos : n-a ∈ Ico 1 n := mem_Ico.mpr (by omega)
+  have he : ∃ t ∈ A, n-a < t ∧ ¬ Nat.Coprime (n-a) t := by
+    by_contra! h
+    exact hrej (G.2.2 _ hpos (fun _ => hzero) h)
+  obtain ⟨t,ht,htlt,hnc⟩ := he
+  have htn := (mem_Ico.mp (G.1.1 ht)).2
+  have hR : R < n-t := by
+    by_contra! h
+    exact hnc (hearly t (mem_insert_of_mem ht) h)
+  obtain ⟨q,hq,hqa,hqt⟩ := Nat.Prime.not_coprime_iff_dvd.mp hnc
+  refine ⟨t,ht,hR,by omega,q,hq,?_,hqa,hqt⟩
+  by_contra! h
+  exact hY q hq h hqa
+
+/-- Whole-integer carrier mass split, with no primality hypothesis on
+the carrier offsets. -/
+theorem integer_carrier_rejected_mass_ge {n : ℕ} {P A : Finset ℕ}
+    (ha : ∀ a ∈ P, a < n) :
+    (∑ a ∈ P, 1 / (a : ℝ)) - weight n A ≤
+      ∑ a ∈ P.filter (fun a => n-a ∉ A), 1 / (a : ℝ) := by
+  have h : ∀ a ∈ P, probe n 1 a < n := by
+    simpa [probe, centre] using ha
+  simpa [probe, centre] using (rejected_mass_ge (A := A) h)
+
+#print axioms late_blocker_cutoff
+#print axioms integer_carrier_rejected_mass_ge
+
 #print axioms late_blocker
 #print axioms accepted_mass_le
 #print axioms rejected_mass_ge

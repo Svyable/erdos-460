@@ -47,7 +47,7 @@ jobs:
           import re
           expected = {
             'VirtualCentre': {'translate_eq','wheel_prime_iff','no_small_prime','coprime_early','blocking_prime_large'},
-            'VirtualCentreGreedy': {'late_blocker','accepted_mass_le','rejected_mass_ge','nonrough_prime'},
+            'VirtualCentreGreedy': {'late_blocker','accepted_mass_le','rejected_mass_ge','nonrough_prime','late_blocker_cutoff','integer_carrier_rejected_mass_ge'},
           }
           for module,names in expected.items():
               rows = re.findall(r"'Erdos460\.VirtualCentre\.(\w+)' depends on axioms: \[([^\]]*)\]",open(module+'.log').read())
