@@ -64,3 +64,48 @@ Sum only over shells (X\ge y/2) since (p>y). The ranges (log X\asymp\log y) and 
 The obstruction is not parity: it applies on the even sequence (P(y)+2). The exact two-residue count and the weighted coprime factor-pair denominator explain why even the favorable shifted-prime ray (p+2) cannot carry divergent reciprocal mass on this sequence. A proof must exploit a family with genuinely growing parameters, such as composite offsets whose large-prime cofactor grows; it need not yet have growing prime-factor count (semiprimes with both factors growing remain viable). This theorem says nothing about the full rough sum over all offsets.
 
 Independent finite prime-only check at (P(y)+2) for (y=3,5,7,11,13,17,19) gives respectively approximately 0.476190, 0.442514, 0.539686, 0.544512, 0.523313, 0.514043, 0.528695. These slowly varying finite values are consistent with a weak logarithmic convergence theorem, not evidence for the limiting value by themselves. No priority claim.
+
+
+## Stronger obstruction: every fixed factor depth of the shifted offset
+
+For \(K\ge1\), write \(\Omega\) for the number of prime factors counted with multiplicity, and define
+\[
+R_{s,K}(n)=\sum_{\substack{s<a<n,\ a\ {\rm rough}\\\Omega(a-s)\le K}}\frac1a.
+\]
+**Theorem (written):** For each fixed \(s\ge0,K\ge1,c\ge2\), \(R_{s,K}(P(y)+c)\) is uniformly bounded in \(y\). If \(s\ne c\), its large-offset tail tends uniformly to zero for sufficiently large \(y\). This includes the unshifted semiprime and every fixed bounded-factor-depth family. Consequently, if (iii) is true, on the centered primorial sequence the additional divergent mass must escape every fixed depth \(\Omega(a-s)\le K\), for each fixed shift \(s\).
+
+**Proof.** The term \(a-s=1\) is harmless. In a dyadic range \(X\le u=a-s<2X\), choose the largest prime divisor \(p\) of \(u\) and put \(m=u/p\). Then \(\Omega(m)\le K-1\), \(m\le 2X^{1-1/K}\), and \(X/m\le p<2X/m\). Put \(W=X/m\), so \(\log W\gg_K\log X\). For each fixed \(m\) apply the same two-residue sieve to \(p\) at scale \(W\), with \(R=W^{1/10}\). The additional exceptional primes dividing \(m\) have reciprocal sum at most \((K-1)/K_0\) outside the fixed omitted primes up to \(K_0\). Choosing \(K_0\) large depending only on \(K\) preserves a uniform constant fraction in the denominator spine. The error after summing all cofactors is
+\[
+\sum_{m\le 2X^{1-1/K}}(X/m)^{4/5}\ll_K X^{1-1/(5K)}.
+\]
+Divide the count by \(X\) for a harmonic upper bound.
+
+*For \(s\ne c\).* The other exceptional primes still have reciprocal sum \(O(1/\log y)\) outside the fixed small-prime set, so \(J\gg_K\log^2 W\). Also
+\[
+\sum_{\substack{m\le2X\\\Omega(m)\le K-1}}\frac1m
+\le \sum_{j=0}^{K-1}\left(\sum_{p\le2X}\frac1p\right)^j
+\ll_K(1+\log\log X)^{K-1}.
+\]
+The dyadic harmonic upper bound is therefore
+\[
+O_K\left(\frac{(1+\log\log X)^{K-1}}{\log^2 X}+X^{-1/(5K)}\right).
+\]
+This is summable over dyadic shells with a uniformly vanishing tail.
+
+*For \(s=c\).* Roughness implies \((u,P(y))=1\): if a prime \(q\le y\) divides \(u\), it divides \(P(y)-u=n-a\) and \(q\le u<a\). Thus every prime factor of \(m,p\) exceeds \(y\), and a nontrivial \(u\) is \(>y\). The extra bad primes dividing \(m\) now have mass at most \((K-1)/y\). Restrict \(d_2\) to be \(y\)-rough in the denominator spine and discard those bad primes. The same product-mass estimates give \(J\gg_K \log W\max(1,\log W/\log y)\), so \(J\gg_K\log X\max(1,\log X/\log y)\). By Mertens' theorem,
+\[
+\sum_{\substack{m\le2X,\ \Omega(m)\le K-1\\(m,P(y))=1}}\frac1m
+\ll_K(1+\log^+(\log(2X)/\log y))^{K-1}.
+\]
+The main dyadic mass is bounded by a constant depending only on \(K\) times
+\[
+\frac{(1+\log^+(\log(2X)/\log y))^{K-1}}
+{\log X\max(1,\log X/\log y)} .
+\]
+Starting at \(X\ge y/2\), the sum is bounded uniformly in \(y\) by the change of variables \(v=\log X/\log y\): the resulting tail integral is comparable to
+\[
+\int_1^\infty (1+\log v)^{K-1}v^{-2}\,dv<\infty.
+\]
+The error terms are also summable. This completes the written extension. It does not establish rough divergence, nor a bound uniform in \(K\). Its use is to rule out bounded-factor-depth offset supply, including the growing semiprime route, as the complete solution.
+
+Independent SPF controls through \(n=9,699,692\) also classified rough mass by \(\Omega(a)\) and \(\Omega(a-2)\). At this endpoint the centered depth 0,1,2,3,4 contributions are approximately 0.333333, 0.784254, 0.226170, 0.022759, 0.000294, with no larger positive centered depth observed. The total rough sum (including small offsets outside that classification) is 2.366811. These are finite controls only; the constants in the fixed-depth estimates can grow rapidly with \(K\).
