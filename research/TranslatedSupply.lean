@@ -14,6 +14,7 @@ private theorem hit_count {M X d : ℕ} (dm : d ≤ M) :
   · intro z hz
     obtain ⟨lo,hi,ok⟩ := mem_directLongSiftedInterval.mp hz
     have ze : (z.toNat:ℤ) = z := by omega
+    change z.toNat + d ∈ hits M X d
     refine mem_filter.mpr ⟨mem_Ioc.mpr (by omega),?_⟩
     rw [Nat.add_sub_cancel]
     change IsRough z.toNat d
