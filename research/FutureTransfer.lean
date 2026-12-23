@@ -68,7 +68,7 @@ private theorem backward {short : Bool} {n s D T p q : ℕ} {A : Finset ℕ}
     change 10*q ≤ s+p
     omega
 
-private theorem missing {short : Bool} {n s D T : ℕ} {A : Finset ℕ}
+theorem missing {short : Bool} {n s D T : ℕ} {A : Finset ℕ}
     (G : Greedy true n A) (hs : s ≤ 1) (even : 2 ∣ n-s) (lo : 3 ≤ D)
     (dt : D ≤ T) (np : 1 < n-(s+T))
     (big : Real.log T * (harmonic (s+T) : ℝ)^2 ≤ Real.log (n-(s+T):ℕ)) :
