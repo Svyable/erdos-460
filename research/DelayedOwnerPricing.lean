@@ -18,20 +18,24 @@ theorem residual18_card_growth (C M : ℝ) :
   refine ⟨N, fun n hn A G cap => ?_⟩
   have h := growth n hn A G cap
   have bound : mass (centre n) (residual18 n A) ≤ (residual18 n A).card / 5 := by
-    unfold mass
-    rw [Finset.sum_div]
-    apply Finset.sum_le_sum
-    intro p hp
-    have hp5 : 5 ≤ p := by
-      have hd : p ∈ distant18 n (centre n) (cutoff n) A := (Finset.mem_sdiff.mp hp).1
-      exact (Finset.mem_Icc.mp (Finset.mem_filter.mp (Finset.mem_filter.mp hd).1).1).1
-    have hpos : (0:ℝ) < ((centre n + p : ℕ):ℝ) := by
-      exact_mod_cast (by omega : 0 < centre n + p)
-    have hle : (5:ℝ) ≤ ((centre n + p : ℕ):ℝ) := by
-      exact_mod_cast (by omega : 5 ≤ centre n + p)
-    calc 1 / ((centre n + p : ℕ):ℝ) ≤ 1 / 5 :=
-          one_div_le_one_div_of_le (by norm_num) hle
-      _ = (1:ℝ) / 5 := rfl
+    have step : mass (centre n) (residual18 n A) ≤
+        ∑ _p ∈ residual18 n A, (1:ℝ) / 5 := by
+      unfold mass
+      apply Finset.sum_le_sum
+      intro p hp
+      have hp5 : 5 ≤ p := by
+        have hd : p ∈ distant18 n (centre n) (cutoff n) A := (Finset.mem_sdiff.mp hp).1
+        exact (Finset.mem_Icc.mp (Finset.mem_filter.mp (Finset.mem_filter.mp hd).1).1).1
+      have hpos : (0:ℝ) < ((centre n + p : ℕ):ℝ) := by
+        exact_mod_cast (by omega : 0 < centre n + p)
+      have hle : (5:ℝ) ≤ ((centre n + p : ℕ):ℝ) := by
+        exact_mod_cast (by omega : 5 ≤ centre n + p)
+      calc 1 / ((centre n + p : ℕ):ℝ) ≤ 1 / 5 :=
+            one_div_le_one_div_of_le (by norm_num) hle
+        _ = (1:ℝ) / 5 := rfl
+    have card_eq : (∑ _p ∈ residual18 n A, (1:ℝ) / 5) = (residual18 n A).card / 5 := by
+      rw [Finset.sum_const, nsmul_eq_mul]; ring
+    linarith [step]
   linarith
 
 theorem residual18_blocker_price {n : ℕ} {A : Finset ℕ}
