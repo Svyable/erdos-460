@@ -101,9 +101,9 @@ theorem boundary_budget (P T : Finset ℕ) (f : ℕ → ℕ) (A : ℕ)
       _ ≤ ∑ _p ∈ P \ O, (2*(A:ℤ)-1) := Finset.sum_le_sum (fun p hp => by
         have hh := (hband p (Finset.mem_sdiff.mp hp).1).2
         omega)
-      _ = _ := by simp [mul_comm]
-  rw [Finset.card_sdiff hT] at hlo
-  rw [Finset.card_sdiff hO, hc] at hhi
+      _ = _ := by simp only [Finset.sum_const, nsmul_eq_mul]
+  rw [Finset.card_sdiff_of_subset hT] at hlo
+  rw [Finset.card_sdiff_of_subset hO, hc] at hhi
   rw [Finset.sum_sub_distrib, ← hsum]
   linarith only [h1,h2,hlo,hhi]
 
@@ -133,7 +133,7 @@ theorem gap_power_capacity {n A δ : ℕ} (F : Finset ℕ) (hδ : δ < n)
   have hl : A^F.card ≤ ∏ q ∈ F,q := by
     calc
       _ = ∏ _q ∈ F,A := by simp
-      _ ≤ _ := Finset.prod_le_prod' (fun q hq => (hF q hq).1)
+      _ ≤ _ := Finset.prod_le_prod (fun q hq => (hF q hq).1)
   exact hl.trans (Nat.le_of_dvd (by omega) hdvd)
 
 end PrimeShellPath
