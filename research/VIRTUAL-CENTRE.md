@@ -110,3 +110,60 @@ offsets. The surviving candidate mass per band is therefore \(\gg 1/\log Y\). Su
 Indeed the smaller dyadic intervals contribute \(O(1/\log(2J))\) each and larger ones \(O(1/\log Y)\); summable remainder terms can be absorbed. Distinct selected translates are coprime, so each label belongs to at most one owner. Summing this bound over the distinct labels of *actual* owners with \(R<b<T\) and \(Y<q<T\), even with overlaps, proves that their reciprocal-label mass is bounded below by an absolute positive constant for sufficiently large bounded-mass endpoints. In particular they contain \(\gg Y\) distinct labels and \(\gg Y\log Y/K\) distinct actual late owners. This is a necessary condition, not a lower bound on their reciprocal *owner* mass. It does not prove (i) or (iii). The latter still requires roughness relative to \(a\), rather than to \(Y\).
 
 The two new finite endpoints dispense with all prime-source assumptions; the analytic estimates above are written only. Source: [Ford's sieve notes](https://ford126.web.illinois.edu/sieve2023.pdf). Exact-head CI is required for the additional Lean declarations.
+
+
+## Moving shell cut and two-budget pincer (written)
+
+Fix real parameters \(0<\delta<1/2\), \(0<u<v<1\). For each dyadic shell
+\(X\le a<2X\) inside \([\exp(K^u),\exp(K^v)]\), use
+\(Y=X^\delta\) and \(R=\lfloor Y/K^2\rfloor\).
+The lower linear sieve at \(D=X/(\log X)^4\) has
+\(s=\log D/\log Y\to1/\delta>2\); its uniform lower bound is
+\(\gg_\delta X/\log X\) with remainder \(O(D)\).
+As above, remove the at most \((R+1)K/\log Y\) labels of actual
+owners at \(b\le R\); their deletion costs at most
+\[
+ (X/Y+1)(R+1)K/\log Y=o(X/\log X).
+\]
+Thus the carrier avoids every owner through \(a^{\delta'}\) for any
+fixed \(\delta'<\delta\), eventually uniformly in the shells.
+Its total reciprocal mass grows as \(\gg_\delta(v-u)\log K\).
+The transfer again holds at the original endpoint, not a CRT lift.
+
+If the actual greedy mass is \(\le B\), write \(c_\delta>0\) for a
+uniform carrier count constant. Shells accepting at least
+\(c_\delta X/(2\log X)\) candidates have total shell weight
+\(\sum 1/\log X\le4B/c_\delta\). In all other shells at least that
+many candidates are rejected. A label \(Y<q<2X\) blocks at most
+\(X/q+1\le3X/q\) offsets; hence the real late labels on each such
+shell have reciprocal sum \(\gg_\delta1/\log X\), cardinality
+\(\gg_\delta X^\delta/\log X\), and belong to
+\(\gg_\delta X^\delta/K\) distinct earlier actual owners.
+
+There is a sharper medium versus near-shell label cut. Fix
+\(0<\varepsilon<1-\delta\). For \(q\le X^{1-\varepsilon}\), the
+progression \(a=b+jq\) has \(j\)-interval length \(L=X/q\ge X^\varepsilon\).
+Since \(q\mid n-b\), its candidate quotient \((n-b)/q-j\) has no
+prime divisor through \(Y\). The upper sieve in the quotient interval
+with cutoff \(z=\min(Y,L^{1/8})\) bounds this label's count by
+\(O_{\delta,\varepsilon}(X/(q\log X))\): indeed
+\(\log z\ge\min(\delta,\varepsilon/8)\log X\), and the usual
+\(O(L^{1/2})\) remainder is absorbed. Larger labels have the crude
+count \(3X/q\). Consequently each shell with sufficiently many
+rejected candidates forces at least one of
+\[
+ \sum_{Y<q\le X^{1-\varepsilon}}\frac1q
+   \gg_{\delta,\varepsilon}1,\qquad
+ \sum_{X^{1-\varepsilon}<q<2X}\frac1q
+   \gg_\delta\frac1{\log X},
+\]
+where both sums range only over distinct actual late blocker labels
+for that shell. This strengthens the raw label-count bound without
+requiring disjoint owner sets across shells. It is not an owner-cost
+bound: an actual selected offset can exceed its label. Proving a
+cross-shell charge to \(\sum_b1/b\), or producing a genuine bounded
+subsequence, remains the exact mathematical wall.
+
+Classical sieve input: [Tao's linear sieve notes](https://terrytao.wordpress.com/2015/01/29/254a-supplement-5-the-linear-sieve-and-chens-theorem-optional/)
+and the Ford notes cited above. Only the finite greedy transfer is
+a Lean statement; the shell estimates and the pincer are written.

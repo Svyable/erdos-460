@@ -130,9 +130,12 @@ theorem integer_carrier_rejected_mass_ge {n : ℕ} {P A : Finset ℕ}
     (ha : ∀ a ∈ P, a < n) :
     (∑ a ∈ P, 1 / (a : ℝ)) - weight n A ≤
       ∑ a ∈ P.filter (fun a => n-a ∉ A), 1 / (a : ℝ) := by
+  have hprobe (a : ℕ) : probe n 1 a = a := by
+    unfold probe centre
+    omega
   have h : ∀ a ∈ P, probe n 1 a < n := by
-    simpa [probe, centre] using ha
-  simpa [probe, centre] using (rejected_mass_ge (A := A) h)
+    simpa only [hprobe] using ha
+  simpa only [hprobe] using (rejected_mass_ge (A := A) h)
 
 #print axioms late_blocker_cutoff
 #print axioms integer_carrier_rejected_mass_ge
