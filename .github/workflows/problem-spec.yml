@@ -71,6 +71,31 @@ jobs:
               assert {a.strip() for a in ax.split(',')} <= {'propext','Classical.choice','Quot.sound'}, name
           PY
           python3 research/check_gap_mass.py
+      - name: Check and independently replay the variable windows and their mean
+        shell: bash
+        run: |
+          set -euo pipefail
+          test "$(git rev-parse HEAD)" = "${{ github.event.pull_request.head.sha || github.sha }}"
+          mkdir -p .lake/build/lib/lean/research
+          for module in HeightSpine WindowMean; do
+            src="research/$module.lean"
+            if grep -En '\b(sorry|sorryAx|admit|native_decide)\b|^[[:space:]]*(axiom|constant)[[:space:]]' "$src"; then exit 1; fi
+            lake env lean -DwarningAsError=true -o ".lake/build/lib/lean/research/$module.olean" "$src" | tee "$module.log"
+            lake env leanchecker -v "research.$module"
+          done
+          python3 - <<'PY'
+          import pathlib, re
+          names = set("""sample_bounds schedule_bounds schedule_iff total_bill unit_bill cheap_le_one
+              window_pays sandwich pool_bound rough_iff full_iff both mean_bounds mean_iff mean_both""".split())
+          log = '\n'.join(pathlib.Path(m+'.log').read_text() for m in ('HeightSpine', 'WindowMean'))
+          rows = re.findall(r"'Erdos460\.HeightSpine\.(\w+)' depends on axioms: \[([^\]]*)\]", log)
+          if len(rows) != len(names) or {n for n,_ in rows} != names:
+              raise ValueError(rows)
+          for name, ax in rows:
+              if {a.strip() for a in ax.split(',')} - {'propext','Classical.choice','Quot.sound'}:
+                  raise ValueError((name, ax))
+          PY
+          python3 -O research/check_height_spine.py
       - uses: actions/upload-artifact@v4
         if: always()
         with:
@@ -79,4 +104,6 @@ jobs:
             spec-audit.log
             rough-shell-audit.log
             gap-mass.log
+            HeightSpine.log
+            WindowMean.log
           if-no-files-found: warn
