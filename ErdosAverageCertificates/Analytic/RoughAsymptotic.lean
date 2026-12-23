@@ -76,11 +76,11 @@ private theorem beta_log_succ_le_even_pow_log {y beta : ℕ}
   nlinarith
 
 /-- Finite one-class specialization of the constructed beta sieve. -/
-theorem roughCount_beta_geometric_bound
+theorem interval_beta_geometric_bound (start : ℤ)
     (x y beta : ℕ) (hbeta : 2 ≤ beta)
     (hy : 2 ^ (2 * beta - 1) < y)
     (hratio : 2 * longBetaStopRatio beta (beta - 1) ≤ 1) :
-    |(roughCount x y : ℝ) - (x : ℝ) * primeMertensProduct y| ≤
+    |((directLongSiftedInterval start x (primesUpTo y) zeroForbiddenResidues).card : ℝ) - (x : ℝ) * primeMertensProduct y| ≤
       (x : ℝ) *
           (4 * dimensionTwoEulerConstant *
             (longBetaStopRatio beta (beta - 1)) ^ (beta - 1)) *
@@ -122,12 +122,26 @@ theorem roughCount_beta_geometric_bound
     intro p hp
     simp [zeroForbiddenResidues]
   have hsieve := long_interval_twoClass_beta_sieve_geometric
-    1 x D beta z K zeroForbiddenResidues hD hbeta hz hzD hlog hpow
+    start x D beta z K zeroForbiddenResidues hD hbeta hz hzD hlog hpow
       hcanonical hνlt hνtwo (by dsimp [K]; omega) hratio
   rw [dimensionPrimeRange_two_succ] at hsieve
-  rw [← roughCount_eq_card_directLongSiftedInterval,
-    oneClass_longSieveDensityQ_eq] at hsieve
+  rw [oneClass_longSieveDensityQ_eq] at hsieve
   simpa [D, z, K] using hsieve
+
+/-- Finite one-class specialization of the constructed beta sieve. -/
+theorem roughCount_beta_geometric_bound
+    (x y beta : ℕ) (hbeta : 2 ≤ beta)
+    (hy : 2 ^ (2 * beta - 1) < y)
+    (hratio : 2 * longBetaStopRatio beta (beta - 1) ≤ 1) :
+    |(roughCount x y : ℝ) - (x : ℝ) * primeMertensProduct y| ≤
+      (x : ℝ) *
+          (4 * dimensionTwoEulerConstant *
+            (longBetaStopRatio beta (beta - 1)) ^ (beta - 1)) *
+          primeMertensProduct y +
+        (y ^ (2 * beta) : ℝ) *
+          (1 + Real.log (y ^ (2 * beta) : ℕ)) := by
+  rw [roughCount_eq_card_directLongSiftedInterval]
+  exact interval_beta_geometric_bound 1 x y beta hbeta hy hratio
 
 /-- The exact third-Mertens formula gives the normalized prime-product
 limit along natural cutoffs. -/
@@ -269,9 +283,17 @@ def RoughNumberAsymptoticStatement : Prop :=
             (Real.exp (-Real.eulerMascheroniConstant) + ε) *
               (x : ℝ) / Real.log (y : ℝ)
 
-/-- Unconditional Buchstab--de Bruijn large-`u` rough-number asymptotic,
-proved here through the constructed one-class beta weights. -/
-theorem roughNumberAsymptotic : RoughNumberAsymptoticStatement := by
+/-- The length and cutoff thresholds are uniform in the initial integer. -/
+theorem translatedRoughAsymptotic :
+    ∀ ε : ℝ, 0 < ε →
+    ∃ U₀ y₀ : ℕ, ∀ (start : ℤ) (x y : ℕ),
+      y₀ ≤ y → y ^ U₀ ≤ x →
+        (Real.exp (-Real.eulerMascheroniConstant) - ε) *
+              (x : ℝ) / Real.log (y : ℝ) ≤
+            ((directLongSiftedInterval start x (primesUpTo y) zeroForbiddenResidues).card : ℝ) ∧
+          ((directLongSiftedInterval start x (primesUpTo y) zeroForbiddenResidues).card : ℝ) ≤
+            (Real.exp (-Real.eulerMascheroniConstant) + ε) *
+              (x : ℝ) / Real.log (y : ℝ) := by
   intro ε hε
   let c : ℝ := Real.exp (-Real.eulerMascheroniConstant)
   have hc : 0 < c := by dsimp [c]; positivity
@@ -332,7 +354,7 @@ theorem roughNumberAsymptotic : RoughNumberAsymptoticStatement := by
     (Metric.tendsto_atTop.mp tendsto_primeMertensProduct_mul_log)
       1 zero_lt_one
   let y₀ := max (2 ^ (2 * beta - 1) + 1) (max ya (max ym yb))
-  refine ⟨2 * beta + 3, y₀, fun x y hy hxy ↦ ?_⟩
+  refine ⟨2 * beta + 3, y₀, fun start x y hy hxy ↦ ?_⟩
   have hypow : 2 ^ (2 * beta - 1) < y := by
     have hleft : 2 ^ (2 * beta - 1) + 1 ≤ y₀ := le_max_left _ _
     omega
@@ -377,7 +399,7 @@ theorem roughNumberAsymptotic : RoughNumberAsymptoticStatement := by
     have := (abs_lt.mp habs).2
     dsimp [B]
     linarith
-  have hfinite := roughCount_beta_geometric_bound x y beta
+  have hfinite := interval_beta_geometric_bound start x y beta
     (by dsimp [beta]; omega) hypow hratio
   have haddBase := hya y hyaY
   have hpowXY : ((y ^ (2 * beta + 3) : ℕ) : ℝ) ≤ (x : ℝ) := by
@@ -411,10 +433,10 @@ theorem roughNumberAsymptotic : RoughNumberAsymptoticStatement := by
       _ = (ε / 3) * (x : ℝ) / Real.log (y : ℝ) := by ring
   rw [hgeomBeta] at hfinite
   have hsieve :
-      |(roughCount x y : ℝ) - (x : ℝ) * primeMertensProduct y| ≤
+      |((directLongSiftedInterval start x (primesUpTo y) zeroForbiddenResidues).card : ℝ) - (x : ℝ) * primeMertensProduct y| ≤
         (2 * ε / 3) * (x : ℝ) / Real.log (y : ℝ) := by
     calc
-      |(roughCount x y : ℝ) - (x : ℝ) * primeMertensProduct y| ≤
+      |((directLongSiftedInterval start x (primesUpTo y) zeroForbiddenResidues).card : ℝ) - (x : ℝ) * primeMertensProduct y| ≤
           (x : ℝ) * geom n * primeMertensProduct y +
             (y ^ (2 * beta) : ℝ) *
               (1 + Real.log (y ^ (2 * beta) : ℕ)) := hfinite
@@ -440,17 +462,17 @@ theorem roughNumberAsymptotic : RoughNumberAsymptoticStatement := by
           mul_le_mul_of_nonneg_left hmertens hscale0
       _ = (ε / 3) * (x : ℝ) / Real.log (y : ℝ) := by ring
   have htotal :
-      |(roughCount x y : ℝ) - c * (x : ℝ) / Real.log (y : ℝ)| ≤
+      |((directLongSiftedInterval start x (primesUpTo y) zeroForbiddenResidues).card : ℝ) - c * (x : ℝ) / Real.log (y : ℝ)| ≤
         ε * (x : ℝ) / Real.log (y : ℝ) := by
     have hsplit :
-        (roughCount x y : ℝ) - c * (x : ℝ) / Real.log (y : ℝ) =
-          ((roughCount x y : ℝ) - (x : ℝ) * primeMertensProduct y) +
+        ((directLongSiftedInterval start x (primesUpTo y) zeroForbiddenResidues).card : ℝ) - c * (x : ℝ) / Real.log (y : ℝ) =
+          (((directLongSiftedInterval start x (primesUpTo y) zeroForbiddenResidues).card : ℝ) - (x : ℝ) * primeMertensProduct y) +
             ((x : ℝ) * primeMertensProduct y -
               c * (x : ℝ) / Real.log (y : ℝ)) := by ring
     rw [hsplit]
     calc
       |_ + _| ≤
-          |(roughCount x y : ℝ) - (x : ℝ) * primeMertensProduct y| +
+          |((directLongSiftedInterval start x (primesUpTo y) zeroForbiddenResidues).card : ℝ) - (x : ℝ) * primeMertensProduct y| +
             |(x : ℝ) * primeMertensProduct y -
               c * (x : ℝ) / Real.log (y : ℝ)| := abs_add_le _ _
       _ ≤ (2 * ε / 3) * (x : ℝ) / Real.log (y : ℝ) +
@@ -469,6 +491,15 @@ theorem roughNumberAsymptotic : RoughNumberAsymptoticStatement := by
     field_simp [hden] at this ⊢
     nlinarith
 
+
+/-- Unconditional Buchstab--de Bruijn large-`u` rough-number asymptotic,
+proved here through the constructed one-class beta weights. -/
+theorem roughNumberAsymptotic : RoughNumberAsymptoticStatement := by
+  intro ε hε
+  obtain ⟨U,Y,h⟩ := translatedRoughAsymptotic ε hε
+  refine ⟨U,Y,fun x y hy hxy => ?_⟩
+  rw [roughCount_eq_card_directLongSiftedInterval]
+  exact h 1 x y hy hxy
 
 end
 
