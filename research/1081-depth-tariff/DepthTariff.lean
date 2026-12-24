@@ -1,0 +1,315 @@
+/-
+Elementary hereditary count adapted from haoruilee/jsp-000898-lean,
+commit 23eba0f60ecc2b3e7d2f5c380f048026dfab23f8,
+JSP000898/HeckeDivergence.lean (Apache-2.0).
+Original formalization by haoruilee; finite tilted depth extension by
+Sven Hardy Benson and OpenAI Codex. No Hecke or OAI library imported.
+Released under Apache 2.0 license as described in the file LICENSE.
+-/
+module
+
+public import Mathlib
+
+/-!
+# Harmonic depth tariff for hereditary squarefree families
+
+The #1081 donor's global hereditary count is reused unchanged. A positive
+tilt on exceptional primes replaces the fixed-depth polynomial with an
+explicit variable-depth exponential tariff. This is a global bound, not
+a claim about translates in a fixed endpoint's short interval.
+-/
+
+@[expose] public noncomputable section
+
+namespace SvyableDepthTariff
+
+open Filter Set Finset
+open scoped Classical Topology BigOperators
+
+/-- Donor's Chebyshev count for a divisor-closed squarefree family. -/
+theorem card_hereditary_sqf_le
+    {X : ℝ} (hX : 4 ≤ X) (ℱ : Finset ℕ)
+    (hℱ_sub : ∀ n ∈ ℱ, 1 ≤ n ∧ n ≤ ⌊X⌋₊ ∧ Squarefree n)
+    (hℱ_hered : ∀ n ∈ ℱ, ∀ q ∈ n.primeFactors, n / q ∈ ℱ) :
+    (ℱ.card : ℝ) ≤
+      Real.sqrt X + 2 * Real.log 4 * (X / Real.log X) * ∑ m ∈ ℱ, (m : ℝ)⁻¹ := by
+  have hX_pos : (0 : ℝ) < X := by linarith
+  have hlogX_pos : 0 < Real.log X := Real.log_pos (by linarith)
+  let ℱ_le := ℱ.filter (fun n : ℕ => (n : ℝ) ≤ Real.sqrt X)
+  let ℱ_gt := ℱ.filter (fun n : ℕ => ¬ (n : ℝ) ≤ Real.sqrt X)
+  have hcard_split : (ℱ.card : ℝ) = (ℱ_le.card : ℝ) + (ℱ_gt.card : ℝ) := by
+    have hcard_nat : ℱ_le.card + ℱ_gt.card = ℱ.card := by
+      have hunion : ℱ_le ∪ ℱ_gt = ℱ := by
+        ext n
+        by_cases h : (n : ℝ) ≤ Real.sqrt X
+        · simp [ℱ_le, ℱ_gt, h]
+        · simp [ℱ_le, ℱ_gt, h, not_le.mp h]
+      have hdisj : Disjoint ℱ_le ℱ_gt := by
+        rw [Finset.disjoint_left]
+        intro n h1 h2
+        exact (Finset.mem_filter.mp h2).2 (Finset.mem_filter.mp h1).2
+      rw [← Finset.card_union_of_disjoint hdisj, hunion]
+    exact_mod_cast hcard_nat.symm
+  have hle_bound : (ℱ_le.card : ℝ) ≤ Real.sqrt X := by
+    have hsub : ℱ_le ⊆ Finset.Icc 1 ⌊Real.sqrt X⌋₊ := by
+      intro n hn
+      have hnℱ : n ∈ ℱ := (Finset.mem_filter.mp hn).1
+      have hnsq : (n : ℝ) ≤ Real.sqrt X := (Finset.mem_filter.mp hn).2
+      refine Finset.mem_Icc.mpr ⟨(hℱ_sub n hnℱ).1, ?_⟩
+      exact (Nat.le_floor_iff (Real.sqrt_nonneg X)).mpr hnsq
+    calc
+      (ℱ_le.card : ℝ) ≤ ((Finset.Icc 1 ⌊Real.sqrt X⌋₊).card : ℝ) :=
+        Nat.cast_le.mpr (Finset.card_le_card hsub)
+      _ = (⌊Real.sqrt X⌋₊ : ℝ) := by simp [Nat.card_Icc]
+      _ ≤ Real.sqrt X := Nat.floor_le (Real.sqrt_nonneg X)
+  have hgt_weighted :
+      (ℱ_gt.card : ℝ) * ((1 / 2 : ℝ) * Real.log X) ≤
+        ∑ n ∈ ℱ, ∑ q ∈ n.primeFactors, Real.log (q : ℝ) := by
+    calc
+      (ℱ_gt.card : ℝ) * ((1 / 2 : ℝ) * Real.log X)
+          = ∑ _n ∈ ℱ_gt, ((1 / 2 : ℝ) * Real.log X) := by
+        rw [Finset.sum_const, nsmul_eq_mul]
+      _ ≤ ∑ n ∈ ℱ_gt, ∑ q ∈ n.primeFactors, Real.log (q : ℝ) := by
+        refine Finset.sum_le_sum fun n hn => ?_
+        have hnℱ : n ∈ ℱ := (Finset.mem_filter.mp hn).1
+        have hngt : Real.sqrt X < (n : ℝ) := not_le.mp (Finset.mem_filter.mp hn).2
+        have hsqf : Squarefree n := (hℱ_sub n hnℱ).2.2
+        have hprod_real : (n : ℝ) = ∏ q ∈ n.primeFactors, (q : ℝ) := by
+          rw [← Nat.cast_prod, Nat.prod_primeFactors_of_squarefree hsqf]
+        have hlog_eq : Real.log (n : ℝ) = ∑ q ∈ n.primeFactors, Real.log (q : ℝ) := by
+          rw [hprod_real, Real.log_prod]
+          intro q hq
+          exact Nat.cast_ne_zero.mpr (Nat.prime_of_mem_primeFactors hq).ne_zero
+        have hhalf_log : (1 / 2 : ℝ) * Real.log X = Real.log (Real.sqrt X) := by
+          rw [Real.log_sqrt hX_pos.le]; ring
+        rw [← hlog_eq, hhalf_log]
+        exact Real.log_le_log (Real.sqrt_pos.mpr hX_pos) hngt.le
+      _ ≤ ∑ n ∈ ℱ, ∑ q ∈ n.primeFactors, Real.log (q : ℝ) := by
+        refine Finset.sum_le_sum_of_subset_of_nonneg (Finset.filter_subset _ _) fun n _ _ => ?_
+        refine Finset.sum_nonneg fun q hq => ?_
+        have hq1 : (1 : ℝ) ≤ (q : ℝ) := by
+          exact_mod_cast (Nat.prime_of_mem_primeFactors hq).one_lt.le
+        exact Real.log_nonneg hq1
+  have hreindex :
+      ∑ n ∈ ℱ, ∑ q ∈ n.primeFactors, Real.log (q : ℝ) ≤
+        Real.log 4 * X * ∑ m ∈ ℱ, (m : ℝ)⁻¹ := by
+    let S₁ : Finset (Σ _ : ℕ, ℕ) := ℱ.sigma (fun n => n.primeFactors)
+    let S₂ : Finset (Σ _ : ℕ, ℕ) :=
+      ℱ.sigma (fun m => (Finset.Ioc 0 ⌊X / (m : ℝ)⌋₊).filter Nat.Prime)
+    let f : (Σ _ : ℕ, ℕ) → (Σ _ : ℕ, ℕ) := fun p => ⟨p.1 / p.2, p.2⟩
+    have hf_maps : ∀ p ∈ S₁, f p ∈ S₂ := by
+      intro p hp
+      rcases p with ⟨n, q⟩
+      rw [Finset.mem_sigma] at hp
+      have hq_prime : q.Prime := Nat.prime_of_mem_primeFactors hp.2
+      have hq_dvd : q ∣ n := Nat.dvd_of_mem_primeFactors hp.2
+      have hmℱ : n / q ∈ ℱ := hℱ_hered n hp.1 q hp.2
+      have hm_pos : (0 : ℝ) < ((n / q : ℕ) : ℝ) := by
+        exact_mod_cast (show 0 < n / q by have := (hℱ_sub (n / q) hmℱ).1; omega)
+      have hmul_eq : (n / q) * q = n := Nat.div_mul_cancel hq_dvd
+      have hn_le_X : (n : ℝ) ≤ X :=
+        (Nat.cast_le.mpr (hℱ_sub n hp.1).2.1).trans (Nat.floor_le hX_pos.le)
+      have hq_le : (q : ℝ) ≤ X / ((n / q : ℕ) : ℝ) := by
+        rw [le_div_iff₀ hm_pos, mul_comm]
+        have hcast : ((n / q : ℕ) : ℝ) * (q : ℝ) = (n : ℝ) := by exact_mod_cast hmul_eq
+        linarith
+      rw [Finset.mem_sigma, Finset.mem_filter, Finset.mem_Ioc]
+      refine ⟨hmℱ, ⟨hq_prime.pos, (Nat.le_floor_iff (by positivity)).mpr hq_le⟩, hq_prime⟩
+    have hf_inj : Set.InjOn f (S₁ : Set (Σ _ : ℕ, ℕ)) := by
+      intro p₁ hp₁ p₂ hp₂ heq
+      rcases p₁ with ⟨n₁, q₁⟩
+      rcases p₂ with ⟨n₂, q₂⟩
+      rw [Finset.mem_coe, Finset.mem_sigma] at hp₁ hp₂
+      have hq_eq : q₁ = q₂ := by
+        have := congrArg Sigma.snd heq
+        simpa [f] using this
+      have hdiv_eq : n₁ / q₁ = n₂ / q₂ := by
+        have := congrArg Sigma.fst heq
+        simpa [f] using this
+      subst hq_eq
+      have h1 : n₁ / q₁ * q₁ = n₁ := Nat.div_mul_cancel (Nat.dvd_of_mem_primeFactors hp₁.2)
+      have h2 : n₂ / q₁ * q₁ = n₂ := Nat.div_mul_cancel (Nat.dvd_of_mem_primeFactors hp₂.2)
+      have hn_eq : n₁ = n₂ := by rw [← h1, ← h2, hdiv_eq]
+      subst hn_eq
+      rfl
+    have hsum1 :
+        ∑ n ∈ ℱ, ∑ q ∈ n.primeFactors, Real.log (q : ℝ) =
+          ∑ p ∈ S₁, Real.log (p.2 : ℝ) :=
+      (Finset.sum_sigma ℱ (fun n => n.primeFactors) (fun p => Real.log (p.2 : ℝ))).symm
+    have hsum2 :
+        ∑ p ∈ S₂, Real.log (p.2 : ℝ) =
+          ∑ m ∈ ℱ, Chebyshev.theta (X / (m : ℝ)) := by
+      rw [Finset.sum_sigma]
+      rfl
+    have hstep_img : ∑ p ∈ S₁, Real.log (p.2 : ℝ) ≤ ∑ p ∈ S₂, Real.log (p.2 : ℝ) := by
+      have himg_sub : S₁.image f ⊆ S₂ := Finset.image_subset_iff.mpr hf_maps
+      calc
+        ∑ p ∈ S₁, Real.log (p.2 : ℝ)
+            = ∑ p ∈ S₁, Real.log ((f p).2 : ℝ) := rfl
+        _ = ∑ y ∈ S₁.image f, Real.log (y.2 : ℝ) :=
+          (Finset.sum_image (f := fun y : (Σ _ : ℕ, ℕ) => Real.log (y.2 : ℝ)) hf_inj).symm
+        _ ≤ ∑ y ∈ S₂, Real.log (y.2 : ℝ) := by
+          refine Finset.sum_le_sum_of_subset_of_nonneg himg_sub fun y hy _ => ?_
+          rw [Finset.mem_sigma, Finset.mem_filter] at hy
+          exact Real.log_nonneg (by exact_mod_cast hy.2.2.one_lt.le)
+    calc
+      ∑ n ∈ ℱ, ∑ q ∈ n.primeFactors, Real.log (q : ℝ)
+          ≤ ∑ m ∈ ℱ, Chebyshev.theta (X / (m : ℝ)) := by
+        rw [hsum1, ← hsum2]; exact hstep_img
+      _ ≤ ∑ m ∈ ℱ, Real.log 4 * (X / (m : ℝ)) := by
+        refine Finset.sum_le_sum fun m _ =>
+          Chebyshev.theta_le_log4_mul_x (by positivity)
+      _ = Real.log 4 * X * ∑ m ∈ ℱ, (m : ℝ)⁻¹ := by
+        rw [Finset.mul_sum]
+        refine Finset.sum_congr rfl fun m _ => by ring
+  have hgt_bound :
+      (ℱ_gt.card : ℝ) ≤ 2 * Real.log 4 * (X / Real.log X) * ∑ m ∈ ℱ, (m : ℝ)⁻¹ := by
+    have hcomb := hgt_weighted.trans hreindex
+    have hhalf_pos : 0 < (1 / 2 : ℝ) * Real.log X := by positivity
+    rw [← le_div_iff₀ hhalf_pos] at hcomb
+    calc
+      (ℱ_gt.card : ℝ) ≤ Real.log 4 * X * (∑ m ∈ ℱ, (m : ℝ)⁻¹) / ((1 / 2 : ℝ) * Real.log X) :=
+        hcomb
+      _ = 2 * Real.log 4 * (X / Real.log X) * ∑ m ∈ ℱ, (m : ℝ)⁻¹ := by ring
+  linarith
+
+
+/-- Primes from P up to X. -/
+def primePool (P : Set ℕ) (X : ℝ) : Finset ℕ :=
+  (Finset.Icc 1 ⌊X⌋₊).filter (· ∈ P)
+
+/-- The exceptional harmonic mass is restricted to the allowed prime pool. -/
+def harmonic (Q : Finset ℕ) : ℝ := ∑ q ∈ Q, (q : ℝ)⁻¹
+
+/-- Squarefree allowed-prime integers with at most M exceptional factors. -/
+def shallow (P E : Set ℕ) (X : ℝ) (M : ℕ) : Finset ℕ :=
+  (Finset.Icc 1 ⌊X⌋₊).filter fun n =>
+    Squarefree n ∧ (∀ q ∈ n.primeFactors, q ∈ P) ∧
+      (n.primeFactors.filter (· ∈ E)).card ≤ M
+
+/-- Finite reciprocal tilt: no fixed-depth or fixed-density assumption. -/
+theorem shallow_reciprocal_tilt (P E : Set ℕ) (hP : ∀ q ∈ P, q.Prime)
+    (X : ℝ) (M : ℕ) (t : ℝ) (ht0 : 0 < t) (ht1 : t ≤ 1) :
+    ∑ m ∈ shallow P E X M, (m : ℝ)⁻¹ ≤
+      Real.exp (harmonic (primePool P X) -
+        (1-t)*harmonic ((primePool P X).filter (· ∈ E))) / t^M := by
+  let F := shallow P E X M
+  let Q := primePool P X
+  let w : ℕ → ℝ := fun q => (if q ∈ E then t else 1) * (q : ℝ)⁻¹
+  have hF : ∀ n ∈ F, 1 ≤ n ∧ n ≤ ⌊X⌋₊ ∧ Squarefree n := by
+    intro n hn
+    obtain ⟨hI, hsq, _, _⟩ := Finset.mem_filter.mp hn
+    exact ⟨(Finset.mem_Icc.mp hI).1, (Finset.mem_Icc.mp hI).2, hsq⟩
+  have hw : ∀ q : ℕ, 0 ≤ w q := by
+    intro q
+    unfold w
+    split_ifs <;> positivity
+  have hmaps : ∀ m ∈ F, m.primeFactors ∈ Q.powerset := by
+    intro m hm
+    rw [Finset.mem_filter] at hm
+    apply Finset.mem_powerset.mpr
+    intro q hq
+    have hqP := hm.2.2.1 q hq
+    have hqle := Nat.le_of_dvd (show 0 < m from (hF m (Finset.mem_filter.mpr hm)).1)
+      (Nat.dvd_of_mem_primeFactors hq)
+    exact Finset.mem_filter.mpr ⟨Finset.mem_Icc.mpr
+      ⟨(hP q hqP).pos, hqle.trans (Finset.mem_Icc.mp hm.1).2⟩, hqP⟩
+  have hinj : Set.InjOn Nat.primeFactors (F : Set ℕ) := by
+    intro m n hm hn he
+    rw [← Nat.prod_primeFactors_of_squarefree (hF m hm).2.2,
+      ← Nat.prod_primeFactors_of_squarefree (hF n hn).2.2, he]
+  have hterm : ∀ m ∈ F, ∏ q ∈ m.primeFactors, w q =
+      t ^ (m.primeFactors.filter (· ∈ E)).card * (m : ℝ)⁻¹ := by
+    intro m hm
+    have h1 : (∏ q ∈ m.primeFactors, if q ∈ E then t else 1) =
+        t ^ (m.primeFactors.filter (· ∈ E)).card := by
+      rw [← Finset.prod_filter, Finset.prod_const]
+    have h2 : (∏ q ∈ m.primeFactors, (q : ℝ)⁻¹) = (m : ℝ)⁻¹ := by
+      rw [Finset.prod_inv_distrib, ← Nat.cast_prod,
+        Nat.prod_primeFactors_of_squarefree (hF m hm).2.2]
+    rw [show (∏ q ∈ m.primeFactors, w q) =
+      ∏ q ∈ m.primeFactors, (if q ∈ E then t else 1) * (q : ℝ)⁻¹ from rfl,
+      Finset.prod_mul_distrib, h1, h2]
+  have htilt : t^M * ∑ m ∈ F, (m : ℝ)⁻¹ ≤
+      ∑ m ∈ F, ∏ q ∈ m.primeFactors, w q := by
+    rw [Finset.mul_sum]
+    apply Finset.sum_le_sum
+    intro m hm
+    rw [hterm m hm]
+    have hdepth := (Finset.mem_filter.mp hm).2.2.2
+    exact mul_le_mul_of_nonneg_right
+      (pow_le_pow_right_of_le_one ht0.le ht1 hdepth) (by positivity)
+  have hsum : ∑ q ∈ Q, w q = harmonic Q -
+      (1-t)*harmonic (Q.filter (· ∈ E)) := by
+    unfold harmonic
+    rw [Finset.mul_sum, Finset.sum_filter, ← Finset.sum_sub_distrib]
+    apply Finset.sum_congr rfl
+    intro q _
+    by_cases h : q ∈ E
+    · simp [w, h]; ring
+    · simp [w, h]
+  have htotal : t^M * ∑ m ∈ F, (m : ℝ)⁻¹ ≤
+      Real.exp (harmonic Q - (1-t)*harmonic (Q.filter (· ∈ E))) := by
+    calc
+      _ ≤ ∑ m ∈ F, ∏ q ∈ m.primeFactors, w q := htilt
+      _ = ∑ A ∈ F.image Nat.primeFactors, ∏ q ∈ A, w q :=
+        (Finset.sum_image (f := fun A : Finset ℕ => ∏ q ∈ A, w q) hinj).symm
+      _ ≤ ∑ A ∈ Q.powerset, ∏ q ∈ A, w q :=
+        Finset.sum_le_sum_of_subset_of_nonneg (Finset.image_subset_iff.mpr hmaps)
+          fun A _ _ => Finset.prod_nonneg (fun q _ => hw q)
+      _ = ∏ q ∈ Q, (1+w q) := (Finset.prod_one_add Q).symm
+      _ ≤ Real.exp (∑ q ∈ Q, w q) :=
+        Real.prod_one_add_le_exp_sum Q (fun q _ => hw q)
+      _ = _ := by rw [hsum]
+  apply (le_div_iff₀ (pow_pos ht0 _)).mpr
+  simpa [F, Q, mul_comm] using htotal
+
+/-- Uniform finite cardinality tariff. The depth cutoff M and tilt t may
+depend on the scale. Only the global family is divisor-closed. -/
+theorem shallow_card_tilt (P E : Set ℕ) (hP : ∀ q ∈ P, q.Prime)
+    (X : ℝ) (hX : 4 ≤ X) (M : ℕ) (t : ℝ) (ht0 : 0 < t) (ht1 : t ≤ 1) :
+    ( (shallow P E X M).card : ℝ) ≤ Real.sqrt X +
+      2 * Real.log 4 * (X / Real.log X) *
+        (Real.exp (harmonic (primePool P X) -
+          (1-t)*harmonic ((primePool P X).filter (· ∈ E))) / t^M) := by
+  let F := shallow P E X M
+  have hF : ∀ n ∈ F, 1 ≤ n ∧ n ≤ ⌊X⌋₊ ∧ Squarefree n := by
+    intro n hn
+    obtain ⟨hI, hsq, _, _⟩ := Finset.mem_filter.mp hn
+    exact ⟨(Finset.mem_Icc.mp hI).1, (Finset.mem_Icc.mp hI).2, hsq⟩
+  have hhered : ∀ n ∈ F, ∀ q ∈ n.primeFactors, n/q ∈ F := by
+    intro n hn q hq
+    rw [Finset.mem_filter, Finset.mem_Icc] at hn ⊢
+    have hqd := Nat.dvd_of_mem_primeFactors hq
+    have hdd := Nat.div_dvd_of_dvd hqd
+    have hnpos : 0 < n := by omega
+    have hdivpos : 0 < n/q :=
+      Nat.div_pos (Nat.le_of_dvd hnpos hqd) (Nat.prime_of_mem_primeFactors hq).pos
+    have hsub : (n/q).primeFactors ⊆ n.primeFactors :=
+      Nat.primeFactors_mono hdd hnpos.ne'
+    exact ⟨⟨hdivpos, (Nat.div_le_self n q).trans hn.1.2⟩,
+      hn.2.1.squarefree_of_dvd hdd,
+      fun r hr => hn.2.2.1 r (hsub hr),
+      (Finset.card_le_card (Finset.filter_subset_filter _ hsub)).trans hn.2.2.2⟩
+  have h := card_hereditary_sqf_le hX F hF hhered
+  have hrec := shallow_reciprocal_tilt P E hP X M t ht0 ht1
+  apply h.trans
+  apply add_le_add_left
+  exact mul_le_mul_of_nonneg_left hrec (by
+    have hlog : 0 < Real.log X := Real.log_pos (by linarith)
+    have hX0 : 0 ≤ X := by linarith
+    positivity)
+
+/-- The tilt is an actual penalty when the allowed depth is zero and the
+exceptional mass is positive. -/
+example (H : ℝ) (hH : 0 < H) :
+    Real.exp (-(1-(1/2 : ℝ))*H) < 1 := by
+  calc
+    _ < Real.exp 0 := Real.exp_lt_exp.mpr (by linarith)
+    _ = 1 := Real.exp_zero
+
+end SvyableDepthTariff
+
+#print axioms SvyableDepthTariff.card_hereditary_sqf_le
+#print axioms SvyableDepthTariff.shallow_reciprocal_tilt
+#print axioms SvyableDepthTariff.shallow_card_tilt
