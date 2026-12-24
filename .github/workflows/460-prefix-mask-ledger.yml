@@ -1,0 +1,41 @@
+name: Prefix conditioned proper charging
+on:
+  push:
+    branches: ['research/460-prefix-mask-ledger']
+  pull_request:
+    paths: ['research/1081-depth-tariff/PrefixMask.lean']
+permissions:
+  contents: read
+jobs:
+  certify:
+    runs-on: ubuntu-latest
+    timeout-minutes: 45
+    defaults:
+      run:
+        working-directory: research/1081-depth-tariff/
+        shell: bash
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          ref: ${{ github.event.pull_request.head.sha || github.sha }}
+          persist-credentials: false
+      - name: Pin and install
+        run: |
+          test "$(git rev-parse HEAD)" = "${{ github.event.pull_request.head.sha || github.sha }}"
+          curl -fsSL https://raw.githubusercontent.com/leanprover/elan/master/elan-init.sh | sh -s -- -y --default-toolchain none
+          echo "$HOME/.elan/bin" >> "$GITHUB_PATH"
+      - name: Build, replay, audit
+        run: |
+          set -euo pipefail
+          lake exe cache get
+          lake build PrefixMask
+          lake env lean -DwarningAsError=true PrefixMask.lean | tee audit-mask.log
+          lake env leanchecker --verbose PrefixMask
+          for decl in FCReference.Erdos460.prefix_spends_prime FCReference.Erdos460.anchored_no_proper_two FCReference.Erdos460.unanchored_proper_two_even Erdos460.PrefixMask.far_weight_le_masked Erdos460.PrefixMask.near_row_le_masked; do
+            grep -F "'$decl' depends on axioms:" audit-mask.log | grep -Eq '\[(propext|Classical\.choice|Quot\.sound)(, (propext|Classical\.choice|Quot\.sound))*\]$'
+          done
+          ! grep -nE '\b(sorry|admit|native_decide|axiom)\b' PrefixMask.lean
+      - name: Exact rational masks and mutation
+        run: |
+          python3 prefix-mask-check.py
+          python3 -O prefix-mask-check.py
