@@ -135,11 +135,12 @@ theorem ownerCount_mul_le {N p : ℕ} (hp : p∈primesThrough N) :
   have hpos := hprime.pos
   have hdiv (m : ownerRow N p) : p ∣ m.val := by
     have hm := (Finset.mem_filter.mp m.property).2
-    rw [←hm]
-    exact Nat.minFac_dvd _
-  have hquot (m : ownerRow N p) : 1≤m.val/p ∧ m.val/p≤N/p := by
+    have hd : m.val.minFac ∣ m.val := Nat.minFac_dvd _
+    simpa only [hm] using hd
+  have hquot (m : ownerRow N p) : 1 ≤ m.val / p ∧ m.val / p ≤ N / p := by
     have hm := Finset.mem_Icc.mp (Finset.mem_filter.mp m.property).1
-    have hd := Nat.le_of_dvd (by omega : 0<m.val) (hdiv m)
+    have hmpos : 0 < m.val := by omega
+    have hd := Nat.le_of_dvd hmpos (hdiv m)
     exact ⟨(Nat.le_div_iff_mul_le hpos).2 (by simpa using hd),Nat.div_le_div_right hm.2⟩
   let q : ownerRow N p → Fin (N/p) := fun m ↦
     ⟨m.val/p-1,by have h := hquot m; omega⟩
@@ -152,7 +153,7 @@ theorem ownerCount_mul_le {N p : ℕ} (hp : p∈primesThrough N) :
     have hq : m.val/p=n.val/p := by omega
     apply Subtype.ext
     calc m.val = m.val/p*p := (Nat.div_mul_cancel (hdiv m)).symm
-      _ = n.val/p*p := by rw [hq]
+      _ = n.val / p * p := by rw [hq]
       _ = n.val := Nat.div_mul_cancel (hdiv n)
   have hcard := Fintype.card_le_of_injective q hi
   have hc : ownerCount N p≤N/p := by simpa [ownerCount] using hcard
@@ -172,8 +173,9 @@ theorem owner_group_sum (N : ℕ) (g : ℕ→ℝ) :
       have hi := Finset.mem_Icc.mp hm
       have hp : m.minFac∈primesThrough N := by
         have hpm := Nat.minFac_prime (by omega : m≠1)
-        exact Finset.mem_filter.mpr ⟨Finset.mem_Icc.mpr
-          ⟨hpm.two_le,(Nat.le_of_dvd (by omega : 0<m) (Nat.minFac_dvd m)).trans hi.2⟩,hpm⟩
+        have hmpos : 0 < m := by omega
+        have hle : m.minFac ≤ m := Nat.le_of_dvd hmpos (Nat.minFac_dvd m)
+        exact Finset.mem_filter.mpr ⟨Finset.mem_Icc.mpr ⟨hpm.two_le,hle.trans hi.2⟩,hpm⟩
       symm
       rw [Finset.sum_eq_single m.minFac]
       · simp
