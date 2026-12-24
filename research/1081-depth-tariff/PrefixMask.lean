@@ -924,7 +924,7 @@ theorem unanchored_proper_prefix_le_ledger_sub_quarter (N : ℕ) (hN : 4 ≤ N) 
         have hh := proper_minFac_spec (FCReference.Erdos460.translates_admissible false n) hm
         have hle : 2 ≤ a := by rw [he] at hh; omega
         exact FCReference.Erdos460.unanchored_proper_two_even
-          (Finset.mem_filter.mp ha).2 hle (he ▸ Nat.minFac_dvd _)
+          ha hle (he ▸ Nat.minFac_dvd _)
       · exact Or.inl he)
   let C := ∑ p ∈ P, 1/(L p:ℝ)
   have he : (∑ p ∈ P.erase 2, 1/(L p:ℝ)) = C-1/2 := by
@@ -941,7 +941,8 @@ theorem unanchored_proper_prefix_le_ledger_sub_quarter (N : ℕ) (hN : 4 ≤ N) 
         ext p
         simp only [Finset.mem_filter,Finset.mem_erase,allowed,hn,or_false]
         exact and_comm
-      rw [hf,he,if_neg hn,add_zero]
+      rw [hf,he]
+      simp [hn]
   have howners : (Finset.Icc 1 N).filter (fun n => n%2=0) = ownerRow N 2 := by
     ext n
     simp only [ownerRow,Finset.mem_filter,Finset.mem_Icc,Nat.minFac_eq_two_iff,
