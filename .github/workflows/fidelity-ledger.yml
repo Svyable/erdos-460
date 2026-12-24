@@ -65,6 +65,21 @@ jobs:
           PY
       - name: Extract closures and fingerprints
         run: lake env lean fidelity/LedgerExtract460.lean
+      - name: Print the extract (fingerprints and closures)
+        if: always()
+        run: |
+          python3 - <<'PY'
+          import json, pathlib
+          p = pathlib.Path("fidelity/extract460.json")
+          if p.exists():
+              e = json.loads(p.read_text())
+              print("missing:", e["missing"])
+              for n, c in sorted(e["constants"].items()):
+                  print("CONST", n, c["fingerprint"], c["kind"], c["module"], ",".join(c["deps"]))
+              for n, t in sorted(e["theorems"].items()):
+                  print("THM", n, "concl=" + ",".join(t["conclusion_closure"]),
+                        "hyp=" + ",".join(t["hypothesis_closure"]), "axioms=" + ",".join(t["axioms"]))
+          PY
       - uses: actions/upload-artifact@v4
         if: always()
         with:

@@ -59,18 +59,18 @@
    "decls": [
     {
      "decl": "Fidelity460.frozenRows",
-     "fingerprint": "PENDING"
+     "fingerprint": "0xa8338b603d16ed05"
     },
     {
      "decl": "Fidelity460.frozenTotals",
-     "fingerprint": "PENDING"
+     "fingerprint": "0xf3f3e7366277d789"
     }
    ]
   },
   {
    "id": "lowcount",
    "file": "fidelity/LowCountChecks460.lean",
-   "sha256": "PENDING",
+   "sha256": "42299f52d7f8dd5d4247e8724a97f06d1141be5fd680ee40235b60f9c5002d87",
    "content": "two hand-computed values of the counting function"
   }
  ],
@@ -78,7 +78,7 @@
   {
    "decl": "FCReference.Erdos460.greedyPrefix",
    "role": "source",
-   "fingerprint": "PENDING",
+   "fingerprint": "0x821f921174772ec9",
    "source": [
     "EP460",
     "FC460",
@@ -134,7 +134,7 @@
   {
    "decl": "FCReference.Erdos460.selected",
    "role": "source",
-   "fingerprint": "PENDING",
+   "fingerprint": "0xa32d4476ee9e7711",
    "source": [
     "EP460",
     "FC460"
@@ -173,7 +173,7 @@
   {
    "decl": "FCReference.Erdos460.Proper",
    "role": "source",
-   "fingerprint": "PENDING",
+   "fingerprint": "0x9c295df9de99b643",
    "source": [
     "EP460",
     "FC460"
@@ -224,7 +224,7 @@
   {
    "decl": "FCReference.Erdos460.Rough",
    "role": "source",
-   "fingerprint": "PENDING",
+   "fingerprint": "0x2213ec33ac584cfa",
    "source": [
     "EP460",
     "FC460"
@@ -262,7 +262,7 @@
   {
    "decl": "FCReference.Erdos460.totalSum",
    "role": "source",
-   "fingerprint": "PENDING",
+   "fingerprint": "0xec5088ba9caf4578",
    "source": [
     "EP460",
     "FC460"
@@ -296,7 +296,7 @@
   {
    "decl": "FCReference.Erdos460.properSum",
    "role": "source",
-   "fingerprint": "PENDING",
+   "fingerprint": "0x52c7513d69429a5a",
    "source": [
     "EP460",
     "FC460"
@@ -343,7 +343,7 @@
   {
    "decl": "FCReference.Erdos460.roughSum",
    "role": "source",
-   "fingerprint": "PENDING",
+   "fingerprint": "0xe221ddfad6cef1b8",
    "source": [
     "EP460",
     "FC460"
@@ -391,7 +391,7 @@
   {
    "decl": "Erdos460.DensityOne.lowCount",
    "role": "source",
-   "fingerprint": "PENDING",
+   "fingerprint": "0x43c99544c8593786",
    "source": [
     "DENSITY"
    ],
@@ -432,7 +432,34 @@
    "level": 3
   }
  ],
- "walls": [],
+ "walls": [
+  {
+   "decl": "FCReference.Erdos460.RoughTail.GoodScaleMassUnbounded",
+   "fingerprint": "PENDING",
+   "note": "#300 wall: eventually, good low band scales (band weight at least c/k) carry unbounded harmonic mass. Unproved; vacuous for c ≤ 0, content at c > 0.",
+   "witness": [
+    {
+     "decl": "FCReference.Erdos460.RoughTail.goodScaleMassUnbounded_of_nonpos",
+     "note": "control: for c ≤ 0 the predicate holds trivially, so the bridge's hypothesis 0 < c is where the content is"
+    }
+   ]
+  },
+  {
+   "decl": "FCReference.Erdos460.RoughTail.BandMassUnbounded",
+   "fingerprint": "PENDING",
+   "note": "#300 exact wall of the dyadic-band route: eventually some set of low band scales carries band weight at least M, for every M. Unproved."
+  },
+  {
+   "decl": "FCReference.Erdos460.RoughTail.bandWeight",
+   "fingerprint": "PENDING",
+   "note": "auxiliary to the walls: rough reciprocal mass in one dyadic band"
+  },
+  {
+   "decl": "FCReference.Erdos460.RoughTail.lowBandScales",
+   "fingerprint": "PENDING",
+   "note": "auxiliary to the walls: the range of low dyadic scales"
+  }
+ ],
  "theorems": [
   {
    "decl": "FCReference.Erdos460.erdos_460_parts_ii_neg",
@@ -548,7 +575,13 @@
     "FCReference.Erdos460.roughSum",
     "FCReference.Erdos460.selected"
    ],
-   "hypothesis_closure": [],
+   "hypothesis_closure": [
+    "FCReference.Erdos460.Proper",
+    "FCReference.Erdos460.Rough",
+    "FCReference.Erdos460.RoughTail.GoodScaleMassUnbounded",
+    "FCReference.Erdos460.RoughTail.bandWeight",
+    "FCReference.Erdos460.RoughTail.lowBandScales"
+   ],
    "trust": 3,
    "conditional": true,
    "landed": "#300 notes, tail/RoughLevBridge.lean"
@@ -563,7 +596,13 @@
     "FCReference.Erdos460.roughSum",
     "FCReference.Erdos460.selected"
    ],
-   "hypothesis_closure": [],
+   "hypothesis_closure": [
+    "FCReference.Erdos460.Proper",
+    "FCReference.Erdos460.Rough",
+    "FCReference.Erdos460.RoughTail.BandMassUnbounded",
+    "FCReference.Erdos460.RoughTail.bandWeight",
+    "FCReference.Erdos460.RoughTail.lowBandScales"
+   ],
    "trust": 3,
    "conditional": true
   }
