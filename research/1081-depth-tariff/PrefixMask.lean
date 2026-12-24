@@ -181,26 +181,9 @@ theorem prefix_coprime_congr {D n n' a c : ℕ}
     (hn : D < n) (hn' : D < n') (ha : a ≤ D) (hc : c < a)
     (hmask : ∀ p : ℕ, p.Prime → p ≤ D → n ≡ n' [MOD p]) :
     Nat.Coprime (n-a) (n-c) ↔ Nat.Coprime (n'-a) (n'-c) := by
-  have transfer (u v : ℕ) (hu : D < u) (hv : D < v)
-      (h : ∀ p : ℕ, p.Prime → p ≤ D → u ≡ v [MOD p])
-      (hbad : ¬ Nat.Coprime (u-a) (u-c)) :
-      ¬ Nat.Coprime (v-a) (v-c) := by
-    obtain ⟨p,hp,hpa,hpc⟩ := Nat.Prime.not_coprime_iff_dvd.mp hbad
-    have hd : p ∣ a-c := by
-      have hh := Nat.dvd_sub hpc hpa
-      rwa [show u-c-(u-a)=a-c by omega] at hh
-    have hpd : p ≤ D := (Nat.le_of_dvd (by omega : 0 < a-c) hd).trans (by omega)
-    have h1 := Nat.ModEq.sub_right (show a ≤ u by omega) (show a ≤ v by omega) (h p hp hpd)
-    have h2 := Nat.ModEq.sub_right (show c ≤ u by omega) (show c ≤ v by omega) (h p hp hpd)
-    exact Nat.Prime.not_coprime_iff_dvd.mpr
-      ⟨p,hp,(h1.dvd_iff (dvd_refl p)).mp hpa,(h2.dvd_iff (dvd_refl p)).mp hpc⟩
-  constructor
-  · intro h
-    by_contra hbad
-    exact transfer n' n hn' hn (fun p hp hpd => (hmask p hp hpd).symm) hbad h
-  · intro h
-    by_contra hbad
-    exact transfer n n' hn hn' hmask hbad h
+  exact _root_.Erdos460.coprime_offsets_of_pattern hn hn' hc ha
+    (fun p t hp hpd ht => (Nat.ModEq.sub_right (show t ≤ n by omega)
+      (show t ≤ n' by omega) (hmask p hp hpd)).dvd_iff (dvd_refl p))
 
 /-- Exact prefix state transport from common residues. -/
 theorem prefix_eq_of_small_prime_residues (b : Bool) {D n n' : ℕ}
@@ -391,3 +374,147 @@ theorem high_proper_mean_le (N J : ℕ) (hN : 4 ≤ N)
 end Erdos460.PrefixMask
 #print axioms Erdos460.PrefixMask.proper_prefix_le_masked_budgets
 #print axioms Erdos460.PrefixMask.high_proper_mean_le
+
+namespace FCReference.Erdos460
+
+theorem mem_prefix_iff_of_le (b : Bool) (n : ℕ) {a D t : ℕ}
+    (ha : a ≤ D) (hDt : D ≤ t) :
+    a ∈ greedyPrefix b n t ↔ a ∈ greedyPrefix b n D := by
+  classical
+  constructor
+  · induction t with
+    | zero =>
+      have h : D = 0 := by omega
+      subst D
+      exact fun h => h
+    | succ t ih =>
+      intro h
+      by_cases he : D = t+1
+      · subst D
+        exact h
+      · have hD : D ≤ t := by omega
+        apply ih hD
+        rw [greedyPrefix] at h
+        split at h
+        · rcases Finset.mem_insert.mp h with he'|hm
+          · omega
+          · exact hm
+        · exact h
+  · exact prefix_subset_of_le b n hDt
+
+/-- The finite prefix function is exactly the truncation of FC's selected
+proper offsets, not a different evaluation of the first D candidates. -/
+theorem finiteProperPrefix_eq_truncated (b : Bool) {n D : ℕ} (hn : D < n) :
+    finiteProperPrefix b n D =
+      ∑ a ∈ ((selected b n).filter (Proper n)).filter (fun a => a ≤ D),
+        1/(a:ℝ) := by
+  classical
+  unfold finiteProperPrefix
+  have hs : (greedyPrefix b n D).filter (fun a => 0 < a ∧ Proper n a) =
+      ((selected b n).filter (Proper n)).filter (fun a => a ≤ D) := by
+    ext a
+    simp only [Finset.mem_filter,selected]
+    constructor
+    · rintro ⟨ha,hpos,hprop⟩
+      have haD := prefix_elem_le b n D a ha
+      exact ⟨⟨⟨prefix_subset_of_le b n (by omega) ha, hpos,by omega⟩,hprop⟩,haD⟩
+    · rintro ⟨⟨⟨ha,hpos,_⟩,hp⟩,haD⟩
+      exact ⟨(mem_prefix_iff_of_le b n haD (by omega)).mp ha,hpos,hp⟩
+  rw [hs]
+
+/-- A factorial wheel is sufficient for every finite cutoff. -/
+theorem finiteProperPrefix_factorial_period (b : Bool) {n D : ℕ} (hn : D < n) :
+    finiteProperPrefix b (n+D.factorial) D = finiteProperPrefix b n D := by
+  apply finiteProperPrefix_wheel b (M := D.factorial) (by omega) hn
+  · intro p hp hpd
+    exact hp.dvd_factorial.mpr hpd
+  · simp [Nat.ModEq, Nat.add_mod]
+
+end FCReference.Erdos460
+#print axioms FCReference.Erdos460.finiteProperPrefix_eq_truncated
+#print axioms FCReference.Erdos460.finiteProperPrefix_factorial_period
+
+namespace Erdos460.PrefixMask
+open ElementaryCharge CutoffOptimizer ElementaryDyadic ElementaryTail SvyableDepthTariff
+
+def lateTerms (n D : ℕ) (A : Finset ℕ) : Finset ℕ :=
+  (A \ roughSet n).filter (fun m => D < n-m)
+
+theorem late_low_weight_le (n D J : ℕ) (A : Finset ℕ) (hA : Admissible n A) :
+    weight n ((lateTerms n D A).filter (fun m => ¬ J < bandLevel m.minFac)) ≤
+      (bandBase (J+1):ℝ)/((D:ℝ)+1) := by
+  classical
+  let S := (lateTerms n D A).filter (fun m => ¬ J < bandLevel m.minFac)
+  have hprop : ∀ m ∈ S, m ∈ A \ roughSet n := by
+    intro m hm
+    exact (Finset.mem_filter.mp (Finset.mem_filter.mp hm).1).1
+  have hsub : S.image Nat.minFac ⊆ Finset.range (bandBase (J+1)) := by
+    intro p hp
+    obtain ⟨m,hm,rfl⟩ := Finset.mem_image.mp hp
+    have hs := proper_minFac_spec hA (hprop m hm)
+    have hnot := (Finset.mem_filter.mp hm).2
+    exact Finset.mem_range.mpr (lt_of_not_ge (fun hh =>
+      hnot ((bandLevel_gt_iff m.minFac J hs.2.2.1.two_le).mpr hh)))
+  have hi : Set.InjOn Nat.minFac S := by
+    intro x hx y hy he
+    exact minFac_injOn_proper hA (hprop x hx) (hprop y hy) he
+  have hcard : S.card ≤ bandBase (J+1) := by
+    have hh := Finset.card_le_card hsub
+    rwa [Finset.card_image_of_injOn hi,Finset.card_range] at hh
+  calc
+    weight n S ≤ ∑ _m ∈ S, 1/((D:ℝ)+1) := by
+      unfold weight
+      apply Finset.sum_le_sum
+      intro m hm
+      have hd := (Finset.mem_filter.mp (Finset.mem_filter.mp hm).1).2
+      apply one_div_le_one_div_of_le (by positivity)
+      exact_mod_cast (show D+1 ≤ n-m by omega)
+    _ = (S.card:ℝ)/((D:ℝ)+1) := by simp [Finset.sum_const,nsmul_eq_mul,div_eq_mul_inv]
+    _ ≤ _ := div_le_div_of_nonneg_right (by exact_mod_cast hcard) (by positivity)
+
+theorem late_weight_le_high_add_low (n D J : ℕ) (A : Finset ℕ) (hA : Admissible n A) :
+    weight n (lateTerms n D A) ≤ properWeight n (highTerms J A) +
+      (bandBase (J+1):ℝ)/((D:ℝ)+1) := by
+  classical
+  let T := lateTerms n D A
+  have hhigh : (T.filter (fun m => J < bandLevel m.minFac)) ⊆ highTerms J A \ roughSet n := by
+    intro m hm
+    have hh := Finset.mem_filter.mp hm
+    have hprop := Finset.mem_sdiff.mp (Finset.mem_filter.mp hh.1).1
+    exact Finset.mem_sdiff.mpr ⟨Finset.mem_filter.mpr ⟨hprop.1,hh.2⟩,hprop.2⟩
+  have h1 : weight n (T.filter (fun m => J < bandLevel m.minFac)) ≤
+      properWeight n (highTerms J A) := by
+    unfold weight properWeight
+    exact Finset.sum_le_sum_of_subset_of_nonneg hhigh (fun _ _ _ => by positivity)
+  have h2 := late_low_weight_le n D J A hA
+  have hsplit : weight n T =
+      weight n (T.filter (fun m => J < bandLevel m.minFac)) +
+      weight n (T.filter (fun m => ¬ J < bandLevel m.minFac)) := by
+    unfold weight
+    exact (Finset.sum_filter_add_sum_filter_not T (fun m => J < bandLevel m.minFac)
+      (fun m => 1/((n-m:ℕ):ℝ))).symm
+  change _ ≤ _ at h2
+  linarith only [hsplit,h1,h2]
+
+/-- Two independently controllable errors: a high prime-label budget and
+the price of the late offset when its label lies below that band. -/
+theorem late_proper_mean_le (N D J : ℕ) (hN : 4 ≤ N)
+    (A : ℕ → Finset ℕ) (hA : ∀ n, Admissible n (A n)) :
+    (∑ n ∈ Finset.Icc 1 N, weight n (lateTerms n D (A n))) ≤
+      (N:ℝ)*(((2+2*roughBandConstant*((J:ℝ)+2))*(1/2:ℝ)^J) +
+        (bandBase (J+1):ℝ)/((D:ℝ)+1)) := by
+  have hh := high_proper_mean_le N J hN A hA
+  calc
+    _ ≤ ∑ n ∈ Finset.Icc 1 N, (properWeight n (highTerms J (A n)) +
+        (bandBase (J+1):ℝ)/((D:ℝ)+1)) :=
+      Finset.sum_le_sum (fun n _ => late_weight_le_high_add_low n D J (A n) (hA n))
+    _ = (∑ n ∈ Finset.Icc 1 N, properWeight n (highTerms J (A n))) +
+        (N:ℝ)*((bandBase (J+1):ℝ)/((D:ℝ)+1)) := by
+      rw [Finset.sum_add_distrib]
+      simp [Finset.sum_const,nsmul_eq_mul]
+    _ ≤ _ := by linarith only [hh]
+
+end Erdos460.PrefixMask
+#print axioms Erdos460.PrefixMask.late_low_weight_le
+#print axioms Erdos460.PrefixMask.late_weight_le_high_add_low
+#print axioms Erdos460.PrefixMask.late_proper_mean_le
