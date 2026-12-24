@@ -167,3 +167,8 @@ roots = ["DensityOneUnconditional"]
 name = "RoughDensityOne"
 srcDir = "roughdensity"
 roots = ["RoughDensityOne"]
+
+[[lean_lib]]
+name = "PrimeFloor"
+srcDir = "research"
+roots = ["PrimeFloor"]
