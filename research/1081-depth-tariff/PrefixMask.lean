@@ -525,6 +525,7 @@ end Erdos460.PrefixMask
 
 
 open Filter
+open scoped Topology
 namespace FCReference.Erdos460
 
 /-- The omitted actual proper offsets are precisely the translated late terms. -/
@@ -593,7 +594,7 @@ theorem actualProperMean_sub_truncated (b : Bool) (D N : ℕ) :
   simp_rw [properSum_sub_truncated]
 
 open _root_.Erdos460.ElementaryDyadic _root_.Erdos460.ElementaryTail
-open _root_.Erdos460.SvyableDepthTariff
+open _root_.SvyableDepthTariff
 
 theorem actualProperMean_dist_truncated (b : Bool) (D J N : ℕ) (hN : 4 ≤ N) :
     dist (actualProperMean b N) (truncatedProperMean b D N) ≤
@@ -620,20 +621,134 @@ theorem converges_of_uniform_eventual_approximation (u : ℕ → ℝ) (v : ℕ �
   intro ε hε
   obtain ⟨D,N,hN⟩ := ha (ε/3) (by positivity)
   obtain ⟨c,hc⟩ := hv D
-  have hC := (Metric.cauchySeq_iff.mp (hc.cauchySeq)) (ε/3) (by positivity)
-  obtain ⟨M,hM⟩ := hC
+  obtain ⟨M,hM⟩ := Metric.tendsto_atTop.mp hc (ε/6) (by positivity)
   refine ⟨max N M,?_⟩
   intro m hm n hn
   have h₁ := hN m ((le_max_left _ _).trans hm)
-  have h₂ := hM m ((le_max_right _ _).trans hm) n ((le_max_right _ _).trans hn)
+  have hmC := hM m ((le_max_right _ _).trans hm)
+  have hnC := hM n ((le_max_right _ _).trans hn)
+  have h₂ := dist_triangle (v D m) c (v D n)
+  rw [dist_comm c (v D n)] at h₂
   have h₃ := hN n ((le_max_left _ _).trans hn)
   have h₄ := dist_triangle (u m) (v D m) (u n)
   have h₅ := dist_triangle (v D m) (v D n) (u n)
   rw [dist_comm (v D n) (u n)] at h₅
-  linarith only [h₁,h₂,h₃,h₄,h₅]
+  linarith only [h₁,h₂,h₃,h₄,h₅,hmC,hnC]
 
 end FCReference.Erdos460
 #print axioms FCReference.Erdos460.properSum_sub_truncated
 #print axioms FCReference.Erdos460.actualProperMean_sub_truncated
 #print axioms FCReference.Erdos460.actualProperMean_dist_truncated
 #print axioms FCReference.Erdos460.converges_of_uniform_eventual_approximation
+
+
+open Filter
+open scoped Topology
+namespace FCReference.Erdos460
+
+/-- A real sequence periodic after a finite prefix has a Cesàro limit. -/
+theorem rangeMean_tendsto_of_eventually_periodic (f : ℕ → ℝ) (K P : ℕ)
+    (hP : 0 < P) (hf : ∀ n ≥ K, f (n+P) = f n) :
+    ∃ μ : ℝ, Tendsto (fun N : ℕ => (∑ n ∈ Finset.range N, f n)/(N:ℝ)) atTop (𝓝 μ) := by
+  let A := ∑ i ∈ Finset.range P, f (K+i)
+  let μ := A/(P:ℝ)
+  let E := fun n : ℕ => (∑ i ∈ Finset.range (K+n), f i) - ((K+n:ℕ):ℝ)*μ
+  have hP' : (P:ℝ) ≠ 0 := by exact_mod_cast hP.ne'
+  have hmul : (P:ℝ)*μ = A := by
+    dsimp [μ]
+    rw [mul_comm,div_mul_cancel₀ _ hP']
+  have hp : Function.Periodic E P := by
+    intro n
+    have h1 : (∑ i ∈ Finset.range (K+P+n), f i) =
+        (∑ i ∈ Finset.range (K+P), f i) + ∑ i ∈ Finset.range n, f (K+P+i) := by
+      rw [Finset.sum_range_add]
+    have h2 : (∑ i ∈ Finset.range (K+P), f i) =
+        (∑ i ∈ Finset.range K, f i) + A := by
+      dsimp [A]
+      rw [Finset.sum_range_add]
+    have h3 : (∑ i ∈ Finset.range (K+n), f i) =
+        (∑ i ∈ Finset.range K, f i) + ∑ i ∈ Finset.range n, f (K+i) := by
+      rw [Finset.sum_range_add]
+    have h4 : (∑ i ∈ Finset.range n, f (K+P+i)) =
+        ∑ i ∈ Finset.range n, f (K+i) := by
+      apply Finset.sum_congr rfl
+      intro i _
+      rw [show K+P+i=K+i+P by omega,hf _ (by omega)]
+    dsimp [E]
+    rw [show K+(n+P)=K+P+n by omega,h1,h2,h3,h4]
+    push_cast
+    linarith only [hmul]
+  let B := ∑ i ∈ Finset.range P, |E i|
+  have hb (n : ℕ) : |E n| ≤ B := by
+    rw [←hp.map_mod_nat n]
+    exact Finset.single_le_sum (fun _ _ => abs_nonneg _) (Finset.mem_range.mpr (Nat.mod_lt _ hP))
+  refine ⟨μ,Metric.tendsto_atTop.2 ?_⟩
+  intro ε hε
+  obtain ⟨M,hM⟩ := exists_nat_gt (B/ε)
+  refine ⟨max (K+1) M,?_⟩
+  intro n hn
+  have hk : K ≤ n := by omega
+  have hnpos : 0 < (n:ℝ) := by exact_mod_cast (show 0 < n by omega)
+  have hbound : |(∑ i ∈ Finset.range n, f i) - (n:ℝ)*μ| ≤ B := by
+    have h := hb (n-K)
+    dsimp [E] at h
+    rwa [show K+(n-K)=n by omega] at h
+  have hMn : (M:ℝ) ≤ n := by exact_mod_cast (show M ≤ n by omega)
+  have hh : B < ε*(n:ℝ) := by
+    have ht := (div_lt_iff₀ hε).mp (hM.trans_le hMn)
+    simpa [mul_comm] using ht
+  rw [Real.dist_eq,show (∑ i ∈ Finset.range n, f i)/(n:ℝ) - μ =
+     ((∑ i ∈ Finset.range n, f i)-(n:ℝ)*μ)/(n:ℝ) by
+      field_simp [hnpos.ne']]
+  rw [abs_div,abs_of_pos hnpos]
+  exact (div_lt_iff₀ hnpos).2 (hbound.trans_lt hh)
+
+/-- The actual truncation has a Cesàro limit for each finite offset cutoff. -/
+theorem truncatedProperMean_tendsto (b : Bool) (D : ℕ) :
+    ∃ μ : ℝ, Tendsto (truncatedProperMean b D) atTop (𝓝 μ) := by
+  obtain ⟨μ,hμ⟩ := rangeMean_tendsto_of_eventually_periodic
+    (fun n => truncatedProperSum b (n+1) D) D D.factorial (Nat.factorial_pos _)
+    (by
+      intro n hn
+      have h : D < n+1 := by omega
+      have h' : D < n+1+D.factorial := by omega
+      rw [show n+D.factorial+1=n+1+D.factorial by omega,
+        ←finiteProperPrefix_eq_truncated b h',←finiteProperPrefix_eq_truncated b h,
+        finiteProperPrefix_factorial_period b h])
+  refine ⟨μ,?_⟩
+  have heq : truncatedProperMean b D =
+      fun N : ℕ => (∑ n ∈ Finset.range N, truncatedProperSum b (n+1) D)/(N:ℝ) := by
+    funext N
+    unfold truncatedProperMean
+    have hs : Finset.Icc 1 N = Finset.Ico 1 (N+1) := by
+      ext n
+      simp only [Finset.mem_Icc,Finset.mem_Ico]
+      omega
+    rw [hs,Finset.sum_Ico_eq_sum_range]
+    simp [Nat.add_comm]
+  rwa [heq]
+
+open _root_.Erdos460.ElementaryDyadic _root_.Erdos460.ElementaryTail
+open _root_.SvyableDepthTariff
+
+/-- The actual proper reciprocal arithmetic mean exists under either zero convention. -/
+theorem actualProperMean_converges (b : Bool) :
+    ∃ μ : ℝ, Tendsto (actualProperMean b) atTop (𝓝 μ) := by
+  apply converges_of_uniform_eventual_approximation (actualProperMean b) (truncatedProperMean b)
+    (truncatedProperMean_tendsto b)
+  intro ε hε
+  obtain ⟨J,_,hhi⟩ := _root_.Erdos460.CutoffOptimizer.exists_small_tail_at (ε/3) (by positivity)
+  obtain ⟨D,hD⟩ := exists_nat_gt ((bandBase (J+1):ℝ)/(ε/2))
+  have hlow : (bandBase (J+1):ℝ)/((D:ℝ)+1) < ε/2 := by
+    apply (div_lt_iff₀ (by positivity : 0 < (D:ℝ)+1)).2
+    have hh := (div_lt_iff₀ (show 0 < ε/2 by positivity)).mp hD
+    linarith only [hh,hε]
+  refine ⟨D,4,?_⟩
+  intro N hN
+  have h := actualProperMean_dist_truncated b D J N hN
+  linarith only [h,hhi,hlow]
+
+end FCReference.Erdos460
+#print axioms FCReference.Erdos460.rangeMean_tendsto_of_eventually_periodic
+#print axioms FCReference.Erdos460.truncatedProperMean_tendsto
+#print axioms FCReference.Erdos460.actualProperMean_converges
