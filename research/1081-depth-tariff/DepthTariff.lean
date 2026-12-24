@@ -318,8 +318,149 @@ example (H : ℝ) (hH : 0 < H) :
     _ < Real.exp 0 := Real.exp_lt_exp.mpr (by linarith)
     _ = 1 := Real.exp_zero
 
+/-- Mangoldt divisor mirror: a hereditary family need not be squarefree. -/
+theorem card_hereditary_le
+    {X : ℝ} (hX : 4 ≤ X) (ℱ : Finset ℕ)
+    (hℱ_sub : ∀ n ∈ ℱ, 1 ≤ n ∧ n ≤ ⌊X⌋₊)
+    (hℱ_hered : ∀ n ∈ ℱ, ∀ q ∈ n.divisors, n / q ∈ ℱ) :
+    (ℱ.card : ℝ) ≤
+      Real.sqrt X + 2 * (Real.log 4 + 4) * (X / Real.log X) * ∑ m ∈ ℱ, (m : ℝ)⁻¹ := by
+  have hX_pos : (0 : ℝ) < X := by linarith
+  have hlogX_pos : 0 < Real.log X := Real.log_pos (by linarith)
+  let ℱ_le := ℱ.filter (fun n : ℕ => (n : ℝ) ≤ Real.sqrt X)
+  let ℱ_gt := ℱ.filter (fun n : ℕ => ¬ (n : ℝ) ≤ Real.sqrt X)
+  have hcard_split : (ℱ.card : ℝ) = (ℱ_le.card : ℝ) + (ℱ_gt.card : ℝ) := by
+    have hcard_nat : ℱ_le.card + ℱ_gt.card = ℱ.card := by
+      have hunion : ℱ_le ∪ ℱ_gt = ℱ := by
+        ext n
+        by_cases h : (n : ℝ) ≤ Real.sqrt X
+        · simp [ℱ_le, ℱ_gt, h]
+        · simp [ℱ_le, ℱ_gt, h, not_le.mp h]
+      have hdisj : Disjoint ℱ_le ℱ_gt := by
+        rw [Finset.disjoint_left]
+        intro n h1 h2
+        exact (Finset.mem_filter.mp h2).2 (Finset.mem_filter.mp h1).2
+      rw [← Finset.card_union_of_disjoint hdisj, hunion]
+    exact_mod_cast hcard_nat.symm
+  have hle_bound : (ℱ_le.card : ℝ) ≤ Real.sqrt X := by
+    have hsub : ℱ_le ⊆ Finset.Icc 1 ⌊Real.sqrt X⌋₊ := by
+      intro n hn
+      have hnℱ : n ∈ ℱ := (Finset.mem_filter.mp hn).1
+      have hnsq : (n : ℝ) ≤ Real.sqrt X := (Finset.mem_filter.mp hn).2
+      refine Finset.mem_Icc.mpr ⟨(hℱ_sub n hnℱ).1, ?_⟩
+      exact (Nat.le_floor_iff (Real.sqrt_nonneg X)).mpr hnsq
+    calc
+      (ℱ_le.card : ℝ) ≤ ((Finset.Icc 1 ⌊Real.sqrt X⌋₊).card : ℝ) :=
+        Nat.cast_le.mpr (Finset.card_le_card hsub)
+      _ = (⌊Real.sqrt X⌋₊ : ℝ) := by simp [Nat.card_Icc]
+      _ ≤ Real.sqrt X := Nat.floor_le (Real.sqrt_nonneg X)
+  have hgt_weighted :
+      (ℱ_gt.card : ℝ) * ((1 / 2 : ℝ) * Real.log X) ≤
+        ∑ n ∈ ℱ, ∑ q ∈ n.divisors, ArithmeticFunction.vonMangoldt q := by
+    calc
+      (ℱ_gt.card : ℝ) * ((1 / 2 : ℝ) * Real.log X)
+          = ∑ _n ∈ ℱ_gt, ((1 / 2 : ℝ) * Real.log X) := by
+        rw [Finset.sum_const, nsmul_eq_mul]
+      _ ≤ ∑ n ∈ ℱ_gt, ∑ q ∈ n.divisors, ArithmeticFunction.vonMangoldt q := by
+        refine Finset.sum_le_sum fun n hn => ?_
+        have hngt : Real.sqrt X < (n : ℝ) := not_le.mp (Finset.mem_filter.mp hn).2
+        have hlog_eq : Real.log (n : ℝ) = ∑ q ∈ n.divisors,
+            ArithmeticFunction.vonMangoldt q := ArithmeticFunction.vonMangoldt_sum.symm
+        have hhalf_log : (1 / 2 : ℝ) * Real.log X = Real.log (Real.sqrt X) := by
+          rw [Real.log_sqrt hX_pos.le]; ring
+        rw [← hlog_eq, hhalf_log]
+        exact Real.log_le_log (Real.sqrt_pos.mpr hX_pos) hngt.le
+      _ ≤ ∑ n ∈ ℱ, ∑ q ∈ n.divisors, ArithmeticFunction.vonMangoldt q := by
+        refine Finset.sum_le_sum_of_subset_of_nonneg (Finset.filter_subset _ _) fun n _ _ => ?_
+        exact Finset.sum_nonneg fun _ _ => ArithmeticFunction.vonMangoldt_nonneg
+  have hreindex :
+      ∑ n ∈ ℱ, ∑ q ∈ n.divisors, ArithmeticFunction.vonMangoldt q ≤
+        (Real.log 4 + 4) * X * ∑ m ∈ ℱ, (m : ℝ)⁻¹ := by
+    let S₁ : Finset (Σ _ : ℕ, ℕ) := ℱ.sigma (fun n => n.divisors)
+    let S₂ : Finset (Σ _ : ℕ, ℕ) :=
+      ℱ.sigma (fun m => Finset.Ioc 0 ⌊X / (m : ℝ)⌋₊)
+    let f : (Σ _ : ℕ, ℕ) → (Σ _ : ℕ, ℕ) := fun p => ⟨p.1 / p.2, p.2⟩
+    have hf_maps : ∀ p ∈ S₁, f p ∈ S₂ := by
+      intro p hp
+      rcases p with ⟨n, q⟩
+      rw [Finset.mem_sigma] at hp
+      have hq_pos : 0 < q := Nat.pos_of_mem_divisors hp.2
+      have hq_dvd : q ∣ n := Nat.dvd_of_mem_divisors hp.2
+      have hmℱ : n / q ∈ ℱ := hℱ_hered n hp.1 q hp.2
+      have hm_pos : (0 : ℝ) < ((n / q : ℕ) : ℝ) := by
+        exact_mod_cast (show 0 < n / q by have := (hℱ_sub (n / q) hmℱ).1; omega)
+      have hmul_eq : (n / q) * q = n := Nat.div_mul_cancel hq_dvd
+      have hn_le_X : (n : ℝ) ≤ X :=
+        (Nat.cast_le.mpr (hℱ_sub n hp.1).2).trans (Nat.floor_le hX_pos.le)
+      have hq_le : (q : ℝ) ≤ X / ((n / q : ℕ) : ℝ) := by
+        rw [le_div_iff₀ hm_pos, mul_comm]
+        have hcast : ((n / q : ℕ) : ℝ) * (q : ℝ) = (n : ℝ) := by exact_mod_cast hmul_eq
+        linarith
+      rw [Finset.mem_sigma, Finset.mem_Ioc]
+      exact ⟨hmℱ, hq_pos, (Nat.le_floor_iff (by positivity)).mpr hq_le⟩
+    have hf_inj : Set.InjOn f (S₁ : Set (Σ _ : ℕ, ℕ)) := by
+      intro p₁ hp₁ p₂ hp₂ heq
+      rcases p₁ with ⟨n₁, q₁⟩
+      rcases p₂ with ⟨n₂, q₂⟩
+      rw [Finset.mem_coe, Finset.mem_sigma] at hp₁ hp₂
+      have hq_eq : q₁ = q₂ := by
+        have := congrArg Sigma.snd heq
+        simpa [f] using this
+      have hdiv_eq : n₁ / q₁ = n₂ / q₂ := by
+        have := congrArg Sigma.fst heq
+        simpa [f] using this
+      subst hq_eq
+      have h1 : n₁ / q₁ * q₁ = n₁ := Nat.div_mul_cancel (Nat.dvd_of_mem_divisors hp₁.2)
+      have h2 : n₂ / q₁ * q₁ = n₂ := Nat.div_mul_cancel (Nat.dvd_of_mem_divisors hp₂.2)
+      have hn_eq : n₁ = n₂ := by rw [← h1, ← h2, hdiv_eq]
+      subst hn_eq
+      rfl
+    have hsum1 :
+        ∑ n ∈ ℱ, ∑ q ∈ n.divisors, ArithmeticFunction.vonMangoldt q =
+          ∑ p ∈ S₁, ArithmeticFunction.vonMangoldt p.2 :=
+      (Finset.sum_sigma ℱ (fun n => n.divisors) (fun p => ArithmeticFunction.vonMangoldt p.2)).symm
+    have hsum2 :
+        ∑ p ∈ S₂, ArithmeticFunction.vonMangoldt p.2 =
+          ∑ m ∈ ℱ, Chebyshev.psi (X / (m : ℝ)) := by
+      rw [Finset.sum_sigma]
+      rfl
+    have hstep_img : ∑ p ∈ S₁, ArithmeticFunction.vonMangoldt p.2 ≤ ∑ p ∈ S₂, ArithmeticFunction.vonMangoldt p.2 := by
+      have himg_sub : S₁.image f ⊆ S₂ := Finset.image_subset_iff.mpr hf_maps
+      calc
+        ∑ p ∈ S₁, ArithmeticFunction.vonMangoldt p.2
+            = ∑ p ∈ S₁, ArithmeticFunction.vonMangoldt (f p).2 := rfl
+        _ = ∑ y ∈ S₁.image f, ArithmeticFunction.vonMangoldt y.2 :=
+          (Finset.sum_image (f := fun y : (Σ _ : ℕ, ℕ) => ArithmeticFunction.vonMangoldt y.2) hf_inj).symm
+        _ ≤ ∑ y ∈ S₂, ArithmeticFunction.vonMangoldt y.2 := by
+          refine Finset.sum_le_sum_of_subset_of_nonneg himg_sub fun _ _ _ => ?_
+          exact ArithmeticFunction.vonMangoldt_nonneg
+    calc
+      ∑ n ∈ ℱ, ∑ q ∈ n.divisors, ArithmeticFunction.vonMangoldt q
+          ≤ ∑ m ∈ ℱ, Chebyshev.psi (X / (m : ℝ)) := by
+        rw [hsum1, ← hsum2]; exact hstep_img
+      _ ≤ ∑ m ∈ ℱ, (Real.log 4 + 4) * (X / (m : ℝ)) := by
+        refine Finset.sum_le_sum fun m _ =>
+          Chebyshev.psi_le_const_mul_self (by positivity)
+      _ = (Real.log 4 + 4) * X * ∑ m ∈ ℱ, (m : ℝ)⁻¹ := by
+        rw [Finset.mul_sum]
+        refine Finset.sum_congr rfl fun m _ => by ring
+  have hgt_bound :
+      (ℱ_gt.card : ℝ) ≤ 2 * (Real.log 4 + 4) * (X / Real.log X) * ∑ m ∈ ℱ, (m : ℝ)⁻¹ := by
+    have hcomb := hgt_weighted.trans hreindex
+    have hhalf_pos : 0 < (1 / 2 : ℝ) * Real.log X := by positivity
+    rw [← le_div_iff₀ hhalf_pos] at hcomb
+    calc
+      (ℱ_gt.card : ℝ) ≤ (Real.log 4 + 4) * X * (∑ m ∈ ℱ, (m : ℝ)⁻¹) / ((1 / 2 : ℝ) * Real.log X) :=
+        hcomb
+      _ = 2 * (Real.log 4 + 4) * (X / Real.log X) * ∑ m ∈ ℱ, (m : ℝ)⁻¹ := by ring
+  linarith
+
+
+
 end SvyableDepthTariff
 
 #print axioms SvyableDepthTariff.card_hereditary_sqf_le
 #print axioms SvyableDepthTariff.shallow_reciprocal_tilt
 #print axioms SvyableDepthTariff.shallow_card_tilt
+
+#print axioms SvyableDepthTariff.card_hereditary_le
