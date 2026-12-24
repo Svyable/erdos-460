@@ -206,16 +206,17 @@ theorem shallow_reciprocal_tilt (P E : Set ℕ) (hP : ∀ q ∈ P, q.Prime)
     split_ifs <;> positivity
   have hmaps : ∀ m ∈ F, m.primeFactors ∈ Q.powerset := by
     intro m hm
-    rw [Finset.mem_filter] at hm
+    have hmF := hm
+    simp only [F, shallow, Finset.mem_filter] at hm
     apply Finset.mem_powerset.mpr
     intro q hq
     have hqP := hm.2.2.1 q hq
-    have hqle := Nat.le_of_dvd (show 0 < m from (hF m (Finset.mem_filter.mpr hm)).1)
+    have hqle := Nat.le_of_dvd (show 0 < m from (hF m hmF).1)
       (Nat.dvd_of_mem_primeFactors hq)
     exact Finset.mem_filter.mpr ⟨Finset.mem_Icc.mpr
       ⟨(hP q hqP).pos, hqle.trans (Finset.mem_Icc.mp hm.1).2⟩, hqP⟩
   have hinj : Set.InjOn Nat.primeFactors (F : Set ℕ) := by
-    intro m n hm hn he
+    intro m hm n hn he
     rw [← Nat.prod_primeFactors_of_squarefree (hF m hm).2.2,
       ← Nat.prod_primeFactors_of_squarefree (hF n hn).2.2, he]
   have hterm : ∀ m ∈ F, ∏ q ∈ m.primeFactors, w q =
@@ -237,8 +238,16 @@ theorem shallow_reciprocal_tilt (P E : Set ℕ) (hP : ∀ q ∈ P, q.Prime)
     intro m hm
     rw [hterm m hm]
     have hdepth := (Finset.mem_filter.mp hm).2.2.2
-    exact mul_le_mul_of_nonneg_right
-      (pow_le_pow_right_of_le_one ht0.le ht1 hdepth) (by positivity)
+    have hpow : t^M ≤ t^(m.primeFactors.filter (· ∈ E)).card := by
+      have hrest := pow_le_one₀ ht0.le ht1 (M-(m.primeFactors.filter (· ∈ E)).card)
+      calc
+        _ = t^(m.primeFactors.filter (· ∈ E)).card *
+            t^(M-(m.primeFactors.filter (· ∈ E)).card) := by
+          rw [← pow_add, Nat.add_sub_of_le hdepth]
+        _ ≤ t^(m.primeFactors.filter (· ∈ E)).card * 1 :=
+          mul_le_mul_of_nonneg_left hrest (by positivity)
+        _ = _ := mul_one _
+    exact mul_le_mul_of_nonneg_right hpow (by positivity)
   have hsum : ∑ q ∈ Q, w q = harmonic Q -
       (1-t)*harmonic (Q.filter (· ∈ E)) := by
     unfold harmonic
@@ -259,7 +268,7 @@ theorem shallow_reciprocal_tilt (P E : Set ℕ) (hP : ∀ q ∈ P, q.Prime)
           fun A _ _ => Finset.prod_nonneg (fun q _ => hw q)
       _ = ∏ q ∈ Q, (1+w q) := (Finset.prod_one_add Q).symm
       _ ≤ Real.exp (∑ q ∈ Q, w q) :=
-        Real.prod_one_add_le_exp_sum Q (fun q _ => hw q)
+        Real.prod_one_add_le_exp_sum Q hw
       _ = _ := by rw [hsum]
   apply (le_div_iff₀ (pow_pos ht0 _)).mpr
   simpa [F, Q, mul_comm] using htotal
@@ -279,7 +288,7 @@ theorem shallow_card_tilt (P E : Set ℕ) (hP : ∀ q ∈ P, q.Prime)
     exact ⟨(Finset.mem_Icc.mp hI).1, (Finset.mem_Icc.mp hI).2, hsq⟩
   have hhered : ∀ n ∈ F, ∀ q ∈ n.primeFactors, n/q ∈ F := by
     intro n hn q hq
-    rw [Finset.mem_filter, Finset.mem_Icc] at hn ⊢
+    simp only [F, shallow, Finset.mem_filter, Finset.mem_Icc] at hn ⊢
     have hqd := Nat.dvd_of_mem_primeFactors hq
     have hdd := Nat.div_dvd_of_dvd hqd
     have hnpos : 0 < n := by omega
@@ -294,7 +303,7 @@ theorem shallow_card_tilt (P E : Set ℕ) (hP : ∀ q ∈ P, q.Prime)
   have h := card_hereditary_sqf_le hX F hF hhered
   have hrec := shallow_reciprocal_tilt P E hP X M t ht0 ht1
   apply h.trans
-  apply add_le_add_left
+  apply add_le_add le_rfl
   exact mul_le_mul_of_nonneg_left hrec (by
     have hlog : 0 < Real.log X := Real.log_pos (by linarith)
     have hX0 : 0 ≤ X := by linarith
