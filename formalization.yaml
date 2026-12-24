@@ -1,117 +1,98 @@
 version: "v0.4"
 project:
-  name: "Erdős 460: the proper-only greedy reciprocal sum does not diverge"
+  name: "Uniform eventual proper reciprocal mean and population bound for Erdős 460"
   description: >-
-    Candidate formalization of a corollary of Eric Li's 2026 mean estimates
-    for Erdős 1210. The proper-only truncated greedy sum has bounded average
-    and is bounded along an unbounded subsequence in both initial conventions.
-    The full truncated divergence problem is not resolved.
+    For every sufficiently large N, every family A(n) of pairwise coprime
+    positive translated integers below n has total proper-only reciprocal
+    weight through N at most 19N/10. A translate m is proper when it is not
+    rough relative to n-m. For every threshold T, the number of endpoints with
+    any admissible family exceeding T, times T, is at most 19N/10.
+    Hence at least 21N/40 endpoints have proper weight at most 4 for all
+    admissible families simultaneously.
   authors: ["Sven Hardy Benson"]
   responsible_maintainers: ["Sven Hardy Benson"]
-  license: "MIT AND Apache-2.0"
+  license: "Apache-2.0"
+repository:
+  role: "substantive-development"
 classification:
-  arxiv: ["math.NT"]
-  msc2020: ["11N25", "11N36", "11A05", "68V15"]
+  arxiv: ["math.NT", "math.CO"]
+  msc2020: ["11A07", "11N36"]
 sources:
   - title: "Erdős Problem 460"
-    id: "https://www.erdosproblems.com/460"
-    type: "web post"
-    relationship: "formalizes"
-    contributors:
-      - name: "Paul Erdős"
-        role: "problem proposer"
-      - name: "Thomas Bloom"
-        role: "database editor"
-    note: "Only the proper-only subsidiary question."
-  - title: "An Average-Order Theorem for a Shifted Pairwise-Coprime Extremal Problem"
-    authors: ["Eric Li"]
-    id: "arXiv:2606.17955"
-    type: "article"
+    location: "https://www.erdosproblems.com/460"
+    type: "other"
     relationship: "background"
-    note: "The substantive average-order theorem and lower mean are used as proved results."
-  - title: "Erdos Average Certificates"
+    note: "A quantitative strengthening of the bounded proper-weight mechanism; no claim about divergence of the rough or full greedy sum."
+  - title: "Svyable optimized charging ledger and uniform population theorem"
+    location: "https://github.com/Svyable/erdos-460/tree/9704788dc083e48a3a43526cc237a4c5ea663cc0/research/1081-depth-tariff"
+    type: "other"
+    relationship: "formalizes"
+    authors: ["Sven Hardy Benson"]
+    note: "The exact 24 source proof files are preserved. All three exact-head workflow jobs passed, with standard-only axiom audits and independent replay."
+  - title: "Related arithmetic packing and excess estimates"
+    location: "https://arxiv.org/abs/2606.17955"
+    type: "paper"
     authors: ["Eric Li"]
-    id: "https://github.com/ericlisg/erdos1210partial-lean/tree/2fb556fbe1d9ed4ff30eaf6cf4924d641a63cbc7"
-    type: "formalization"
+    relationship: "background"
+    note: "Related implicit linear excess bound in sections 3.3 and 5; no historical priority claim for the explicit constant here."
+  - title: "Erdős 460 source definitions"
+    location: "https://github.com/google-deepmind/formal-conjectures/blob/a84bc00d47c5d147f24ff94f59c32c1509ceb188/FormalConjectures/ErdosProblems/460.lean"
+    type: "other"
+    relationship: "background"
+    note: "Reference definitions reproduced in FC460Reference.lean with Apache-2.0 notice."
+  - title: "Licensed analytic donor for Erdős 851"
+    location: "https://github.com/haoruilee/jsp-000704-lean/tree/ea1ba3311843322db540d2aba40043a5561d8115"
+    type: "other"
+    relationship: "background"
+    note: "Mertens.lean is the exact Apache-2.0 source; original authorship preserved."
+  - title: "Licensed hereditary count donor for Erdős 1081"
+    location: "https://github.com/haoruilee/jsp-000898-lean/tree/23eba0f60ecc2b3e7d2f5c380f048026dfab23f8"
+    type: "other"
     relationship: "adapts"
-    license: "MIT"
-    author_endorsement: "not-contacted"
-    note: "Pinned and attributed local port of the Lean dependency supplies unconditional analytic inputs; new proof is the finite greedy bridge and proper-only corollary."
+    note: "DepthTariff.lean adapts the elementary hereditary count. No Hecke or OAI library imported."
+  - title: "Related proper-sum subsequence result, pinned 28360f6"
+    type: "other"
+    authors: ["xiao-qiu-qiu"]
+    relationship: "background"
+    note: "Stronger arbitrarily-small proper sums along subsequences for both greedy conventions; this package concerns uniform eventual first moments over all admissible families, not a new liminf bound."
 related_formalizations:
-  - id: "https://github.com/ericlisg/erdos1210partial-lean/tree/2fb556fbe1d9ed4ff30eaf6cf4924d641a63cbc7"
+  - id: "PALOMAR-2026-12-24-000019"
     relationship: "builds-on"
-    note: "Prior substantive formalization of the analytic inputs."
-status:
-  scope: >-
-    Proper-only subsidiary result: the proper-only truncated greedy sum has
-    bounded average and is bounded along an unbounded subsequence in both
-    initial conventions, hence does not tend to +∞. Verified at main 7d3812b
-    (merge of PR #15, 2026-12-08): `lake build Solution` plus the
-    standard-axiom audit and the independent Comparator replay are green
-    (Analytic comparator audit, run 48008612305), `lake build Oscillation`
-    plus its axiom audit is green (run 48008612426), and the independent
-    proper-progression replay is green (run 48008612245). Mixed
-    prime/composite fluctuation isolation (PR #28) and split concentration
-    refuted by parity (PR #32) are merged. Challenge and
-    ProgressionChallenge carry the sorry-marked statements by design
-    (5 + 4), as in the erdos-1168 packaging; the proved path is sorry-free.
-    The full truncated divergence problem, normal-order transfer, the
-    parity-aware variance budget, and the odd-side measure deciding the
-    sign of M_D are NOT included.
-  sorry_count: 0
-  sorry_in_definitions: 0
-  axioms: ["propext", "Classical.choice", "Quot.sound"]
+    note: "Prior 42N majorant and bounded-return certificate. Registered proof remains unchanged."
+  - id: "PALOMAR-2026-12-24-000114"
+    relationship: "builds-on"
+    note: "Distinct Erdős 851 donor, Mertens.lean."
 automation:
   methods:
     - method: "agent"
-      models: ["ChatGPT"]
-      framework: "AI-assisted theorem transfer and Lean proof development"
-review:
-  status: "self-assessed; verify + comparator CI green at main 7d3812b"
-  reviewers: ["none"]
-  notes: "Verify + Comparator (Analytic comparator audit, run 48008612305), Oscillation verify (run 48008612426), and progression replay (run 48008612245) all green at 7d3812b, 2026-12-08. No priority, source author approval, or Palomar registration claimed. Provenance review pending."
+      models: ["OpenAI ChatGPT Codex"]
+      framework: "Maintainer-directed Lean research, typed proof states"
+      tool_setup: "Lean 4.36.0, Mathlib, leanchecker, Comparator, GitHub Actions"
+      prompting_notes: "Exact optimized prime ledger, finite prefix and rough-band tail, five-prime scalar cap and witness selection."
+  notes: "AI assistance was used for mathematical exploration, proof development and packaging."
 fidelity:
   divergences: >-
-    Finite translated sets express the greedy algorithm before the cutoff.
-    The Bool selects inclusion of the initial offset zero.
-    The explicit bounded-subsequence result implies failure of divergence,
-    not global boundedness. No new analytic assumptions are intended.
-
+    A(n) consists of positive translated integers m=n-d below n, not offsets.
+    Rough includes m=1. Proper weight excludes rough translates. The cutoff
+    in the eventual quantifier is uniform in all families and all T for
+    the bad endpoint theorem. The constant 19/10 is an upper bound, not an
+    asymptotic equality or an all-N guarantee. No claim to solve (i) or (iii),
+    sharpen the known liminf, or identify the best mean constant.
+review:
+  status: "self-assessed"
+  notes: "Exact source proof replay and mechanical audits; human review and comprehensive novelty audit still outstanding."
 alignment:
-  namespace: "Erdos460"
+  namespace: "ProperPopulation"
   statements:
-    - source: "Proper-only greedy corollary (this repo)"
-      lean: "Erdos460.greedy_exists"
+    - source: "Uniform eventual proper reciprocal mean"
+      lean: "ProperPopulation.mean_cap"
       module: "Challenge"
       status: "proved"
-      note: "Finite greedy set exists for both conventions; proved in Solution."
-    - source: "Proper-only greedy corollary (this repo)"
-      lean: "Erdos460.rough_forced"
+    - source: "Uniform bad endpoint cost"
+      lean: "ProperPopulation.bad_endpoint_cost"
       module: "Challenge"
       status: "proved"
-      note: "Forced rough offsets are contained in every greedy set; proved in Solution."
-    - source: "Proper-only greedy corollary (this repo)"
-      lean: "Erdos460.proper_mean"
+    - source: "Uniform good endpoint fraction at threshold four"
+      lean: "ProperPopulation.good_endpoint_fraction"
       module: "Challenge"
       status: "proved"
-      note: "Bounded average of the proper-only sum; proved in Solution."
-    - source: "Proper-only greedy corollary (this repo)"
-      lean: "Erdos460.greedy_proper_bounded_subsequence"
-      module: "Challenge"
-      status: "proved"
-      note: "Bounded along an unbounded subsequence; proved in Solution."
-    - source: "Proper-only greedy corollary (this repo)"
-      lean: "Erdos460.greedy_proper_not_tendsto"
-      module: "Challenge"
-      status: "proved"
-      note: "Proper-only sum does not tend to +∞; proved in Solution."
-    - source: "Proper-only oscillation on progressions (this repo)"
-      lean: "Erdos460.greedy_proper_unbounded_above"
-      module: "ProgressionChallenge"
-      status: "proved"
-      note: "Proved in Oscillation; covered by comparator-progression.json."
-    - source: "Proper-only oscillation on progressions (this repo)"
-      lean: "Erdos460.greedy_proper_large_on_progression"
-      module: "ProgressionChallenge"
-      status: "proved"
-      note: "Proved in Oscillation; covered by comparator-progression.json."

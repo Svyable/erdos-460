@@ -1,7 +1,0 @@
-import RoughDensityOne
-
-#print axioms RoughDensityOne460.roughOffset_rough
-#print axioms RoughDensityOne460.roughTrunc_le_roughSum
-#print axioms RoughDensityOne460.roughSum_lowCount_density_zero
-#print axioms RoughDensityOne460.falsifier_density_zero
-#print axioms RoughDensityOne460.exists_density_one_tendsto
