@@ -9,6 +9,7 @@ EXPECTED = {
     "audit-prefix.log": "densityCutoff_spec primeResidual_succ limitingPrefix_succ limitingPrefix_eight limitingPrefix_le",
     "audit-finite-tail.log": "bandLevel_gt_iff levelTail_weighted_le farBand_tail_le finiteTail_le",
     "audit-actual.log": "finiteHead_le mixedLedger_le exists_small_tail eventual_ledger_two properSum_frequently_le_two",
+    "audit-sharp.log": "five_prime_neck sharp_limitingPrefix_le mixedLedger_le_of_cap exists_small_tail_at eventual_ledger_nineteen_tenths eventual_proper_prefix_nineteen_tenths eventual_badEndpoints_cost_nineteen_tenths eventual_goodEndpoints_four_21_40",
     "audit-population.log": "eventual_proper_prefix_two eventual_badEndpoints_cost good_add_bad_card eventual_goodEndpoints_four properSum_le_of_goodEndpoint",
 }
 for file, names in EXPECTED.items():

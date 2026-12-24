@@ -81,7 +81,7 @@ jobs:
         run: |
           set -euo pipefail
           lake exe cache get
-          lake build ProperTransfer RoughBand PrefixTariff FiniteTail ActualBound PopulationBound
+          lake build ProperTransfer RoughBand PrefixTariff FiniteTail ActualBound PopulationBound SharpPopulation
           lake env lean -DwarningAsError=true ProperTransfer.lean | tee audit-transfer.log
           lake env leanchecker --verbose ProperCutoffOptimizer
           lake env leanchecker --verbose ProperTransfer
@@ -95,4 +95,6 @@ jobs:
           lake env leanchecker --verbose ActualBound
           lake env lean -DwarningAsError=true PopulationBound.lean | tee audit-population.log
           lake env leanchecker --verbose PopulationBound
+          lake env lean -DwarningAsError=true SharpPopulation.lean | tee audit-sharp.log
+          lake env leanchecker --verbose SharpPopulation
           python3 audit-population.py
