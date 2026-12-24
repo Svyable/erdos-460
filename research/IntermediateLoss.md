@@ -106,3 +106,34 @@ by harmonic summation. Each p divides qn−r, which is positive because
 possible primes per pair. Multiplying by L/P costs O(1/L) per band.
 There are O(L) bands. The argument is unconditional and uses no
 hypothesis on the shifts. It leaves the nonresonant blockers untreated.
+
+## All positive multiples at once
+
+For 0 < H and n ≤ 2^H, put D = H(H+1)². Among all offsets
+1 ≤ d < n discard a mark if **any** prime p dividing n−d satisfies
+
+    p ≤ d  and  D(1 + d mod p) ≤ p.
+
+Their total reciprocal weight is at most 1, without a preliminary sieve.
+Here d mod p means the least nonnegative residue. The preceding rational
+approximation argument for general q remains written only.
+
+The Lean argument uses three counts at the same n.
+
+1. On any one prime p, the quotient floor(d/p) is positive and injective
+   on these offsets. The entire progression therefore costs ≤ (H+1)/p.
+2. For r=d mod p every such prime divides n−r. At most H distinct labels
+   occur at row r. It is enough to assign one eligible label to each mark.
+3. The row costs at most H(H+1)/(D(r+1)). Dyadic summation gives at most
+   1 in total. The general witness_cost permits arbitrary witness integers
+   up to 2^H, row thresholds and a separate multiplier height J.
+
+In particular, an actual earlier owner at offset b, including the anchor
+b=0 when present, can block via p only at d≥p, with p dividing both n−b
+and n−d. The total mass blocked by labels with p≥D(b+1) is at most 1.
+This includes all repeats. The remaining labels may have much larger
+owners or small primes relative to the endpoint height.
+
+The theorem close_of_early is conditional. It still requires unbounded
+pointwise supply after the other losses. Neither density-one results nor
+the height estimate establishes this premise.

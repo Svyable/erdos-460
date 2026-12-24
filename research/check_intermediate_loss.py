@@ -36,3 +36,37 @@ for q in (6, 12, 24, 60, 120, 360, factorial(6)):
 # Dropping divisibility really can enable the candidate at final age 4.
 require(7 in scan(11, True))
 print("two-step scan and divisibility control passed")
+
+from fractions import Fraction
+
+# Enumerate every mark on the rail by its multiplier, without using the
+# quotient-injectivity proof. Include overlapping prime labels.
+checked = 0
+for n in [*range(2, 201), 2**16, 2**16 + 1, 2**16 - 1, 3 * 65537, 100 * 65537 + 3, 127 * 65537 + 4]:
+    H = (n - 1).bit_length()
+    limit = H * (H + 1)**2
+    marks = set()
+    for r in range((n - 1) // limit):
+        v = n - r
+        factors = []
+        j = 2
+        while j*j <= v:
+            if v % j == 0:
+                factors.append(j)
+                while v % j == 0:
+                    v //= j
+            j += 1
+        if v > 1:
+            factors.append(v)
+        for p in factors:
+            if p < limit * (r + 1):
+                continue
+            ds = range(r + p, n, p)
+            require(sum(Fraction(1, d) for d in ds) <= Fraction(H + 1, p))
+            marks.update(ds)
+            checked += len(ds)
+    require(sum(Fraction(1, d) for d in marks) <= 1)
+require(checked > 200)
+# Without p <= d, n=102, p=101, m=101, d=1 violates progression_cost.
+require(101 % 101 == 0 and Fraction(1, 102-101) > Fraction(7 + 1, 101))
+print("all-multiple incidences", checked, "and diagonal control passed")

@@ -287,6 +287,182 @@ theorem masked_loss (H : ℕ) (h : 0 < H) (C B : ℝ) :
       exact sum_sdiff inter_subset_left
     linarith only [lower,big,hF,sub,eq]
 
+
+/-- Sum the whole progression, including a singleton. The quotient is
+injective because all the marks, not just their gaps, are multiples of p. -/
+theorem progression_cost {n p J : ℕ} (hp : 0 < p) (S : Finset ℕ)
+    (ok : ∀ m ∈ S, m < n ∧ p ∣ m ∧ p ≤ n-m ∧ (n-m)/p ≤ 2^J) :
+    weight n S ≤ ((J:ℝ)+1)/p := by
+  let f := fun m => (n-m)/p-1
+  have bounds : ∀ m ∈ S, (f m+1)*p ≤ n-m ∧ n-m < (f m+1)*p+p := by
+    intro m a
+    have pos := Nat.div_pos (ok m a).2.2.1 hp
+    have e := Nat.div_add_mod (n-m) p
+    rw [mul_comm p] at e
+    have := Nat.mod_lt (n-m) hp
+    rw [show f m+1=(n-m)/p by unfold f; omega]
+    omega
+  have inj : Set.InjOn f (S : Set ℕ) := by
+    intro i a j b eq
+    obtain ⟨li,di,_⟩ := ok i a
+    obtain ⟨lj,dj,_⟩ := ok j b
+    obtain ⟨u,v⟩ := bounds i a
+    obtain ⟨s,t⟩ := bounds j b
+    rw [eq] at u v
+    rcases lt_trichotomy i j with l|l|l
+    · have := Nat.le_of_dvd (Nat.sub_pos_of_lt l) (Nat.dvd_sub dj di)
+      omega
+    · exact l
+    · have := Nat.le_of_dvd (Nat.sub_pos_of_lt l) (Nat.dvd_sub di dj)
+      omega
+  calc
+    _ ≤ ∑ i ∈ range (2^J), 1 / ((i:ℝ)+1) / p := by
+      unfold weight
+      apply sum_le_sum_of_injOn f inj
+      · apply image_subset_iff.mpr
+        intro m a
+        have := (ok m a).2.2.2
+        have pos := Nat.div_pos (ok m a).2.2.1 hp
+        unfold f
+        exact mem_range.mpr (by omega)
+      · intro m a
+        rw [div_div]
+        exact one_div_le_one_div_of_le (by positivity) (by exact_mod_cast (bounds m a).1)
+      · intros; positivity
+    _ ≤ _ := by
+      rw [← sum_div]
+      exact div_le_div_of_nonneg_right (dyadic J) (by positivity)
+
+/-- An arbitrary list of positive witness integers, chosen at the actual
+endpoint. Each mark may choose a different prime and a different row.
+A row with threshold L costs at most H(J+1)/L over all its primes. -/
+theorem witness_cost {n H J : ℕ} (S rows : Finset ℕ)
+    (P row V L : ℕ → ℕ)
+    (size : ∀ i ∈ rows, 0 < V i ∧ V i ≤ 2^H ∧ 0 < L i)
+    (ok : ∀ m ∈ S, row m ∈ rows ∧ m < n ∧ (P m).Prime ∧ P m ∣ m ∧
+      P m ≤ n-m ∧ (n-m)/P m ≤ 2^J ∧ P m ∣ V (row m) ∧ L (row m) ≤ P m) :
+    weight n S ≤ ∑ i ∈ rows, (H:ℝ)*((J:ℝ)+1)/L i := by
+  have maps : ∀ m ∈ S, row m ∈ rows := fun m a => (ok m a).1
+  unfold weight
+  rw [← sum_fiberwise_of_maps_to maps]
+  apply sum_le_sum
+  intro i hi
+  let T := S.filter fun m => row m = i
+  obtain ⟨pos,height,lo⟩ := size i hi
+  have rule : ∀ m ∈ T, m < n ∧ (P m).Prime ∧ P m ∣ m ∧ P m ≤ n-m ∧
+      (n-m)/P m ≤ 2^J ∧ P m ∣ V i ∧ L i ≤ P m := by
+    intro m a
+    obtain ⟨b,e⟩ := mem_filter.mp a
+    rw [← e]
+    exact (ok m b).2
+  have pr : ∀ p ∈ T.image P, p.Prime ∧ p ∣ V i ∧ L i ≤ p := by
+    intro p a
+    obtain ⟨m,b,rfl⟩ := mem_image.mp a
+    obtain ⟨_,u,_,_,_,v,w⟩ := rule m b
+    exact ⟨u,v,w⟩
+  have count : (T.image P).card ≤ H := by
+    have dvd : (∏ p ∈ T.image P, p) ∣ V i :=
+      prod_primes_dvd _ (fun p b => (pr p b).1.prime) (fun p b => (pr p b).2.1)
+    apply (Nat.pow_le_pow_iff_right (by decide : 1 < 2)).mp
+    calc
+      _ = ∏ _p ∈ T.image P, (2:ℕ) := by simp
+      _ ≤ ∏ p ∈ T.image P, p := prod_le_prod (fun p b => (pr p b).1.two_le)
+      _ ≤ V i := Nat.le_of_dvd pos dvd
+      _ ≤ 2^H := height
+  have pm : ∀ m ∈ T, P m ∈ T.image P := fun _ a => mem_image_of_mem P a
+  change (∑ m ∈ T, 1 / ((n-m:ℕ):ℝ)) ≤ _
+  rw [← sum_fiberwise_of_maps_to pm]
+  calc
+    _ ≤ ∑ _p ∈ T.image P, ((J:ℝ)+1)/L i := by
+      apply sum_le_sum
+      intro p a
+      apply le_trans _ (div_le_div_of_nonneg_left (by positivity)
+        (by exact_mod_cast lo : (0:ℝ) < L i) (by exact_mod_cast (pr p a).2.2 : (L i:ℝ) ≤ p))
+      apply progression_cost (pr p a).1.pos
+      intro m b
+      obtain ⟨u,e⟩ := mem_filter.mp b
+      obtain ⟨lt,_,d,l,r,_⟩ := rule m u
+      rw [← e]
+      exact ⟨lt,d,l,r⟩
+    _ ≤ _ := by
+      rw [sum_const,nsmul_eq_mul,mul_div_assoc]
+      exact mul_le_mul_of_nonneg_right (Nat.cast_le.mpr count) (by positivity)
+
+/-- The multiplier is unrestricted. For the canonical choice r=d%p,
+the same divisor of n-r is used for every multiple in that class. -/
+def Early (n H m : ℕ) : Prop :=
+  ∃ p r : ℕ, p.Prime ∧ p ∣ m ∧ p ≤ n-m ∧ r < n ∧ p ∣ n-r ∧
+    H*(H+1)*(H+1)*(r+1) ≤ p
+
+theorem early_cost {n H : ℕ} (h : 0 < H) (height : n ≤ 2^H)
+    (S : Finset ℕ) (ok : ∀ m ∈ S, m < n ∧ Early n H m) :
+    weight n S ≤ 1 := by
+  classical
+  have ex : ∀ m ∈ S, ∃ p r : ℕ, p.Prime ∧ p ∣ m ∧ p ≤ n-m ∧ r < n ∧ p ∣ n-r ∧
+      H*(H+1)*(H+1)*(r+1) ≤ p := fun m a => (ok m a).2
+  choose! P R spec using ex
+  let L := fun i : ℕ => H*(H+1)*(H+1)*(i+1)
+  have bill : weight n S ≤ ∑ i ∈ range n, (H:ℝ)*((H:ℝ)+1)/L i := by
+    apply witness_cost (H := H) (J := H) S (range n) P R (fun i => n-i) L
+    · intro i a
+      have := mem_range.mp a
+      exact ⟨by omega,(Nat.sub_le n i).trans height,by unfold L; positivity⟩
+    · intro m a
+      obtain ⟨pr,d,l,u,v,w⟩ := spec m a
+      exact ⟨mem_range.mpr u,(ok m a).1,pr,d,l,
+        (Nat.div_le_self _ _).trans ((Nat.sub_le _ _).trans height),v,w⟩
+  apply bill.trans
+  calc
+    _ = ∑ i ∈ range n, 1 / ((i:ℝ)+1) / ((H:ℝ)+1) := by
+      apply sum_congr rfl
+      intro i _
+      unfold L
+      push_cast
+      have hp : (0:ℝ) < H := by positivity
+      field_simp
+    _ ≤ 1 := by
+      rw [← sum_div,div_le_iff₀ (by positivity),one_mul]
+      apply le_trans _ (dyadic H)
+      exact sum_le_sum_of_subset_of_nonneg (range_mono height) (by intros; positivity)
+
+theorem early_of_remainder {n H m p : ℕ} (hm : m < n)
+    (pr : p.Prime) (d : p ∣ m) (l : p ≤ n-m)
+    (small : H*(H+1)*(H+1)*((n-m)%p+1) ≤ p) : Early n H m := by
+  have u := Nat.mod_lt (n-m) pr.pos
+  refine ⟨p,(n-m)%p,pr,d,l,by omega,?_,small⟩
+  have e := Nat.mod_add_div (n-m) p
+  rw [show n-(n-m)%p=m+p*((n-m)/p) by omega]
+  exact dvd_add d (dvd_mul_right _ _)
+
+/-- A pointwise supply of marks each either rough or hit by at least
+one early label suffices, even if other labels also hit that mark. -/
+theorem close_of_early
+    (supply : ∀ C : ℝ, ∃ K : ℕ, ∀ n ≥ K, ∃ H : ℕ, 0 < H ∧ n ≤ 2^H ∧
+      ∃ U : Finset ℕ, C < weight n U ∧ ∀ m ∈ U, 0 < m ∧ m < n ∧
+        (Rough m (n-m) ∨ Early n H m)) (b : Bool) :
+    ProblemSpec.RoughDiverges b ∧ ProblemSpec.FullDiverges b := by
+  classical
+  apply close_of_surplus _ b
+  intro C
+  obtain ⟨K,hK⟩ := supply (C+1)
+  refine ⟨K,?_⟩
+  intro n hn
+  obtain ⟨H,h,height,U,big,ok⟩ := hK n hn
+  have bound : weight n (U \ roughSet n) ≤ 1 := by
+    apply early_cost h height
+    intro m hm
+    obtain ⟨hu,hr⟩ := mem_sdiff.mp hm
+    obtain ⟨a,d,r⟩ := ok m hu
+    have bad : ¬ Rough m (n-m) :=
+      fun w => hr (mem_filter.mpr ⟨mem_Ico.mpr ⟨a,d⟩,w⟩)
+    exact ⟨d,r.resolve_left bad⟩
+  have eq : loss n U = weight n (U \ roughSet n) := by
+    unfold loss weight
+    exact sum_fiberwise_of_maps_to (g := Nat.minFac)
+      (fun _ hx => mem_image_of_mem Nat.minFac hx) _
+  refine ⟨U,?_⟩
+  linarith only [eq,bound,big]
+
 end Erdos460.IntermediateLoss
 #print axioms Erdos460.IntermediateLoss.center_blocks
 #print axioms Erdos460.IntermediateLoss.masked_loss
@@ -297,3 +473,8 @@ end Erdos460.IntermediateLoss
 
 #print axioms Erdos460.IntermediateLoss.strip_cost
 #print axioms Erdos460.IntermediateLoss.close_of_interior
+#print axioms Erdos460.IntermediateLoss.progression_cost
+#print axioms Erdos460.IntermediateLoss.witness_cost
+#print axioms Erdos460.IntermediateLoss.early_cost
+#print axioms Erdos460.IntermediateLoss.early_of_remainder
+#print axioms Erdos460.IntermediateLoss.close_of_early
