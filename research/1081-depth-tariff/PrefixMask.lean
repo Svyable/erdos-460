@@ -163,7 +163,7 @@ theorem prefix_elem_le (b : Bool) (n t : ℕ) :
   induction t with
   | zero =>
     intro a ha
-    cases b <;> simp [greedyPrefix] at *
+    cases b <;> simp [greedyPrefix] at * <;> assumption
   | succ t ih =>
     intro a ha
     rw [greedyPrefix] at ha
@@ -276,3 +276,117 @@ end FCReference.Erdos460
 #print axioms FCReference.Erdos460.prefix_eq_of_wheel
 #print axioms FCReference.Erdos460.proper_congr_of_small_prime_residues
 #print axioms FCReference.Erdos460.finiteProperPrefix_wheel
+
+namespace Erdos460.PrefixMask
+open ElementaryCharge CutoffOptimizer ElementaryDyadic ElementaryTail SvyableDepthTariff
+
+/-- Sum the masked tariffs without replacing them by independent marginals. -/
+theorem proper_prefix_le_masked_budgets (N : ℕ) (A : ℕ → Finset ℕ)
+    (hA : ∀ n, Admissible n (A n)) (L : ℕ → ℕ)
+    (hL : ∀ p : ℕ, p.Prime → 0 < L p)
+    (allowed : ℕ → ℕ → Prop) [DecidableRel allowed]
+    (hm : ∀ n m, m ∈ A n \ roughSet n → allowed m.minFac n) :
+    (∑ n ∈ Finset.Icc 1 N, properWeight n (A n)) ≤
+      (∑ n ∈ Finset.Icc 1 N, ∑ p ∈ (primesThrough N).filter (fun p => allowed p n),
+        1/(L p:ℝ)) +
+      ∑ m ∈ Finset.Icc 2 N, ∑ d ∈ (Finset.Ico m.minFac (L m.minFac)).filter
+        (fun d => allowed m.minFac (m+d)), 1/(d:ℝ) := by
+  classical
+  have hfar :
+      (∑ n ∈ Finset.Icc 1 N, weight n (farTerms n (A n) L)) ≤
+        ∑ n ∈ Finset.Icc 1 N, ∑ p ∈ (primesThrough N).filter (fun p => allowed p n),
+          1/(L p:ℝ) := by
+    exact Finset.sum_le_sum (fun n hn =>
+      far_weight_le_masked (hA n) (Finset.mem_Icc.mp hn).2 L hL allowed (hm n))
+  have hsub : ∀ n ∈ Finset.Icc 1 N, nearTerms n (A n) L ⊆ Finset.Icc 2 N := by
+    intro n hn m h
+    have hs := proper_minFac_spec (hA n) (mem_nearTerms.mp h).1
+    exact Finset.mem_Icc.mpr ⟨hs.1,hs.2.1.le.trans (Finset.mem_Icc.mp hn).2⟩
+  have hnear : (∑ n ∈ Finset.Icc 1 N, weight n (nearTerms n (A n) L)) ≤
+      ∑ m ∈ Finset.Icc 2 N, ∑ d ∈ (Finset.Ico m.minFac (L m.minFac)).filter
+        (fun d => allowed m.minFac (m+d)), 1/(d:ℝ) := by
+    calc
+      _ = ∑ n ∈ Finset.Icc 1 N, ∑ m ∈ Finset.Icc 2 N,
+          if m ∈ nearTerms n (A n) L then 1/((n-m:ℕ):ℝ) else 0 := by
+        apply Finset.sum_congr rfl
+        intro n hn
+        unfold weight
+        rw [← Finset.sum_filter]
+        congr 1
+        ext m
+        simp only [Finset.mem_filter]
+        exact ⟨fun h => ⟨hsub n hn h,h⟩,fun h => h.2⟩
+      _ = ∑ m ∈ Finset.Icc 2 N, ∑ n ∈ Finset.Icc 1 N,
+          if m ∈ nearTerms n (A n) L then 1/((n-m:ℕ):ℝ) else 0 := Finset.sum_comm
+      _ ≤ _ := by
+        apply Finset.sum_le_sum
+        intro m _
+        rw [←Finset.sum_filter]
+        exact near_row_le_masked N m A hA L allowed hm
+  calc
+    _ = ∑ n ∈ Finset.Icc 1 N,
+        (weight n (nearTerms n (A n) L) + weight n (farTerms n (A n) L)) :=
+      Finset.sum_congr rfl (fun n _ => proper_split n (A n) L)
+    _ = (∑ n ∈ Finset.Icc 1 N, weight n (nearTerms n (A n) L)) +
+        (∑ n ∈ Finset.Icc 1 N, weight n (farTerms n (A n) L)) := Finset.sum_add_distrib
+    _ ≤ _ := by linarith only [hfar,hnear]
+
+/-- Only selected translates whose label is beyond the prescribed band. -/
+def highTerms (J : ℕ) (A : Finset ℕ) : Finset ℕ :=
+  A.filter (fun m => J < bandLevel m.minFac)
+
+theorem highTerms_admissible {n J : ℕ} {A : Finset ℕ}
+    (hA : Admissible n A) : Admissible n (highTerms J A) := by
+  constructor
+  · intro m hm
+    exact hA.1 (Finset.mem_filter.mp hm).1
+  · intro x hx y hy hxy
+    exact hA.2 (Finset.mem_filter.mp hx).1 (Finset.mem_filter.mp hy).1 hxy
+
+/-- The actual mass on large least-prime labels has uniformly vanishing
+average; the all-label budget is not silently applied to a tail. -/
+theorem high_proper_mean_le (N J : ℕ) (hN : 4 ≤ N)
+    (A : ℕ → Finset ℕ) (hA : ∀ n, Admissible n (A n)) :
+    (∑ n ∈ Finset.Icc 1 N, properWeight n (highTerms J (A n))) ≤
+      (N:ℝ)*((2+2*roughBandConstant*((J:ℝ)+2))*(1/2:ℝ)^J) := by
+  classical
+  let P := (primesThrough N).filter (fun p => J < bandLevel p)
+  let H := fun p => ∑ d ∈ Finset.Ico p (cutoff p),1/(d:ℝ)
+  have h := proper_prefix_le_masked_budgets N (fun n => highTerms J (A n))
+    (fun n => highTerms_admissible (hA n)) cutoff (fun p hp => cutoff_pos hp.pos)
+    (fun p _ => J < bandLevel p) (fun _ _ hm => (Finset.mem_filter.mp (Finset.mem_sdiff.mp hm).1).2)
+  have hnear :
+      (∑ m ∈ Finset.Icc 2 N, ∑ d ∈ (Finset.Ico m.minFac (cutoff m.minFac)).filter
+        (fun _ => J < bandLevel m.minFac),1/(d:ℝ)) =
+      ∑ p ∈ P,(ownerCount N p:ℝ)*H p := by
+    let g : ℕ → ℝ := fun p => if J < bandLevel p then H p else 0
+    have hgrp := owner_group_sum N g
+    unfold g at hgrp
+    simp_rw [mul_ite,mul_zero] at hgrp
+    rw [←Finset.sum_filter] at hgrp
+    calc
+      _ = ∑ m ∈ Finset.Icc 2 N, if J < bandLevel m.minFac then H m.minFac else 0 := by
+        apply Finset.sum_congr rfl
+        intro m _
+        by_cases hm : J < bandLevel m.minFac <;> simp [hm,H]
+      _ = _ := hgrp
+  have hfar :
+      (∑ _n ∈ Finset.Icc 1 N, ∑ p ∈ P,1/(cutoff p:ℝ)) =
+      (N:ℝ)*(∑ p ∈ P,1/(cutoff p:ℝ)) := by
+    simp [Finset.sum_const,nsmul_eq_mul]
+  have hN0 : (0:ℝ)<N := by positivity
+  have hledger :
+      (N:ℝ)*(∑ p ∈ P,chargeCost ((ownerCount N p:ℝ)/(N:ℝ)) p (cutoff p)) =
+        (N:ℝ)*(∑ p ∈ P,1/(cutoff p:ℝ)) + ∑ p ∈ P,(ownerCount N p:ℝ)*H p := by
+    rw [Finset.mul_sum,Finset.mul_sum,←Finset.sum_add_distrib]
+    apply Finset.sum_congr rfl
+    intro p _
+    unfold chargeCost H
+    field_simp [hN0.ne']
+  change _ ≤ (∑ _n ∈ Finset.Icc 1 N, ∑ p ∈ P,1/(cutoff p:ℝ)) + _ at h
+  rw [hfar,hnear,←hledger] at h
+  exact h.trans (mul_le_mul_of_nonneg_left (finiteTail_le N J hN) hN0.le)
+
+end Erdos460.PrefixMask
+#print axioms Erdos460.PrefixMask.proper_prefix_le_masked_budgets
+#print axioms Erdos460.PrefixMask.high_proper_mean_le
