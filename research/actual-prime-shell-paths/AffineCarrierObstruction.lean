@@ -196,6 +196,7 @@ theorem center_payment_shift_unique {M c d y p s t : ℕ}
     have hle := Nat.le_of_dvd (by omega : 0<s-t) hh
     omega
 
+set_option maxHeartbeats 2000000 in
 /-- All lost actual tail marks can be paid by distinct primes dividing
 the product of the intervening endpoints. This is a single global
 prime inventory, not one independently charged inventory per endpoint. -/
@@ -230,13 +231,16 @@ theorem rough_center_global_payment {M y c d : ℕ} (hM : 0<M)
   let P := ∏ s∈Finset.Ioc c d,M+s
   have hP : 0<P := by
     change 0 < ∏ s∈Finset.Ioc c d,M+s
-    exact Finset.prod_pos (fun s _ => by omega)
+    apply Finset.prod_pos
+    intro s _
+    omega
   have hF : ∀ p∈F, y<p ∧ p.Prime ∧ p∣P := by
     intro p hp
     obtain ⟨u,hu,rfl⟩ := Finset.mem_image.mp hp
     obtain ⟨s,hs,hsd,_,hd⟩ := (hf u hu).2
-    exact ⟨hfy u hu,(hf u hu).1, dvd_trans hd
-      (Finset.dvd_prod_of_mem (fun s => M+s) (Finset.mem_Ioc.mpr ⟨hs,hsd⟩))⟩
+    refine ⟨hfy u hu,(hf u hu).1,?_⟩
+    change f u ∣ ∏ s∈Finset.Ioc c d,M+s
+    exact dvd_trans hd (Finset.dvd_prod_of_mem (fun s => M+s) (Finset.mem_Ioc.mpr ⟨hs,hsd⟩))
   have hsub : F⊆P.primeFactors := by
     intro p hp
     exact Nat.mem_primeFactors.mpr ⟨(hF p hp).2.1,(hF p hp).2.2,ne_of_gt hP⟩
