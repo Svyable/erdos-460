@@ -98,6 +98,7 @@ theorem strip_cost {n H : ℕ} (h : 0 < H) (height : n ≤ 2^H)
   have maps : ∀ m ∈ S, gap m ∈ range (2^H) := by
     intro m a
     have := (ok m a).1
+    have upper := (ok m a).2.1
     unfold gap
     exact mem_range.mpr (by omega)
   have bound (r : ℕ) : weight n (S.filter fun m => gap m = r) ≤
@@ -152,6 +153,39 @@ theorem strip_cost {n H : ℕ} (h : 0 < H) (height : n ≤ 2^H)
   rw [← sum_div,div_le_iff₀ (by positivity)]
   have one : (1:ℝ) ≤ H := by exact_mod_cast (show 1 ≤ H by omega)
   linarith only [dyadic H,one]
+
+/-- It suffices to escape every interior blocker. A mark with a
+near-terminal prime is allowed regardless of its other prime factors. -/
+theorem close_of_interior
+    (supply : ∀ C : ℝ, ∃ K : ℕ, ∀ n ≥ K, ∃ H : ℕ, 0 < H ∧ n ≤ 2^H ∧
+      ∃ U : Finset ℕ, C < weight n U ∧ ∀ m ∈ U, 0 < m ∧ m < n ∧
+        (Rough m (n-m) ∨ ∃ p : ℕ, p.Prime ∧ p ∣ m ∧ p ≤ n-m ∧
+          H^2 * (n-m-p+1) ≤ n-m)) (b : Bool) :
+    ProblemSpec.RoughDiverges b ∧ ProblemSpec.FullDiverges b := by
+  classical
+  apply close_of_surplus _ b
+  intro C
+  obtain ⟨K,hK⟩ := supply (C+2)
+  refine ⟨K,?_⟩
+  intro n hn
+  obtain ⟨H,h,height,U,big,ok⟩ := hK n hn
+  have ex : ∀ m ∈ U \ roughSet n, ∃ p : ℕ, 0 < m ∧ m < n ∧
+      p.Prime ∧ p ∣ m ∧ p ≤ n-m ∧ H^2 * (n-m-p+1) ≤ n-m := by
+    intro m hm
+    obtain ⟨hu,hr⟩ := mem_sdiff.mp hm
+    obtain ⟨a,d,r⟩ := ok m hu
+    have bad : ¬ Rough m (n-m) :=
+      fun w => hr (mem_filter.mpr ⟨mem_Ico.mpr ⟨a,d⟩,w⟩)
+    obtain ⟨p,hp⟩ := r.resolve_left bad
+    exact ⟨p,a,d,hp⟩
+  choose! P hP using ex
+  have bound := strip_cost h height (U \ roughSet n) P hP
+  have eq : loss n U = weight n (U \ roughSet n) := by
+    unfold loss weight
+    exact sum_fiberwise_of_maps_to (g := Nat.minFac)
+      (fun _ hx => mem_image_of_mem Nat.minFac hx) _
+  refine ⟨U,?_⟩
+  linarith only [eq,bound,big]
 
 /-- A fixed center blocks the entire indicated age range in either scan. -/
 theorem center_blocks {Q y : ℕ} (tall : y+2 < Q)
@@ -262,3 +296,4 @@ end Erdos460.IntermediateLoss
 #print axioms Erdos460.IntermediateLoss.close_of_surplus
 
 #print axioms Erdos460.IntermediateLoss.strip_cost
+#print axioms Erdos460.IntermediateLoss.close_of_interior

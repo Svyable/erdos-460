@@ -85,3 +85,24 @@ dyadic harmonic bound H+1. The same estimate works for any choice of
 one blocking prime per discarded mark. The remaining least-factor
 charges have d < H²(d−p+1). A lower bound for the surplus after those
 charges is still required.
+
+## Higher multiples and rational approximations (written only)
+
+Put L = 2+log n for n≥2. Even allowing every possible blocking prime
+p | n−d with p≤d<n, the sum of 1/d over incidences with p≥L³ and
+
+    q |qd−kp| ≤ p/L³ for some 1 ≤ q < p and integer k
+
+is O(1) uniformly in n. Here the bars denote absolute value. This
+includes all multipliers k at q=1. Count each (d,p) once.
+
+For a fixed p, d lies in one progression modulo p and starts at or
+above p, so the entire incidence weight is ≤ L/p. In the zero-error
+case p divides d and hence n. There are O(L) such primes, costing O(1/L).
+For nonzero signed error r=qd−kp, work in dyadic bands P≤p<2P.
+Then q |r| ≤ 2P/L³. There are O(P log(2P)/L³) possible pairs (q,r)
+by harmonic summation. Each p divides qn−r, which is positive because
+|r|≤p/L³<n and is at most 2n². Hence there are at most O(L/log P)
+possible primes per pair. Multiplying by L/P costs O(1/L) per band.
+There are O(L) bands. The argument is unconditional and uses no
+hypothesis on the shifts. It leaves the nonresonant blockers untreated.
