@@ -1,0 +1,42 @@
+name: Disjoint prime-floor transfer
+on:
+  push:
+    branches: ['research/460-prime-floor']
+  workflow_dispatch:
+permissions:
+  contents: read
+jobs:
+  certify:
+    runs-on: ubuntu-latest
+    timeout-minutes: 45
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          ref: ${{ github.sha }}
+          persist-credentials: false
+      - name: Pin source and toolchain
+        shell: bash
+        run: |
+          test "$(git rev-parse HEAD)" = "${{ github.sha }}"
+          curl -fsSL https://raw.githubusercontent.com/leanprover/elan/master/elan-init.sh | sh -s -- -y --default-toolchain none
+          echo "$HOME/.elan/bin" >> "$GITHUB_PATH"
+      - name: Copy exact project imports into Mathlib-only replay
+        shell: bash
+        run: |
+          mkdir -p "$RUNNER_TEMP/prime-floor"
+          cp Finite.lean ProblemSpec.lean research/PrimeFloor.lean lean-toolchain research/prime-floor-audit/{lakefile.toml,lake-manifest.json,audit.py} "$RUNNER_TEMP/prime-floor/"
+          cmp Finite.lean "$RUNNER_TEMP/prime-floor/Finite.lean"
+          cmp ProblemSpec.lean "$RUNNER_TEMP/prime-floor/ProblemSpec.lean"
+          cmp research/PrimeFloor.lean "$RUNNER_TEMP/prime-floor/PrimeFloor.lean"
+      - name: Exact source proof, audits and replay
+        shell: bash
+        run: |
+          set -euo pipefail
+          cd "$RUNNER_TEMP/prime-floor"
+          lake exe cache get
+          lake build PrimeFloor
+          lake env lean -DwarningAsError=true PrimeFloor.lean | tee audit.log
+          lake env leanchecker --verbose Finite
+          lake env leanchecker --verbose ProblemSpec
+          lake env leanchecker --verbose PrimeFloor
+          python3 audit.py
