@@ -1,0 +1,63 @@
+name: Erdős 460 opposite jaw below n^0.52
+on:
+  push:
+    branches: ['claude/460-opposite-jaw']
+  workflow_dispatch:
+permissions:
+  contents: read
+jobs:
+  verify:
+    runs-on: ubuntu-latest
+    timeout-minutes: 180
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          persist-credentials: false
+          ref: ${{ github.sha }}
+      - name: Pin exact head
+        run: test "$(git rev-parse HEAD)" = "${{ github.sha }}"
+      - uses: leanprover/lean-action@v1
+        with:
+          build: false
+          test: false
+      - name: Check toolchain
+        run: test "$(cat lean-toolchain)" = "leanprover/lean4:v4.36.0"
+      - name: Reject sorry, admit, native_decide and custom axioms
+        run: |
+          if grep -nE '\bsorry\b|\badmit\b|native_decide|^\s*axiom\b' jaw/*.lean; then exit 1; fi
+      - name: Build
+        shell: bash
+        run: |
+          set -o pipefail
+          lake exe cache get
+          lake build OppositeJaw 2>&1 | tee opposite-jaw-build.log
+      - name: Audit transitive axioms
+        shell: bash
+        run: |
+          set -euo pipefail
+          lake env lean -DwarningAsError=true jaw/OppositeJawAudit.lean | tee opposite-jaw-audit.log
+          python3 - <<'PY'
+          import pathlib, re
+          s = pathlib.Path("opposite-jaw-audit.log").read_text()
+          rows = re.findall(r"'([^']+)' (?:depends on axioms: \[([^\]]*)\]|does not depend on any axioms)", s)
+          names = {n for n, _ in rows}
+          want = {f"OppositeJaw460.{x}" for x in ["shortExp_pos", "shortMass_le_roughSum", "roughSum_le_shortMass_add", "roughSum_ge_of_uniform", "not_iii_of_drought", "jaws_exclusive", "wheelDroughtCount_density_zero", "wheelCount_ge", "wheel_drought_relative_zero", "factorial_dvd_kills", "primorial_kills", "growing_prefix_drought", "divisible_rough_iff", "top_band_rough_iff_prime", "top_band_exists_iff"]}
+          assert names == want, (names ^ want, s)
+          for name, axioms in rows:
+              actual = {x.strip() for x in axioms.split(",") if x.strip()}
+              assert actual <= {"propext", "Classical.choice", "Quot.sound"}, (name, actual)
+          print("axiom audit OK:", len(rows), "declarations")
+          PY
+      - name: Kernel replay
+        shell: bash
+        run: |
+          set -o pipefail
+          lake env leanchecker --verbose OppositeJaw 2>&1 | tee opposite-jaw-replay.log
+      - uses: actions/upload-artifact@v4
+        if: always()
+        with:
+          name: opposite-jaw-logs
+          path: |
+            opposite-jaw-build.log
+            opposite-jaw-audit.log
+            opposite-jaw-replay.log
