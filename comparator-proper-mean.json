@@ -1,0 +1,22 @@
+{
+  "challenge_module": "MeanChallenge",
+  "solution_module": "MeanSolution",
+  "theorem_names": [
+    "FCProperMeanCertificate.actual_average_converges",
+    "FCProperMeanCertificate.anchored_average_limit_le",
+    "FCProperMeanCertificate.either_average_limit_le"
+  ],
+  "definition_names": [
+    "FCReference.Erdos460.greedyPrefix",
+    "FCReference.Erdos460.selected",
+    "FCReference.Erdos460.Proper",
+    "FCReference.Erdos460.properSum",
+    "FCProperMeanCertificate.average"
+  ],
+  "permitted_axioms": [
+    "propext",
+    "Classical.choice",
+    "Quot.sound"
+  ],
+  "enable_nanoda": true
+}
