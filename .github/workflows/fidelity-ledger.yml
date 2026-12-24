@@ -1,0 +1,92 @@
+name: Erdős 460 fidelity ledger (definitions beneath the statements)
+on:
+  pull_request:
+    paths:
+      - 'fidelity/**'
+      - 'scripts/fidelity_*.py'
+      - 'FC460Reference.lean'
+      - 'FC460Bridge.lean'
+      - 'DensityOne.lean'
+      - 'roughdensity/**'
+      - 'tail/**'
+      - 'lakefile.toml'
+      - '.github/workflows/fidelity-ledger.yml'
+  workflow_dispatch:
+permissions:
+  contents: read
+jobs:
+  verify:
+    runs-on: ubuntu-latest
+    timeout-minutes: 180
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          persist-credentials: false
+          ref: ${{ github.event.pull_request.head.sha || github.sha }}
+      - uses: leanprover/lean-action@v1
+        with:
+          build: false
+          test: false
+      - name: Check toolchain
+        run: test "$(cat lean-toolchain)" = "leanprover/lean4:v4.36.0"
+      - name: Reject sorry, admit and custom axioms
+        run: |
+          if grep -nE '\bsorry\b|\badmit\b|^\s*axiom\b|native_decide' fidelity/*.lean; then exit 1; fi
+      - name: Frozen tests regenerate from the source-only oracle
+        run: |
+          python3 fidelity/gen_frozen_tests460.py > /tmp/frozen.lean
+          diff /tmp/frozen.lean fidelity/FrozenSourceTests460.lean
+      - name: Local FC definition block equals upstream formal-conjectures at the pinned commit
+        run: |
+          curl -fsSL https://raw.githubusercontent.com/google-deepmind/formal-conjectures/5f2098d5aa4410777edbbc2d49b5b8671eec7835/FormalConjectures/ErdosProblems/460.lean -o /tmp/fc460.lean
+          python3 scripts/fidelity_fc_copy.py fidelity/ledger460.json FC460Reference.lean /tmp/fc460.lean
+      - name: Build
+        shell: bash
+        run: |
+          set -o pipefail
+          lake exe cache get
+          lake build Fidelity460 FC460Bridge RoughDensityOne RoughLevBridge 2>&1 | tee fidelity-build.log
+      - name: Audit axioms of every fidelity check
+        shell: bash
+        run: |
+          set -euo pipefail
+          for f in FidelityChecks460 FidelityLemmas460 PlantedMutants460 LowCountChecks460; do
+            lake env lean -DwarningAsError=true fidelity/$f.lean
+          done | tee fidelity-audit.log
+          python3 - <<'PY'
+          import pathlib, re
+          s = pathlib.Path("fidelity-audit.log").read_text()
+          rows = re.findall(r"'([^']+)' (?:depends on axioms: \[([^\]]*)\]|does not depend on any axioms)", s)
+          assert len(rows) >= 30, (len(rows), s)
+          for name, axioms in rows:
+              actual = {x.strip() for x in axioms.split(",") if x.strip()}
+              assert actual <= {"propext", "Classical.choice", "Quot.sound"}, (name, actual)
+          print("axiom audit OK:", len(rows), "declarations")
+          PY
+      - name: Extract closures and fingerprints
+        run: lake env lean fidelity/LedgerExtract460.lean
+      - name: Print the extract (fingerprints and closures)
+        if: always()
+        run: |
+          python3 - <<'PY'
+          import json, pathlib
+          p = pathlib.Path("fidelity/extract460.json")
+          if p.exists():
+              e = json.loads(p.read_text())
+              print("missing:", e["missing"])
+              for n, c in sorted(e["constants"].items()):
+                  print("CONST", n, c["fingerprint"], c["kind"], c["module"], ",".join(c["deps"]))
+              for n, t in sorted(e["theorems"].items()):
+                  print("THM", n, "concl=" + ",".join(t["conclusion_closure"]),
+                        "hyp=" + ",".join(t["hypothesis_closure"]), "axioms=" + ",".join(t["axioms"]))
+          PY
+      - uses: actions/upload-artifact@v4
+        if: always()
+        with:
+          name: fidelity-ledger
+          path: |
+            fidelity/extract460.json
+            fidelity-build.log
+            fidelity-audit.log
+      - name: Check the ledger (trust = weakest definition beneath) and self-test
+        run: python3 scripts/fidelity_ledger.py fidelity/ledger460.json fidelity/extract460.json --self-test
