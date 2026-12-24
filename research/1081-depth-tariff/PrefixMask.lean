@@ -522,3 +522,118 @@ end Erdos460.PrefixMask
 #print axioms Erdos460.PrefixMask.late_low_weight_le
 #print axioms Erdos460.PrefixMask.late_weight_le_high_add_low
 #print axioms Erdos460.PrefixMask.late_proper_mean_le
+
+
+open Filter
+namespace FCReference.Erdos460
+
+/-- The omitted actual proper offsets are precisely the translated late terms. -/
+theorem properSum_sub_truncated (b : Bool) (n D : ℕ) :
+    properSum b n - truncatedProperSum b n D =
+      _root_.Erdos460.weight n (_root_.Erdos460.PrefixMask.lateTerms n D (translates b n)) := by
+  classical
+  let S := (selected b n).filter (Proper n)
+  have hset : _root_.Erdos460.PrefixMask.lateTerms n D (translates b n) =
+      (S.filter (fun a => D < a)).image (fun a => n-a) := by
+    ext m
+    unfold _root_.Erdos460.PrefixMask.lateTerms
+    constructor
+    · intro hm
+      obtain ⟨hh,hD⟩ := Finset.mem_filter.mp hm
+      obtain ⟨hin,hout⟩ := Finset.mem_sdiff.mp hh
+      obtain ⟨a,ha,rfl⟩ := Finset.mem_image.mp hin
+      have h := (Finset.mem_filter.mp ha).2
+      have hprop : Proper n a := (proper_iff_not_rough n a h.2).mpr (by
+        intro hr
+        exact hout (Finset.mem_filter.mpr ⟨Finset.mem_Ico.mpr ⟨by omega,by omega⟩,hr⟩))
+      exact Finset.mem_image.mpr ⟨a,Finset.mem_filter.mpr
+        ⟨Finset.mem_filter.mpr ⟨ha,hprop⟩,by omega⟩,rfl⟩
+    · intro hm
+      obtain ⟨a,ha,rfl⟩ := Finset.mem_image.mp hm
+      obtain ⟨haS,hD⟩ := Finset.mem_filter.mp ha
+      obtain ⟨hsel,hprop⟩ := Finset.mem_filter.mp haS
+      have h := (Finset.mem_filter.mp hsel).2
+      apply Finset.mem_filter.mpr
+      refine ⟨Finset.mem_sdiff.mpr ⟨Finset.mem_image.mpr ⟨a,hsel,rfl⟩,?_⟩,by omega⟩
+      intro hr
+      exact (proper_iff_not_rough n a h.2).mp hprop (Finset.mem_filter.mp hr).2
+  have hsplit := Finset.sum_filter_add_sum_filter_not S (fun a => a ≤ D)
+    (fun a => 1/(a:ℝ))
+  simp only [not_le] at hsplit
+  calc
+    properSum b n - truncatedProperSum b n D =
+        ∑ a ∈ S.filter (fun a => D < a), 1/(a:ℝ) := by
+      unfold properSum truncatedProperSum
+      change (∑ a ∈ S, 1/(a:ℝ)) - (∑ a ∈ S.filter (fun a => a ≤ D), 1/(a:ℝ)) = _
+      linarith only [hsplit]
+    _ = _ := by
+      rw [hset,_root_.Erdos460.weight,Finset.sum_image]
+      · apply Finset.sum_congr rfl
+        intro a ha
+        have h := (Finset.mem_filter.mp (Finset.mem_filter.mp (Finset.mem_filter.mp ha).1).1).2
+        rw [show n-(n-a)=a by omega]
+      · intro a ha c hc he
+        have h₁ := (Finset.mem_filter.mp (Finset.mem_filter.mp (Finset.mem_filter.mp ha).1).1).2
+        have h₂ := (Finset.mem_filter.mp (Finset.mem_filter.mp (Finset.mem_filter.mp hc).1).1).2
+        change n-a = n-c at he
+        omega
+
+def actualProperMean (b : Bool) (N : ℕ) : ℝ :=
+  (∑ n ∈ Finset.Icc 1 N, properSum b n)/(N:ℝ)
+
+def truncatedProperMean (b : Bool) (D N : ℕ) : ℝ :=
+  (∑ n ∈ Finset.Icc 1 N, truncatedProperSum b n D)/(N:ℝ)
+
+theorem actualProperMean_sub_truncated (b : Bool) (D N : ℕ) :
+    actualProperMean b N - truncatedProperMean b D N =
+      (∑ n ∈ Finset.Icc 1 N,
+        _root_.Erdos460.weight n (_root_.Erdos460.PrefixMask.lateTerms n D (translates b n)))/(N:ℝ) := by
+  unfold actualProperMean truncatedProperMean
+  rw [←sub_div, ←Finset.sum_sub_distrib]
+  simp_rw [properSum_sub_truncated]
+
+open _root_.Erdos460.ElementaryDyadic _root_.Erdos460.ElementaryTail
+open _root_.Erdos460.SvyableDepthTariff
+
+theorem actualProperMean_dist_truncated (b : Bool) (D J N : ℕ) (hN : 4 ≤ N) :
+    dist (actualProperMean b N) (truncatedProperMean b D N) ≤
+      ((2+2*roughBandConstant*((J:ℝ)+2))*(1/2:ℝ)^J) +
+        (bandBase (J+1):ℝ)/((D:ℝ)+1) := by
+  have hpos : 0 < (N:ℝ) := by exact_mod_cast (show 0 < N by omega)
+  rw [Real.dist_eq,actualProperMean_sub_truncated]
+  rw [abs_of_nonneg (div_nonneg (Finset.sum_nonneg (fun n _ => by
+    unfold _root_.Erdos460.weight
+    positivity)) hpos.le)]
+  apply (div_le_iff₀ hpos).2
+  rw [mul_comm]
+  exact _root_.Erdos460.PrefixMask.late_proper_mean_le N D J hN
+    (translates b) (translates_admissible b)
+
+/-- Uniform eventual approximation by convergent real sequences forces convergence.
+This isolates the analytic seam from the arithmetic estimate. -/
+theorem converges_of_uniform_eventual_approximation (u : ℕ → ℝ) (v : ℕ → ℕ → ℝ)
+    (hv : ∀ D, ∃ c : ℝ, Tendsto (v D) atTop (𝓝 c))
+    (ha : ∀ ε : ℝ, 0 < ε → ∃ D N : ℕ, ∀ n ≥ N, dist (u n) (v D n) < ε) :
+    ∃ c : ℝ, Tendsto u atTop (𝓝 c) := by
+  apply cauchySeq_tendsto_of_complete
+  rw [Metric.cauchySeq_iff]
+  intro ε hε
+  obtain ⟨D,N,hN⟩ := ha (ε/3) (by positivity)
+  obtain ⟨c,hc⟩ := hv D
+  have hC := (Metric.cauchySeq_iff.mp (hc.cauchySeq)) (ε/3) (by positivity)
+  obtain ⟨M,hM⟩ := hC
+  refine ⟨max N M,?_⟩
+  intro m hm n hn
+  have h₁ := hN m ((le_max_left _ _).trans hm)
+  have h₂ := hM m ((le_max_right _ _).trans hm) n ((le_max_right _ _).trans hn)
+  have h₃ := hN n ((le_max_left _ _).trans hn)
+  have h₄ := dist_triangle (u m) (v D m) (u n)
+  have h₅ := dist_triangle (v D m) (v D n) (u n)
+  rw [dist_comm (v D n) (u n)] at h₅
+  linarith only [h₁,h₂,h₃,h₄,h₅]
+
+end FCReference.Erdos460
+#print axioms FCReference.Erdos460.properSum_sub_truncated
+#print axioms FCReference.Erdos460.actualProperMean_sub_truncated
+#print axioms FCReference.Erdos460.actualProperMean_dist_truncated
+#print axioms FCReference.Erdos460.converges_of_uniform_eventual_approximation
