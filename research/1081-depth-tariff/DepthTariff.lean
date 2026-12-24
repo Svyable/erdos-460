@@ -239,7 +239,8 @@ theorem shallow_reciprocal_tilt (P E : Set ℕ) (hP : ∀ q ∈ P, q.Prime)
     rw [hterm m hm]
     have hdepth := (Finset.mem_filter.mp hm).2.2.2
     have hpow : t^M ≤ t^(m.primeFactors.filter (· ∈ E)).card := by
-      have hrest := pow_le_one₀ ht0.le ht1 (M-(m.primeFactors.filter (· ∈ E)).card)
+      have hrest : t^(M-(m.primeFactors.filter (· ∈ E)).card) ≤ 1 :=
+        pow_le_one₀ ht0.le ht1
       calc
         _ = t^(m.primeFactors.filter (· ∈ E)).card *
             t^(M-(m.primeFactors.filter (· ∈ E)).card) := by
