@@ -73,7 +73,7 @@ def properLtB (n a : ℕ) : Bool :=
   (List.range a).any fun p => decide (Nat.Prime p) && (n - a) % p == 0
 
 /-- Misreading: the prime divides `a_i` rather than `n - a_i`. -/
-def properDvdAB (n a : ℕ) : Bool :=
+def properDvdAB (_n a : ℕ) : Bool :=
   (List.range (a + 1)).any fun p => decide (Nat.Prime p) && a % p == 0
 
 def properLt : Candidate where
