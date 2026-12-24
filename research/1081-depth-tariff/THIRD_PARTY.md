@@ -1,3 +1,7 @@
+# Current project notice
+
+Only `DepthTariff.lean`'s adapted hereditary count and `Mertens.lean` are donor-derived in this finite project. No OAI or Hecke modules below are imported or included. Lean/Mathlib pin is fc4f59e577feb1a4956671bc04ac18aaaf8cd842. `Mertens.lean` is the exact Apache-2.0 source from haoruilee/jsp-000704-lean ea1ba3311843322db540d2aba40043a5561d8115, independently replayed in Svyable/500 licensed #16 branch. The following original upstream notice is retained as historical provenance, not a list of this project’s imported files.
+
 # Third-Party Notices
 
 This repository contains an original Lean 4 formalization of Erdős Problem #1081
