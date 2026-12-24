@@ -31,6 +31,6 @@ jobs:
           lake build DepthTariff
           lake env lean -DwarningAsError=true DepthTariff.lean | tee audit.log
           lake env leanchecker --verbose DepthTariff
-          for decl in card_hereditary_sqf_le shallow_reciprocal_tilt shallow_card_tilt card_hereditary_le; do
+          for decl in card_hereditary_sqf_le shallow_reciprocal_tilt shallow_card_tilt card_hereditary_le squareReciprocal_le_two shallowAll_reciprocal_le shallowAll_card_tilt; do
             grep -F "'SvyableDepthTariff.$decl' depends on axioms:" audit.log | grep -Eq '\[(propext|Classical\.choice|Quot\.sound)(, (propext|Classical\.choice|Quot\.sound))*\]$'
           done

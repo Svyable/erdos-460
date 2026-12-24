@@ -457,6 +457,146 @@ theorem card_hereditary_le
 
 
 
+/-- Integers with arbitrary powers, constrained only by their distinct prime factors. -/
+def shallowAll (P E : Set ℕ) (X : ℝ) (M : ℕ) : Finset ℕ :=
+  (Finset.Icc 1 ⌊X⌋₊).filter fun n =>
+    (∀ q ∈ n.primeFactors, q ∈ P) ∧
+      (n.primeFactors.filter (· ∈ E)).card ≤ M
+
+private theorem squareReciprocalAux (N : ℕ) :
+    ∑ i ∈ Finset.range (N+1), ((i+1 : ℕ) : ℝ)⁻¹ ^ 2 ≤
+      2 - (((N+1 : ℕ) : ℝ)⁻¹) := by
+  induction N with
+  | zero => norm_num
+  | succ N ih =>
+    rw [Finset.sum_range_succ]
+    have hstep : (((N+2 : ℕ) : ℝ)⁻¹)^2 ≤
+        (((N+1 : ℕ) : ℝ)⁻¹) - (((N+2 : ℕ) : ℝ)⁻¹) := by
+      push_cast
+      have h1 : 0 < (N : ℝ) + 1 := by positivity
+      have h2 : 0 < (N : ℝ) + 2 := by positivity
+      field_simp [h1.ne', h2.ne']
+      nlinarith
+    simp only [Nat.succ_eq_add_one, Nat.cast_add, Nat.cast_one, Nat.cast_ofNat] at ih ⊢ hstep
+    linarith
+
+/-- The reciprocal-square tariff costs at most two, uniformly in the cutoff. -/
+theorem squareReciprocal_le_two (N : ℕ) :
+    ∑ i ∈ Finset.range N, ((i+1 : ℕ) : ℝ)⁻¹ ^ 2 ≤ 2 := by
+  rcases N with _ | N
+  · simp
+  · exact (squareReciprocalAux N).trans (sub_le_self _ (by positivity))
+
+/-- Squarefree decomposition suffices to control arbitrary prime powers,
+without charging the exceptional primes over and over. -/
+theorem shallowAll_reciprocal_le (P E : Set ℕ) (X : ℝ) (M : ℕ) :
+    ∑ n ∈ shallowAll P E X M, (n : ℝ)⁻¹ ≤
+      2 * ∑ a ∈ shallow P E X M, (a : ℝ)⁻¹ := by
+  let F := shallowAll P E X M
+  have hdecomp : ∀ n : ℕ, ∃ a b : ℕ, n ∈ F →
+      0 < a ∧ 0 < b ∧ b^2*a = n ∧ Squarefree a := by
+    intro n
+    by_cases hn : n ∈ F
+    · have hpos : 0 < n := (Finset.mem_Icc.mp (Finset.mem_filter.mp hn).1).1
+      obtain ⟨a,b,ha,hb,he,hs⟩ := Nat.sq_mul_squarefree_of_pos hpos
+      exact ⟨a,b,fun _ => ⟨ha,hb,he,hs⟩⟩
+    · exact ⟨0,0,fun h => False.elim (hn h)⟩
+  choose a b hab using hdecomp
+  let G := (shallow P E X M).product (Finset.range ⌊X⌋₊)
+  let f : ℕ → ℕ × ℕ := fun n => (a n,b n - 1)
+  have hmaps : ∀ n ∈ F, f n ∈ G := by
+    intro n hn
+    have h := hab n hn
+    have hFn := Finset.mem_filter.mp hn
+    have hI := Finset.mem_Icc.mp hFn.1
+    have hpos : 0 < n := hI.1
+    have had : a n ∣ n := ⟨b n ^ 2, by rw [← h.2.2.1]; ring⟩
+    have hbd : b n ∣ n := ⟨b n * a n, by rw [← h.2.2.1]; ring⟩
+    have hsub : (a n).primeFactors ⊆ n.primeFactors :=
+      Nat.primeFactors_mono had hpos.ne'
+    have haX := (Nat.le_of_dvd hpos had).trans hI.2
+    have hbX := (Nat.le_of_dvd hpos hbd).trans hI.2
+    change (a n,b n - 1) ∈ (shallow P E X M).product (Finset.range ⌊X⌋₊)
+    rw [Finset.mem_product]
+    refine ⟨Finset.mem_filter.mpr ⟨Finset.mem_Icc.mpr ⟨h.1,haX⟩,
+      h.2.2.2, fun q hq => hFn.2.1 q (hsub hq),
+      (Finset.card_le_card (Finset.filter_subset_filter _ hsub)).trans hFn.2.2⟩, ?_⟩
+    rw [Finset.mem_range]
+    omega
+  have hinj : Set.InjOn f (F : Set ℕ) := by
+    intro n hn m hm he
+    have h1 := hab n hn
+    have h2 := hab m hm
+    have hae : a n = a m := congrArg Prod.fst he
+    have hbe : b n - 1 = b m - 1 := congrArg Prod.snd he
+    have hbe' : b n = b m := by omega
+    calc
+      n = b n ^ 2 * a n := h1.2.2.1.symm
+      _ = b m ^ 2 * a m := by rw [hae,hbe']
+      _ = m := h2.2.2.1
+  let w : ℕ × ℕ → ℝ := fun z => (z.1 : ℝ)⁻¹ * ((z.2+1 : ℕ) : ℝ)⁻¹ ^ 2
+  have hterm : ∀ n ∈ F, (n : ℝ)⁻¹ = w (f n) := by
+    intro n hn
+    have h := hab n hn
+    have hx : (n : ℝ) = (b n : ℝ)^2*(a n : ℝ) := by exact_mod_cast h.2.2.1.symm
+    have hb : 1 ≤ b n := h.2.1
+    change (n : ℝ)⁻¹ = (a n : ℝ)⁻¹ * ((b n-1+1 : ℕ) : ℝ)⁻¹ ^ 2
+    rw [Nat.sub_add_cancel hb, hx]
+    simp [mul_inv_rev, inv_pow, mul_comm]
+  calc
+    ∑ n ∈ F, (n : ℝ)⁻¹ = ∑ n ∈ F, w (f n) := Finset.sum_congr rfl hterm
+    _ = ∑ y ∈ F.image f, w y := (Finset.sum_image (f := w) hinj).symm
+    _ ≤ ∑ y ∈ G, w y := by
+      apply Finset.sum_le_sum_of_subset_of_nonneg (Finset.image_subset_iff.mpr hmaps)
+      intro y _ _
+      dsimp [w]
+      positivity
+    _ = (∑ a ∈ shallow P E X M, (a : ℝ)⁻¹) *
+        ∑ i ∈ Finset.range ⌊X⌋₊, ((i+1 : ℕ) : ℝ)⁻¹ ^ 2 := by
+      simp only [G,Finset.sum_product,w,Finset.sum_mul,Finset.mul_sum]
+    _ ≤ (∑ a ∈ shallow P E X M, (a : ℝ)⁻¹) * 2 :=
+      mul_le_mul_of_nonneg_left (squareReciprocal_le_two _) (by positivity)
+    _ = _ := mul_comm _ _
+
+/-- Variable-depth bound on all integers, without a squarefree premise. -/
+theorem shallowAll_card_tilt (P E : Set ℕ) (hP : ∀ q ∈ P, q.Prime)
+    {X : ℝ} (hX : 4 ≤ X) (M : ℕ) (t : ℝ) (ht0 : 0 < t) (ht1 : t ≤ 1) :
+    ((shallowAll P E X M).card : ℝ) ≤
+      Real.sqrt X + 4 * (Real.log 4 + 4) * (X / Real.log X) *
+        (Real.exp (harmonic (primePool P X) -
+          (1-t)*harmonic ((primePool P X).filter (· ∈ E))) / t^M) := by
+  let F := shallowAll P E X M
+  have hF : ∀ n ∈ F, 1 ≤ n ∧ n ≤ ⌊X⌋₊ := by
+    intro n hn
+    exact Finset.mem_Icc.mp (Finset.mem_filter.mp hn).1
+  have hhered : ∀ n ∈ F, ∀ q ∈ n.divisors, n/q ∈ F := by
+    intro n hn q hq
+    simp only [F, shallowAll, Finset.mem_filter, Finset.mem_Icc] at hn ⊢
+    have hqd := Nat.dvd_of_mem_divisors hq
+    have hdd := Nat.div_dvd_of_dvd hqd
+    have hnpos : 0 < n := hn.1.1
+    have hdivpos : 0 < n/q :=
+      Nat.div_pos (Nat.le_of_dvd hnpos hqd) (Nat.pos_of_mem_divisors hq)
+    have hsub : (n/q).primeFactors ⊆ n.primeFactors :=
+      Nat.primeFactors_mono hdd hnpos.ne'
+    exact ⟨⟨hdivpos, (Nat.div_le_self n q).trans hn.1.2⟩,
+      fun r hr => hn.2.1 r (hsub hr),
+      (Finset.card_le_card (Finset.filter_subset_filter _ hsub)).trans hn.2.2⟩
+  have h := card_hereditary_le hX F hF hhered
+  have hrec := shallowAll_reciprocal_le P E X M
+  have hsq := shallow_reciprocal_tilt P E hP X M t ht0 ht1
+  have hrec' := hrec.trans (mul_le_mul_of_nonneg_left hsq (by norm_num : (0:ℝ) ≤ 2))
+  have hlog : 0 < Real.log X := Real.log_pos (by linarith)
+  have hc : 0 ≤ 2 * (Real.log 4 + 4) * (X / Real.log X) := by positivity
+  refine h.trans ?_
+  calc
+    _ ≤ Real.sqrt X + (2 * (Real.log 4 + 4) * (X / Real.log X)) *
+          (2 * (Real.exp (harmonic (primePool P X) -
+            (1-t)*harmonic ((primePool P X).filter (· ∈ E))) / t^M)) := by
+      apply add_le_add le_rfl
+      convert mul_le_mul_of_nonneg_left hrec' hc using 1 <;> ring
+    _ = _ := by ring
+
 end SvyableDepthTariff
 
 #print axioms SvyableDepthTariff.card_hereditary_sqf_le
@@ -464,3 +604,7 @@ end SvyableDepthTariff
 #print axioms SvyableDepthTariff.shallow_card_tilt
 
 #print axioms SvyableDepthTariff.card_hereditary_le
+
+#print axioms SvyableDepthTariff.squareReciprocal_le_two
+#print axioms SvyableDepthTariff.shallowAll_reciprocal_le
+#print axioms SvyableDepthTariff.shallowAll_card_tilt
