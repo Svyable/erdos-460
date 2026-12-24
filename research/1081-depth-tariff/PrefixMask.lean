@@ -163,7 +163,9 @@ theorem prefix_elem_le (b : Bool) (n t : ℕ) :
   induction t with
   | zero =>
     intro a ha
-    cases b <;> simp [greedyPrefix] at * <;> assumption
+    cases b with
+    | false => simp [greedyPrefix] at ha
+    | true => simpa [greedyPrefix] using ha
   | succ t ih =>
     intro a ha
     rw [greedyPrefix] at ha
@@ -363,13 +365,12 @@ theorem high_proper_mean_le (N J : ℕ) (hN : 4 ≤ N)
     have hgrp := owner_group_sum N g
     unfold g at hgrp
     simp_rw [mul_ite,mul_zero] at hgrp
-    rw [←Finset.sum_filter] at hgrp
     calc
       _ = ∑ m ∈ Finset.Icc 2 N, if J < bandLevel m.minFac then H m.minFac else 0 := by
         apply Finset.sum_congr rfl
         intro m _
         by_cases hm : J < bandLevel m.minFac <;> simp [hm,H]
-      _ = _ := hgrp
+      _ = _ := by simpa only [P,Finset.sum_filter] using hgrp
   have hfar :
       (∑ _n ∈ Finset.Icc 1 N, ∑ p ∈ P,1/(cutoff p:ℝ)) =
       (N:ℝ)*(∑ p ∈ P,1/(cutoff p:ℝ)) := by
