@@ -34,15 +34,18 @@ theorem primeResidual_pos (p : ℕ) : 0 < primeResidual p := by
 
 theorem primeResidual_le_one (p : ℕ) : primeResidual p ≤ 1 := by
   unfold primeResidual
-  apply Finset.prod_le_one
-  · intro q hq
-    have h := (Finset.mem_filter.mp hq).2.two_le
-    have hqR : (2:ℝ) ≤ q := by exact_mod_cast h
-    have hq0 : 0 < (q:ℝ) := by linarith
-    have h1 : (q:ℝ)⁻¹ < 1 := by rw [inv_lt_one₀ hq0]; linarith
-    linarith
-  · intro q _
-    exact sub_le_self _ (by positivity)
+  calc
+    _ ≤ ∏ _q ∈ (Finset.Ico 2 p).filter Nat.Prime, (1:ℝ) := by
+      apply Finset.prod_le_prod
+      · intro q hq
+        have h := (Finset.mem_filter.mp hq).2.two_le
+        have hqR : (2:ℝ) ≤ q := by exact_mod_cast h
+        have hq0 : 0 < (q:ℝ) := by linarith
+        have h1 : (q:ℝ)⁻¹ < 1 := by rw [inv_lt_one₀ hq0]; linarith
+        linarith
+      · intro q _
+        exact sub_le_self _ (by positivity)
+    _ = 1 := by simp
 
 theorem factorial_totient_eq (p : ℕ) (hp : 2 ≤ p) :
     ((p-1).factorial.totient : ℝ) =
@@ -97,7 +100,7 @@ theorem ownerCount_le_density_plus_period (N p : ℕ) (hpp : p.Prime) :
     have hd' : p ∣ n := (Finset.mem_filter.mp hn').2 ▸ Nat.minFac_dvd n
     calc
       m = m/p*p := (Nat.div_mul_cancel hd).symm
-      _ = n/p*p := by rw [he]
+      _ = n/p*p := by change m / p = n / p at he; rw [he]
       _ = n := Nat.div_mul_cancel hd'
   have hb : ownerCount N p ≤ G.card := Finset.card_le_card_of_injOn _ hmaps hinj
   have hc := coprime_prefix_card_le (Q:=Q) (N:=N/p) hQ
@@ -120,7 +123,7 @@ theorem ownerCount_le_density_plus_period (N p : ℕ) (hpp : p.Prime) :
     _ ≤ (Q.totient:ℝ)*((((N/p)/Q:ℕ):ℝ)+1) := hdR
     _ ≤ (Q.totient:ℝ)*((N:ℝ)/((p:ℝ)*(Q:ℝ))+1) :=
       mul_le_mul_of_nonneg_left (add_le_add hfloor le_rfl) (by positivity)
-    _ = _ := by rw [ht]; field_simp [hpr.ne',hQr.ne']; ring
+    _ = _ := by rw [ht]; field_simp [hpr.ne',hQr.ne'] <;> ring
 
 /-- A finite ledger eventual bound is enough to force arbitrarily late
 returns, regardless of whether the family is generated greedily. -/
@@ -136,14 +139,14 @@ theorem properSum_frequently_le_of_eventual_ledger
     (div_lt_iff₀ (sub_pos.mpr hB)).mp ((le_max_left _ _).trans_lt hN)
   have hN0R : (N0:ℝ)+1 < (N:ℝ) := (le_max_right _ _).trans_lt hN
   have hNpos : 0 < N := by
-    have : (0:ℝ) < N := by linarith [Nat.cast_nonneg N0]
+    have : (0:ℝ) < N := by linarith [show (0:ℝ) ≤ N0 by positivity]
     exact_mod_cast this
   have hNN : N0 ≤ N := by exact_mod_cast (show (N0:ℝ) ≤ (N:ℝ) by linarith)
   have hKN : K ≤ N := by
     by_contra! h
     have h' : (N:ℝ) ≤ K := by exact_mod_cast h.le
     have h'' := mul_le_mul_of_nonneg_right h' (show 0 ≤ B by linarith)
-    nlinarith only [hgap,h'',Nat.cast_nonneg N,hC]
+    nlinarith only [hgap,h'',mul_nonneg (show (0:ℝ) ≤ N by positivity) hC]
   let A := FCReference.Erdos460.translates b
   have hbound := proper_prefix_le_optimized_ledger N hNpos A
     (FCReference.Erdos460.translates_admissible b)
