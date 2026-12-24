@@ -435,7 +435,7 @@
  "walls": [
   {
    "decl": "FCReference.Erdos460.RoughTail.GoodScaleMassUnbounded",
-   "fingerprint": "PENDING",
+   "fingerprint": "0x8b1c0972e7aa1329",
    "note": "#300 wall: eventually, good low band scales (band weight at least c/k) carry unbounded harmonic mass. Unproved; vacuous for c ≤ 0, content at c > 0.",
    "witness": [
     {
@@ -446,17 +446,17 @@
   },
   {
    "decl": "FCReference.Erdos460.RoughTail.BandMassUnbounded",
-   "fingerprint": "PENDING",
+   "fingerprint": "0x904ced1f57bf054e",
    "note": "#300 exact wall of the dyadic-band route: eventually some set of low band scales carries band weight at least M, for every M. Unproved."
   },
   {
    "decl": "FCReference.Erdos460.RoughTail.bandWeight",
-   "fingerprint": "PENDING",
+   "fingerprint": "0x68d2a8a5712fa31f",
    "note": "auxiliary to the walls: rough reciprocal mass in one dyadic band"
   },
   {
    "decl": "FCReference.Erdos460.RoughTail.lowBandScales",
-   "fingerprint": "PENDING",
+   "fingerprint": "0xdf2468f3919cdec3",
    "note": "auxiliary to the walls: the range of low dyadic scales"
   }
  ],
