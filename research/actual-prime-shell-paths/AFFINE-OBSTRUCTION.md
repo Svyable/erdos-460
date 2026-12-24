@@ -216,3 +216,13 @@ R(P(y)+d)-R(P(y)+c)=R(d)-R(c)+\frac1{d+1}-\frac1{c+1}+O((d-c)/\log y).
 This is uniform for \(2\le c\le d<y\). The normalized deep remainder becomes flat across a growing center window \(d-c=o(\log y)\), retaining all rough marks rather than truncating at a fixed offset. It does not supply a divergent lower bound for the base remainder \(D_{P(y)}(2)\).
 
 Finite exact predicate/translation transport and prime-payment core are staged in AffineCarrierObstruction.lean. Reciprocal sum and analytic bound here are written; finite numeric controls for y=3,5,7,11,13,17 agree with the split and payment bounds. No closure of (i) or (iii).
+
+### Joint center-drift budget (height-sensitive)
+
+Let 2≤c≤d<y, K=d−c, and M be the primorial P(y). For each tail mark u>y lost when advancing the center, the previous payment lemma picks a prime p=u+s dividing M+s with c<s≤d. The same p cannot pay at two different centers: since p>y≥d−c, divisibility of (M+s)−(M+t) by p forces s=t. Then u=p−s is unique too. All payments therefore use one set F of distinct primes, whose product divides the product of the intervening endpoints. Their lost reciprocal mass is at most twice Σ_{p∈F}1/p. The surviving-tail aging cost remains ≤K/y.
+
+For K≥1 set X=yK. The product budget gives Σ_{p∈F} log p≤K log(M+d). Hence the primes greater than X contribute at most K log(M+d)/(X log X), which is O(1/log X) by Chebyshev's bound log P(y)=O(y). The primes in (y,X] contribute at most log(log X/log y)+O(1/log y), by Mertens' prime reciprocal estimate. Thus uniformly for 1≤K<y,
+
+D_M(c)−D_M(d) ≤ K/y + 2 log(1+log K/log y)+O(1/log y).
+
+This is stronger than the earlier O(K/log y) drift: the common deep-tail remainder varies by o(1) for **K=y^{o(1)}**, and by only an absolute constant across the entire primorial-wheel center range. The bound does not force its base value to diverge. The finite prime inventory and payment are the formalization goal; the Mertens/Chebyshev upper bound is a written classical consequence.
