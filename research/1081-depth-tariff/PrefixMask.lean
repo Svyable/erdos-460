@@ -754,3 +754,136 @@ end FCReference.Erdos460
 #print axioms FCReference.Erdos460.rangeMean_tendsto_of_eventually_periodic
 #print axioms FCReference.Erdos460.truncatedProperMean_tendsto
 #print axioms FCReference.Erdos460.actualProperMean_converges
+
+
+namespace Erdos460.PrefixMask
+open ElementaryCharge CutoffOptimizer
+
+/-- The two-owner population is exactly the count of positive even
+translates. This is a finite identity, not a density approximation. -/
+theorem ownerCount_two (N : ℕ) : ownerCount N 2 = N/2 := by
+  classical
+  have hs : ownerRow N 2 = (Finset.Icc 1 (N/2)).image (fun k => 2*k) := by
+    ext m
+    constructor
+    · intro hm
+      obtain ⟨hi,hp⟩ := Finset.mem_filter.mp hm
+      have h := Finset.mem_Icc.mp hi
+      have hd := (Nat.minFac_eq_two_iff m).mp hp
+      have he : 2*(m/2)=m := by
+        rw [Nat.mul_comm, Nat.div_mul_cancel hd]
+      exact Finset.mem_image.mpr ⟨m/2,Finset.mem_Icc.mpr ⟨by omega,by omega⟩,he⟩
+    · intro hm
+      obtain ⟨k,hk,rfl⟩ := Finset.mem_image.mp hm
+      have h := Finset.mem_Icc.mp hk
+      exact Finset.mem_filter.mpr ⟨Finset.mem_Icc.mpr ⟨by omega,by omega⟩,
+        (Nat.minFac_eq_two_iff _).mpr (dvd_mul_right 2 k)⟩
+  unfold ownerCount
+  rw [hs,Finset.card_image_of_injOn]
+  · simp
+  · intro x hx y hy he
+    change 2*x=2*y at he
+    omega
+
+theorem optimalCutoff_two (N : ℕ) (hN : 4 ≤ N) : optimalCutoff N 2 = 2 := by
+  unfold optimalCutoff
+  rw [ownerCount_two]
+  have hd : 2 ≤ N/2 := by omega
+  have h1 : 2 ≤ N/(N/2) := (Nat.le_div_iff_mul_le (by omega : 0 < N/2)).2 (by omega)
+  have h2 : N/(N/2) < 3 := (Nat.div_lt_iff_lt_mul (by omega : 0 < N/2)).2 (by omega)
+  omega
+
+/-- The anchored literal greedy scan cannot have a proper translate whose
+least prime is two, because the prefix has already spent it. -/
+theorem anchored_owner_ne_two {n m : ℕ}
+    (hm : m ∈ FCReference.Erdos460.translates true n \ roughSet n) :
+    m.minFac ≠ 2 := by
+  intro he
+  obtain ⟨a,ha,rfl⟩ := Finset.mem_image.mp (Finset.mem_sdiff.mp hm).1
+  have hh := proper_minFac_spec (FCReference.Erdos460.translates_admissible true n) hm
+  have ha' := (Finset.mem_filter.mp ha).2
+  have hle : 2 ≤ a := by rw [he] at hh; omega
+  have hd : 2 ∣ n-a := he ▸ Nat.minFac_dvd _
+  exact FCReference.Erdos460.anchored_no_proper_two ha hle hd
+
+/-- Removing the spent two-owner far charge saves exactly N/2 against
+the existing optimized finite majorant. -/
+theorem anchored_proper_prefix_le_ledger_sub_half (N : ℕ) (hN : 4 ≤ N) :
+    (∑ n ∈ Finset.Icc 1 N, FCReference.Erdos460.properSum true n) ≤
+      (N:ℝ)*(cutoffLedger N (optimalCutoff N)-1/2) := by
+  classical
+  let A := FCReference.Erdos460.translates true
+  let L := optimalCutoff N
+  let P := primesThrough N
+  have htwo : 2 ∈ P := Finset.mem_filter.mpr
+    ⟨Finset.mem_Icc.mpr ⟨by decide,by omega⟩,by decide⟩
+  have hL2 : L 2 = 2 := optimalCutoff_two N hN
+  have hmask := proper_prefix_le_masked_budgets N A
+    (FCReference.Erdos460.translates_admissible true) L
+    (fun p _ => by unfold L optimalCutoff; exact lt_of_lt_of_le Nat.zero_lt_one (le_max_left _ _))
+    (fun p _ => p ≠ 2) (fun n m hm => anchored_owner_ne_two hm)
+  have hfset : (P.filter (fun p => p ≠ 2)) = P.erase 2 := by
+    ext p
+    simp only [Finset.mem_filter,Finset.mem_erase]
+    exact and_comm
+  have hfar : (∑ n ∈ Finset.Icc 1 N, ∑ p ∈ P.filter (fun p => p ≠ 2),1/(L p:ℝ)) =
+      (N:ℝ)*((∑ p ∈ P,1/(L p:ℝ))-1/2) := by
+    have he := Finset.sum_erase_add _ (fun p => 1/(L p:ℝ)) htwo
+    rw [hL2] at he
+    rw [hfset]
+    simp only [Finset.sum_const,Nat.card_Icc,nsmul_eq_mul]
+    have hcard : N+1-1=N := by omega
+    rw [hcard]
+    congr 1
+    linarith only [he]
+  have hnear :
+      (∑ m ∈ Finset.Icc 2 N, ∑ d ∈ (Finset.Ico m.minFac (L m.minFac)).filter
+        (fun _ => m.minFac ≠ 2),1/(d:ℝ)) ≤
+      ∑ m ∈ Finset.Icc 2 N, ∑ d ∈ Finset.Ico m.minFac (L m.minFac),1/(d:ℝ) :=
+    Finset.sum_le_sum (fun m _ => Finset.sum_le_sum_of_subset_of_nonneg
+      (Finset.filter_subset _ _) (fun _ _ _ => by positivity))
+  have he := cutoffLedger_eq_charge N (by omega : 0<N) L
+  change (N:ℝ)*cutoffLedger N L =
+    (N:ℝ)*(∑ p∈P,1/(L p:ℝ)) +
+    ∑ m∈Finset.Icc 2 N,∑ d∈Finset.Ico m.minFac (L m.minFac),1/(d:ℝ) at he
+  simp_rw [FCReference.Erdos460.properSum_eq]
+  change (∑ n∈Finset.Icc 1 N,properWeight n (A n)) ≤
+    (N:ℝ)*(cutoffLedger N L-1/2)
+  calc
+    _ ≤ (N:ℝ)*((∑ p∈P,1/(L p:ℝ))-1/2) +
+        ∑ m∈Finset.Icc 2 N,∑ d∈Finset.Ico m.minFac (L m.minFac),1/(d:ℝ) := by
+      exact hmask.trans (add_le_add (le_of_eq hfar) hnear)
+    _ = _ := by rw [mul_sub,mul_sub,he]; ring
+
+end Erdos460.PrefixMask
+
+open Filter
+open scoped Topology
+namespace FCReference.Erdos460
+
+/-- The certified all-admissible 1.9 charging cap saves another half
+on the anchored scan by excluding the two-owner row. -/
+theorem eventual_actualProperMean_anchored_le_14 :
+    ∀ᶠ N : ℕ in atTop, actualProperMean true N ≤ 7/5 := by
+  filter_upwards [_root_.Erdos460.CutoffOptimizer.eventual_ledger_nineteen_tenths,
+    eventually_ge_atTop (4:ℕ)] with N hN h4
+  have hpos : 0 < (N:ℝ) := by exact_mod_cast (show 0<N by omega)
+  unfold actualProperMean
+  apply (div_le_iff₀ hpos).2
+  have h := _root_.Erdos460.PrefixMask.anchored_proper_prefix_le_ledger_sub_half N h4
+  exact h.trans (by
+    have h' := mul_le_mul_of_nonneg_left (sub_le_sub_right hN (1/2:ℝ)) hpos.le
+    linarith only [h'])
+
+theorem actualProperMean_anchored_limit_le_14 :
+    ∃ μ : ℝ, Tendsto (actualProperMean true) atTop (𝓝 μ) ∧ μ ≤ 7/5 := by
+  obtain ⟨μ,hμ⟩ := actualProperMean_converges true
+  exact ⟨μ,hμ,le_of_tendsto hμ eventual_actualProperMean_anchored_le_14⟩
+
+end FCReference.Erdos460
+#print axioms Erdos460.PrefixMask.ownerCount_two
+#print axioms Erdos460.PrefixMask.optimalCutoff_two
+#print axioms Erdos460.PrefixMask.anchored_owner_ne_two
+#print axioms Erdos460.PrefixMask.anchored_proper_prefix_le_ledger_sub_half
+#print axioms FCReference.Erdos460.eventual_actualProperMean_anchored_le_14
+#print axioms FCReference.Erdos460.actualProperMean_anchored_limit_le_14
