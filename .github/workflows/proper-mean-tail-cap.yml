@@ -1,0 +1,45 @@
+name: Proper mean tail-cap proof
+on:
+  push:
+    branches:
+      - research/proper-mean-tail-cap
+  pull_request:
+    paths:
+      - ProperMeanTailCap.lean
+      - .github/workflows/proper-mean-tail-cap.yml
+  workflow_dispatch:
+permissions:
+  contents: read
+jobs:
+  verify:
+    runs-on: ubuntu-latest
+    timeout-minutes: 20
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          ref: ${{ github.event.pull_request.head.sha || github.sha }}
+      - uses: leanprover/lean-action@v1
+        with:
+          build: false
+          test: false
+          lint: false
+      - name: Strict proof and independent kernel check
+        shell: bash
+        run: |
+          set -euxo pipefail
+          test "$(git rev-parse HEAD)" = "${{ github.event.pull_request.head.sha || github.sha }}"
+          if grep -En '\b(sorry|admit|sorryAx|native_decide)\b|^[[:space:]]*axiom[[:space:]]' ProperMeanTailCap.lean; then exit 1; fi
+          lake build ProperMeanTailCap
+          lake env lean -DwarningAsError=true ProperMeanTailCap.lean | tee audit.log
+          lake env leanchecker -v ProperMeanTailCap
+          python3 - <<'PY'
+          import re
+          text = open("audit.log").read()
+          names = ["levelTail_population", "minFac_level_sum_le_12", "near_translate_budget_24", "proper_mean_26", "proper_dyadic_52", "properSum_mean_26", "properSum_dyadic_52", "properSum_frequently_le_26"]
+          for name in names:
+              m = re.search(r"'[^']*\." + name + r"' depends on axioms: \[([^\]]*)\]", text)
+              if not m: raise RuntimeError("missing " + name)
+              if not {x.strip() for x in m[1].split(",") if x.strip()} <= {"propext","Classical.choice","Quot.sound"}:
+                  raise RuntimeError((name,m[1]))
+          print("PASS: all eight standard-axiom assertions")
+          PY
