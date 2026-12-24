@@ -154,3 +154,125 @@ end Erdos460.PrefixMask
 #print axioms FCReference.Erdos460.unanchored_proper_two_even
 #print axioms Erdos460.PrefixMask.far_weight_le_masked
 #print axioms Erdos460.PrefixMask.near_row_le_masked
+
+namespace FCReference.Erdos460
+
+theorem prefix_elem_le (b : Bool) (n t : ℕ) :
+    ∀ a ∈ greedyPrefix b n t, a ≤ t := by
+  classical
+  induction t with
+  | zero =>
+    intro a ha
+    cases b <;> simp [greedyPrefix] at *
+  | succ t ih =>
+    intro a ha
+    rw [greedyPrefix] at ha
+    split at ha
+    · rcases Finset.mem_insert.mp ha with rfl | ha
+      · omega
+      · exact (ih a ha).trans (by omega)
+    · exact (ih a ha).trans (by omega)
+
+/-- On a fixed prefix, pairwise coprimality sees only the small-prime
+residues, since any common prime divides the positive offset gap. -/
+theorem prefix_coprime_congr {D n n' a c : ℕ}
+    (hn : D < n) (hn' : D < n') (ha : a ≤ D) (hc : c < a)
+    (hmask : ∀ p : ℕ, p.Prime → p ≤ D → n ≡ n' [MOD p]) :
+    Nat.Coprime (n-a) (n-c) ↔ Nat.Coprime (n'-a) (n'-c) := by
+  have transfer (u v : ℕ) (hu : D < u) (hv : D < v)
+      (h : ∀ p : ℕ, p.Prime → p ≤ D → u ≡ v [MOD p])
+      (hbad : ¬ Nat.Coprime (u-a) (u-c)) :
+      ¬ Nat.Coprime (v-a) (v-c) := by
+    obtain ⟨p,hp,hpa,hpc⟩ := Nat.Prime.not_coprime_iff_dvd.mp hbad
+    have hd : p ∣ a-c := by
+      have hh := Nat.dvd_sub hpc hpa
+      rwa [show u-c-(u-a)=a-c by omega] at hh
+    have hpd : p ≤ D := (Nat.le_of_dvd (by omega : 0 < a-c) hd).trans (by omega)
+    have h1 := Nat.ModEq.sub_right (show a ≤ u by omega) (show a ≤ v by omega) (h p hp hpd)
+    have h2 := Nat.ModEq.sub_right (show c ≤ u by omega) (show c ≤ v by omega) (h p hp hpd)
+    exact Nat.Prime.not_coprime_iff_dvd.mpr
+      ⟨p,hp,(h1.dvd_iff (dvd_refl p)).mp hpa,(h2.dvd_iff (dvd_refl p)).mp hpc⟩
+  constructor
+  · intro h
+    by_contra hbad
+    exact transfer n' n hn' hn (fun p hp hpd => (hmask p hp hpd).symm) hbad h
+  · intro h
+    by_contra hbad
+    exact transfer n n' hn hn' hmask hbad h
+
+/-- Exact prefix state transport from common residues. -/
+theorem prefix_eq_of_small_prime_residues (b : Bool) {D n n' : ℕ}
+    (hn : D < n) (hn' : D < n')
+    (hmask : ∀ p : ℕ, p.Prime → p ≤ D → n ≡ n' [MOD p]) :
+    ∀ t ≤ D, greedyPrefix b n t = greedyPrefix b n' t := by
+  intro t
+  induction t with
+  | zero => intro _; simp [greedyPrefix]
+  | succ t ih =>
+    intro ht
+    have he := ih (by omega)
+    have hlt : ∀ c ∈ greedyPrefix b n' t, c < t+1 := by
+      intro c hc
+      have h := prefix_elem_le b n' t c hc
+      omega
+    have hcond :
+        (∀ c ∈ greedyPrefix b n' t, Nat.Coprime (n-(t+1)) (n-c)) ↔
+        (∀ c ∈ greedyPrefix b n' t, Nat.Coprime (n'-(t+1)) (n'-c)) := by
+      constructor <;> intro h c hc
+      · exact (prefix_coprime_congr hn hn' ht (hlt c hc) hmask).mp (h c hc)
+      · exact (prefix_coprime_congr hn hn' ht (hlt c hc) hmask).mpr (h c hc)
+    rw [greedyPrefix,greedyPrefix,he]
+    simp only [hcond]
+
+/-- The common modulus need only contain every prime through the cutoff. -/
+theorem prefix_eq_of_wheel (b : Bool) {D M n n' : ℕ}
+    (hn : D < n) (hn' : D < n')
+    (hM : ∀ p : ℕ, p.Prime → p ≤ D → p ∣ M)
+    (he : n ≡ n' [MOD M]) :
+    greedyPrefix b n D = greedyPrefix b n' D :=
+  prefix_eq_of_small_prime_residues b hn hn'
+    (fun p hp hpd => he.of_dvd (hM p hp hpd)) D le_rfl
+
+theorem proper_congr_of_small_prime_residues {D n n' a : ℕ}
+    (hn : D < n) (hn' : D < n') (ha : a ≤ D)
+    (hmask : ∀ p : ℕ, p.Prime → p ≤ D → n ≡ n' [MOD p]) :
+    Proper n a ↔ Proper n' a := by
+  constructor <;> rintro ⟨p,hp,hpa,hd⟩
+  · have he := Nat.ModEq.sub_right (show a ≤ n by omega) (show a ≤ n' by omega)
+      (hmask p hp (hpa.trans ha))
+    exact ⟨p,hp,hpa,(he.dvd_iff (dvd_refl p)).mp hd⟩
+  · have he := Nat.ModEq.sub_right (show a ≤ n by omega) (show a ≤ n' by omega)
+      (hmask p hp (hpa.trans ha))
+    exact ⟨p,hp,hpa,(he.dvd_iff (dvd_refl p)).mpr hd⟩
+
+/-- Prefix proper sum, already periodic in all endpoint residues. The
+identification with truncation of the full sum is a separate lemma. -/
+def finiteProperPrefix (b : Bool) (n D : ℕ) : ℝ := by
+  classical
+  exact ∑ a ∈ (greedyPrefix b n D).filter (fun a => 0 < a ∧ Proper n a), 1/(a:ℝ)
+
+theorem finiteProperPrefix_wheel (b : Bool) {D M n n' : ℕ}
+    (hn : D < n) (hn' : D < n')
+    (hM : ∀ p : ℕ, p.Prime → p ≤ D → p ∣ M)
+    (he : n ≡ n' [MOD M]) :
+    finiteProperPrefix b n D = finiteProperPrefix b n' D := by
+  classical
+  unfold finiteProperPrefix
+  have hpref := prefix_eq_of_wheel b hn hn' hM he
+  rw [hpref]
+  congr 1
+  ext a
+  simp only [Finset.mem_filter]
+  by_cases ha : a ∈ greedyPrefix b n' D
+  · have haD := prefix_elem_le b n' D a ha
+    have hiff := proper_congr_of_small_prime_residues hn hn' haD
+      (fun p hp hpd => he.of_dvd (hM p hp hpd))
+    simp [ha,hiff]
+  · simp [ha]
+
+end FCReference.Erdos460
+#print axioms FCReference.Erdos460.prefix_coprime_congr
+#print axioms FCReference.Erdos460.prefix_eq_of_small_prime_residues
+#print axioms FCReference.Erdos460.prefix_eq_of_wheel
+#print axioms FCReference.Erdos460.proper_congr_of_small_prime_residues
+#print axioms FCReference.Erdos460.finiteProperPrefix_wheel
