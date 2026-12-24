@@ -598,7 +598,7 @@ open _root_.SvyableDepthTariff
 
 theorem actualProperMean_dist_truncated (b : Bool) (D J N : ℕ) (hN : 4 ≤ N) :
     dist (actualProperMean b N) (truncatedProperMean b D N) ≤
-      ((2+2*roughBandConstant*((J:ℝ)+2))*(1/2:ℝ)^J) +
+      ((2+2*_root_.Erdos460.CutoffOptimizer.roughBandConstant*((J:ℝ)+2))*(1/2:ℝ)^J) +
         (bandBase (J+1):ℝ)/((D:ℝ)+1) := by
   have hpos : 0 < (N:ℝ) := by exact_mod_cast (show 0 < N by omega)
   rw [Real.dist_eq,actualProperMean_sub_truncated]
@@ -681,7 +681,9 @@ theorem rangeMean_tendsto_of_eventually_periodic (f : ℕ → ℝ) (K P : ℕ)
   let B := ∑ i ∈ Finset.range P, |E i|
   have hb (n : ℕ) : |E n| ≤ B := by
     rw [←hp.map_mod_nat n]
-    exact Finset.single_le_sum (fun _ _ => abs_nonneg _) (Finset.mem_range.mpr (Nat.mod_lt _ hP))
+    change |E (n % P)| ≤ ∑ i ∈ Finset.range P, |E i|
+    exact Finset.single_le_sum (fun i _ => abs_nonneg (E i))
+      (Finset.mem_range.mpr (Nat.mod_lt _ hP))
   refine ⟨μ,Metric.tendsto_atTop.2 ?_⟩
   intro ε hε
   obtain ⟨M,hM⟩ := exists_nat_gt (B/ε)
