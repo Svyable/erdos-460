@@ -1,169 +1,41 @@
-name = "Erdos460"
-version = "0.2.0"
-defaultTargets = ["Solution"]
+name = "harmonic-depth-tariff"
+version = "0.1.0"
+defaultTargets = ["MeanSolution"]
+
+[leanOptions]
+autoImplicit = false
+warn.sorry = true
 
 [[require]]
 name = "mathlib"
-git = "https://github.com/leanprover-community/mathlib4.git"
-rev = "v4.36.0"
-
-[[require]]
-name = "TauCeti"
-git = "https://github.com/TauCetiProject/TauCeti"
-rev = "d91980bdc255e6e50506be147ad9bcb88eb9fcc0"
-
-[[require]]
-name = "PrimeNumberTheoremAnd"
-git = "https://github.com/AlexKontorovich/PrimeNumberTheoremAnd.git"
-rev = "b47896b36cc6e36559189281330930ecf25fae7a"
+git = "https://github.com/leanprover-community/mathlib4"
+rev = "fc4f59e577feb1a4956671bc04ac18aaaf8cd842"
 
 [[lean_lib]]
-name = "ErdosAverageCertificates"
+srcDir = "research/1081-depth-tariff"
+name = "DepthTariff"
 
 [[lean_lib]]
-name = "Challenge"
-roots = ["Challenge"]
+srcDir = "research/1081-depth-tariff"
+name = "Mertens"
 
 [[lean_lib]]
-name = "Solution"
-roots = ["Solution"]
+srcDir = "research/1081-depth-tariff"
+name = "RoughTail"
 
 [[lean_lib]]
-name = "Finite"
-roots = ["Finite"]
+srcDir = "research/1081-depth-tariff"
+name = "LimitingTariff"
 
 [[lean_lib]]
-name = "TauCetiSelberg"
-roots = ["TauCetiSelberg"]
+srcDir = "research/1081-depth-tariff"
+name = "ProperTransfer"
+roots = ["ProperCutoffOptimizer", "ProperMeanTailCap", "FC460Bridge", "FC460Reference", "ElementaryConsequences", "ElementaryMean", "ElementaryCharge", "ElementaryTail", "OffsetTransport", "Finite", "ElementaryDyadic", "ElementaryCoprime", "Oscillation", "ProperTransfer", "RoughBand", "PrefixTariff", "FiniteTail", "ActualBound", "PopulationBound", "SharpPopulation", "PrefixMask"]
 
 [[lean_lib]]
-name = "Oscillation"
-roots = ["Oscillation"]
+srcDir = "research/1081-depth-tariff"
+name = "MeanChallenge"
 
 [[lean_lib]]
-name = "SieveCounts"
-roots = ["SieveCounts"]
-
-[[lean_lib]]
-name = "ProgressionChallenge"
-roots = ["ProgressionChallenge"]
-
-[[lean_lib]]
-name = "CRTTransport"
-roots = ["CRTTransport"]
-
-[[lean_lib]]
-name = "SieveMoments"
-roots = ["SieveMoments"]
-
-[[lean_lib]]
-name = "WeightedDivisorBudget"
-roots = ["WeightedDivisorBudget"]
-
-[[lean_lib]]
-name = "DeadlineWall"
-roots = ["DeadlineWall"]
-
-[[lean_lib]]
-name = "UnequalCutoff"
-roots = ["UnequalCutoff"]
-
-[[lean_lib]]
-name = "ConsolidatedSieve"
-roots = ["ConsolidatedSieve"]
-
-[[lean_lib]]
-name = "ElementaryDyadic"
-roots = ["ElementaryDyadic"]
-
-[[lean_lib]]
-name = "ElementaryCoprime"
-roots = ["ElementaryCoprime"]
-
-[[lean_lib]]
-name = "ElementaryTail"
-roots = ["ElementaryTail"]
-
-[[lean_lib]]
-name = "ElementaryMean"
-roots = ["ElementaryMean"]
-
-[[lean_lib]]
-name = "ElementaryConsequences"
-roots = ["ElementaryConsequences"]
-
-[[lean_lib]]
-name = "ElementaryChallenge"
-roots = ["ElementaryChallenge"]
-
-[[lean_lib]]
-name = "OffsetTransport"
-roots = ["OffsetTransport"]
-
-[[lean_lib]]
-name = "ProblemSpec"
-roots = ["ProblemSpec"]
-
-[[lean_lib]]
-name = "ElementaryCharge"
-roots = ["ElementaryCharge"]
-
-[[lean_lib]]
-name = "PrimeCapacity"
-roots = ["PrimeCapacity"]
-
-[[lean_lib]]
-name = "ActivatedMoments"
-roots = ["ActivatedMoments"]
-
-[[lean_lib]]
-name = "GreedyScan"
-roots = ["GreedyScan"]
-
-[[lean_lib]]
-name = "FC460Reference"
-roots = ["FC460Reference"]
-
-[[lean_lib]]
-name = "FC460Bridge"
-roots = ["FC460Bridge"]
-
-[[lean_lib]]
-name = "FC460Challenge"
-roots = ["FC460Challenge"]
-
-[[lean_lib]]
-name = "FC460Chojecki"
-roots = ["FC460Chojecki"]
-
-[[lean_lib]]
-name = "ShortRange"
-srcDir = "shortrange"
-roots = ["ShortRange"]
-
-[[lean_lib]]
-name = "RoughTail460"
-srcDir = "tail"
-roots = ["RoughTail460", "RoughLevBridge", "WeightedCapPairUniqueness"]
-
-[[lean_lib]]
-name = "RoughLongBand"
-srcDir = "research"
-roots = ["RoughDyadicMass", "RoughLongBand"]
-
-[[lean_lib]]
-name = "DensityOne"
-roots = ["DensityOne"]
-
-[[lean_lib]]
-name = "PeriodVariance"
-roots = ["PeriodVariance"]
-
-[[lean_lib]]
-name = "DensityOneUnconditional"
-roots = ["DensityOneUnconditional"]
-
-[[lean_lib]]
-name = "RoughDensityOne"
-srcDir = "roughdensity"
-roots = ["RoughDensityOne"]
+srcDir = "research/1081-depth-tariff"
+name = "MeanSolution"
