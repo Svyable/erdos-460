@@ -43,7 +43,7 @@ theorem roughPopulation_le (N y : ℕ) (hN : 4 ≤ N) (hy : 2 ≤ y) (hyN : y �
   have hQ : primePool P (N : ℝ) = (Finset.Ioc y N).filter Nat.Prime := by
     ext q
     simp only [primePool, Nat.floor_natCast, Finset.mem_filter, Finset.mem_Icc,
-      Finset.mem_Ioc, P, Set.mem_setOf_eq]
+      Finset.mem_Ioc, P, Set.mem_ofPred_eq]
     constructor
     · rintro ⟨⟨_,hN⟩,hyq,hpr⟩
       exact ⟨⟨hyq,hN⟩,hpr⟩
@@ -73,7 +73,7 @@ theorem roughPopulation_le (N y : ℕ) (hN : 4 ≤ N) (hy : 2 ≤ y) (hyN : y �
         ((Real.log (N : ℝ) / Real.log (y : ℝ)) * Real.exp (40 / Real.log (y : ℝ))) := by
       apply add_le_add le_rfl
       exact mul_le_mul_of_nonneg_left hexp (by positivity)
-    _ = _ := by field_simp [hL.ne', hY.ne'] <;> ring
+    _ = _ := by field_simp [hL.ne', hY.ne']
 
 end SvyableDepthTariff
 
