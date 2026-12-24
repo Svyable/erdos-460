@@ -33,19 +33,23 @@ theorem primeResidual_pos (p : ℕ) : 0 < primeResidual p := by
   linarith
 
 theorem primeResidual_le_one (p : ℕ) : primeResidual p ≤ 1 := by
+  classical
   unfold primeResidual
-  calc
-    _ ≤ ∏ _q ∈ (Finset.Ico 2 p).filter Nat.Prime, (1:ℝ) := by
-      apply Finset.prod_le_prod
-      · intro q hq
-        have h := (Finset.mem_filter.mp hq).2.two_le
-        have hqR : (2:ℝ) ≤ q := by exact_mod_cast h
-        have hq0 : 0 < (q:ℝ) := by linarith
-        have h1 : (q:ℝ)⁻¹ < 1 := by rw [inv_lt_one₀ hq0]; linarith
-        linarith
-      · intro q _
-        exact sub_le_self _ (by positivity)
-    _ = 1 := by simp
+  have aux (S : Finset ℕ) (hS : ∀ q ∈ S, q.Prime) :
+      (∏ q ∈ S, (1-(q:ℝ)⁻¹)) ≤ 1 := by
+    induction S using Finset.induction_on with
+    | empty => simp
+    | @insert a S ha ih =>
+      have hp := hS a (Finset.mem_insert_self _ _)
+      have hqR : (2:ℝ) ≤ a := by exact_mod_cast hp.two_le
+      have hq0 : 0 < (a:ℝ) := by linarith
+      have h1 : (a:ℝ)⁻¹ < 1 := by rw [inv_lt_one₀ hq0]; linarith
+      rw [Finset.prod_insert ha]
+      calc
+        _ ≤ (1-(a:ℝ)⁻¹)*1 :=
+          mul_le_mul_of_nonneg_left (ih (fun q hq => hS q (Finset.mem_insert_of_mem hq))) (by linarith)
+        _ ≤ 1 := by simpa only [mul_one] using sub_le_self (1:ℝ) (inv_nonneg.mpr hq0.le)
+  exact aux _ (fun q hq => (Finset.mem_filter.mp hq).2)
 
 theorem factorial_totient_eq (p : ℕ) (hp : 2 ≤ p) :
     ((p-1).factorial.totient : ℝ) =
@@ -123,7 +127,7 @@ theorem ownerCount_le_density_plus_period (N p : ℕ) (hpp : p.Prime) :
     _ ≤ (Q.totient:ℝ)*((((N/p)/Q:ℕ):ℝ)+1) := hdR
     _ ≤ (Q.totient:ℝ)*((N:ℝ)/((p:ℝ)*(Q:ℝ))+1) :=
       mul_le_mul_of_nonneg_left (add_le_add hfloor le_rfl) (by positivity)
-    _ = _ := by rw [ht]; field_simp [hpr.ne',hQr.ne'] <;> ring
+    _ = _ := by rw [ht]; field_simp [hpr.ne',hQr.ne']
 
 /-- A finite ledger eventual bound is enough to force arbitrarily late
 returns, regardless of whether the family is generated greedily. -/
