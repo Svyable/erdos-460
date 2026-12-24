@@ -37,7 +37,7 @@ private theorem harmonicInterval_le (p L : ℕ) (hp : 1 < p) (hL : p ≤ L) :
         ext d
         simp only [Finset.mem_Ico,Finset.mem_insert]
         omega
-      rw [Nat.succ_eq_add_one,hs,Finset.sum_insert (by simp)]
+      rw [hs,Finset.sum_insert (by simp)]
       have h := harmonicStep (p+j) (by omega)
       have hc : (((p+(j+1):ℕ):ℝ)-1) = ((p+j:ℕ):ℝ) := by push_cast; ring
       rw [hc]
@@ -79,15 +79,15 @@ theorem limitingRow_le_potential (r : ℝ) (p L : ℕ)
     apply (div_le_iff₀ hL0).mpr
     calc
       1 ≤ x*((L:ℝ)+1) := hright
-      _ = x*(1+1/(L:ℝ))*(L:ℝ) := by field_simp [hL0.ne']; ring
+      _ = x*(1+1/(L:ℝ))*(L:ℝ) := by field_simp [hL0.ne']
   have hfar : 1/(L:ℝ) ≤ x*(1+1/(p:ℝ)) :=
     hfar₁.trans (mul_le_mul_of_nonneg_left
-      (add_le_add_left (one_div_le_one_div_of_le hp0 hLR) 1) hx.le)
+      (add_le_add le_rfl (one_div_le_one_div_of_le hp0 hLR)) hx.le)
   have hLp : (L:ℝ) ≤ (p:ℝ)/r := by
     apply (le_div_iff₀ hr).mpr
     have h := mul_le_mul_of_nonneg_right hleft hp0.le
     calc
-      (L:ℝ)*r = (r/(p:ℝ))*(L:ℝ)*(p:ℝ) := by field_simp [hp0.ne']; ring
+      (L:ℝ)*r = (r/(p:ℝ))*(L:ℝ)*(p:ℝ) := by field_simp [hp0.ne']
       _ ≤ (1:ℝ)*p := h
       _ = _ := one_mul _
   have hsum : ∑ d ∈ Finset.Ico p L, 1/(d:ℝ) ≤ -Real.log r + 1/((p:ℝ)-1) := by
@@ -107,10 +107,13 @@ theorem limitingRow_le_potential (r : ℝ) (p L : ℕ)
   have hcost : limitingRowCharge r p L ≤ x*(1-Real.log r)+3*x/(p:ℝ) := by
     unfold limitingRowCharge
     change 1/(L:ℝ) + x*(∑ d ∈ Finset.Ico p L,1/(d:ℝ)) ≤ _
-    have hnear := mul_le_mul_of_nonneg_left hsum hx.le
-    have hextra := mul_le_mul_of_nonneg_left hfrac hx.le
-    linarith only [hfar,hnear,hextra]
-  exact hcost.trans (add_le_add_right (limitingPotential_step r x hr hrx) _)
+    calc
+      _ ≤ x*(1+1/(p:ℝ))+x*(-Real.log r+1/((p:ℝ)-1)) :=
+        add_le_add hfar (mul_le_mul_of_nonneg_left hsum hx.le)
+      _ ≤ x*(1+1/(p:ℝ))+x*(-Real.log r+2/(p:ℝ)) :=
+        add_le_add le_rfl (mul_le_mul_of_nonneg_left (add_le_add le_rfl hfrac) hx.le)
+      _ = _ := by ring
+  exact hcost.trans (add_le_add (limitingPotential_step r x hr hrx) le_rfl)
 
 /-- A list of feasible row cutoffs carrying the density left by the previous row. -/
 def validLimitingCutoffs (r : ℝ) : List (ℕ × ℕ) → Prop
@@ -155,7 +158,13 @@ theorem limitingWalk_le (Y : ℕ) (hY : 2 ≤ Y) (r : ℝ) (hr : 0 < r) (hr1 : r
       exact div_le_div_of_nonneg_left (by positivity) hY0 (by exact_mod_cast hpY)
     change limitingRowCharge r p L + limitingWalk (r-x) ps ≤ _
     change limitingRowCharge r p L ≤ limitingPotential r - limitingPotential (r-x) + 3*x/(p:ℝ) at hrow
-    linarith only [hrow,htail,hdiff]
+    calc
+      _ ≤ (limitingPotential r - limitingPotential (r-x) + 3*x/(p:ℝ)) +
+          (limitingPotential (r-x) + 3*(r-x)/(Y:ℝ)) := add_le_add hrow htail
+      _ ≤ (limitingPotential r - limitingPotential (r-x) + 3*x/(Y:ℝ)) +
+          (limitingPotential (r-x) + 3*(r-x)/(Y:ℝ)) :=
+        add_le_add (add_le_add le_rfl hdiff) le_rfl
+      _ = _ := by ring
 
 /-- First four optimal cutoffs are 2, 6, 15, 26. Exact rational arithmetic. -/
 theorem fourPrimeHead :
