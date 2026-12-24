@@ -1,0 +1,49 @@
+name: Proper mean submission comparator
+on:
+  push:
+    branches: ['palomar/actual-proper-mean']
+  workflow_dispatch:
+permissions:
+  contents: read
+jobs:
+  verify:
+    runs-on: ubuntu-latest
+    timeout-minutes: 60
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          persist-credentials: false
+      - uses: leanprover/lean-action@v1
+        with:
+          build: false
+          test: false
+      - name: Exact head build and kernel audit
+        run: |
+          set -euxo pipefail
+          test "$(git rev-parse HEAD)" = "$GITHUB_SHA"
+          lake build MeanChallenge MeanSolution
+          lake env lean -DwarningAsError=true research/1081-depth-tariff/MeanSolution.lean | tee mean-audit.log
+          lake env leanchecker --verbose MeanSolution
+          python3 - <<'PY'
+          import re
+          s=open("mean-audit.log").read()
+          rows=re.findall(r"depends on axioms: \[([^\]]*)\]",s)
+          assert len(rows)==3,rows
+          for row in rows:
+              assert {x.strip() for x in row.split(",")} <= {"propext","Classical.choice","Quot.sound"},row
+          PY
+          ! grep -nE '\b(sorry|admit|native_decide|axiom)\b' research/1081-depth-tariff/MeanSolution.lean
+      - name: Independent Comparator
+        run: |
+          set -euxo pipefail
+          prefix=$(lean --print-prefix)
+          sudo apt-get update
+          sudo apt-get install -y bubblewrap
+          python3 - "$prefix" <<'PY'
+          import json,sys
+          cfg=json.load(open("comparator-proper-mean.json"))
+          cfg.pop("enable_nanoda",None)
+          cfg["external_kernels"]={"nanoda":[sys.argv[1]+"/bin/nanoda_bin"],"con-ron":[sys.argv[1]+"/bin/con-ron"]}
+          json.dump(cfg,open("/tmp/comparator-proper-mean.json","w"))
+          PY
+          lake comparator --paranoid --config /tmp/comparator-proper-mean.json
