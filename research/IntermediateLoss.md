@@ -157,3 +157,22 @@ divergence criterion in either case (paid_iff). The forward direction
 takes U=A. For the converse one may count rejected marks satisfying this
 test too. The remaining problem is to construct such sets U of arbitrarily
 large weight at every sufficiently large endpoint.
+
+## Arbitrary depth with no iteration loss
+
+Let U consist of distinct positive marks strictly below n. Every mark
+outside a designated root set R has an earlier parent t in U or the
+endpoint n, sharing a prime
+
+    p ≥ 2 H(H+1) max(1,n−t).
+
+The parent can itself be a nonroot. Give each nonroot one such parent.
+Apply shared_cost once, using the whole U as the parent set. This gives
+
+    2 W(U − R) ≤ 1 + W(U),   hence   W(U) ≤ 1 + 2 W(R).
+
+There is no depth factor. In particular the desired conclusion follows
+if every sufficiently large endpoint has arbitrarily heavy such families
+with only rough roots (in the quantifier order of close_of_forest).
+This existence statement is still open. The test at n=68,769,988,741
+has two links and the final mark is coprime to the first one.

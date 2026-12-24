@@ -86,3 +86,16 @@ H = (n - 1).bit_length()
 require(rough(p, p-1) and H*(H+1)*2 <= p < H*(H+1)**2*3)
 require(sum(Fraction(1, n-m) for m in range(p, t, p)) <= Fraction(1, 2))
 print("actual-row checks passed")
+
+# A real chain of depth two. The middle mark is a child and a parent.
+from math import isqrt
+p, q = 4099, 16777259
+require(all(x % j for x in (p, q) for j in range(2, isqrt(x) + 1)))
+n = 1 + p + p*q
+H = (n - 1).bit_length()
+ages = (1, 1+p, 1+p+2*q)
+for a, d, label in zip(ages, ages[1:], (p, q)):
+    require((n-a) % label == (n-d) % label == 0)
+    require(2*H*(H+1)*a <= label <= d < n)
+require(gcd(n-ages[0], n-ages[2]) == 1)
+print("two-link check passed at", n)

@@ -463,36 +463,31 @@ theorem close_of_early
   refine ⟨U,?_⟩
   linarith only [eq,bound,big]
 
-/-- A mark is counted if it belongs to A or if a large shared prime
-links it to an earlier member of A or the endpoint. Including the
-endpoint in this upper bound is valid even for the unanchored scan. -/
-def Paid (n H : ℕ) (A : Finset ℕ) (m : ℕ) : Prop :=
-  m ∈ A ∨ 0 < m ∧ ∃ t ∈ insert n A, m < t ∧ ∃ p : ℕ,
-    p.Prime ∧ p ∣ m ∧ p ∣ t ∧ H*(H+1)*max 1 (n-t) ≤ p
+/-- A link can end at a mark which itself has a link. -/
+def Shared (K n H : ℕ) (U : Finset ℕ) (m : ℕ) : Prop :=
+  ∃ t ∈ insert n U, m < t ∧ ∃ p : ℕ, p.Prime ∧ p ∣ m ∧ p ∣ t ∧
+    K*(H*(H+1)*max 1 (n-t)) ≤ p
 
-/-- Using the actual rows saves one height factor. Neither greediness
-nor pairwise coprimality is required of the paying set. -/
-theorem paid_weight {n H : ℕ} (hn : 0 < n) (h : 0 < H) (height : n ≤ 2^H)
-    {A U : Finset ℕ} (valid : A ⊆ Ico 1 n)
-    (ok : ∀ m ∈ U, Paid n H A m) :
-    weight n U ≤ 2 * weight n A + 1 := by
+theorem shared_cost {K n H : ℕ} (hk : 0 < K) (hn : 0 < n) (h : 0 < H) (height : n ≤ 2^H)
+    {A S : Finset ℕ} (valid : A ⊆ Ico 1 n)
+    (ok : ∀ m ∈ S, Shared K n H A m) :
+    (K:ℝ) * weight n S ≤ 1 + weight n A := by
   classical
-  let L := fun t : ℕ => H*(H+1)*max 1 (n-t)
+  let L := fun t : ℕ => K*(H*(H+1)*max 1 (n-t))
   have sz : ∀ t ∈ insert n A, 0 < t ∧ t ≤ n := by
     intro t a
     rcases mem_insert.mp a with e|u
     · omega
     · have := mem_Ico.mp (valid u)
       omega
-  have ex : ∀ m ∈ U \ A, ∃ t p : ℕ, t ∈ insert n A ∧ m < t ∧
+  have ex : ∀ m ∈ S, ∃ t p : ℕ, t ∈ insert n A ∧ m < t ∧
       p.Prime ∧ p ∣ m ∧ p ∣ t ∧ L t ≤ p := by
     intro m a
-    obtain ⟨u,v⟩ := mem_sdiff.mp a
-    obtain ⟨_,t,b,l,p,c,d,e,f⟩ := Or.resolve_left (ok m u) v
+    obtain ⟨t,b,l,p,c,d,e,f⟩ := ok m a
     exact ⟨t,p,b,l,c,d,e,f⟩
   choose! T P spec using ex
-  have bill : weight n (U \ A) ≤ ∑ t ∈ insert n A, (H:ℝ)*((H:ℝ)+1)/L t := by
-    apply witness_cost (H := H) (J := H) (U \ A) (insert n A) P T id L
+  have bill : weight n S ≤ ∑ t ∈ insert n A, (H:ℝ)*((H:ℝ)+1)/L t := by
+    apply witness_cost (H := H) (J := H) S (insert n A) P T id L
     · intro t a
       obtain ⟨u,v⟩ := sz t a
       exact ⟨u,v.trans height,by unfold L; positivity⟩
@@ -502,23 +497,50 @@ theorem paid_weight {n H : ℕ} (hn : 0 < n) (h : 0 < H) (height : n ≤ 2^H)
       have pd := Nat.le_of_dvd (Nat.sub_pos_of_lt l) (Nat.dvd_sub e d)
       exact ⟨b,by omega,pr,d,by omega,
         (Nat.div_le_self _ _).trans ((Nat.sub_le _ _).trans height),e,f⟩
-  have cost : (∑ t ∈ insert n A, (H:ℝ)*((H:ℝ)+1)/L t) = 1 + weight n A := by
-    have ne : n ∉ A := fun a => (lt_irrefl n) (mem_Ico.mp (valid a)).2
-    rw [sum_insert ne]
-    congr 1
-    · unfold L
-      rw [Nat.sub_self,max_eq_left (by decide : 0 ≤ 1),mul_one,Nat.cast_mul,Nat.cast_add,Nat.cast_one]
-      exact div_self (by positivity)
-    · unfold weight
-      apply sum_congr rfl
-      intro t a
-      have lt := (mem_Ico.mp (valid a)).2
-      unfold L
-      rw [max_eq_right (by omega : 1 ≤ n-t)]
-      push_cast
-      have hp : (0:ℝ) < H := by positivity
-      have tp : (0:ℝ) < ((n-t:ℕ):ℝ) := by exact_mod_cast Nat.sub_pos_of_lt lt
-      field_simp
+  apply le_trans (mul_le_mul_of_nonneg_left bill (by positivity : (0:ℝ) ≤ K))
+  rw [mul_sum]
+  have ne : n ∉ A := fun a => (lt_irrefl n) (mem_Ico.mp (valid a)).2
+  rw [sum_insert ne]
+  apply add_le_add
+  · unfold L
+    rw [Nat.sub_self,max_eq_left (by decide : 0 ≤ 1),mul_one]
+    push_cast
+    have hp : (0:ℝ) < H := by positivity
+    have kp : (0:ℝ) < K := by positivity
+    apply le_of_eq
+    field_simp
+  · unfold weight
+    apply sum_le_sum
+    intro t a
+    have lt := (mem_Ico.mp (valid a)).2
+    unfold L
+    rw [max_eq_right (by omega : 1 ≤ n-t)]
+    push_cast
+    have hp : (0:ℝ) < H := by positivity
+    have tp : (0:ℝ) < ((n-t:ℕ):ℝ) := by exact_mod_cast Nat.sub_pos_of_lt lt
+    have kp : (0:ℝ) < K := by positivity
+    apply le_of_eq
+    field_simp
+
+/-- A mark is counted if it belongs to A or if a large shared prime
+links it to an earlier member of A or the endpoint. Including the
+endpoint in this upper bound is valid even for the unanchored scan. -/
+def Paid (n H : ℕ) (A : Finset ℕ) (m : ℕ) : Prop :=
+  m ∈ A ∨ 0 < m ∧ Shared 1 n H A m
+
+/-- Using the actual rows saves one height factor. Neither greediness
+nor pairwise coprimality is required of the paying set. -/
+theorem paid_weight {n H : ℕ} (hn : 0 < n) (h : 0 < H) (height : n ≤ 2^H)
+    {A U : Finset ℕ} (valid : A ⊆ Ico 1 n)
+    (ok : ∀ m ∈ U, Paid n H A m) :
+    weight n U ≤ 2 * weight n A + 1 := by
+  classical
+  have bill : (1:ℝ) * weight n (U \ A) ≤ 1 + weight n A := by
+    have sh : ∀ m ∈ U \ A, Shared 1 n H A m := by
+      intro m a
+      obtain ⟨u,v⟩ := mem_sdiff.mp a
+      exact (Or.resolve_left (ok m u) v).2
+    simpa only [Nat.cast_one] using shared_cost (by decide : 0 < 1) hn h height valid sh
   have sub : weight n (U ∩ A) ≤ weight n A := by
     apply sum_le_sum_of_subset_of_nonneg inter_subset_right
     intros; positivity
@@ -527,7 +549,7 @@ theorem paid_weight {n H : ℕ} (hn : 0 < n) (h : 0 < H) (height : n ≤ 2^H)
     have diff : U \ A = U \ (U ∩ A) := by ext; simp
     rw [diff]
     exact sum_sdiff inter_subset_left
-  linarith only [bill,cost,sub,eq]
+  linarith only [bill,sub,eq]
 
 /-- Exact pointwise criterion using a test family that may include
 rejected marks and early collisions. -/
@@ -557,6 +579,7 @@ theorem close_of_paid_rough
     (supply : ∀ C : ℝ, ∃ K : ℕ, ∀ n ≥ K, ∃ H : ℕ, 0 < H ∧ n ≤ 2^H ∧
       ∃ U : Finset ℕ, C < weight n U ∧ ∀ m ∈ U, Paid n H (roughSet n) m)
     (b : Bool) : ProblemSpec.RoughDiverges b ∧ ProblemSpec.FullDiverges b := by
+  classical
   have yes : ProblemSpec.RoughDiverges b := by
     have sub : ∀ n A, Greedy b n A → roughSet n ⊆ Ico 1 n := by
       intro n A _ m a
@@ -565,6 +588,48 @@ theorem close_of_paid_rough
     intro C
     obtain ⟨K,hK⟩ := supply C
     exact ⟨K,fun n hn _ _ => hK n hn⟩
+  exact ⟨yes,ProblemSpec.full_yes_of_rough_yes b yes⟩
+
+/-- A single sum over all links absorbs arbitrary depth. In particular
+the reciprocal mass of the roots is at least (weight n U - 1)/2. -/
+theorem forest_bound {n H : ℕ} (hn : 0 < n) (h : 0 < H) (height : n ≤ 2^H)
+    {U roots : Finset ℕ} (valid : U ⊆ Ico 1 n)
+    (ok : ∀ m ∈ U, m ∈ roots ∨ Shared 2 n H U m) :
+    weight n U ≤ 2 * weight n roots + 1 := by
+  have links : 2 * weight n (U \ roots) ≤ 1 + weight n U := by
+    have sh : ∀ m ∈ U \ roots, Shared 2 n H U m := by
+      intro m a
+      obtain ⟨u,v⟩ := mem_sdiff.mp a
+      exact (ok m u).resolve_left v
+    simpa only [Nat.cast_ofNat] using shared_cost (by decide : 0 < 2) hn h height valid sh
+  have sub : weight n (U ∩ roots) ≤ weight n roots := by
+    apply sum_le_sum_of_subset_of_nonneg inter_subset_right
+    intros; positivity
+  have eq : weight n (U \ roots) + weight n (U ∩ roots) = weight n U := by
+    unfold weight
+    have diff : U \ roots = U \ (U ∩ roots) := by ext; simp
+    rw [diff]
+    exact sum_sdiff inter_subset_left
+  linarith only [links,sub,eq]
+
+theorem close_of_forest
+    (supply : ∀ C : ℝ, ∃ K : ℕ, ∀ n ≥ K, ∃ H : ℕ, 0 < H ∧ n ≤ 2^H ∧
+      ∃ U : Finset ℕ, U ⊆ Ico 1 n ∧ C < weight n U ∧
+        ∀ m ∈ U, Rough m (n-m) ∨ Shared 2 n H U m)
+    (b : Bool) : ProblemSpec.RoughDiverges b ∧ ProblemSpec.FullDiverges b := by
+  classical
+  have yes : ProblemSpec.RoughDiverges b := by
+    intro C
+    obtain ⟨K,hK⟩ := supply (2*C+1)
+    refine ⟨K+1,?_⟩
+    intro n hn A G
+    obtain ⟨H,h,height,U,valid,w,ok⟩ := hK n (by omega)
+    have bound : weight n U ≤ 2 * weight n (roughSet n) + 1 := by
+      apply forest_bound (by omega : 0 < n) h height valid
+      intro m a
+      exact (ok m a).imp_left fun r => mem_filter.mpr ⟨valid a,r⟩
+    change C < weight n (roughSet n)
+    linarith only [w,bound]
   exact ⟨yes,ProblemSpec.full_yes_of_rough_yes b yes⟩
 
 end Erdos460.IntermediateLoss
@@ -585,3 +650,6 @@ end Erdos460.IntermediateLoss
 #print axioms Erdos460.IntermediateLoss.paid_weight
 #print axioms Erdos460.IntermediateLoss.paid_iff
 #print axioms Erdos460.IntermediateLoss.close_of_paid_rough
+#print axioms Erdos460.IntermediateLoss.shared_cost
+#print axioms Erdos460.IntermediateLoss.forest_bound
+#print axioms Erdos460.IntermediateLoss.close_of_forest
