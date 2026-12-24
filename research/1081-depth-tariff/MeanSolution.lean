@@ -28,7 +28,7 @@ theorem either_average_limit_le (b : Bool) :
   filter_upwards [Erdos460.CutoffOptimizer.eventual_proper_prefix_nineteen_tenths,
     eventually_ge_atTop (1:ℕ)] with N hN hpos
   have hNr : 0 < (N:ℝ) := by exact_mod_cast (show 0<N by omega)
-  unfold average
+  change (∑ n ∈ Finset.Icc 1 N, FCReference.Erdos460.properSum b n)/(N:ℝ) ≤ 19/10
   apply (div_le_iff₀ hNr).2
   simp_rw [FCReference.Erdos460.properSum_eq]
   exact hN (FCReference.Erdos460.translates b) (FCReference.Erdos460.translates_admissible b)
