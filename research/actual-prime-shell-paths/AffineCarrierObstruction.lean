@@ -171,3 +171,95 @@ end PrimeShellPath
 #print axioms PrimeShellPath.rough_center_unit
 #print axioms PrimeShellPath.rough_center_tail_mono
 #print axioms PrimeShellPath.rough_center_tail_loss
+
+
+namespace PrimeShellPath
+
+open Finset
+open scoped BigOperators
+
+/-- A large prime can pay at only one center in a short window. -/
+theorem center_payment_shift_unique {M c d y p s t : ℕ}
+    (hwidth : d-c≤y) (hp : y<p)
+    (hs : c<s ∧ s≤d) (ht : c<t ∧ t≤d)
+    (hps : p∣M+s) (hpt : p∣M+t) : s=t := by
+  by_contra hne
+  rcases lt_or_gt_of_ne hne with h | h
+  · have hh := Nat.dvd_sub hpt hps
+    have he : M+t-(M+s)=t-s := by omega
+    rw [he] at hh
+    have hle := Nat.le_of_dvd (by omega : 0<t-s) hh
+    omega
+  · have hh := Nat.dvd_sub hps hpt
+    have he : M+s-(M+t)=s-t := by omega
+    rw [he] at hh
+    have hle := Nat.le_of_dvd (by omega : 0<s-t) hh
+    omega
+
+/-- All lost actual tail marks can be paid by distinct primes dividing
+the product of the intervening endpoints. This is a single global
+prime inventory, not one independently charged inventory per endpoint. -/
+theorem rough_center_global_payment {M y c d : ℕ} (hM : 0<M)
+    (hcd : c≤d) (hdy : d≤y)
+    (U : Finset ℕ)
+    (hU : ∀ u∈U, y<u ∧ RoughOffset (M+c) (u+c) ∧
+      ¬ RoughOffset (M+d) (u+d)) :
+    ∃ F : Finset ℕ,
+      (∀ p∈F, y<p ∧ p.Prime ∧ p∣(∏ s∈Finset.Ioc c d,M+s)) ∧
+      (∏ p∈F,p) ∣ (∏ s∈Finset.Ioc c d,M+s) ∧
+      (∑ u∈U,1/((u+c:ℕ):ℝ)) ≤ 2*(∑ p∈F,1/(p:ℝ)) := by
+  classical
+  have hpacket (u : ℕ) (hu : u∈U) := rough_center_tail_loss hcd (hU u hu).2.1 (hU u hu).2.2
+  let f (u : ℕ) := if hu : u∈U then Classical.choose (hpacket u hu) else 0
+  have hf (u : ℕ) (hu : u∈U) : (f u).Prime ∧
+      ∃ s, c<s ∧ s≤d ∧ f u=u+s ∧ f u∣M+s := by
+    obtain ⟨s,hp,hs,hsd,he,hd⟩ := Classical.choose_spec (hpacket u hu)
+    simpa only [f,dif_pos hu] using And.intro hp (Exists.intro s ⟨hs,hsd,he,hd⟩)
+  have hfy (u : ℕ) (hu : u∈U) : y<f u := by
+    obtain ⟨s,_,_,he,_⟩ := (hf u hu).2
+    have := (hU u hu).1
+    omega
+  have hinj : Set.InjOn f ↑U := by
+    intro u hu v hv he
+    obtain ⟨s,hs,hsd,he1,hd1⟩ := (hf u hu).2
+    obtain ⟨t,ht,htd,he2,hd2⟩ := (hf v hv).2
+    have hst : s=t := center_payment_shift_unique (by omega : d-c≤y) (hfy u hu)
+      ⟨hs,hsd⟩ ⟨ht,htd⟩ hd1 (he.symm ▸ hd2)
+    omega
+  let F := U.image f
+  let P := ∏ s∈Finset.Ioc c d,M+s
+  have hP : 0<P := Finset.prod_pos (fun s _ => by omega)
+  have hF : ∀ p∈F, y<p ∧ p.Prime ∧ p∣P := by
+    intro p hp
+    obtain ⟨u,hu,rfl⟩ := Finset.mem_image.mp hp
+    obtain ⟨s,hs,hsd,_,hd⟩ := (hf u hu).2
+    exact ⟨hfy u hu,(hf u hu).1, dvd_trans hd
+      (Finset.dvd_prod_of_mem (fun s => M+s) (Finset.mem_Ioc.mpr ⟨hs,hsd⟩))⟩
+  have hsub : F⊆P.primeFactors := by
+    intro p hp
+    exact Nat.mem_primeFactors.mpr ⟨(hF p hp).2.1,(hF p hp).2.2,ne_of_gt hP⟩
+  have hdiv : (∏ p∈F,p)∣P :=
+    dvd_trans (prod_dvd_prod_of_subset _ _ _ hsub) (Nat.prod_primeFactors_dvd _)
+  refine ⟨F,hF,hdiv,?_⟩
+  calc
+    _ ≤ ∑ u∈U,2*(1/(f u:ℝ)) := by
+      apply Finset.sum_le_sum
+      intro u hu
+      obtain ⟨s,_,hsd,he,_⟩ := (hf u hu).2
+      have huy := (hU u hu).1
+      have hfp : 0<(f u:ℝ) := by exact_mod_cast (show 0<f u by have := hfy u hu; omega)
+      have hup : 0<((u+c:ℕ):ℝ) := by exact_mod_cast (show 0<u+c by omega)
+      rw [mul_one_div]
+      apply (div_le_div_iff₀ hup hfp).mpr
+      simp only [one_mul]
+      exact_mod_cast (show f u≤2*(u+c) by omega)
+    _ = 2*(∑ u∈U,1/(f u:ℝ)) := by rw [Finset.mul_sum]
+    _ = _ := by
+      congr 1
+      change _ = ∑ p∈U.image f,1/(p:ℝ)
+      rw [Finset.sum_image hinj]
+
+end PrimeShellPath
+
+#print axioms PrimeShellPath.center_payment_shift_unique
+#print axioms PrimeShellPath.rough_center_global_payment
