@@ -400,6 +400,121 @@ theorem near_floor_240253_all_fixed_primes
   apply near_floor_sequence_all_fixed_primes hS ns hns _ P hP
   simpa only [show (1:ℝ)+1251/55000+13/30=240253/165000 by norm_num] using hclose
 
+/-- Rough translates at offsets from 2 through a prescribed cutoff;
+the permanent offset 1 is accounted separately. -/
+noncomputable def shortRough (n K : ℕ) : Finset ℕ :=
+  (roughSet n).filter fun m => 2 ≤ n-m ∧ n-m ≤ K
+
+/-- Supply remote even from a growing short-offset cutoff. -/
+def CutoffSupply (K : ℕ→ℕ) (c₁ c₂ : ℝ) : Prop :=
+  ∀ e : ℝ, 0 < e → ∃ L M U : ℕ→ℕ,
+    ∀ᶠ n : ℕ in atTop,
+      2 ≤ L n ∧ K n < L n ∧ L n ≤ M n ∧
+      c₁-e ≤ weight n (primeBand n (L n) (M n)) ∧
+      c₂-e ≤ weight n (primeBand n (M n) (U n))
+
+theorem short_plus_bands (n K L M U : ℕ) (hn : 2 ≤ n) (hL : 2 ≤ L)
+    (hK : K < L) (hLM : L ≤ M) :
+    1 + weight n (shortRough n K) + weight n (primeBand n L M) +
+        weight n (primeBand n M U) ≤ ProblemSpec.forcedWeight n := by
+  classical
+  let A : Finset ℕ := {n-1} ∪ shortRough n K
+  have htop : n-1 ∈ roughSet n := by
+    refine Finset.mem_filter.mpr ⟨Finset.mem_Ico.mpr (by omega),Or.inr ?_⟩
+    intro p hp _
+    have := hp.two_le
+    omega
+  have hA : A ⊆ roughSet n := by
+    intro m hm
+    rcases Finset.mem_union.mp hm with hm|hm
+    · have he := Finset.mem_singleton.mp hm
+      simpa only [he] using htop
+    · exact (Finset.mem_filter.mp hm).1
+  have hsmall : ∀ m∈A,n-m<L := by
+    intro m hm
+    rcases Finset.mem_union.mp hm with hm|hm
+    · have he := Finset.mem_singleton.mp hm
+      omega
+    · have hh := (Finset.mem_filter.mp hm).2.2
+      omega
+  have hd : Disjoint ({n-1} : Finset ℕ) (shortRough n K) := by
+    rw [Finset.disjoint_left]
+    intro m hm hs
+    have he := Finset.mem_singleton.mp hm
+    have hh := (Finset.mem_filter.mp hs).2.1
+    omega
+  have hweight : weight n A = 1 + weight n (shortRough n K) := by
+    unfold weight
+    change (∑ m ∈ ({n-1} ∪ shortRough n K), 1/((n-m:ℕ):ℝ)) = _
+    rw [Finset.sum_union hd]
+    simp [show n-(n-1)=1 by omega]
+  have h := anchor_plus_bands n L M U A hA hLM hsmall
+  rw [hweight] at h
+  exact h
+
+/-- At a hypothetical sharpness sequence even growing short-offset mass,
+not just each fixed anchor, must vanish above the permanent offset 1. -/
+theorem near_floor_short_mass_zero {K : ℕ→ℕ} {c₁ c₂ : ℝ}
+    (hS : CutoffSupply K c₁ c₂)
+    (ns : ℕ→ℕ) (hns : Tendsto ns atTop atTop)
+    (hclose : ∀ e : ℝ, 0<e → ∀ᶠ k : ℕ in atTop,
+      ProblemSpec.forcedWeight (ns k) < (1+c₁+c₂)+e) :
+    ∀ e : ℝ, 0 < e → ∀ᶠ k : ℕ in atTop,
+      weight (ns k) (shortRough (ns k) (K (ns k))) < e := by
+  intro e he
+  obtain ⟨L,M,U,hs⟩ := hS (e/3) (by positivity)
+  filter_upwards [hns.eventually hs,hns.eventually (Filter.eventually_ge_atTop (2:ℕ)),
+    hclose (e/3) (by positivity)] with k h hn hc
+  have hf := short_plus_bands (ns k) (K (ns k)) (L (ns k)) (M (ns k)) (U (ns k))
+    hn h.1 h.2.1 h.2.2.1
+  linarith only [hf,h.2.2.2.1,h.2.2.2.2,hc]
+
+/-- Composite rough translates, excluding the permanent offset 1. -/
+noncomputable def compositeRoughBeyondOne (n : ℕ) : Finset ℕ := by
+  classical
+  exact (roughSet n).filter fun m => 1 < m ∧ ¬ m.Prime ∧ 2 ≤ n-m
+
+theorem compositeRoughBeyondOne_subset_short (n : ℕ) :
+    compositeRoughBeyondOne n ⊆ shortRough n n.sqrt := by
+  classical
+  intro m hm
+  have hh := Finset.mem_filter.mp hm
+  have hs := composite_offset_sq hh.1 hh.2.1 hh.2.2.1
+  have hmn := (Finset.mem_Ico.mp (Finset.mem_filter.mp hh.1).1).2
+  refine Finset.mem_filter.mpr ⟨hh.1,hh.2.2.2,?_⟩
+  exact Nat.le_sqrt.mpr (by nlinarith only [hs,hmn] : (n-m)*(n-m) ≤ n)
+
+theorem near_floor_composite_mass_zero {c₁ c₂ : ℝ}
+    (hS : CutoffSupply Nat.sqrt c₁ c₂)
+    (ns : ℕ→ℕ) (hns : Tendsto ns atTop atTop)
+    (hclose : ∀ e : ℝ, 0<e → ∀ᶠ k : ℕ in atTop,
+      ProblemSpec.forcedWeight (ns k) < (1+c₁+c₂)+e) :
+    ∀ e : ℝ, 0 < e → ∀ᶠ k : ℕ in atTop,
+      weight (ns k) (compositeRoughBeyondOne (ns k)) < e := by
+  intro e he
+  filter_upwards [near_floor_short_mass_zero hS ns hns hclose e he] with k hk
+  have hh : weight (ns k) (compositeRoughBeyondOne (ns k)) ≤
+    weight (ns k) (shortRough (ns k) (ns k).sqrt) := by
+    unfold weight
+    exact Finset.sum_le_sum_of_subset_of_nonneg
+      (compositeRoughBeyondOne_subset_short (ns k)) (fun m _ _ => by positivity)
+  exact hh.trans_lt hk
+
+/-- A uniform additional short-offset mass directly improves the lower floor;
+no double counting with the remote prime-band supply. -/
+theorem floor_add_short_supply {K : ℕ→ℕ} {c₁ c₂ δ : ℝ}
+    (hS : CutoffSupply K c₁ c₂)
+    (hshort : ∀ e : ℝ, 0<e → ∀ᶠ n : ℕ in atTop,
+      δ-e ≤ weight n (shortRough n (K n))) :
+    ∀ e : ℝ, 0<e → ∀ᶠ n : ℕ in atTop,
+      1+c₁+c₂+δ-e ≤ ProblemSpec.forcedWeight n := by
+  intro e he
+  obtain ⟨L,M,U,hs⟩ := hS (e/3) (by positivity)
+  filter_upwards [hs,Filter.eventually_ge_atTop (2:ℕ),hshort (e/3) (by positivity)]
+    with n h hn hδ
+  have hf := short_plus_bands n (K n) (L n) (M n) (U n) hn h.1 h.2.1 h.2.2.1
+  linarith only [hf,h.2.2.2.1,h.2.2.2.2,hδ]
+
 end Erdos460.PrimeFloor
 
 
@@ -427,3 +542,12 @@ end Erdos460.PrimeFloor
 #print axioms Erdos460.PrimeFloor.floor_of_remote_supply
 #print axioms Erdos460.PrimeFloor.floor_240253_of_supply
 #print axioms Erdos460.PrimeFloor.near_floor_240253_all_fixed_primes
+
+#print axioms Erdos460.PrimeFloor.shortRough
+#print axioms Erdos460.PrimeFloor.CutoffSupply
+#print axioms Erdos460.PrimeFloor.short_plus_bands
+#print axioms Erdos460.PrimeFloor.near_floor_short_mass_zero
+#print axioms Erdos460.PrimeFloor.compositeRoughBeyondOne
+#print axioms Erdos460.PrimeFloor.compositeRoughBeyondOne_subset_short
+#print axioms Erdos460.PrimeFloor.near_floor_composite_mass_zero
+#print axioms Erdos460.PrimeFloor.floor_add_short_supply
