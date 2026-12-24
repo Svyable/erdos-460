@@ -255,6 +255,151 @@ theorem anchor_plus_shell_counts (n J : ℕ) (b : ℕ→ℕ) (hb : Monotone b)
   rw [hz,show weight n ∅=0 by simp [weight],add_zero] at h
   linarith only [hh,h]
 
+/-- The remote supply permits any fixed lower cutoff, so fixed rough anchors
+cannot be double-counted with the analytic bands. The written estimates yield this
+stronger explicitly quantified form. -/
+def RemoteSupply (c₁ c₂ : ℝ) : Prop :=
+  ∀ B : ℕ, ∀ e : ℝ, 0 < e → ∃ L M U : ℕ → ℕ,
+    ∀ᶠ n : ℕ in atTop,
+      B ≤ L n ∧ L n ≤ M n ∧
+      c₁-e ≤ weight n (primeBand n (L n) (M n)) ∧
+      c₂-e ≤ weight n (primeBand n (M n) (U n))
+
+/-- Missing even one fixed prime forces a second anchor. This is independent
+of whether the translate at that given prime is rough: choose the least one. -/
+theorem missing_prime_plus_bands (n q L M U : ℕ)
+    (hq : q.Prime) (hqn : ¬ q ∣ n) (hqn' : q < n) (hqL : q < L) (hLM : L ≤ M) :
+    1 + 1/(q:ℝ) + weight n (primeBand n L M) + weight n (primeBand n M U) ≤
+      ProblemSpec.forcedWeight n := by
+  classical
+  have hx : ∃ p : ℕ, p.Prime ∧ ¬ p ∣ n := ⟨q,hq,hqn⟩
+  let p := Nat.find hx
+  have hp0 := Nat.find_spec hx
+  have hp : p.Prime := hp0.1
+  have hpn : ¬ p ∣ n := hp0.2
+  have hpq : p ≤ q := Nat.find_min' hx ⟨hq,hqn⟩
+  have hp2 := hp.two_le
+  have hmin (r : ℕ) (hr : r.Prime) (hrp : r<p) : r ∣ n := by
+    by_contra h
+    have hle : p ≤ r := Nat.find_min' hx ⟨hr,h⟩
+    omega
+  have hrough : n-p ∈ roughSet n := by
+    refine Finset.mem_filter.mpr ⟨Finset.mem_Ico.mpr (by omega),Or.inr ?_⟩
+    intro r hr hd
+    have hoff : n-(n-p)=p := by omega
+    rw [hoff]
+    by_contra! hle
+    by_cases he : r=p
+    · subst r
+      apply hpn
+      have hh := Nat.dvd_add hd (dvd_refl p)
+      simpa only [Nat.sub_add_cancel (hpq.trans hqn'.le)] using hh
+    · have hrn := hmin r hr (by omega)
+      have hrd := Nat.dvd_sub hrn hd
+      rw [hoff] at hrd
+      exact he ((hp.dvd_iff_eq hr.ne_one).mp hrd).symm
+  have htop : n-1 ∈ roughSet n := by
+    refine Finset.mem_filter.mpr ⟨Finset.mem_Ico.mpr (by omega),Or.inr ?_⟩
+    intro r hr _
+    have := hr.two_le
+    omega
+  let A : Finset ℕ := {n-1,n-p}
+  have hAs : A ⊆ roughSet n := by
+    intro m hm
+    rcases Finset.mem_insert.mp hm with rfl | hm
+    · exact htop
+    · have he := Finset.mem_singleton.mp hm
+      simpa [he] using hrough
+  have hA : ∀ m ∈ A, n-m<L := by
+    intro m hm
+    rcases Finset.mem_insert.mp hm with rfl | hm
+    · omega
+    · have := Finset.mem_singleton.mp hm
+      omega
+  have hweight : weight n A=1+1/(p:ℝ) := by
+    unfold weight
+    change (∑ m ∈ ({n-1,n-p} : Finset ℕ), 1/((n-m:ℕ):ℝ)) = _
+    rw [Finset.sum_pair (by omega : n-1 ≠ n-p), show n-(n-1)=1 by omega,
+      show n-(n-p)=p by omega]
+    norm_num
+  have hf := anchor_plus_bands n L M U A hAs hLM hA
+  rw [hweight] at hf
+  have hqinv : 1/(q:ℝ)≤1/(p:ℝ) :=
+    one_div_le_one_div_of_le (by exact_mod_cast hp.pos) (by exact_mod_cast hpq)
+  linarith only [hf,hqinv]
+
+theorem eventual_prime_divides_of_near_floor {c₁ c₂ : ℝ} (hS : RemoteSupply c₁ c₂)
+    (q : ℕ) (hq : q.Prime) :
+    ∀ᶠ n : ℕ in atTop,
+      ProblemSpec.forcedWeight n < (1+c₁+c₂)+1/(2*(q:ℝ)) → q ∣ n := by
+  have hq0 : 0 < (q:ℝ) := by exact_mod_cast hq.pos
+  obtain ⟨L,M,U,hs⟩ := hS (q+1) (1/(4*(q:ℝ))) (by positivity)
+  filter_upwards [hs,Filter.eventually_ge_atTop (q+1)] with n h hn hnear
+  by_contra hnot
+  have hf := missing_prime_plus_bands n q (L n) (M n) (U n)
+    hq hnot (by omega) (by omega) h.2.1
+  have he : (1/(q:ℝ)) - 1/(4*(q:ℝ)) - 1/(4*(q:ℝ))=1/(2*(q:ℝ)) := by ring
+  linarith only [hf,h.2.2.1,h.2.2.2,hnear,he]
+
+/-- Sharpness rigidity: a sequence whose rough weight approaches this floor
+from above must eventually lie in every fixed prime-zero residue class. -/
+theorem near_floor_sequence_prime_zero {c₁ c₂ : ℝ} (hS : RemoteSupply c₁ c₂)
+    (ns : ℕ→ℕ) (hns : Tendsto ns atTop atTop)
+    (hclose : ∀ e : ℝ, 0<e → ∀ᶠ k : ℕ in atTop,
+      ProblemSpec.forcedWeight (ns k) < (1+c₁+c₂)+e)
+    (q : ℕ) (hq : q.Prime) :
+    ∀ᶠ k : ℕ in atTop, q ∣ ns k := by
+  have h := hns.eventually (eventual_prime_divides_of_near_floor hS q hq)
+  have hq0 : 0<(q:ℝ) := by exact_mod_cast hq.pos
+  filter_upwards [h,hclose (1/(2*(q:ℝ))) (by positivity)] with k hk hc
+  exact hk hc
+
+theorem near_floor_sequence_all_fixed_primes {c₁ c₂ : ℝ} (hS : RemoteSupply c₁ c₂)
+    (ns : ℕ→ℕ) (hns : Tendsto ns atTop atTop)
+    (hclose : ∀ e : ℝ, 0<e → ∀ᶠ k : ℕ in atTop,
+      ProblemSpec.forcedWeight (ns k) < (1+c₁+c₂)+e)
+    (P : Finset ℕ) (hP : ∀ q∈P,q.Prime) :
+    ∀ᶠ k : ℕ in atTop, ∀ q∈P,q ∣ ns k := by
+  classical
+  induction P using Finset.induction_on with
+  | empty => simp
+  | @insert q P hq ih =>
+    have hqprime := hP q (Finset.mem_insert_self _ _)
+    have ht := ih (fun p hp => hP p (Finset.mem_insert_of_mem hp))
+    filter_upwards [near_floor_sequence_prime_zero hS ns hns hclose q hqprime,ht]
+      with k hqk hk p hp
+    rcases Finset.mem_insert.mp hp with rfl | hp
+    · exact hqk
+    · exact hk p hp
+
+
+/-- The same remote supply also supplies its basic lower floor. -/
+theorem floor_of_remote_supply {c₁ c₂ : ℝ} (hS : RemoteSupply c₁ c₂) :
+    ∀ e : ℝ, 0 < e → ∀ᶠ n : ℕ in atTop,
+      1+c₁+c₂-e ≤ ProblemSpec.forcedWeight n := by
+  apply eventual_floor_of_two_band_supply c₁ c₂
+  intro e he
+  obtain ⟨L,M,U,h⟩ := hS 2 e he
+  exact ⟨L,M,U,h⟩
+
+/-- The four published prime-density bands give the written numerical target.
+The analytic supply remains an explicit hypothesis. -/
+theorem floor_240253_of_supply (hS : RemoteSupply (1251/55000) (13/30)) :
+    ∀ e : ℝ, 0 < e → ∀ᶠ n : ℕ in atTop,
+      (240253/165000:ℝ)-e ≤ ProblemSpec.forcedWeight n := by
+  have h := floor_of_remote_supply hS
+  simpa only [show (1:ℝ)+1251/55000+13/30=240253/165000 by norm_num] using h
+
+theorem near_floor_240253_all_fixed_primes
+    (hS : RemoteSupply (1251/55000) (13/30))
+    (ns : ℕ→ℕ) (hns : Tendsto ns atTop atTop)
+    (hclose : ∀ e : ℝ, 0<e → ∀ᶠ k : ℕ in atTop,
+      ProblemSpec.forcedWeight (ns k) < (240253/165000:ℝ)+e)
+    (P : Finset ℕ) (hP : ∀ q∈P,q.Prime) :
+    ∀ᶠ k : ℕ in atTop, ∀ q∈P,q ∣ ns k := by
+  apply near_floor_sequence_all_fixed_primes hS ns hns _ P hP
+  simpa only [show (1:ℝ)+1251/55000+13/30=240253/165000 by norm_num] using hclose
+
 end Erdos460.PrimeFloor
 
 
@@ -273,3 +418,12 @@ end Erdos460.PrimeFloor
 #print axioms Erdos460.PrimeFloor.primeBand_add
 #print axioms Erdos460.PrimeFloor.shell_weights_eq
 #print axioms Erdos460.PrimeFloor.anchor_plus_shell_counts
+
+#print axioms Erdos460.PrimeFloor.RemoteSupply
+#print axioms Erdos460.PrimeFloor.missing_prime_plus_bands
+#print axioms Erdos460.PrimeFloor.eventual_prime_divides_of_near_floor
+#print axioms Erdos460.PrimeFloor.near_floor_sequence_prime_zero
+#print axioms Erdos460.PrimeFloor.near_floor_sequence_all_fixed_primes
+#print axioms Erdos460.PrimeFloor.floor_of_remote_supply
+#print axioms Erdos460.PrimeFloor.floor_240253_of_supply
+#print axioms Erdos460.PrimeFloor.near_floor_240253_all_fixed_primes

@@ -34,3 +34,27 @@ PrimeFloor.primeBand_subset, primeBand_disjoint, primeBand_weight_ge, primeBand_
 ## Composite seam
 
 The composite problem is not a prime-window count: any composite rough value m>1 has (n-m)^2<m. In the band n <= (n-m)^3, the exact cube theorem reduces roughness to a prime m>d or a product of two primes, both strictly greater than d. A P2 theorem without the minimum-factor restriction does not feed that condition: 35 = 5*7 fails at offset 5. The short prime intervals above do not give balanced-semiprime supply, and any fixed positive exponent band alone cannot give arbitrarily large reciprocal mass. The remaining issue is uniform same-endpoint supply across growing depths, not the new constant floor.
+
+
+## Sharper four-band floor and residue rigidity (Dec 24 follow-up)
+
+Two additional published inputs improve the same written argument, neither proved in Lean here:
+
+- Shituo Lou and Qi Yao, [A Chebychev's type of prime number theorem in a short interval II](https://hrj.episciences.org/124) (1992): lower relative density 0.969 when the fixed interval exponent is strictly above 6/11.
+- Shituo Lou and Qi Yao, [The number of primes in a short interval](https://hrj.episciences.org/127) (1993), Theorem 3, printed p. 25: lower relative density 0.99 for 11/20 < exponent ≤ 7/12.
+
+Apply the same disjoint shell argument with arbitrarily small fixed margins above the lower endpoints in the four consecutive logarithmic distance bands. Subdivide into admissible intervals if necessary. The first three coefficients are 0.09, 0.969 and 0.99; Guth–Maynard gives 1 in the last band. All shell primes are in (n/2,n), and their distances tend to infinity uniformly, so any fixed lower cutoff B is allowed. Sending the margins to zero and the shell ratio to 1 gives:
+
+```
+c1 = (9/100)(6/11-21/40)
+   + (969/1000)(11/20-6/11)
+   + (99/100)(17/30-11/20) = 1251/55000
+c2 = 1-17/30 = 13/30
+liminf R(n) ≥ 1+c1+c2 = 240253/165000 = 1.456078787878...
+```
+
+The lower band can be regarded as a single interval covering all three subbands; any gaps have nonnegative mass. The upper band is adjacent. This establishes the written analytic premise RemoteSupply(c1,c2), for any requested fixed cutoff and error, when the cited analytic estimates are used. The Lean specialization floor_240253_of_supply proves the exact implication and rational normalization, not those analytic estimates.
+
+**Rigidity:** if q is a fixed prime not dividing n and n>q, choose the smallest prime p not dividing n. Then p≤q, and n-p is rough: every smaller prime divides n but not n-p, and p itself does not divide n-p. Its contribution is at least 1/q; it is disjoint from offset 1 and every remote band starting above q. Thus, for any e>0, sufficiently late endpoints missing q have R(n)≥1+c1+c2+1/q-e. In particular an endpoint sufficiently near the floor by <1/(2q) must be divisible by q. Any sequence tending to infinity and asymptotically attaining this floor is eventually divisible by every prime in every fixed finite set. This is a necessary sharpness condition, not a proof that such a sequence exists or that this floor is the actual liminf. For these sequences every fixed offset d>1 eventually fails roughness (a prime factor of d divides n and thus n-d). The growing-depth supply question remains open.
+
+The generic RemoteSupply interface, missing_prime_plus_bands, floor_of_remote_supply, eventual_prime_divides_of_near_floor, near_floor_sequence_prime_zero and near_floor_sequence_all_fixed_primes formalize the disjoint accounting and conditional rigidity; near_floor_240253_all_fixed_primes specializes the exact new constant. No new priority claim.
