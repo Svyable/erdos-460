@@ -5,6 +5,7 @@ Finite transport for a written prime-window floor; analytic supply is an explici
 -/
 module
 public import ProblemSpec
+public import Mathlib.NumberTheory.LSeries.WeakPNT
 @[expose] public section
 open scoped BigOperators
 namespace Erdos460.PrimeFloor
@@ -518,6 +519,272 @@ theorem floor_add_short_supply {K : ℕ→ℕ} {c₁ c₂ δ : ℝ}
 end Erdos460.PrimeFloor
 
 
+namespace Erdos460.PrimeFloor
+open Finset Filter
+
+/-- Endpoint formulation of prime-band weight, with arbitrary cutoff functions. -/
+def primeOffsets (n L U : ℕ) : Finset ℕ :=
+  (Ico L U).filter fun d => 0 < d ∧ d < n-d ∧ (n-d).Prime
+
+theorem primeBand_reindex (n L U : ℕ) :
+    weight n (primeBand n L U) =
+      ∑ d ∈ primeOffsets n L U, 1/(d:ℝ) := by
+  classical
+  unfold weight
+  apply Finset.sum_bij (fun m _ => n-m)
+  · intro m hm
+    obtain ⟨hi,hp,hl,hu,hr⟩ := Finset.mem_filter.mp hm
+    obtain ⟨hm1,hmn⟩ := Finset.mem_Ico.mp hi
+    refine Finset.mem_filter.mpr ⟨Finset.mem_Ico.mpr ⟨hl,hu⟩,by omega,?_,?_⟩
+    · omega
+    · simpa only [show n-(n-m)=m by omega] using hp
+  · intro a ha b hb he
+    have ha' := (Finset.mem_Ico.mp (Finset.mem_filter.mp ha).1).2
+    have hb' := (Finset.mem_Ico.mp (Finset.mem_filter.mp hb).1).2
+    omega
+  · intro d hd
+    obtain ⟨hi,hpos,hr,hp⟩ := Finset.mem_filter.mp hd
+    obtain ⟨hl,hu⟩ := Finset.mem_Ico.mp hi
+    have hnd : n-(n-d)=d := by omega
+    refine ⟨n-d,Finset.mem_filter.mpr ⟨Finset.mem_Ico.mpr (by omega),hp,?_,?_,?_⟩,hnd⟩
+    all_goals omega
+  · intro m hm
+    rfl
+
+/-- One exact finite Fubini step, retaining the same integer endpoint. -/
+theorem prime_weight_swap (E : Finset ℕ) (V : ℕ→Finset ℕ)
+    (D : Finset ℕ) (hD : ∀ n∈E, V n ⊆ D) :
+    (∑ n∈E, ∑ d∈V n, 1/(d:ℝ)) =
+      ∑ d∈D, (((E.filter fun n => d∈V n).card:ℝ)/(d:ℝ)) := by
+  classical
+  calc
+    _ = ∑ n∈E, ∑ d∈D, if d∈V n then 1/(d:ℝ) else 0 := by
+      apply Finset.sum_congr rfl
+      intro n hn
+      rw [← Finset.sum_filter]
+      congr 1
+      ext d
+      simp only [Finset.mem_filter]
+      exact ⟨fun h => ⟨hD n hn h,h⟩,fun h=>h.2⟩
+    _ = ∑ d∈D, ∑ n∈E, if d∈V n then 1/(d:ℝ) else 0 := by
+      rw [Finset.sum_comm]
+    _ = _ := by
+      apply Finset.sum_congr rfl
+      intro d _hd
+      rw [← Finset.sum_filter]
+      simp [div_eq_mul_inv]
+
+/-- Composite residue classes make no contribution once the prime value exceeds Q. -/
+theorem prime_offset_coprime_wheel {Q n d : ℕ} (hQ : 0 < Q)
+    (hdiv : Q ∣ n) (_hd : d ≤ n) (hp : (n-d).Prime) (hlarge : Q < n-d) :
+    d.Coprime Q := by
+  by_contra hnot
+  have hg : Nat.gcd d Q ≠ 1 := hnot
+  obtain ⟨p,hp',hpd⟩ := Nat.exists_prime_and_dvd hg
+  have hpd' : p ∣ d := dvd_trans hpd (Nat.gcd_dvd_left d Q)
+  have hpQ : p ∣ Q := dvd_trans hpd (Nat.gcd_dvd_right d Q)
+  have hpn : p ∣ n := dvd_trans hpQ hdiv
+  have hpp : p ∣ n-d := Nat.dvd_sub hpn hpd'
+  have heq := (hp.dvd_iff_eq hp'.ne_one).mp hpp
+  have hle := Nat.le_of_dvd hQ hpQ
+  omega
+
+/-- Factorial wheel really deletes every fixed nonunit offset, not just primes. -/
+theorem wheel_excludes_prefix {k n d : ℕ}
+    (hdiv : k.factorial ∣ n) (hd2 : 2 ≤ d) (hdk : d ≤ k) (hdn : d+1 < n) :
+    ¬ Rough (n-d) d := by
+  have hd1 : d ≠ 1 := by omega
+  obtain ⟨p,hp,hpd⟩ := Nat.exists_prime_and_dvd hd1
+  have hple : p ≤ d := Nat.le_of_dvd (by omega) hpd
+  have hpf : p ∣ k.factorial := Nat.dvd_factorial hp.pos (hple.trans hdk)
+  have hpn : p ∣ n := dvd_trans hpf hdiv
+  have hpdif : p ∣ n-d := Nat.dvd_sub hpn hpd
+  intro hr
+  have hl := (hr.resolve_left (by omega)) p hp hpdif
+  omega
+
+/-- Deficit-budget selection: a positive-density drought subset can use at most
+its reciprocal density times the total remote excess. No independence presumed. -/
+theorem select_drought_remote {E S : Finset ℕ} (hS : S ⊆ E) (hne : S.Nonempty)
+    (r : ℕ→ℝ) (c b : ℝ)
+    (hfloor : ∀ n∈E,c≤r n)
+    (hmean : (∑ n∈E, (r n-c)) ≤ b) :
+    ∃ n∈S, r n ≤ c+b/(S.card:ℝ) := by
+  have hsum : (∑ n∈S, (r n-c)) ≤ b :=
+    (Finset.sum_le_sum_of_subset_of_nonneg hS fun n hn _ => sub_nonneg.mpr (hfloor n hn)).trans hmean
+  by_contra! hall
+  have hc : (0:ℝ)<S.card := by exact_mod_cast hne.card_pos
+  have hlt : (∑ n∈S,b/(S.card:ℝ)) < ∑ n∈S, (r n-c) := by
+    exact Finset.sum_lt_sum_of_nonempty hne fun n hn => by linarith [hall n hn]
+  rw [Finset.sum_const,nsmul_eq_mul,mul_div_cancel₀ _ hc.ne'] at hlt
+  linarith
+
+/-- Diagonal wheel supply gives one sequence with every fixed prime eventually dividing it. -/
+theorem wheel_diagonal {P : ℕ→ℝ} {u : ℝ}
+    (h : ∀ k B : ℕ, ∃ n ≥ B, k.factorial ∣ n ∧ P n ≤ u + 1/(k+1:ℝ)) :
+    ∃ s : ℕ→ℕ, Tendsto s atTop atTop ∧
+      (∀ k, k.factorial ∣ s k) ∧
+      (∀ k, P (s k)≤u+1/(k+1:ℝ)) := by
+  classical
+  choose s hs hdiv hu using fun k => h k (k+1)
+  refine ⟨s,?_,hdiv,hu⟩
+  refine tendsto_atTop.2 fun b => ?_
+  filter_upwards [eventually_ge_atTop b] with k hk
+  exact hk.trans (by have := hs k; omega)
+
+/-- Exact rough decomposition on a cutoff at least sqrt(n), with the
+unit translate paid separately. The long band consists solely of primes. -/
+theorem exact_short_long_split (n K : ℕ) (hn : 3 ≤ n) (hK : n.sqrt ≤ K)
+    (hKu : K < n-1) :
+    ProblemSpec.forcedWeight n =
+      1+1/((n-1:ℕ):ℝ)+weight n (shortRough n K)+weight n (primeBand n (K+1) n) := by
+  classical
+  let A : Finset ℕ := {n-1,1}
+  let B := shortRough n K
+  let C := primeBand n (K+1) n
+  have hA : A ⊆ roughSet n := by
+    intro m hm
+    rcases Finset.mem_insert.mp hm with rfl | hm
+    · refine Finset.mem_filter.mpr ⟨Finset.mem_Ico.mpr (by omega),Or.inr ?_⟩
+      intro p hp _
+      have := hp.two_le
+      omega
+    · have he := Finset.mem_singleton.mp hm
+      subst m
+      exact Finset.mem_filter.mpr ⟨Finset.mem_Ico.mpr (by omega),Or.inl rfl⟩
+  have hB : B ⊆ roughSet n := by
+    intro m hm
+    exact (Finset.mem_filter.mp hm).1
+  have hC : C ⊆ roughSet n := primeBand_subset _ _ _
+  have hAB : Disjoint A B := by
+    rw [Finset.disjoint_left]
+    intro m hm hb
+    rcases Finset.mem_insert.mp hm with rfl | hm
+    · have hh := (Finset.mem_filter.mp hb).2.1
+      omega
+    · have he := Finset.mem_singleton.mp hm
+      have hh := (Finset.mem_filter.mp hb).2.2
+      omega
+  have hABC : Disjoint (A∪B) C := by
+    rw [Finset.disjoint_left]
+    intro m hm hc
+    obtain ⟨_,hp,hl,_,hr⟩ := Finset.mem_filter.mp hc
+    rcases Finset.mem_union.mp hm with ha|hb
+    · rcases Finset.mem_insert.mp ha with rfl|ha
+      · have hsq : 1≤n.sqrt := Nat.le_sqrt.mpr (by omega)
+        omega
+      · have he := Finset.mem_singleton.mp ha
+        subst m
+        exact Nat.not_prime_one hp
+    · have hh := (Finset.mem_filter.mp hb).2.2
+      omega
+  have hunion : (A∪B)∪C = roughSet n := by
+    apply Finset.Subset.antisymm
+    · exact Finset.union_subset (Finset.union_subset hA hB) hC
+    · intro m hm
+      have hmi := Finset.mem_Ico.mp (Finset.mem_filter.mp hm).1
+      by_cases h1 : m=1
+      · apply Finset.mem_union_left
+        apply Finset.mem_union_left
+        simp [A,h1]
+      by_cases htop : m=n-1
+      · apply Finset.mem_union_left
+        apply Finset.mem_union_left
+        simp [A,htop]
+      by_cases hsmall : n-m≤K
+      · apply Finset.mem_union_left
+        apply Finset.mem_union_right
+        exact Finset.mem_filter.mpr ⟨hm,by omega,hsmall⟩
+      · have hp : m.Prime := by
+          by_contra hnprime
+          have hsq := composite_offset_sq hm (by omega) hnprime
+          have hd : n-m ≤ n.sqrt := Nat.le_sqrt.mpr (by nlinarith only [hsq,hmi.2])
+          omega
+        have hr := ((Finset.mem_filter.mp hm).2.resolve_left h1) m hp (dvd_refl m)
+        apply Finset.mem_union_right
+        exact Finset.mem_filter.mpr ⟨Finset.mem_Ico.mpr hmi,hp,by omega,by omega,hr⟩
+  have hAw : weight n A = 1+1/((n-1:ℕ):ℝ) := by
+    unfold weight
+    change (∑ m ∈ ({n-1,1}:Finset ℕ),1/((n-m:ℕ):ℝ))=_
+    rw [Finset.sum_pair (by omega : n-1≠1),show n-(n-1)=1 by omega]
+    push_cast
+    norm_num
+  unfold ProblemSpec.forcedWeight
+  rw [← hunion]
+  unfold weight at *
+  rw [Finset.sum_union hABC,Finset.sum_union hAB,hAw]
+
+/-- A true finite upper certificate for the complete rough weight; unit
+error, short and remote costs are kept separate. -/
+theorem full_rough_upper_from_split (n K : ℕ) (hn : 3≤n)
+    (hK : n.sqrt ≤ K) (hKu : K < n-1) (shortBound remoteBound : ℝ)
+    (hs : weight n (shortRough n K) ≤ shortBound)
+    (hr : weight n (primeBand n (K+1) n) ≤ remoteBound) :
+    ProblemSpec.forcedWeight n ≤ 1+1/((n-1:ℕ):ℝ)+shortBound+remoteBound := by
+  rw [exact_short_long_split n K hn hK hKu]
+  linarith only [hs,hr]
+
+/-- Actual Mathlib PNT-AP consumed uniformly across the finite wheel.
+There is no new analytic hypothesis in this lemma. -/
+theorem pntAP_uniform_over_finite_residues
+    (Q : ℕ) [NeZero Q] (A : Finset ℕ) (ε : ℝ) (hε : 0 < ε) :
+    ∀ᶠ x : ℝ in atTop, ∀ a∈A, a.Coprime Q →
+      |((#{p ∈ Ioc 0 ⌊x⌋₊ | p.Prime ∧ p ≡ a [MOD Q]} : ℝ) * Real.log x / x)
+         - (Q.totient:ℝ)⁻¹| < ε := by
+  classical
+  induction A using Finset.induction_on with
+  | empty => simp
+  | @insert a A ha ih =>
+    by_cases hc : a.Coprime Q
+    · have ht := (Nat.tendsto_card_prime_modEq_mul_log_div_atTop hc).eventually
+        (Metric.ball_mem_nhds _ hε)
+      filter_upwards [ht,ih] with x hx hxA b hb hbc
+      rcases Finset.mem_insert.mp hb with rfl|hb
+      · simpa only [Metric.mem_ball,Real.dist_eq] using hx
+      · exact hxA b hb hbc
+    · filter_upwards [ih] with x hx b hb hbc
+      rcases Finset.mem_insert.mp hb with rfl|hb
+      · exact (hc hbc).elim
+      · exact hx b hb hbc
+
+/-- Specialization of finite Fubini to the endpoint-specific long prime band. -/
+theorem remote_weight_swap (E : Finset ℕ) (K : ℕ→ℕ) (N : ℕ)
+    (hN : ∀ n∈E,n≤N) :
+    (∑ n∈E, weight n (primeBand n (K n+1) n)) =
+      ∑ d∈range N, (((E.filter fun n => d∈primeOffsets n (K n+1) n).card:ℝ)/(d:ℝ)) := by
+  simp_rw [primeBand_reindex]
+  apply prime_weight_swap
+  intro n hn d hd
+  have hdn := (Finset.mem_Ico.mp (Finset.mem_filter.mp hd).1).2
+  exact Finset.mem_range.mpr (lt_of_lt_of_le hdn (hN n hn))
+
+/-- Complete joint selection theorem. It prices a rare short-drought subset
+against the remote excess of the entire population, without an independence hypothesis. -/
+theorem select_full_rough_from_drought {E S : Finset ℕ} (hS : S ⊆ E)
+    (hne : S.Nonempty) (K : ℕ→ℕ) (c b shortBound unitBound : ℝ)
+    (hfloor : ∀ n∈E,c ≤ weight n (primeBand n (K n+1) n))
+    (hmean : (∑ n∈E, (weight n (primeBand n (K n+1) n)-c)) ≤ b)
+    (hn : ∀ n∈S,3≤n)
+    (hK : ∀ n∈S,n.sqrt ≤ K n ∧ K n < n-1)
+    (hshort : ∀ n∈S,weight n (shortRough n (K n)) ≤ shortBound)
+    (hunit : ∀ n∈S,1/((n-1:ℕ):ℝ) ≤ unitBound) :
+    ∃ n∈S, ProblemSpec.forcedWeight n ≤ 1+unitBound+shortBound+c+b/(S.card:ℝ) := by
+  obtain ⟨n,hnS,hr⟩ := select_drought_remote hS hne
+    (fun n => weight n (primeBand n (K n+1) n)) c b hfloor hmean
+  have hf := full_rough_upper_from_split n (K n) (hn n hnS)
+    (hK n hnS).1 (hK n hnS).2 shortBound (c+b/(S.card:ℝ)) (hshort n hnS) hr
+  exact ⟨n,hnS,by linarith only [hf,hunit n hnS]⟩
+
+/-- The same diagonal wheel sequence eliminates every fixed offset >1 eventually. -/
+theorem diagonal_wheel_drought (s : ℕ→ℕ) (hs : Tendsto s atTop atTop)
+    (hdiv : ∀ k,k.factorial ∣ s k) (d : ℕ) (hd : 2≤d) :
+    ∀ᶠ k : ℕ in atTop, ¬ Rough (s k-d) d := by
+  filter_upwards [eventually_ge_atTop d,hs.eventually (eventually_ge_atTop (d+2))]
+    with k hk hn
+  exact wheel_excludes_prefix (hdiv k) hd hk (by omega)
+
+end Erdos460.PrimeFloor
+
 #print axioms Erdos460.PrimeFloor.primeBand_subset
 #print axioms Erdos460.PrimeFloor.primeBand_disjoint
 #print axioms Erdos460.PrimeFloor.primeBand_weight_ge
@@ -551,3 +818,17 @@ end Erdos460.PrimeFloor
 #print axioms Erdos460.PrimeFloor.compositeRoughBeyondOne_subset_short
 #print axioms Erdos460.PrimeFloor.near_floor_composite_mass_zero
 #print axioms Erdos460.PrimeFloor.floor_add_short_supply
+
+#print axioms Erdos460.PrimeFloor.primeOffsets
+#print axioms Erdos460.PrimeFloor.primeBand_reindex
+#print axioms Erdos460.PrimeFloor.prime_weight_swap
+#print axioms Erdos460.PrimeFloor.prime_offset_coprime_wheel
+#print axioms Erdos460.PrimeFloor.wheel_excludes_prefix
+#print axioms Erdos460.PrimeFloor.select_drought_remote
+#print axioms Erdos460.PrimeFloor.wheel_diagonal
+#print axioms Erdos460.PrimeFloor.exact_short_long_split
+#print axioms Erdos460.PrimeFloor.full_rough_upper_from_split
+#print axioms Erdos460.PrimeFloor.pntAP_uniform_over_finite_residues
+#print axioms Erdos460.PrimeFloor.remote_weight_swap
+#print axioms Erdos460.PrimeFloor.select_full_rough_from_drought
+#print axioms Erdos460.PrimeFloor.diagonal_wheel_drought
