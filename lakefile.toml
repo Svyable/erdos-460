@@ -58,3 +58,7 @@ roots = ["FC460Challenge"]
 [[lean_lib]]
 name = "ProperMeanTailCap"
 roots = ["ProperMeanTailCap"]
+
+[[lean_lib]]
+name = "ProperCutoffOptimizer"
+roots = ["ProperCutoffOptimizer"]
