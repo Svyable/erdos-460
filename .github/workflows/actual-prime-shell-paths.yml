@@ -42,7 +42,7 @@ jobs:
           python3 - <<'PY'
           import re
           s=open('audit.log').read()
-          for n in ('pred_mem_shell','pred_injOn','actual_shell_budget','gap_power_capacity','packed_even_gap_dual','gapIndex_exact','actual_gap_capacity','actual_shell_packed','rough_iff_residue_avoidance','affine_rough_residue_avoidance','centered_multiplier_blocked','center_two_small_prime_iff','rough_center_prefix_lift','rough_center_intermediate_blocked','rough_center_unit','rough_center_tail_mono','rough_center_tail_loss'):
+          for n in ('pred_mem_shell','pred_injOn','actual_shell_budget','gap_power_capacity','packed_even_gap_dual','gapIndex_exact','actual_gap_capacity','actual_shell_packed','rough_iff_residue_avoidance','affine_rough_residue_avoidance','centered_multiplier_blocked','center_two_small_prime_iff','rough_center_prefix_lift','rough_center_intermediate_blocked','rough_center_unit','rough_center_tail_mono','rough_center_tail_loss','center_payment_shift_unique','rough_center_global_payment'):
               name='PrimeShellPath.'+n
               m=re.search(re.escape("'"+name+"'")+" depends on axioms: \\[([^\\]]*)\\]",s)
               if m: axs={x.strip() for x in m.group(1).split(',') if x.strip()}
