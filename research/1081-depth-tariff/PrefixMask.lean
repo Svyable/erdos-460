@@ -647,9 +647,10 @@ open scoped Topology
 namespace FCReference.Erdos460
 
 /-- A real sequence periodic after a finite prefix has a Cesàro limit. -/
-theorem rangeMean_tendsto_of_eventually_periodic (f : ℕ → ℝ) (K P : ℕ)
+theorem rangeMean_tendsto_periodAverage (f : ℕ → ℝ) (K P : ℕ)
     (hP : 0 < P) (hf : ∀ n ≥ K, f (n+P) = f n) :
-    ∃ μ : ℝ, Tendsto (fun N : ℕ => (∑ n ∈ Finset.range N, f n)/(N:ℝ)) atTop (𝓝 μ) := by
+    Tendsto (fun N : ℕ => (∑ n ∈ Finset.range N, f n)/(N:ℝ)) atTop
+      (𝓝 ((∑ i ∈ Finset.range P, f (K+i))/(P:ℝ))) := by
   let A := ∑ i ∈ Finset.range P, f (K+i)
   let μ := A/(P:ℝ)
   let E := fun n : ℕ => (∑ i ∈ Finset.range (K+n), f i) - ((K+n:ℕ):ℝ)*μ
@@ -684,7 +685,8 @@ theorem rangeMean_tendsto_of_eventually_periodic (f : ℕ → ℝ) (K P : ℕ)
     change |E (n % P)| ≤ ∑ i ∈ Finset.range P, |E i|
     exact Finset.single_le_sum (fun i _ => abs_nonneg (E i))
       (Finset.mem_range.mpr (Nat.mod_lt _ hP))
-  refine ⟨μ,Metric.tendsto_atTop.2 ?_⟩
+  change Tendsto _ atTop (𝓝 μ)
+  refine Metric.tendsto_atTop.2 ?_
   intro ε hε
   obtain ⟨M,hM⟩ := exists_nat_gt (B/ε)
   refine ⟨max (K+1) M,?_⟩
@@ -704,6 +706,12 @@ theorem rangeMean_tendsto_of_eventually_periodic (f : ℕ → ℝ) (K P : ℕ)
       field_simp [hnpos.ne']]
   rw [abs_div,abs_of_pos hnpos]
   exact (div_lt_iff₀ hnpos).2 (hbound.trans_lt hh)
+
+/-- Forget the exact finite-period value when only existence is needed. -/
+theorem rangeMean_tendsto_of_eventually_periodic (f : ℕ → ℝ) (K P : ℕ)
+    (hP : 0 < P) (hf : ∀ n ≥ K, f (n+P) = f n) :
+    ∃ μ : ℝ, Tendsto (fun N : ℕ => (∑ n ∈ Finset.range N, f n)/(N:ℝ)) atTop (𝓝 μ) :=
+  ⟨_,rangeMean_tendsto_periodAverage f K P hP hf⟩
 
 /-- The actual truncation has a Cesàro limit for each finite offset cutoff. -/
 theorem truncatedProperMean_tendsto (b : Bool) (D : ℕ) :
@@ -751,6 +759,7 @@ theorem actualProperMean_converges (b : Bool) :
   exact h.trans_lt (by linarith only [hhi,hlow,hε])
 
 end FCReference.Erdos460
+#print axioms FCReference.Erdos460.rangeMean_tendsto_periodAverage
 #print axioms FCReference.Erdos460.rangeMean_tendsto_of_eventually_periodic
 #print axioms FCReference.Erdos460.truncatedProperMean_tendsto
 #print axioms FCReference.Erdos460.actualProperMean_converges
