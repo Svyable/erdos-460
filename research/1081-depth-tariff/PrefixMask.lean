@@ -748,7 +748,7 @@ theorem actualProperMean_converges (b : Bool) :
   refine ⟨D,4,?_⟩
   intro N hN
   have h := actualProperMean_dist_truncated b D J N hN
-  linarith only [h,hhi,hlow]
+  exact h.trans_lt (by linarith only [hhi,hlow,hε])
 
 end FCReference.Erdos460
 #print axioms FCReference.Erdos460.rangeMean_tendsto_of_eventually_periodic
