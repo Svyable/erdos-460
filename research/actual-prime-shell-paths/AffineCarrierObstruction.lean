@@ -214,7 +214,7 @@ theorem rough_center_global_payment {M y c d : ℕ} (hM : 0<M)
   have hf (u : ℕ) (hu : u∈U) : (f u).Prime ∧
       ∃ s, c<s ∧ s≤d ∧ f u=u+s ∧ f u∣M+s := by
     obtain ⟨s,hp,hs,hsd,he,hd⟩ := Classical.choose_spec (hpacket u hu)
-    simpa only [f,dif_pos hu] using And.intro hp (Exists.intro s ⟨hs,hsd,he,hd⟩)
+    simpa only [f,dite_eq_left hu] using And.intro hp (Exists.intro s ⟨hs,hsd,he,hd⟩)
   have hfy (u : ℕ) (hu : u∈U) : y<f u := by
     obtain ⟨s,_,_,he,_⟩ := (hf u hu).2
     have := (hU u hu).1
@@ -228,7 +228,9 @@ theorem rough_center_global_payment {M y c d : ℕ} (hM : 0<M)
     omega
   let F := U.image f
   let P := ∏ s∈Finset.Ioc c d,M+s
-  have hP : 0<P := Finset.prod_pos (fun s _ => by omega)
+  have hP : 0<P := by
+    change 0 < ∏ s∈Finset.Ioc c d,M+s
+    exact Finset.prod_pos (fun s _ => by omega)
   have hF : ∀ p∈F, y<p ∧ p.Prime ∧ p∣P := by
     intro p hp
     obtain ⟨u,hu,rfl⟩ := Finset.mem_image.mp hp
