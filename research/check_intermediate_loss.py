@@ -70,3 +70,19 @@ require(checked > 200)
 # Without p <= d, n=102, p=101, m=101, d=1 violates progression_cost.
 require(101 % 101 == 0 and Fraction(1, 102-101) > Fraction(7 + 1, 101))
 print("all-multiple incidences", checked, "and diagonal control passed")
+
+# Removing the large-prime hypothesis breaks the charge. The mark n-1
+# alone is allowed to pay for every later even mark via the prime two.
+from itertools import islice
+n = 65537
+require((n - 1) % 2 == 0)
+require(sum(Fraction(1, d) for d in islice(range(3, n, 2), 1024)) > 3)
+
+# A genuine row from A, below the earlier H(H+1)^2 threshold.
+p = 1009
+t = 40*p
+n = t + 2
+H = (n - 1).bit_length()
+require(rough(p, p-1) and H*(H+1)*2 <= p < H*(H+1)**2*3)
+require(sum(Fraction(1, n-m) for m in range(p, t, p)) <= Fraction(1, 2))
+print("actual-row checks passed")

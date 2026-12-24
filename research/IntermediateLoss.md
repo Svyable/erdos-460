@@ -137,3 +137,23 @@ owners or small primes relative to the endpoint height.
 The theorem close_of_early is conditional. It still requires unbounded
 pointwise supply after the other losses. Neither density-one results nor
 the height estimate establishes this premise.
+
+## Charging directly to the desired set
+
+Let A be *any* collection of positive marks below n. A positive mark m
+may enter the test set U if it belongs to A, or if some earlier t in A
+(or t=n) shares a prime p with m such that
+
+    p ≥ H(H+1) max(1,n−t).
+
+Then W(U) ≤ 2 W(A) + 1. Use the actual marks t as rows with V(t)=t.
+Their total cost is at most W(A) plus 1 for the endpoint. The marks in
+A themselves cost at most W(A). The threshold saves a factor H+1 on
+positive offsets compared with summing over all rows. The endpoint row
+is allowed in the upper bound even when the scan omits the initial zero.
+
+Taking A to be the rough marks or the actual greedy set gives an exact
+divergence criterion in either case (paid_iff). The forward direction
+takes U=A. For the converse one may count rejected marks satisfying this
+test too. The remaining problem is to construct such sets U of arbitrarily
+large weight at every sufficiently large endpoint.

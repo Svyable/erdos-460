@@ -463,6 +463,110 @@ theorem close_of_early
   refine ⟨U,?_⟩
   linarith only [eq,bound,big]
 
+/-- A mark is counted if it belongs to A or if a large shared prime
+links it to an earlier member of A or the endpoint. Including the
+endpoint in this upper bound is valid even for the unanchored scan. -/
+def Paid (n H : ℕ) (A : Finset ℕ) (m : ℕ) : Prop :=
+  m ∈ A ∨ 0 < m ∧ ∃ t ∈ insert n A, m < t ∧ ∃ p : ℕ,
+    p.Prime ∧ p ∣ m ∧ p ∣ t ∧ H*(H+1)*max 1 (n-t) ≤ p
+
+/-- Using the actual rows saves one height factor. Neither greediness
+nor pairwise coprimality is required of the paying set. -/
+theorem paid_weight {n H : ℕ} (hn : 0 < n) (h : 0 < H) (height : n ≤ 2^H)
+    {A U : Finset ℕ} (valid : A ⊆ Ico 1 n)
+    (ok : ∀ m ∈ U, Paid n H A m) :
+    weight n U ≤ 2 * weight n A + 1 := by
+  classical
+  let L := fun t : ℕ => H*(H+1)*max 1 (n-t)
+  have sz : ∀ t ∈ insert n A, 0 < t ∧ t ≤ n := by
+    intro t a
+    rcases mem_insert.mp a with e|u
+    · omega
+    · have := mem_Ico.mp (valid u)
+      omega
+  have ex : ∀ m ∈ U \ A, ∃ t p : ℕ, t ∈ insert n A ∧ m < t ∧
+      p.Prime ∧ p ∣ m ∧ p ∣ t ∧ L t ≤ p := by
+    intro m a
+    obtain ⟨u,v⟩ := mem_sdiff.mp a
+    obtain ⟨_,t,b,l,p,c,d,e,f⟩ := Or.resolve_left (ok m u) v
+    exact ⟨t,p,b,l,c,d,e,f⟩
+  choose! T P spec using ex
+  have bill : weight n (U \ A) ≤ ∑ t ∈ insert n A, (H:ℝ)*((H:ℝ)+1)/L t := by
+    apply witness_cost (H := H) (J := H) (U \ A) (insert n A) P T id L
+    · intro t a
+      obtain ⟨u,v⟩ := sz t a
+      exact ⟨u,v.trans height,by unfold L; positivity⟩
+    · intro m a
+      obtain ⟨b,l,pr,d,e,f⟩ := spec m a
+      have hi := (sz _ b).2
+      have pd := Nat.le_of_dvd (Nat.sub_pos_of_lt l) (Nat.dvd_sub e d)
+      exact ⟨b,by omega,pr,d,by omega,
+        (Nat.div_le_self _ _).trans ((Nat.sub_le _ _).trans height),e,f⟩
+  have cost : (∑ t ∈ insert n A, (H:ℝ)*((H:ℝ)+1)/L t) = 1 + weight n A := by
+    have ne : n ∉ A := fun a => (lt_irrefl n) (mem_Ico.mp (valid a)).2
+    rw [sum_insert ne]
+    congr 1
+    · unfold L
+      rw [Nat.sub_self,max_eq_left (by decide : 0 ≤ 1),mul_one,Nat.cast_mul,Nat.cast_add,Nat.cast_one]
+      exact div_self (by positivity)
+    · unfold weight
+      apply sum_congr rfl
+      intro t a
+      have lt := (mem_Ico.mp (valid a)).2
+      unfold L
+      rw [max_eq_right (by omega : 1 ≤ n-t)]
+      push_cast
+      have hp : (0:ℝ) < H := by positivity
+      have tp : (0:ℝ) < ((n-t:ℕ):ℝ) := by exact_mod_cast Nat.sub_pos_of_lt lt
+      field_simp
+  have sub : weight n (U ∩ A) ≤ weight n A := by
+    apply sum_le_sum_of_subset_of_nonneg inter_subset_right
+    intros; positivity
+  have eq : weight n (U \ A) + weight n (U ∩ A) = weight n U := by
+    unfold weight
+    have diff : U \ A = U \ (U ∩ A) := by ext; simp
+    rw [diff]
+    exact sum_sdiff inter_subset_left
+  linarith only [bill,cost,sub,eq]
+
+/-- Exact pointwise criterion using a test family that may include
+rejected marks and early collisions. -/
+theorem paid_iff (b : Bool) (F : ℕ → Finset ℕ → Finset ℕ)
+    (valid : ∀ n A, Greedy b n A → F n A ⊆ Ico 1 n) :
+    ProblemSpec.Diverges b (fun n A => weight n (F n A)) ↔
+      ∀ C : ℝ, ∃ K : ℕ, ∀ n ≥ K, ∀ A, Greedy b n A →
+        ∃ H : ℕ, 0 < H ∧ n ≤ 2^H ∧ ∃ U : Finset ℕ, C < weight n U ∧
+          ∀ m ∈ U, Paid n H (F n A) m := by
+  constructor
+  · intro yes C
+    obtain ⟨K,hK⟩ := yes C
+    refine ⟨K+1,?_⟩
+    intro n hn A G
+    exact ⟨n,by omega,Nat.lt_two_pow_self.le,F n A,hK n (by omega) A G,
+      fun _ a => Or.inl a⟩
+  · intro yes C
+    obtain ⟨K,hK⟩ := yes (2*C+1)
+    refine ⟨K+1,?_⟩
+    intro n hn A G
+    obtain ⟨H,h,e,U,w,ok⟩ := hK n (by omega) A G
+    have bound := paid_weight (by omega : 0 < n) h e (valid n A G) ok
+    change C < weight n (F n A)
+    linarith only [w,bound]
+
+theorem close_of_paid_rough
+    (supply : ∀ C : ℝ, ∃ K : ℕ, ∀ n ≥ K, ∃ H : ℕ, 0 < H ∧ n ≤ 2^H ∧
+      ∃ U : Finset ℕ, C < weight n U ∧ ∀ m ∈ U, Paid n H (roughSet n) m)
+    (b : Bool) : ProblemSpec.RoughDiverges b ∧ ProblemSpec.FullDiverges b := by
+  have yes : ProblemSpec.RoughDiverges b := by
+    have sub : ∀ n A, Greedy b n A → roughSet n ⊆ Ico 1 n := by
+      intro n A _ m a
+      exact (mem_filter.mp a).1
+    apply (paid_iff b (fun n _ => roughSet n) sub).mpr
+    intro C
+    obtain ⟨K,hK⟩ := supply C
+    exact ⟨K,fun n hn _ _ => hK n hn⟩
+  exact ⟨yes,ProblemSpec.full_yes_of_rough_yes b yes⟩
+
 end Erdos460.IntermediateLoss
 #print axioms Erdos460.IntermediateLoss.center_blocks
 #print axioms Erdos460.IntermediateLoss.masked_loss
@@ -478,3 +582,6 @@ end Erdos460.IntermediateLoss
 #print axioms Erdos460.IntermediateLoss.early_cost
 #print axioms Erdos460.IntermediateLoss.early_of_remainder
 #print axioms Erdos460.IntermediateLoss.close_of_early
+#print axioms Erdos460.IntermediateLoss.paid_weight
+#print axioms Erdos460.IntermediateLoss.paid_iff
+#print axioms Erdos460.IntermediateLoss.close_of_paid_rough
