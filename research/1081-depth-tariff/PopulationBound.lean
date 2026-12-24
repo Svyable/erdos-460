@@ -127,6 +127,7 @@ theorem eventual_goodEndpoints_four :
 theorem properSum_le_of_goodEndpoint {N n : ℕ} {T : ℝ}
     (hn : n ∈ goodEndpoints N T) (b : Bool) :
     FCReference.Erdos460.properSum b n ≤ T := by
+  classical
   rw [FCReference.Erdos460.properSum_eq]
   exact (Finset.mem_filter.mp hn).2 _ (FCReference.Erdos460.translates_admissible b n)
 
