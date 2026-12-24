@@ -42,7 +42,7 @@ theorem primeResidual_succ (p : ℕ) :
   classical
   unfold primeResidual
   by_cases hp : p.Prime
-  · rw [if_pos hp]
+  · rw [ite_eq_left hp]
     have hset : (Finset.Ico 2 (p+1)).filter Nat.Prime =
         insert p ((Finset.Ico 2 p).filter Nat.Prime) := by
       ext q
@@ -57,7 +57,7 @@ theorem primeResidual_succ (p : ℕ) :
         · exact ⟨⟨h1,by omega⟩,hq⟩
     rw [hset,Finset.prod_insert (by simp)]
     ring
-  · rw [if_neg hp]
+  · rw [ite_eq_right hp]
     congr 1
     ext q
     simp only [Finset.mem_filter,Finset.mem_Ico]
@@ -77,11 +77,7 @@ theorem limitingPrefix_succ (n : ℕ) :
       if n.Prime then limitingRowCharge (primeResidual n) n (densityCutoff n) else 0 := by
   classical
   unfold limitingPrefix
-  rw [Finset.range_succ]
-  by_cases hp : n.Prime
-  · rw [if_pos hp,Finset.filter_insert,if_pos hp,Finset.sum_insert (by simp)]
-    ring
-  · rw [if_neg hp,Finset.filter_insert,if_neg hp,add_zero]
+  rw [Finset.sum_filter,Finset.sum_filter,Finset.sum_range_succ]
 
 private theorem primeResidual_small :
     primeResidual 2 = 1 ∧ primeResidual 3 = 1/2 ∧
@@ -130,7 +126,7 @@ theorem limitingPrefix_le (n : ℕ) (hn : 8 ≤ n) :
       limitingPrefix k + limitingPotential (primeResidual k) + 3*primeResidual k/7 := by
     rw [limitingPrefix_succ,primeResidual_succ]
     by_cases hp : k.Prime
-    · simp only [if_pos hp]
+    · simp only [ite_eq_left hp]
       let r := primeResidual k
       have hr := primeResidual_pos k
       have hkR : (7:ℝ) ≤ k := by exact_mod_cast (show 7≤k by omega)

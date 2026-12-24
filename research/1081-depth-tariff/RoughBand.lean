@@ -76,6 +76,7 @@ theorem levelTail_geometric (N j : ℕ) (hN : 4 ≤ N) :
       unfold bandBase
       push_cast
       rw [Real.log_pow]
+      push_cast
     have h2 : 0 < Real.log 2 := Real.log_pos (by norm_num)
     have hp : 0 < (2:ℝ)^j := by positivity
     have hp1 : 1 ≤ (2:ℝ)^j := one_le_pow₀ (by norm_num : 1 ≤ (2:ℝ))
