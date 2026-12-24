@@ -171,7 +171,6 @@ theorem wheelDroughtCount_density_zero (Q r : ℕ) (s : ℝ) :
         (s + longConst) N : ℝ) / N + (M : ℝ) / N) atTop (𝓝 0) := by
     simpa only [add_zero] using hlow.add (tendsto_const_div_atTop_nhds_zero_nat (M : ℝ))
   refine squeeze_zero (fun N => by positivity) (fun N => ?_) hlim
-  dsimp only
   rw [← add_div]
   exact div_le_div_of_nonneg_right (hbound N) (Nat.cast_nonneg N)
 
@@ -288,18 +287,25 @@ is rough iff `n - a` is prime.  So on `√n ≤ a < n^(13/25)` the mass jaw is
 exactly a lower bound for primes in `(n - n^(13/25), n - √n]`. -/
 theorem top_band_rough_iff_prime {n a : ℕ} (hsq : n ≤ a ^ 2) (h2a : 2 * a < n) :
     FCReference.Erdos460.Rough n a ↔ (n - a).Prime := by
+  have ha1 : 1 ≤ a := by
+    rcases Nat.eq_zero_or_pos a with h | h
+    · subst h
+      simp at hsq
+      omega
+    · exact h
+  have hlt : a < n - a := Nat.lt_sub_of_add_lt (by omega)
+  have hm1 : 1 < n - a := lt_of_le_of_lt ha1 hlt
   constructor
   · intro ha
     by_contra hprime
-    have hm1 : 1 < n - a := by omega
     have hp : (n - a).minFac.Prime := Nat.minFac_prime (by omega)
     have hsq' : (n - a).minFac ^ 2 ≤ n - a :=
       Nat.minFac_sq_le_self (by omega) hprime
     have hpa : (n - a).minFac ≤ a := by
       by_contra h
-      push_neg at h
+      push Not at h
       have h3 : a ^ 2 < (n - a).minFac ^ 2 := Nat.pow_lt_pow_left h (by norm_num)
-      have h4 : n - a < n := by omega
+      have h4 : n - a < n := Nat.sub_lt (by omega) ha1
       have : a ^ 2 < a ^ 2 :=
         lt_of_lt_of_le (lt_trans (lt_of_lt_of_le h3 hsq') h4) hsq
       exact lt_irrefl _ this
