@@ -1,7 +1,157 @@
 import Oscillation
+import ProblemSpec
 
 open Finset
 namespace Erdos460.IntermediateLoss
+
+/-- Preliminary marks may already have been filtered by any shift test.
+The only charges are fibers of the actual least prime divisor. -/
+noncomputable def loss (n : ℕ) (U : Finset ℕ) : ℝ :=
+  ∑ p ∈ (U \ roughSet n).image Nat.minFac,
+    weight n ((U \ roughSet n).filter fun m => m.minFac = p)
+
+theorem exact_loss (n : ℕ) (U : Finset ℕ) :
+    weight n U - loss n U = weight n (U ∩ roughSet n) := by
+  have fibers : loss n U = weight n (U \ roughSet n) := by
+    unfold loss weight
+    exact sum_fiberwise_of_maps_to (g := Nat.minFac)
+      (fun _ hx => mem_image_of_mem Nat.minFac hx) _
+  have diff : U \ roughSet n = U \ (U ∩ roughSet n) := by
+    ext x; simp
+  rw [fibers, diff, sub_eq_iff_eq_add, add_comm]
+  unfold weight
+  exact (sum_sdiff inter_subset_left).symm
+
+theorem intermediate {n : ℕ} {U : Finset ℕ} {z : ℕ → ℕ}
+    (pre : ∀ m ∈ U, m ∈ Ico 1 n ∧ Rough m (z m))
+    {m : ℕ} (hm : m ∈ U \ roughSet n) :
+    m.minFac.Prime ∧ m.minFac ∣ m ∧ z m < m.minFac ∧ m.minFac ≤ n-m := by
+  classical
+  obtain ⟨hu,hr⟩ := mem_sdiff.mp hm
+  obtain ⟨hi,hz⟩ := pre m hu
+  have bad : ¬ Rough m (n-m) := fun r => hr (mem_filter.mpr ⟨hi,r⟩)
+  have ne : m ≠ 1 := fun e => bad (Or.inl e)
+  have pr := Nat.minFac_prime ne
+  have dvd := Nat.minFac_dvd m
+  refine ⟨pr,dvd,(Or.resolve_left hz ne) _ pr dvd,?_⟩
+  by_contra! lt
+  exact bad (Or.inr fun p hp hd => lt.trans_le (Nat.minFac_le_of_dvd hp.two_le hd))
+
+theorem close_of_surplus
+    (supply : ∀ C : ℝ, ∃ K : ℕ, ∀ n ≥ K, ∃ U : Finset ℕ,
+      C + loss n U < weight n U) (b : Bool) :
+    ProblemSpec.RoughDiverges b ∧ ProblemSpec.FullDiverges b := by
+  have h : ProblemSpec.RoughDiverges b := by
+    intro C
+    obtain ⟨K,hK⟩ := supply C
+    refine ⟨K,?_⟩
+    intro n hn A _
+    obtain ⟨U,hU⟩ := hK n hn
+    have h := lt_sub_iff_add_lt.mpr hU
+    rw [exact_loss] at h
+    apply h.trans_le
+    unfold ProblemSpec.forcedWeight
+    unfold weight
+    apply sum_le_sum_of_subset_of_nonneg inter_subset_right
+    intros; positivity
+  exact ⟨h,ProblemSpec.full_yes_of_rough_yes b h⟩
+
+theorem total_loss {n : ℕ} {U : Finset ℕ} {b : Bool} {A : Finset ℕ}
+    (G : Greedy b n A) (reject : ∀ m ∈ U, m ∉ A) :
+    loss n U = weight n U := by
+  have e : U ∩ roughSet n = ∅ := by
+    apply eq_empty_iff_forall_notMem.mpr
+    intro m hm
+    obtain ⟨hu,hr⟩ := mem_inter.mp hm
+    exact reject m hu (rough_forced G hr)
+  have h := exact_loss n U
+  rw [e,show weight n ∅ = 0 by simp [weight]] at h
+  exact (sub_eq_zero.mp h).symm
+
+private theorem dyadic (H : ℕ) :
+    (∑ r ∈ range (2^H), 1 / ((r:ℝ)+1)) ≤ (H:ℝ)+1 := by
+  induction H with
+  | zero => simp
+  | succ H ih =>
+    rw [pow_succ, mul_two, sum_range_add]
+    have tail : (∑ i ∈ range (2^H), 1 / (((2^H+i:ℕ):ℝ)+1)) ≤ 1 := by
+      calc
+        _ ≤ ∑ _i ∈ range (2^H), 1 / ((2:ℝ)^H) := by
+          apply sum_le_sum
+          intro i _
+          rw [Nat.cast_add,Nat.cast_pow,Nat.cast_ofNat]
+          exact one_div_le_one_div_of_le (by positivity) (by linarith [(Nat.cast_nonneg (α := ℝ) i)])
+        _ = 1 := by
+          rw [sum_const,card_range,nsmul_eq_mul,Nat.cast_pow,Nat.cast_ofNat,
+            mul_one_div,div_self (by positivity)]
+    rw [Nat.cast_succ]
+    linarith only [ih,tail]
+
+/-- All scales together. At gap r = d-p every label divides n-r and
+determines its mark. The selected primes need not be least factors. -/
+theorem strip_cost {n H : ℕ} (h : 0 < H) (height : n ≤ 2^H)
+    (S : Finset ℕ) (P : ℕ → ℕ)
+    (ok : ∀ m ∈ S, 0 < m ∧ m < n ∧ (P m).Prime ∧ P m ∣ m ∧ P m ≤ n-m ∧
+      H^2 * (n-m-P m+1) ≤ n-m) :
+    weight n S ≤ 2 := by
+  let gap := fun m => n-m-P m
+  have maps : ∀ m ∈ S, gap m ∈ range (2^H) := by
+    intro m a
+    have := (ok m a).1
+    unfold gap
+    exact mem_range.mpr (by omega)
+  have bound (r : ℕ) : weight n (S.filter fun m => gap m = r) ≤
+      1 / ((r:ℝ)+1) / H := by
+    let T := S.filter fun m => gap m = r
+    have rule : ∀ m ∈ T, (P m).Prime ∧ P m ∣ n-r ∧ n-r = m + P m ∧
+        H^2 * (r+1) ≤ n-m := by
+      intro m a
+      obtain ⟨u,v⟩ := mem_filter.mp a
+      obtain ⟨_,l,pr,d,b,w⟩ := ok m u
+      unfold gap at v
+      have e : n-r = m + P m := by omega
+      exact ⟨pr,by rw [e]; exact dvd_add d (dvd_refl (P m)),e,by rwa [← v]⟩
+    have inj : Set.InjOn P (T : Set ℕ) := by
+      intro i a j b e
+      have u := (rule i a).2.2.1
+      have v := (rule j b).2.2.1
+      omega
+    have count : T.card ≤ H := by
+      rcases T.eq_empty_or_nonempty with e|⟨m,a⟩
+      · simp [e]
+      have pos : 0 < n-r := by
+        rw [(rule m a).2.2.1]
+        have := (rule m a).1.pos
+        omega
+      have pr : ∀ p ∈ T.image P, p.Prime ∧ p ∣ n-r := by
+        intro p hp
+        obtain ⟨i,b,rfl⟩ := mem_image.mp hp
+        exact ⟨(rule i b).1,(rule i b).2.1⟩
+      have dvd : (∏ p ∈ T.image P, p) ∣ n-r :=
+        prod_primes_dvd _ (fun p b => (pr p b).1.prime) (fun p b => (pr p b).2)
+      apply (Nat.pow_le_pow_iff_right (by decide : 1 < 2)).mp
+      calc
+        _ = ∏ _p ∈ T.image P, (2:ℕ) := by rw [prod_const,card_image_of_injOn inj]
+        _ ≤ ∏ p ∈ T.image P, p := prod_le_prod (fun p b => (pr p b).1.two_le)
+        _ ≤ n-r := Nat.le_of_dvd pos dvd
+        _ ≤ 2^H := (Nat.sub_le n r).trans height
+    calc
+      _ ≤ ∑ _m ∈ T, 1 / ((H:ℝ)^2 * (r+1)) := by
+        apply sum_le_sum
+        intro m a
+        exact one_div_le_one_div_of_le (by positivity) (by exact_mod_cast (rule m a).2.2.2)
+      _ ≤ (H:ℝ) * (1 / ((H:ℝ)^2 * (r+1))) := by
+        rw [sum_const,nsmul_eq_mul]
+        exact mul_le_mul_of_nonneg_right (Nat.cast_le.mpr count) (by positivity)
+      _ = _ := by
+        have hp : (0:ℝ) < H := by positivity
+        field_simp
+  unfold weight
+  rw [← sum_fiberwise_of_maps_to maps]
+  apply (sum_le_sum (fun r _ => bound r)).trans
+  rw [← sum_div,div_le_iff₀ (by positivity)]
+  have one : (1:ℝ) ≤ H := by exact_mod_cast (show 1 ≤ H by omega)
+  linarith only [dyadic H,one]
 
 /-- A fixed center blocks the entire indicated age range in either scan. -/
 theorem center_blocks {Q y : ℕ} (tall : y+2 < Q)
@@ -98,7 +248,7 @@ theorem masked_loss (H : ℕ) (h : 0 < H) (C B : ℝ) :
       intros; positivity
     have eq : weight (Q+1) (T \ F) + weight (Q+1) (T ∩ F) = weight (Q+1) T := by
       unfold weight
-      have diff : T \ F = T \ (T ∩ F) := by ext; simp <;> tauto
+      have diff : T \ F = T \ (T ∩ F) := by ext x; simp
       rw [diff]
       exact sum_sdiff inter_subset_left
     linarith only [lower,big,hF,sub,eq]
@@ -106,3 +256,9 @@ theorem masked_loss (H : ℕ) (h : 0 < H) (C B : ℝ) :
 end Erdos460.IntermediateLoss
 #print axioms Erdos460.IntermediateLoss.center_blocks
 #print axioms Erdos460.IntermediateLoss.masked_loss
+#print axioms Erdos460.IntermediateLoss.exact_loss
+#print axioms Erdos460.IntermediateLoss.intermediate
+#print axioms Erdos460.IntermediateLoss.total_loss
+#print axioms Erdos460.IntermediateLoss.close_of_surplus
+
+#print axioms Erdos460.IntermediateLoss.strip_cost
