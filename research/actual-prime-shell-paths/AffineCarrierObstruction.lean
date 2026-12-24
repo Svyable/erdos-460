@@ -206,8 +206,8 @@ theorem rough_center_global_payment {M y c d : ℕ} (hM : 0<M)
     (hU : ∀ u∈U, y<u ∧ RoughOffset (M+c) (u+c) ∧
       ¬ RoughOffset (M+d) (u+d)) :
     ∃ F : Finset ℕ,
-      (∀ p∈F, y<p ∧ p.Prime ∧ p∣(∏ s∈Finset.Ioc c d,M+s)) ∧
-      (∏ p∈F,p) ∣ (∏ s∈Finset.Ioc c d,M+s) ∧
+      (∀ p∈F, y<p ∧ p.Prime ∧ p∣((Finset.Ioc c d).prod (fun s : ℕ => M+s))) ∧
+      (∏ p∈F,p) ∣ ((Finset.Ioc c d).prod (fun s : ℕ => M+s)) ∧
       (∑ u∈U,1/((u+c:ℕ):ℝ)) ≤ 2*(∑ p∈F,1/(p:ℝ)) := by
   classical
   have hpacket (u : ℕ) (hu : u∈U) := rough_center_tail_loss hcd (hU u hu).2.1 (hU u hu).2.2
@@ -228,19 +228,17 @@ theorem rough_center_global_payment {M y c d : ℕ} (hM : 0<M)
       ⟨hs,hsd⟩ ⟨ht,htd⟩ hd1 (he.symm ▸ hd2)
     omega
   let F := U.image f
-  let P := ∏ s∈Finset.Ioc c d,M+s
+  let P : ℕ := (Finset.Ioc c d).prod (fun s : ℕ => M+s)
   have hP : 0<P := by
-    change 0 < ∏ s∈Finset.Ioc c d,M+s
-    apply Finset.prod_pos
-    intro s _
-    omega
+    exact Finset.prod_pos (s := Finset.Ioc c d) (f := fun s : ℕ => M+s) (fun s _ => by omega)
   have hF : ∀ p∈F, y<p ∧ p.Prime ∧ p∣P := by
     intro p hp
     obtain ⟨u,hu,rfl⟩ := Finset.mem_image.mp hp
     obtain ⟨s,hs,hsd,_,hd⟩ := (hf u hu).2
     refine ⟨hfy u hu,(hf u hu).1,?_⟩
-    change f u ∣ ∏ s∈Finset.Ioc c d,M+s
-    exact dvd_trans hd (Finset.dvd_prod_of_mem (fun s => M+s) (Finset.mem_Ioc.mpr ⟨hs,hsd⟩))
+    have hv : f u ∣ (Finset.Ioc c d).prod (fun s : ℕ => M+s) :=
+      dvd_trans hd (Finset.dvd_prod_of_mem (fun s : ℕ => M+s) (Finset.mem_Ioc.mpr ⟨hs,hsd⟩))
+    exact hv
   have hsub : F⊆P.primeFactors := by
     intro p hp
     exact Nat.mem_primeFactors.mpr ⟨(hF p hp).2.1,(hF p hp).2.2,ne_of_gt hP⟩
@@ -261,9 +259,9 @@ theorem rough_center_global_payment {M y c d : ℕ} (hM : 0<M)
       exact_mod_cast (show f u≤2*(u+c) by omega)
     _ = 2*(∑ u∈U,1/(f u:ℝ)) := by rw [Finset.mul_sum]
     _ = _ := by
-      congr 1
-      change _ = ∑ p∈U.image f,1/(p:ℝ)
-      rw [Finset.sum_image hinj]
+      have hs : (U.image f).sum (fun p : ℕ => (1:ℝ)/(p:ℝ)) =
+          U.sum (fun u : ℕ => (1:ℝ)/(f u:ℝ)) := Finset.sum_image hinj
+      exact congrArg (fun z : ℝ => 2*z) hs.symm
 
 end PrimeShellPath
 
