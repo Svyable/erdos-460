@@ -944,7 +944,9 @@ theorem unanchored_proper_prefix_le_ledger_sub_quarter (N : ℕ) (hN : 4 ≤ N) 
       rw [hf,he,if_neg hn,add_zero]
   have howners : (Finset.Icc 1 N).filter (fun n => n%2=0) = ownerRow N 2 := by
     ext n
-    simp only [ownerRow,Finset.mem_filter,Nat.minFac_eq_two_iff,Nat.dvd_iff_mod_eq_zero]
+    simp only [ownerRow,Finset.mem_filter,Finset.mem_Icc,Nat.minFac_eq_two_iff,
+      Nat.dvd_iff_mod_eq_zero]
+    omega
   have hfar : (∑ n ∈ Finset.Icc 1 N, ∑ p ∈ P.filter (fun p => allowed p n),1/(L p:ℝ)) ≤
       (N:ℝ)*(C-1/4) := by
     simp_rw [hrow]
