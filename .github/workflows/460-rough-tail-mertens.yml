@@ -81,12 +81,26 @@ jobs:
         run: |
           set -euo pipefail
           lake exe cache get
-          lake build ProperTransfer RoughBand
+          lake build ProperTransfer RoughBand PrefixTariff
           lake env lean -DwarningAsError=true ProperTransfer.lean | tee audit-transfer.log
           lake env leanchecker --verbose ProperCutoffOptimizer
           lake env leanchecker --verbose ProperTransfer
           lake env lean -DwarningAsError=true RoughBand.lean | tee audit-band.log
           lake env leanchecker --verbose RoughBand
+          lake env lean -DwarningAsError=true PrefixTariff.lean | tee audit-prefix.log
+          lake env leanchecker --verbose PrefixTariff
+          for decl in densityCutoff_spec primeResidual_succ limitingPrefix_succ limitingPrefix_eight limitingPrefix_le; do
+            grep -F "'Erdos460.CutoffOptimizer.$decl' depends on axioms:" audit-prefix.log | grep -Eq '\[(propext|Classical\.choice|Quot\.sound)(, (propext|Classical\.choice|Quot\.sound))*\]          for decl in bandBase_square_le levelTail_geometric; do
+            grep -F "'Erdos460.CutoffOptimizer.$decl' depends on axioms:" audit-band.log | grep -Eq '\[(propext|Classical\.choice|Quot\.sound)(, (propext|Classical\.choice|Quot\.sound))*\]          for decl in primeResidual_pos primeResidual_le_one factorial_totient_eq ownerCount_le_density_plus_period properSum_frequently_le_of_eventual_ledger; do
+            grep -F "'Erdos460.CutoffOptimizer.$decl' depends on axioms:" audit-transfer.log | grep -Eq '\[(propext|Classical\.choice|Quot\.sound)(, (propext|Classical\.choice|Quot\.sound))*\]$'
+          done
+
+          done
+          for decl in primeResidual_pos primeResidual_le_one factorial_totient_eq ownerCount_le_density_plus_period properSum_frequently_le_of_eventual_ledger; do
+            grep -F "'Erdos460.CutoffOptimizer.$decl' depends on axioms:" audit-transfer.log | grep -Eq '\[(propext|Classical\.choice|Quot\.sound)(, (propext|Classical\.choice|Quot\.sound))*\]$'
+          done
+
+          done
           for decl in bandBase_square_le levelTail_geometric; do
             grep -F "'Erdos460.CutoffOptimizer.$decl' depends on axioms:" audit-band.log | grep -Eq '\[(propext|Classical\.choice|Quot\.sound)(, (propext|Classical\.choice|Quot\.sound))*\]          for decl in primeResidual_pos primeResidual_le_one factorial_totient_eq ownerCount_le_density_plus_period properSum_frequently_le_of_eventual_ledger; do
             grep -F "'Erdos460.CutoffOptimizer.$decl' depends on axioms:" audit-transfer.log | grep -Eq '\[(propext|Classical\.choice|Quot\.sound)(, (propext|Classical\.choice|Quot\.sound))*\]$'
