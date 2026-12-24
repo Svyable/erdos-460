@@ -102,7 +102,7 @@ theorem minFac_level_sum_le_12 (N : ℕ) :
         (∑ j ∈ Finset.range 3, f j)+(∑ j ∈ Finset.range (K-3), f (3+j)) := by
       calc
         _ = ∑ j ∈ Finset.range (3+(K-3)), f j := by rw [show 3+(K-3)=K by omega]
-        _ = _ := by rw [Finset.sum_range_add] <;> simp [Nat.add_comm]
+        _ = _ := by rw [Finset.sum_range_add]
     have hfirst : (∑ j ∈ Finset.range 3, f j)≤3*(N:ℝ) := by
       calc
         _ ≤ ∑ _j ∈ Finset.range 3, (N:ℝ) :=
@@ -149,7 +149,7 @@ theorem proper_dyadic_52 (A : ℕ → Finset ℕ)
     ∃ n ∈ Finset.Ioc m (2*m), properWeight n (A n) ≤ 52 := by
   classical
   by_contra hnone
-  push_neg at hnone
+  push Not at hnone
   have hs : Finset.Ioc m (2*m) ⊆ Finset.Icc 1 (2*m) := by
     intro n hn
     have hi := Finset.mem_Ioc.mp hn
