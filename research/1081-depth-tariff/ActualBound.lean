@@ -38,7 +38,7 @@ theorem finiteHead_le (N Y : ℕ) (hN : 0 < N) :
     apply (div_le_iff₀ hNr).mpr
     calc
       _ ≤ (N:ℝ)*(primeResidual p/(p:ℝ)) + ((p-1).factorial.totient:ℝ) := hb
-      _ = _ := by field_simp [hNr.ne']; ring
+      _ = _ := by field_simp [hNr.ne']
   unfold chargeCost limitingRowCharge
   let H := ∑ d ∈ Finset.Ico p (densityCutoff p),1/(d:ℝ)
   have hH : 0 ≤ H := Finset.sum_nonneg fun _ _ => by positivity

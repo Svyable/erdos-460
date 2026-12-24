@@ -106,7 +106,7 @@ theorem levelTail_geometric (N j : ℕ) (hN : 4 ≤ N) :
         add_le_add hs (mul_le_mul_of_nonneg_left hexp hmult)
       _ = _ := by
         rw [hlog, roughBandConstant, div_pow, one_pow]
-        field_simp [hp.ne',h2.ne'] <;> ring
+        field_simp [hp.ne',h2.ne']
   · rw [Finset.not_nonempty_iff_eq_empty.mp htail,Finset.card_empty,Nat.cast_zero]
     positivity
 
