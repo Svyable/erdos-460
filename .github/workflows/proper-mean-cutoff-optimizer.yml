@@ -35,11 +35,11 @@ jobs:
           python3 - <<'PY'
           import re
           text = open("audit.log").read()
-          names = ["chargeCost_step", "chargeCost_step_le", "chargeCost_le_step", "chargeCost_minimum", "finite_cutoff_minimum"]
+          names = ["chargeCost_step", "chargeCost_step_le", "chargeCost_le_step", "chargeCost_minimum", "finite_cutoff_minimum", "ownerCount_pos", "ownerCount_mul_le", "owner_group_sum", "optimalCutoff_eq", "owner_charge_minimum", "cutoffLedger_minimum", "cutoffLedger_eq_charge", "proper_prefix_le_optimized_ledger"]
           for name in names:
               m = re.search(r"'[^']*\." + name + r"' depends on axioms: \[([^\]]*)\]", text)
               if not m: raise RuntimeError("missing " + name)
               if not {x.strip() for x in m[1].split(",") if x.strip()} <= {"propext","Classical.choice","Quot.sound"}:
                   raise RuntimeError((name,m[1]))
-          print("PASS: all five standard-axiom assertions")
+          print("PASS: all thirteen standard-axiom assertions")
           PY
