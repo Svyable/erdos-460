@@ -1,0 +1,45 @@
+name: Proper mean cutoff optimizer
+on:
+  push:
+    branches:
+      - research/proper-mean-cutoff-optimizer
+  pull_request:
+    paths:
+      - ProperCutoffOptimizer.lean
+      - .github/workflows/proper-mean-cutoff-optimizer.yml
+  workflow_dispatch:
+permissions:
+  contents: read
+jobs:
+  verify:
+    runs-on: ubuntu-latest
+    timeout-minutes: 20
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          ref: ${{ github.event.pull_request.head.sha || github.sha }}
+      - uses: leanprover/lean-action@v1
+        with:
+          build: false
+          test: false
+          lint: false
+      - name: Strict proof and independent kernel check
+        shell: bash
+        run: |
+          set -euxo pipefail
+          test "$(git rev-parse HEAD)" = "${{ github.event.pull_request.head.sha || github.sha }}"
+          if grep -En '\b(sorry|admit|sorryAx|native_decide)\b|^[[:space:]]*axiom[[:space:]]' ProperCutoffOptimizer.lean; then exit 1; fi
+          lake build ProperCutoffOptimizer
+          lake env lean -DwarningAsError=true ProperCutoffOptimizer.lean | tee audit.log
+          lake env leanchecker -v ProperCutoffOptimizer
+          python3 - <<'PY'
+          import re
+          text = open("audit.log").read()
+          names = ["chargeCost_step", "chargeCost_step_le", "chargeCost_le_step", "chargeCost_minimum", "finite_cutoff_minimum", "ownerCount_pos", "ownerCount_mul_le", "owner_group_sum", "optimalCutoff_eq", "owner_charge_minimum", "cutoffLedger_minimum", "cutoffLedger_eq_charge", "proper_prefix_le_optimized_ledger"]
+          for name in names:
+              m = re.search(r"'[^']*\." + name + r"' depends on axioms: \[([^\]]*)\]", text)
+              if not m: raise RuntimeError("missing " + name)
+              if not {x.strip() for x in m[1].split(",") if x.strip()} <= {"propext","Classical.choice","Quot.sound"}:
+                  raise RuntimeError((name,m[1]))
+          print("PASS: all thirteen standard-axiom assertions")
+          PY
