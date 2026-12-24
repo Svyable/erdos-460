@@ -400,16 +400,20 @@ theorem mem_prefix_iff_of_le (b : Bool) (n : ℕ) {a D t : ℕ}
           · omega
           · exact hm
         · exact h
-  · exact prefix_subset_of_le b n hDt
+  · intro h
+    exact prefix_subset_of_le b n hDt h
+
+/-- FC's actual proper sum restricted to offsets through D, for every endpoint. -/
+def truncatedProperSum (b : Bool) (n D : ℕ) : ℝ := by
+  classical
+  exact ∑ a ∈ ((selected b n).filter (Proper n)).filter (fun a => a ≤ D), 1/(a:ℝ)
 
 /-- The finite prefix function is exactly the truncation of FC's selected
 proper offsets, not a different evaluation of the first D candidates. -/
 theorem finiteProperPrefix_eq_truncated (b : Bool) {n D : ℕ} (hn : D < n) :
-    finiteProperPrefix b n D =
-      ∑ a ∈ ((selected b n).filter (Proper n)).filter (fun a => a ≤ D),
-        1/(a:ℝ) := by
+    finiteProperPrefix b n D = truncatedProperSum b n D := by
   classical
-  unfold finiteProperPrefix
+  unfold finiteProperPrefix truncatedProperSum
   have hs : (greedyPrefix b n D).filter (fun a => 0 < a ∧ Proper n a) =
       ((selected b n).filter (Proper n)).filter (fun a => a ≤ D) := by
     ext a
@@ -428,7 +432,7 @@ theorem finiteProperPrefix_factorial_period (b : Bool) {n D : ℕ} (hn : D < n) 
   apply finiteProperPrefix_wheel b (M := D.factorial) (by omega) hn
   · intro p hp hpd
     exact hp.dvd_factorial.mpr hpd
-  · simp [Nat.ModEq, Nat.add_mod]
+  · simp [Nat.ModEq]
 
 end FCReference.Erdos460
 #print axioms FCReference.Erdos460.finiteProperPrefix_eq_truncated
