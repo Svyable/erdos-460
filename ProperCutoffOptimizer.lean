@@ -226,7 +226,7 @@ theorem cutoffLedger_eq_charge (N : ℕ) (hN : 0<N) (L : ℕ→ℕ) :
   have hNr : (N:ℝ)≠0 := by positivity
   rw [owner_group_sum N (fun p ↦ ∑ d∈Finset.Ico p (L p),1/(d:ℝ))]
   unfold cutoffLedger
-  rw [Finset.mul_sum,←Finset.sum_add_distrib]
+  rw [Finset.mul_sum,Finset.mul_sum,←Finset.sum_add_distrib]
   apply Finset.sum_congr rfl
   intro p _
   unfold chargeCost
