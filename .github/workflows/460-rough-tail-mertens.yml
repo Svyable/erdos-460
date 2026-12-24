@@ -33,3 +33,30 @@ jobs:
           lake env leanchecker --verbose Mertens
           lake env leanchecker --verbose RoughTail
           grep -F "'SvyableDepthTariff.roughPopulation_le' depends on axioms:" audit.log | grep -Eq '\[(propext|Classical\.choice|Quot\.sound)(, (propext|Classical\.choice|Quot\.sound))*\]$'
+  limiting-certificate:
+    runs-on: ubuntu-latest
+    timeout-minutes: 45
+    defaults:
+      run:
+        working-directory: research/1081-depth-tariff/
+        shell: bash
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          ref: ${{ github.event.pull_request.head.sha || github.sha }}
+          persist-credentials: false
+      - name: Pin
+        run: |
+          test "$(git rev-parse HEAD)" = "${{ github.event.pull_request.head.sha || github.sha }}"
+          curl -fsSL https://raw.githubusercontent.com/leanprover/elan/master/elan-init.sh | sh -s -- -y --default-toolchain none
+          echo "$HOME/.elan/bin" >> "$GITHUB_PATH"
+      - name: Build, audit and replay
+        run: |
+          set -euo pipefail
+          lake exe cache get
+          lake build LimitingTariff
+          lake env lean -DwarningAsError=true LimitingTariff.lean | tee audit-limit.log
+          lake env leanchecker --verbose LimitingTariff
+          for decl in limitingRow_le_potential limitingWalk_le fourPrimeHead fourPrimeCertificate; do
+            grep -F "'SvyableDepthTariff.$decl' depends on axioms:" audit-limit.log | grep -Eq '\[(propext|Classical\.choice|Quot\.sound)(, (propext|Classical\.choice|Quot\.sound))*\]$'
+          done

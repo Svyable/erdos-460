@@ -19,3 +19,6 @@ name = "Mertens"
 
 [[lean_lib]]
 name = "RoughTail"
+
+[[lean_lib]]
+name = "LimitingTariff"

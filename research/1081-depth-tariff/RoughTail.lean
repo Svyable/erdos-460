@@ -44,7 +44,11 @@ theorem roughPopulation_le (N y : ℕ) (hN : 4 ≤ N) (hy : 2 ≤ y) (hyN : y �
     ext q
     simp only [primePool, Nat.floor_natCast, Finset.mem_filter, Finset.mem_Icc,
       Finset.mem_Ioc, P, Set.mem_setOf_eq]
-    omega
+    constructor
+    · rintro ⟨⟨_,hN⟩,hyq,hpr⟩
+      exact ⟨⟨hyq,hN⟩,hpr⟩
+    · rintro ⟨⟨hyq,hN⟩,hpr⟩
+      exact ⟨⟨by omega,hN⟩,hyq,hpr⟩
   have hS : harmonic (primePool P (N : ℝ)) ≤
       Real.log (Real.log (N : ℝ) / Real.log (y : ℝ)) +
         40 / Real.log (y : ℝ) := by
