@@ -477,7 +477,8 @@ private theorem squareReciprocalAux (N : ℕ) :
       have h2 : 0 < (N : ℝ) + 2 := by positivity
       field_simp [h1.ne', h2.ne']
       nlinarith
-    simp only [Nat.succ_eq_add_one, Nat.cast_add, Nat.cast_one, Nat.cast_ofNat] at ih ⊢ hstep
+    simp only [Nat.cast_add, Nat.cast_one, Nat.cast_ofNat] at ih ⊢ hstep
+    rw [show (N : ℝ)+1+1 = (N : ℝ)+2 by ring]
     linarith
 
 /-- The reciprocal-square tariff costs at most two, uniformly in the cutoff. -/
@@ -502,7 +503,7 @@ theorem shallowAll_reciprocal_le (P E : Set ℕ) (X : ℝ) (M : ℕ) :
       exact ⟨a,b,fun _ => ⟨ha,hb,he,hs⟩⟩
     · exact ⟨0,0,fun h => False.elim (hn h)⟩
   choose a b hab using hdecomp
-  let G := (shallow P E X M).product (Finset.range ⌊X⌋₊)
+  let G := shallow P E X M ×ˢ Finset.range ⌊X⌋₊
   let f : ℕ → ℕ × ℕ := fun n => (a n,b n - 1)
   have hmaps : ∀ n ∈ F, f n ∈ G := by
     intro n hn
@@ -510,13 +511,17 @@ theorem shallowAll_reciprocal_le (P E : Set ℕ) (X : ℝ) (M : ℕ) :
     have hFn := Finset.mem_filter.mp hn
     have hI := Finset.mem_Icc.mp hFn.1
     have hpos : 0 < n := hI.1
-    have had : a n ∣ n := ⟨b n ^ 2, by rw [← h.2.2.1]; ring⟩
-    have hbd : b n ∣ n := ⟨b n * a n, by rw [← h.2.2.1]; ring⟩
+    have had : a n ∣ n := ⟨b n ^ 2, by calc
+      n = b n ^ 2 * a n := h.2.2.1.symm
+      _ = _ := by ring⟩
+    have hbd : b n ∣ n := ⟨b n * a n, by calc
+      n = b n ^ 2 * a n := h.2.2.1.symm
+      _ = _ := by ring⟩
     have hsub : (a n).primeFactors ⊆ n.primeFactors :=
       Nat.primeFactors_mono had hpos.ne'
     have haX := (Nat.le_of_dvd hpos had).trans hI.2
     have hbX := (Nat.le_of_dvd hpos hbd).trans hI.2
-    change (a n,b n - 1) ∈ (shallow P E X M).product (Finset.range ⌊X⌋₊)
+    change (a n,b n - 1) ∈ shallow P E X M ×ˢ Finset.range ⌊X⌋₊
     rw [Finset.mem_product]
     refine ⟨Finset.mem_filter.mpr ⟨Finset.mem_Icc.mpr ⟨h.1,haX⟩,
       h.2.2.2, fun q hq => hFn.2.1 q (hsub hq),
@@ -553,7 +558,11 @@ theorem shallowAll_reciprocal_le (P E : Set ℕ) (X : ℝ) (M : ℕ) :
       positivity
     _ = (∑ a ∈ shallow P E X M, (a : ℝ)⁻¹) *
         ∑ i ∈ Finset.range ⌊X⌋₊, ((i+1 : ℕ) : ℝ)⁻¹ ^ 2 := by
-      simp only [G,Finset.sum_product,w,Finset.sum_mul,Finset.mul_sum]
+      simp only [G,Finset.sum_product,w]
+      rw [Finset.sum_mul]
+      apply Finset.sum_congr rfl
+      intro a _
+      rw [Finset.mul_sum]
     _ ≤ (∑ a ∈ shallow P E X M, (a : ℝ)⁻¹) * 2 :=
       mul_le_mul_of_nonneg_left (squareReciprocal_le_two _) (by positivity)
     _ = _ := mul_comm _ _
@@ -594,7 +603,7 @@ theorem shallowAll_card_tilt (P E : Set ℕ) (hP : ∀ q ∈ P, q.Prime)
           (2 * (Real.exp (harmonic (primePool P X) -
             (1-t)*harmonic ((primePool P X).filter (· ∈ E))) / t^M)) := by
       apply add_le_add le_rfl
-      convert mul_le_mul_of_nonneg_left hrec' hc using 1 <;> ring
+      convert mul_le_mul_of_nonneg_left hrec' hc using 1
     _ = _ := by ring
 
 end SvyableDepthTariff
