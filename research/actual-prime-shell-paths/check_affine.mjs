@@ -40,7 +40,9 @@ console.log('prime affine finite checks',checks);
         controls++;
       }
       for(let d=c+1;d<y;d++) {
-        const pay=new Set();
+        const pay=new Set(),globalPay=new Set();
+        let paymentProduct=1n,endpointProduct=1n;
+        for(let s=c+1;s<=d;s++) endpointProduct*=BigInt(M+s);
         for(let u=y+1;u<M;u++) {
           const low=rough(M+c,u+c),high=rough(M+d,u+d);
           if(high&&!low) throw Error('tail monotonicity failure');
@@ -51,9 +53,12 @@ console.log('prime affine finite checks',checks);
             const key=s+','+p;
             if(pay.has(key)) throw Error('duplicate payment');
             pay.add(key);
+            if(globalPay.has(p)||p>2*(u+c)) throw Error('global payment injection or weight');
+            globalPay.add(p); paymentProduct*=BigInt(p);
             paid++;
           }
         }
+        if(endpointProduct%paymentProduct!==0n) throw Error('global payment product');
       }
     }
   }
