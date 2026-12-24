@@ -896,3 +896,107 @@ end FCReference.Erdos460
 #print axioms Erdos460.PrefixMask.anchored_proper_prefix_le_ledger_sub_half
 #print axioms FCReference.Erdos460.eventual_actualProperMean_anchored_le_14
 #print axioms FCReference.Erdos460.actualProperMean_anchored_limit_le_14
+
+namespace Erdos460.PrefixMask
+open ElementaryCharge CutoffOptimizer
+
+/-- Under the unanchored convention, owner two is allowed only at even
+endpoints. Exactly half of its former far charge can be saved asymptotically. -/
+theorem unanchored_proper_prefix_le_ledger_sub_quarter (N : ℕ) (hN : 4 ≤ N) :
+    (∑ n ∈ Finset.Icc 1 N, FCReference.Erdos460.properSum false n) ≤
+      (N:ℝ)*(cutoffLedger N (optimalCutoff N)-1/4) := by
+  classical
+  let A := FCReference.Erdos460.translates false
+  let L := optimalCutoff N
+  let P := primesThrough N
+  let allowed := fun p n : ℕ => p ≠ 2 ∨ n % 2 = 0
+  have htwo : 2 ∈ P := Finset.mem_filter.mpr
+    ⟨Finset.mem_Icc.mpr ⟨by decide,by omega⟩,by decide⟩
+  have hL2 : L 2 = 2 := optimalCutoff_two N hN
+  have hmask := proper_prefix_le_masked_budgets N A
+    (FCReference.Erdos460.translates_admissible false) L
+    (fun p _ => by unfold L optimalCutoff; exact lt_of_lt_of_le Nat.zero_lt_one (le_max_left _ _))
+    allowed (by
+      intro n m hm
+      by_cases he : m.minFac = 2
+      · right
+        obtain ⟨a,ha,rfl⟩ := Finset.mem_image.mp (Finset.mem_sdiff.mp hm).1
+        have hh := proper_minFac_spec (FCReference.Erdos460.translates_admissible false n) hm
+        have hle : 2 ≤ a := by rw [he] at hh; omega
+        exact FCReference.Erdos460.unanchored_proper_two_even
+          (Finset.mem_filter.mp ha).2 hle (he ▸ Nat.minFac_dvd _)
+      · exact Or.inl he)
+  let C := ∑ p ∈ P, 1/(L p:ℝ)
+  have he : (∑ p ∈ P.erase 2, 1/(L p:ℝ)) = C-1/2 := by
+    have h := Finset.sum_erase_add _ (fun p => 1/(L p:ℝ)) htwo
+    rw [hL2] at h
+    dsimp [C]
+    linarith only [h]
+  have hrow (n : ℕ) : (∑ p ∈ P.filter (fun p => allowed p n),1/(L p:ℝ)) =
+      C-1/2 + if n%2=0 then 1/2 else 0 := by
+    by_cases hn : n%2=0
+    · simp [allowed,hn,C]
+      <;> ring
+    · have hf : P.filter (fun p => allowed p n) = P.erase 2 := by
+        ext p
+        simp only [Finset.mem_filter,Finset.mem_erase,allowed,hn,or_false]
+        exact and_comm
+      rw [hf,he,if_neg hn,add_zero]
+  have howners : (Finset.Icc 1 N).filter (fun n => n%2=0) = ownerRow N 2 := by
+    ext n
+    simp only [ownerRow,Finset.mem_filter,Nat.minFac_eq_two_iff,Nat.dvd_iff_mod_eq_zero]
+  have hfar : (∑ n ∈ Finset.Icc 1 N, ∑ p ∈ P.filter (fun p => allowed p n),1/(L p:ℝ)) ≤
+      (N:ℝ)*(C-1/4) := by
+    simp_rw [hrow]
+    rw [Finset.sum_add_distrib,← Finset.sum_filter,howners]
+    simp only [Finset.sum_const,Nat.card_Icc,nsmul_eq_mul]
+    have hc : N+1-1=N := by omega
+    rw [hc,show (ownerRow N 2).card = N/2 from ownerCount_two N]
+    have hhalf : ((N/2:ℕ):ℝ) ≤ (N:ℝ)/2 := by
+      have hnat : 2*(N/2) ≤ N := by omega
+      have hr : (2:ℝ)*((N/2:ℕ):ℝ) ≤ (N:ℝ) := by exact_mod_cast hnat
+      linarith
+    linarith
+  have hnear :
+      (∑ m ∈ Finset.Icc 2 N, ∑ d ∈ (Finset.Ico m.minFac (L m.minFac)).filter
+        (fun d => allowed m.minFac (m+d)),1/(d:ℝ)) ≤
+      ∑ m ∈ Finset.Icc 2 N, ∑ d ∈ Finset.Ico m.minFac (L m.minFac),1/(d:ℝ) :=
+    Finset.sum_le_sum (fun m _ => Finset.sum_le_sum_of_subset_of_nonneg
+      (Finset.filter_subset _ _) (fun _ _ _ => by positivity))
+  have hledger := cutoffLedger_eq_charge N (by omega : 0<N) L
+  change (N:ℝ)*cutoffLedger N L =
+    (N:ℝ)*C + ∑ m∈Finset.Icc 2 N,∑ d∈Finset.Ico m.minFac (L m.minFac),1/(d:ℝ) at hledger
+  simp_rw [FCReference.Erdos460.properSum_eq]
+  change (∑ n∈Finset.Icc 1 N,properWeight n (A n)) ≤
+    (N:ℝ)*(cutoffLedger N L-1/4)
+  calc
+    _ ≤ (N:ℝ)*(C-1/4) +
+        ∑ m∈Finset.Icc 2 N,∑ d∈Finset.Ico m.minFac (L m.minFac),1/(d:ℝ) :=
+      hmask.trans (add_le_add hfar hnear)
+    _ = _ := by rw [mul_sub,mul_sub,hledger]; ring
+
+end Erdos460.PrefixMask
+
+namespace FCReference.Erdos460
+
+theorem eventual_actualProperMean_unanchored_le_165 :
+    ∀ᶠ N : ℕ in atTop, actualProperMean false N ≤ 33/20 := by
+  filter_upwards [_root_.Erdos460.CutoffOptimizer.eventual_ledger_nineteen_tenths,
+    eventually_ge_atTop (4:ℕ)] with N hN h4
+  have hpos : 0 < (N:ℝ) := by exact_mod_cast (show 0<N by omega)
+  unfold actualProperMean
+  apply (div_le_iff₀ hpos).2
+  have h := _root_.Erdos460.PrefixMask.unanchored_proper_prefix_le_ledger_sub_quarter N h4
+  exact h.trans (by
+    have h' := mul_le_mul_of_nonneg_left (sub_le_sub_right hN (1/4:ℝ)) hpos.le
+    linarith only [h'])
+
+theorem actualProperMean_unanchored_limit_le_165 :
+    ∃ μ : ℝ, Tendsto (actualProperMean false) atTop (𝓝 μ) ∧ μ ≤ 33/20 := by
+  obtain ⟨μ,hμ⟩ := actualProperMean_converges false
+  exact ⟨μ,hμ,le_of_tendsto hμ eventual_actualProperMean_unanchored_le_165⟩
+
+end FCReference.Erdos460
+#print axioms Erdos460.PrefixMask.unanchored_proper_prefix_le_ledger_sub_quarter
+#print axioms FCReference.Erdos460.eventual_actualProperMean_unanchored_le_165
+#print axioms FCReference.Erdos460.actualProperMean_unanchored_limit_le_165
