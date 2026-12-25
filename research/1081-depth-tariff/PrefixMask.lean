@@ -1084,7 +1084,7 @@ theorem late_selected_coprime_prefix (b : Bool) {n D a c : ℕ}
     prefix_subset_of_le b n (by omega) hc
   have hca : c < a := (prefix_elem_le b n D c hc).trans_lt hDa
   exact (prefix_invariants b n hn (n-1) (by omega)).2
-    (Finset.mem_filter.mp ha).1 hc' hca
+    (Finset.mem_filter.mp ha).1 hc' (ne_of_gt hca)
 
 /-- Local wheel feasibility of a proper owner. For every small prime q,
 an actual future owner avoids q if the prefix has spent it, or if q is
@@ -1122,12 +1122,12 @@ theorem lateOwner_card_le_one (b : Bool) (n D p : ℕ) (hp : p.Prime) :
   · exfalso
     exact (Nat.Prime.not_coprime_iff_dvd.mpr ⟨p,hp,hdc,hda⟩)
       ((prefix_invariants b n hn (n-1) (by omega)).2
-        (Finset.mem_filter.mp hc'.1).1 (Finset.mem_filter.mp ha'.1).1 h)
+        (Finset.mem_filter.mp hc'.1).1 (Finset.mem_filter.mp ha'.1).1 (ne_of_gt h))
   · exact h
   · exfalso
     exact (Nat.Prime.not_coprime_iff_dvd.mpr ⟨p,hp,hda,hdc⟩)
       ((prefix_invariants b n hn (n-1) (by omega)).2
-        (Finset.mem_filter.mp ha'.1).1 (Finset.mem_filter.mp hc'.1).1 h)
+        (Finset.mem_filter.mp ha'.1).1 (Finset.mem_filter.mp hc'.1).1 (ne_of_gt h))
 
 /-- The next-wheel-hole tariff. A certificate excludes every earlier
 candidate between D and L by a small prime spent in the prefix or by
