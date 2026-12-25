@@ -2256,3 +2256,124 @@ end FCReference.Erdos460
 #print axioms FCReference.Erdos460.wheel10PrefixRat_cast
 #print axioms FCReference.Erdos460.wheel10_row_bound
 #print axioms FCReference.Erdos460.wheel10_actual_bound
+
+namespace FCReference.Erdos460
+open _root_.Erdos460.PrefixMask _root_.Erdos460.CutoffOptimizer
+open Filter ElementaryDyadic SvyableDepthTariff
+open scoped Topology
+noncomputable def wheel10Majorant (b : Bool) (n : ℕ) : ℝ :=
+  if 10<n then (wheel10Tariff b (n%210):ℝ)
+  else ownerPart n wheel10Primes (translates b n)
+
+theorem wheel10Majorant_ge (b : Bool) (n : ℕ) :
+    ownerPart n wheel10Primes (translates b n) ≤ wheel10Majorant b n := by
+  unfold wheel10Majorant
+  split
+  · exact wheel10_actual_bound b ‹10<n›
+  · exact le_rfl
+
+def wheel10AverageRat (b : Bool) : ℚ :=
+  (∑ i∈range 210, wheel10Tariff b i)/210
+
+theorem wheel10Majorant_tendsto (b : Bool) :
+    Tendsto (fun N : ℕ => (∑ n∈Icc 1 N,wheel10Majorant b n)/(N:ℝ))
+      atTop (𝓝 (wheel10AverageRat b:ℝ)) := by
+  have h := rangeMean_tendsto_periodAverage (fun n => wheel10Majorant b (n+1))
+    209 210 (by decide) (by
+      intro n hn
+      have h1 : 10<n+1 := by omega
+      have h2 : 10<n+210+1 := by omega
+      have he : (n+210+1)%210=(n+1)%210 := by omega
+      change wheel10Majorant b (n+210+1)=wheel10Majorant b (n+1)
+      unfold wheel10Majorant
+      rw [ite_eq_left h2,ite_eq_left h1,he])
+  have hs : (∑ i∈range 210,wheel10Majorant b (209+i+1)) =
+      ((∑ i∈range 210,wheel10Tariff b i : ℚ):ℝ) := by
+    push_cast
+    apply Finset.sum_congr rfl
+    intro i hi
+    have hi' := mem_range.mp hi
+    have h10 : 10<209+i+1 := by omega
+    have hmod : (209+i+1)%210=i := by omega
+    unfold wheel10Majorant
+    rw [ite_eq_left h10,hmod]
+  have heq : (fun N : ℕ => (∑ n∈Icc 1 N,wheel10Majorant b n)/(N:ℝ)) =
+      (fun N : ℕ => (∑ n∈range N,wheel10Majorant b (n+1))/(N:ℝ)) := by
+    funext N
+    have ht : Finset.Icc 1 N=Finset.Ico 1 (N+1) := by
+      ext n
+      simp only [mem_Icc,mem_Ico]
+      omega
+    rw [ht,Finset.sum_Ico_eq_sum_range]
+    simp [Nat.add_comm]
+  rw [heq]
+  rw [hs] at h
+  unfold wheel10AverageRat
+  push_cast
+  exact h
+
+private theorem sum_range_blocks (f : ℕ → ℚ) (k len : ℕ) :
+    (∑ i∈range (k*len),f i) = ∑ j∈range k, ∑ i∈range len,f (j*len+i) := by
+  induction k with
+  | zero => simp
+  | succ k ih =>
+    rw [Nat.succ_mul,Finset.sum_range_add,ih,Finset.sum_range_succ]
+
+def wheel10Block (b : Bool) (j : ℕ) : ℚ :=
+  ∑ i∈range 10,wheel10Tariff b (j*10+i)
+
+def wheel10BlockTarget (b : Bool) (j : ℕ) : ℚ :=
+  (if b then [89459/72072, 400963/360360, 1162669/1662804, 1383971/1412775, 40060847/56812470, 734651/1205820, 813081/680680, 2622007/2825550, 59923/71060, 28039/32760, 7988311/6126120, 4366726477/5736673800, 499/504, 352607/360360, 850059/923780, 11815957/10674300, 75121/98280, 850059/923780, 7876909/9336600, 42410537243/48547830240, 363339169/681749640]
+   else [1658219/360360, 120803/27720, 562117/155610, 1039063/245700, 1722249029/433840680, 105653/30450, 3398233/760760, 1027363/245700, 981017/263340, 141763/32760, 530813/120120, 4870127/1333800, 10783/2520, 1536383/360360, 13261091/3423420, 1118329/259350, 4489/1080, 12772031/3423420, 29349317/7125300, 1221089/300960, 86947489/25520040]).getD j 0
+
+set_option maxRecDepth 100000 in
+set_option maxHeartbeats 0 in
+theorem wheel10Block_eval (b : Bool) (j : Fin 21) :
+    wheel10Block b j.val=wheel10BlockTarget b j.val := by
+  cases b <;> fin_cases j <;> decide +kernel
+
+set_option maxRecDepth 100000 in
+set_option maxHeartbeats 0 in
+theorem wheel10AverageRat_eval (b : Bool) : wheel10AverageRat b =
+    if b then (839632315219139381:ℚ)/9200527969062830400
+    else (707561895707773:ℚ)/1743779229192000 := by
+  have hs : (∑ j∈range 21,wheel10Block b j) =
+      ∑ j∈range 21,wheel10BlockTarget b j := by
+    apply Finset.sum_congr rfl
+    intro j hj
+    exact wheel10Block_eval b ⟨j,mem_range.mp hj⟩
+  unfold wheel10AverageRat
+  rw [show (210:ℕ)=21*10 by decide,sum_range_blocks]
+  change (∑ j∈range 21,wheel10Block b j)/210=_
+  rw [hs]
+  cases b <;> decide +kernel
+
+theorem wheel10_removed_limit :
+    (∑ p∈wheel10Primes,limitingRowCharge (primeResidual p) p (densityCutoff p)) =
+      (725419242731:ℝ)/702742540500 := by
+  have hs : (range 8).filter Nat.Prime = wheel10Primes := by decide
+  calc
+    _ = limitingPrefix 8 := by
+      unfold limitingPrefix
+      rw [hs]
+    _ = _ := limitingPrefix_eight
+
+theorem actualProperMean_wheel10_strict (b : Bool) :
+    ∃ μ : ℝ, Tendsto (actualProperMean b) atTop (𝓝 μ) ∧
+      μ < (if b then (477:ℝ)/500 else 1269/1000) := by
+  have hS : wheel10Primes ⊆ (range (bandBase (1+1))).filter Nat.Prime := by decide
+  obtain ⟨μ,hμ,hbound⟩ := actualProperMean_limit_le_of_owner_tariff b wheel10Primes 1
+    (by decide) hS (wheel10Majorant b) (wheel10AverageRat b:ℝ)
+    (wheel10Majorant_ge b) (wheel10Majorant_tendsto b)
+  refine ⟨μ,hμ,?_⟩
+  rw [wheel10_removed_limit] at hbound
+  cases b <;> rw [wheel10AverageRat_eval] at hbound <;> norm_num at hbound ⊢ <;> linarith
+end FCReference.Erdos460
+
+#print axioms FCReference.Erdos460.wheelPrefixRat_cast
+#print axioms FCReference.Erdos460.wheel10Majorant_ge
+#print axioms FCReference.Erdos460.wheel10Majorant_tendsto
+#print axioms FCReference.Erdos460.wheel10Block_eval
+#print axioms FCReference.Erdos460.wheel10AverageRat_eval
+#print axioms FCReference.Erdos460.wheel10_removed_limit
+#print axioms FCReference.Erdos460.actualProperMean_wheel10_strict
