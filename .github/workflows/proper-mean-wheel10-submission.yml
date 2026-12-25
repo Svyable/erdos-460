@@ -24,6 +24,10 @@ jobs:
           test "$(git hash-object PrefixMask.lean)" = "dd509f3551833b282ec079661c1473cd603abb08"
           test "$(git hash-object FC460Reference.lean)" = "2acf15b9d4f917be48f0cf2ccc9e99fc26471426"
           test "$(git hash-object lake-manifest.json)" = "dd5fdd9e287d67c252af311f753fadd2e2ce45af"
+          while read -r blob path; do
+            test "$(git hash-object "$GITHUB_WORKSPACE/$path")" = "$blob"
+          done < "$GITHUB_WORKSPACE/SOURCE-PIN.tsv"
+          echo "All 25 proof-source modules and source support hashes PASS"
           curl -fsSL https://raw.githubusercontent.com/leanprover/elan/master/elan-init.sh | sh -s -- -y --default-toolchain none
           echo "$HOME/.elan/bin" >> "$GITHUB_PATH"
       - name: Exact head build and kernel audit
@@ -42,6 +46,12 @@ jobs:
           print("Strict actual mean audit PASS", rows)
           PY
           ! grep -nE '\b(sorry|admit|native_decide|axiom)\b' Wheel10MeanSolution.lean
+      - name: Exact rational source controls
+        run: |
+          python3 prefix-mask-check.py
+          python3 -O prefix-mask-check.py
+          python3 wheel-hole-check.py
+          python3 -O wheel-hole-check.py
       - name: Independent Comparator
         run: |
           set -euxo pipefail
