@@ -46,3 +46,36 @@ The original forest criterion remains valid. Adding linked descendants
 of admissible roots can improve the available mass by only o(1). A
 pointwise proof must force mass on the roots themselves or use a
 different class of edges. This gives no bounded subsequence of rough sums.
+
+## Why the larger LocalLink class behaves differently (written)
+
+The conclusion of forest_vanishing would be false with LocalLink
+in place of Shared. This comparison uses the standard prime-counting
+bounds in Mathlib.NumberTheory.Chebyshev (pi_ge_of_four_le and
+eventually_primeCounting_le); the comparison is not Lean-certified here.
+
+Let B be a sufficiently large integer, X = 2^B, and Q the primorial
+through 16X. Take n = Q+1, H = 32X+1 and J = floor(B/128).
+The elementary primorial bound Q ≤ 4^(16X) ensures n ≤ 2^H.
+The prime count in (X,16X] is at least 5X/B eventually. Indeed the
+lower bound at 16X is 16X/(B+4), and the upper bound at X is
+3X/B eventually, taking ε=log 2 in the latter estimate.
+
+Use the single root Q at offset one. For each of those primes p and
+1 ≤ k ≤ 2^J take the child m = Q−kp. All are positive for large B
+since Q contains at least three distinct primes exceeding X. They
+are distinct since k < X and a different label p' > X cannot divide k.
+Their ages d = 1+kp satisfy floor(d/p)=k. The shared prime p obeys
+
+    2 H (J+1) ≤ BX ≤ floor(log₂ p) p.
+
+Thus these are actual LocalLink children. They fail roughness and
+are rejected by both scans because Q is forced. Their total mass is
+at least (5X/B) J/(34X), using 1+kp ≤ 17Xk and summing the harmonic
+series through 2^J in doubling blocks. This exceeds 1/2048 for B ≥ 256
+in the stated large-B range.
+
+The surviving constant is compatible with local_forest_bound. It
+disproves uniform absolute vanishing for the enlarged edge class.
+It supplies neither unbounded root mass nor a counterexample to
+the original pointwise conjecture.

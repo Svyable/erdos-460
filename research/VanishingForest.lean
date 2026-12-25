@@ -82,7 +82,8 @@ private theorem shell_bound :
   have cp : 0 < c := by unfold c; positivity
   obtain ⟨u,y,est⟩ := translatedRoughAsymptotic 1 (by norm_num)
   let B := 2^u + 4
-  have hb : 2 ≤ B := by unfold B; omega
+  have four : 4 ≤ B := Nat.le_add_left _ _
+  have hb : 2 ≤ B := by omega
   have logp : 0 < Real.log 2 := Real.log_pos (by norm_num)
   refine ⟨B,y+1,(c+Real.log 2)*B / Real.log 2,hb,by omega,by positivity,?_⟩
   intro n L j l yj A adm rule
@@ -90,7 +91,7 @@ private theorem shell_bound :
   have byj : 2^j ≤ B^j := Nat.pow_le_pow_left hb j
   have sz : (2^j)^u ≤ B^(j+1) := by
     rw [pow_right_comm]
-    exact (Nat.pow_le_pow_left (show 2^u ≤ B by unfold B; omega) j).trans
+    exact (Nat.pow_le_pow_left (show 2^u ≤ B from Nat.le_add_right _ _) j).trans
       (Nat.pow_le_pow_right (by omega : 0 < B) (by omega))
   let start : ℤ := (n:ℤ) - (B^(j+1):ℕ)
   have ys : y ≤ 2^j := by have aux : j < 2^j := Nat.lt_two_pow_self; omega
@@ -103,6 +104,7 @@ private theorem shell_bound :
       obtain ⟨r,w⟩ := mem_filter.mp a
       obtain ⟨lo,hi⟩ := rule m r
       have lt := (mem_Ico.mp (adm.1 r)).2
+      change (m:ℤ) ∈ directLongSiftedInterval start (B^(j+1)) (primesUpTo (2^j)) zeroForbiddenResidues
       apply mem_directLongSiftedInterval.mpr
       refine ⟨by unfold start; omega,by unfold start; omega,?_⟩
       apply isRough_iff_avoidsZeroForbidden.mp
@@ -132,7 +134,7 @@ private theorem shell_bound :
       calc
         _ ≤ 2^j * 2^j := Nat.mul_le_mul_left _ Nat.lt_two_pow_self.le
         _ = (2*2)^j := (mul_pow _ _ _).symm
-        _ ≤ B^(j+1) := (Nat.pow_le_pow_left (show 2*2 ≤ B by unfold B; omega) j).trans
+        _ ≤ B^(j+1) := (Nat.pow_le_pow_left (show 2*2 ≤ B from four) j).trans
           (Nat.pow_le_pow_right (by omega : 0 < B) (by omega))
     have err : ((2^j:ℕ):ℝ) ≤ Real.log 2 * ((B^(j+1):ℕ):ℝ) / Real.log ((2^j:ℕ):ℝ) := by
       rw [Nat.cast_pow,Nat.cast_ofNat,Real.log_pow,le_div_iff₀ (by positivity)]
@@ -202,6 +204,7 @@ theorem admissible_bill_small (ε : ℝ) (he : 0 < ε) :
         · intro m u
           exact mem_range.mpr (dom m u).2
         · intro i u j v e
+          change n-i = n-j at e
           have := (dom i u).1
           have := (dom j v).1
           omega
