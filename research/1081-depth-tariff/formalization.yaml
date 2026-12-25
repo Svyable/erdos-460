@@ -9,7 +9,7 @@ project:
     actual mean, not an evaluation of the limit or a pointwise divergence result.
   authors: ["Sven Hardy Benson"]
   responsible_maintainers: ["Sven Hardy Benson"]
-  license: "MIT AND Apache-2.0"
+  license: "MIT"
 repository:
   role: "substantive-development"
 classification:
@@ -32,7 +32,7 @@ sources:
     type: "formalization"
     relationship: "adapts"
     license: "Apache-2.0"
-    note: "The greedyPrefix, selected, Proper, and properSum definitions are copied verbatim into FCReference.Erdos460, retaining the source notice."
+    note: "The greedyPrefix, selected, Proper, and properSum definitions are copied verbatim into FCReference.Erdos460, retaining the source notice. Project-owned material is MIT as declared by the root LICENSE; the inherited FC definitions remain Apache-2.0, with the original notice and LICENSES/Apache-2.0.txt retained."
   - title: "An Average-Order Theorem for a Shifted Pairwise-Coprime Extremal Problem"
     authors: ["Eric Li"]
     id: "arXiv:2606.17955"
