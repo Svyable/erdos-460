@@ -1679,3 +1679,557 @@ end FCReference.Erdos460
 #print axioms FCReference.Erdos460.actual_ownerPart_le_prefix_add_rows
 #print axioms FCReference.Erdos460.lateOwner_weight_le_wheel_rep
 #print axioms FCReference.Erdos460.lateOwner_eq_empty_of_rep_spent
+
+namespace FCReference.Erdos460
+open _root_.Erdos460.PrefixMask
+open _root_.Erdos460.CutoffOptimizer
+open Filter scoped Topology
+
+/-- The 210-wheel uses exactly the prime owners at most ten. -/
+def wheel10Primes : Finset ℕ := {2,3,5,7}
+
+theorem wheel10_prime_dvd {p : ℕ} (hp : p∈wheel10Primes) : p.Prime ∧ p∣210 := by
+  simp [wheel10Primes] at hp
+  rcases hp with h|h|h|h <;> subst p <;> decide
+
+theorem wheel10_covers {p : ℕ} (hp : p.Prime) (h : p≤10) : p∈wheel10Primes := by
+  interval_cases p <;> norm_num [wheel10Primes] at hp ⊢
+
+/-- A zero entry means spent owner; a positive entry is the first
+unexcluded hole. The numeric values are checked, not assumed. -/
+def wheel10Cuts (b : Bool) : List (List ℕ) :=
+  if b then
+    [[0,0,0,0],
+    [0,0,0,0],
+    [0,0,0,0],
+    [0,0,0,0],
+    [0,0,0,11],
+    [0,0,0,12],
+    [0,0,0,13],
+    [0,0,0,0],
+    [0,0,0,0],
+    [0,0,0,0],
+    [0,0,0,0],
+    [0,0,0,0],
+    [0,0,0,0],
+    [0,0,0,0],
+    [0,0,0,0],
+    [0,0,0,0],
+    [0,0,0,0],
+    [0,0,0,0],
+    [0,0,13,11],
+    [0,0,14,12],
+    [0,11,0,13],
+    [0,0,0,0],
+    [0,0,17,0],
+    [0,0,18,0],
+    [0,0,19,17],
+    [0,0,0,18],
+    [0,0,0,0],
+    [0,0,0,20],
+    [0,0,0,0],
+    [0,0,0,0],
+    [0,0,0,23],
+    [0,0,0,24],
+    [0,0,0,25],
+    [0,0,0,26],
+    [0,0,0,27],
+    [0,0,0,0],
+    [0,0,0,0],
+    [0,0,0,0],
+    [0,0,0,0],
+    [0,0,0,0],
+    [0,0,0,33],
+    [0,0,0,34],
+    [0,0,17,0],
+    [0,0,18,0],
+    [0,0,0,0],
+    [0,0,0,38],
+    [0,0,0,39],
+    [0,0,0,40],
+    [0,0,13,41],
+    [0,0,24,0],
+    [0,11,0,0],
+    [0,0,0,0],
+    [0,0,27,0],
+    [0,0,28,0],
+    [0,0,29,0],
+    [0,0,0,0],
+    [0,0,0,0],
+    [0,0,0,0],
+    [0,0,0,0],
+    [0,0,0,0],
+    [0,0,0,11],
+    [0,0,0,12],
+    [0,0,0,13],
+    [0,0,0,0],
+    [0,0,0,0],
+    [0,0,0,0],
+    [0,0,0,17],
+    [0,0,0,18],
+    [0,0,0,0],
+    [0,0,0,20],
+    [0,0,0,0],
+    [0,0,0,0],
+    [0,0,0,23],
+    [0,0,0,24],
+    [0,0,0,25],
+    [0,0,0,26],
+    [0,0,0,27],
+    [0,0,0,0],
+    [0,0,13,0],
+    [0,0,14,0],
+    [0,11,0,0],
+    [0,0,0,0],
+    [0,0,17,0],
+    [0,0,18,0],
+    [0,0,19,0],
+    [0,0,0,0],
+    [0,0,0,0],
+    [0,0,0,0],
+    [0,0,0,11],
+    [0,0,0,12],
+    [0,0,0,13],
+    [0,0,0,0],
+    [0,0,0,0],
+    [0,0,0,0],
+    [0,0,0,0],
+    [0,0,0,0],
+    [0,0,0,0],
+    [0,0,0,0],
+    [0,0,0,0],
+    [0,0,0,0],
+    [0,0,0,0],
+    [0,0,0,0],
+    [0,0,0,11],
+    [0,0,0,12],
+    [0,0,0,13],
+    [0,0,0,0],
+    [0,0,0,0],
+    [0,0,0,0],
+    [0,0,13,17],
+    [0,0,14,18],
+    [0,11,0,19],
+    [0,0,0,20],
+    [0,0,17,0],
+    [0,0,18,0],
+    [0,0,19,23],
+    [0,0,0,24],
+    [0,0,0,25],
+    [0,0,0,26],
+    [0,0,0,27],
+    [0,0,0,0],
+    [0,0,0,0],
+    [0,0,0,0],
+    [0,0,0,0],
+    [0,0,0,0],
+    [0,0,0,0],
+    [0,0,0,0],
+    [0,0,0,0],
+    [0,0,0,0],
+    [0,0,0,0],
+    [0,0,0,0],
+    [0,0,0,11],
+    [0,0,0,12],
+    [0,0,0,13],
+    [0,0,0,0],
+    [0,0,0,0],
+    [0,0,0,0],
+    [0,0,0,0],
+    [0,0,0,0],
+    [0,0,13,0],
+    [0,0,14,0],
+    [0,11,0,0],
+    [0,0,0,0],
+    [0,0,17,0],
+    [0,0,18,0],
+    [0,0,19,11],
+    [0,0,0,12],
+    [0,0,0,13],
+    [0,0,0,0],
+    [0,0,0,0],
+    [0,0,0,0],
+    [0,0,0,17],
+    [0,0,0,18],
+    [0,0,0,0],
+    [0,0,0,20],
+    [0,0,0,0],
+    [0,0,0,0],
+    [0,0,0,23],
+    [0,0,0,24],
+    [0,0,0,25],
+    [0,0,0,26],
+    [0,0,0,27],
+    [0,0,0,0],
+    [0,0,0,0],
+    [0,0,0,0],
+    [0,0,0,0],
+    [0,0,0,0],
+    [0,0,0,0],
+    [0,0,0,0],
+    [0,0,13,0],
+    [0,0,14,0],
+    [0,11,0,0],
+    [0,0,0,0],
+    [0,0,17,11],
+    [0,0,18,12],
+    [0,0,19,13],
+    [0,0,0,0],
+    [0,0,0,0],
+    [0,0,0,0],
+    [0,0,0,0],
+    [0,0,0,0],
+    [0,0,0,19],
+    [0,0,0,20],
+    [0,0,27,0],
+    [0,0,28,0],
+    [0,0,0,0],
+    [0,0,0,24],
+    [0,0,0,25],
+    [0,0,0,26],
+    [0,0,0,27],
+    [0,0,0,0],
+    [0,0,0,0],
+    [0,0,0,0],
+    [0,0,0,31],
+    [0,0,0,32],
+    [0,0,0,0],
+    [0,0,0,34],
+    [0,0,0,0],
+    [0,0,0,0],
+    [0,0,13,37],
+    [0,0,14,38],
+    [0,11,0,39],
+    [0,0,0,40],
+    [0,0,17,41],
+    [0,0,18,0],
+    [0,0,19,0],
+    [0,0,0,0],
+    [0,0,0,0],
+    [0,0,0,0],
+    [0,0,0,0],
+    [0,0,0,0]]
+  else
+    [[0,0,0,0],
+    [0,0,0,0],
+    [0,0,0,0],
+    [0,0,0,0],
+    [0,0,0,11],
+    [0,0,0,12],
+    [0,0,0,13],
+    [0,0,0,14],
+    [0,0,0,0],
+    [0,0,0,0],
+    [0,0,0,0],
+    [0,0,0,0],
+    [0,0,0,0],
+    [0,0,0,0],
+    [0,0,0,0],
+    [0,0,0,0],
+    [0,0,0,0],
+    [0,0,0,0],
+    [0,0,0,11],
+    [0,0,14,12],
+    [0,0,15,13],
+    [0,12,0,14],
+    [0,0,0,0],
+    [0,0,18,0],
+    [0,0,19,0],
+    [0,0,20,18],
+    [0,0,0,19],
+    [0,0,0,0],
+    [0,0,0,21],
+    [0,0,0,0],
+    [0,0,0,0],
+    [0,0,0,24],
+    [0,0,0,25],
+    [0,0,0,26],
+    [0,0,0,27],
+    [0,0,0,28],
+    [0,0,0,0],
+    [0,0,0,0],
+    [0,0,0,0],
+    [0,0,0,0],
+    [0,0,0,0],
+    [0,0,0,34],
+    [0,0,0,35],
+    [0,0,18,0],
+    [0,0,19,0],
+    [0,0,0,0],
+    [0,0,0,39],
+    [0,0,0,40],
+    [0,0,0,41],
+    [0,0,14,42],
+    [0,0,25,0],
+    [0,12,0,0],
+    [0,0,0,0],
+    [0,0,28,0],
+    [0,0,29,0],
+    [0,0,30,0],
+    [0,0,0,0],
+    [0,0,0,0],
+    [0,0,0,0],
+    [0,0,0,0],
+    [0,0,0,11],
+    [0,0,0,12],
+    [0,0,0,13],
+    [0,0,0,14],
+    [0,0,0,0],
+    [0,0,0,0],
+    [0,0,0,0],
+    [0,0,0,18],
+    [0,0,0,19],
+    [0,0,0,0],
+    [0,0,0,21],
+    [0,0,0,0],
+    [0,0,0,0],
+    [0,0,0,24],
+    [0,0,0,25],
+    [0,0,0,26],
+    [0,0,0,27],
+    [0,0,0,28],
+    [0,0,0,0],
+    [0,0,14,0],
+    [0,0,15,0],
+    [0,12,0,0],
+    [0,0,0,0],
+    [0,0,18,0],
+    [0,0,19,0],
+    [0,0,20,0],
+    [0,0,0,0],
+    [0,0,0,0],
+    [0,0,0,11],
+    [0,0,0,12],
+    [0,0,0,13],
+    [0,0,0,14],
+    [0,0,0,0],
+    [0,0,0,0],
+    [0,0,0,0],
+    [0,0,0,0],
+    [0,0,0,0],
+    [0,0,0,0],
+    [0,0,0,0],
+    [0,0,0,0],
+    [0,0,0,0],
+    [0,0,0,0],
+    [0,0,0,11],
+    [0,0,0,12],
+    [0,0,0,13],
+    [0,0,0,14],
+    [0,0,0,0],
+    [0,0,0,0],
+    [0,0,0,0],
+    [0,0,14,18],
+    [0,0,15,19],
+    [0,12,0,20],
+    [0,0,0,21],
+    [0,0,18,0],
+    [0,0,19,0],
+    [0,0,20,24],
+    [0,0,0,25],
+    [0,0,0,26],
+    [0,0,0,27],
+    [0,0,0,28],
+    [0,0,0,0],
+    [0,0,0,0],
+    [0,0,0,0],
+    [0,0,0,0],
+    [0,0,0,0],
+    [0,0,0,0],
+    [0,0,0,0],
+    [0,0,0,0],
+    [0,0,0,0],
+    [0,0,0,0],
+    [0,0,0,11],
+    [0,0,0,12],
+    [0,0,0,13],
+    [0,0,0,14],
+    [0,0,0,0],
+    [0,0,0,0],
+    [0,0,0,0],
+    [0,0,0,0],
+    [0,0,0,0],
+    [0,0,14,0],
+    [0,0,15,0],
+    [0,12,0,0],
+    [0,0,0,0],
+    [0,0,18,0],
+    [0,0,19,11],
+    [0,0,20,12],
+    [0,0,0,13],
+    [0,0,0,14],
+    [0,0,0,0],
+    [0,0,0,0],
+    [0,0,0,0],
+    [0,0,0,18],
+    [0,0,0,19],
+    [0,0,0,0],
+    [0,0,0,21],
+    [0,0,0,0],
+    [0,0,0,0],
+    [0,0,0,24],
+    [0,0,0,25],
+    [0,0,0,26],
+    [0,0,0,27],
+    [0,0,0,28],
+    [0,0,0,0],
+    [0,0,0,0],
+    [0,0,0,0],
+    [0,0,0,0],
+    [0,0,0,0],
+    [0,0,0,0],
+    [0,0,0,0],
+    [0,0,14,0],
+    [0,0,15,0],
+    [0,12,0,0],
+    [0,0,0,11],
+    [0,0,18,12],
+    [0,0,19,13],
+    [0,0,20,14],
+    [0,0,0,0],
+    [0,0,0,0],
+    [0,0,0,0],
+    [0,0,0,0],
+    [0,0,0,0],
+    [0,0,0,20],
+    [0,0,0,21],
+    [0,0,28,0],
+    [0,0,29,0],
+    [0,0,0,0],
+    [0,0,0,25],
+    [0,0,0,26],
+    [0,0,0,27],
+    [0,0,0,28],
+    [0,0,0,0],
+    [0,0,0,0],
+    [0,0,0,0],
+    [0,0,0,32],
+    [0,0,0,33],
+    [0,0,0,0],
+    [0,0,0,35],
+    [0,0,0,0],
+    [0,0,0,0],
+    [0,0,14,38],
+    [0,0,15,39],
+    [0,12,0,40],
+    [0,0,0,41],
+    [0,0,18,42],
+    [0,0,19,0],
+    [0,0,20,0],
+    [0,0,0,0],
+    [0,0,0,0],
+    [0,0,0,0],
+    [0,0,0,0]]
+
+def wheel10Cut (b : Bool) (r p : ℕ) : ℕ :=
+  ((wheel10Cuts b).getD r []).getD (if p=2 then 0 else if p=3 then 1 else if p=5 then 2 else 3) 0
+
+/-- Bounded representatives and actual greedy-prefix witnesses certify
+all four owner rows, with no assertion about a tail beyond the cut. -/
+set_option maxRecDepth 100000 in
+set_option maxHeartbeats 0 in
+theorem wheel10_finite_certificate :
+    ∀ (b : Bool) (r : Fin 210) (p : ℕ), p∈wheel10Primes →
+      let n := 210+r.val
+      let L := wheel10Cut b r.val p
+      L≤42 ∧ (if L=0 then ∃ c∈greedyPrefix b n 10, p∣n-c
+        else ∀ a : Fin 43, 10<a.val → p≤a.val → a.val<L → p∣n-a.val →
+          ∃ q∈wheel10Primes, q∣n-a.val ∧
+            (q<p ∨ ∃ c∈greedyPrefix b n 10, q∣n-c)) := by
+  suffices h : ∀ (b : Bool) (r : Fin 210), ∀ p∈wheel10Primes,
+      let n := 210+r.val
+      let L := wheel10Cut b r.val p
+      L≤42 ∧ (if L=0 then ∃ c∈greedyPrefix b n 10, p∣n-c
+        else ∀ a : Fin 43, 10<a.val → p≤a.val → a.val<L → p∣n-a.val →
+          ∃ q∈wheel10Primes, q∣n-a.val ∧
+            (q<p ∨ ∃ c∈greedyPrefix b n 10, q∣n-c)) from h
+  decide +kernel
+
+def wheel10PrefixRat (b : Bool) (r : ℕ) : ℚ :=
+  let n := 210+r
+  ∑ a ∈ (greedyPrefix b n 10).filter (fun a => 0<a ∧
+    ∃ p∈wheel10Primes, p≤a ∧ p∣n-a), 1/(a:ℚ)
+
+theorem wheel10PrefixRat_cast (b : Bool) (r : ℕ) :
+    (wheel10PrefixRat b r:ℝ)=finiteProperPrefix b (210+r) 10 := by
+  classical
+  unfold wheel10PrefixRat finiteProperPrefix
+  push_cast
+  congr 1
+  ext a
+  simp only [Finset.mem_filter]
+  constructor
+  · rintro ⟨ha,hpos,p,hp,hpa,hpd⟩
+    exact ⟨ha,hpos,p,(wheel10_prime_dvd hp).1,hpa,hpd⟩
+  · rintro ⟨ha,hpos,p,hp,hpa,hpd⟩
+    have haD := prefix_elem_le b (210+r) 10 a ha
+    exact ⟨ha,hpos,p,wheel10_covers hp (hpa.trans haD),hpa,hpd⟩
+
+def wheel10Tariff (b : Bool) (r : ℕ) : ℚ :=
+  wheel10PrefixRat b r + ∑ p ∈ wheel10Primes, 1/(wheel10Cut b r p:ℚ)
+
+/-- Transfer every checked representative row to the actual endpoint,
+including the zero tariff for an already spent prime. -/
+theorem wheel10_row_bound (b : Bool) {n : ℕ} (hn : 10<n)
+    (p : ℕ) (hp : p∈wheel10Primes) :
+    (∑ a ∈ lateOwnerOffsets b n 10 p,1/(a:ℝ)) ≤
+      (1/(wheel10Cut b (n%210) p:ℚ):ℝ) := by
+  let r : Fin 210 := ⟨n%210,Nat.mod_lt _ (by decide)⟩
+  let n' := 210+r.val
+  let L := wheel10Cut b r.val p
+  have hmod : n ≡ n' [MOD 210] := by simp [Nat.ModEq,n',r,Nat.add_mod]
+  have hM : ∀ q : ℕ, q.Prime → q≤10 → q∣210 :=
+    fun q hq hqd => (wheel10_prime_dvd (wheel10_covers hq hqd)).2
+  obtain ⟨hprime,hpM⟩ := wheel10_prime_dvd hp
+  have hcert := wheel10_finite_certificate b r p hp
+  change L≤42 ∧ (if L=0 then ∃ c∈greedyPrefix b n' 10, p∣n'-c
+    else ∀ a : Fin 43, 10<a.val → p≤a.val → a.val<L → p∣n'-a.val →
+      ∃ q∈wheel10Primes, q∣n'-a.val ∧
+        (q<p ∨ ∃ c∈greedyPrefix b n' 10, q∣n'-c)) at hcert
+  obtain ⟨hL,hcert⟩ := hcert
+  change _ ≤ (1/(L:ℚ):ℝ)
+  by_cases hz : L=0
+  · rw [if_pos hz] at hcert
+    rw [lateOwner_eq_empty_of_rep_spent b n n' 10 210 p hn
+      (by dsimp [n']; omega) hprime hpM hM hmod hcert]
+    simp [hz]
+  · rw [if_neg hz] at hcert
+    have hbound := lateOwner_weight_le_wheel_rep b n n' 10 210 p L hn
+      (by dsimp [n']; omega) hprime hpM (by omega)
+      (by dsimp [n']; omega) hM hmod (by
+        intro a haD hpa haL hpd
+        obtain ⟨q,hq,hqd,havoid⟩ := hcert ⟨a,by omega⟩ haD hpa haL hpd
+        exact ⟨q,(wheel10_prime_dvd hq).1,(wheel10_prime_dvd hq).2,hqd,havoid⟩)
+    push_cast
+    exact hbound
+
+/-- The actual four-owner cost is bounded by an exact rational,
+210-periodic function of the endpoint after the first ten values. -/
+theorem wheel10_actual_bound (b : Bool) {n : ℕ} (hn : 10<n) :
+    ownerPart n wheel10Primes (translates b n) ≤ (wheel10Tariff b (n%210):ℝ) := by
+  have hmod : n ≡ 210+n%210 [MOD 210] := by simp [Nat.ModEq,Nat.add_mod]
+  have hM : ∀ q : ℕ, q.Prime → q≤10 → q∣210 :=
+    fun q hq hqd => (wheel10_prime_dvd (wheel10_covers hq hqd)).2
+  have hpref : truncatedProperSum b n 10 = (wheel10PrefixRat b (n%210):ℝ) := by
+    rw [wheel10PrefixRat_cast,←finiteProperPrefix_eq_truncated b hn]
+    exact finiteProperPrefix_wheel b hn (by omega) hM hmod
+  calc
+    _ ≤ truncatedProperSum b n 10 +
+        ∑ p ∈ wheel10Primes, ∑ a ∈ lateOwnerOffsets b n 10 p,1/(a:ℝ) :=
+      actual_ownerPart_le_prefix_add_rows b n 10 wheel10Primes
+    _ ≤ (wheel10PrefixRat b (n%210):ℝ) +
+        ∑ p ∈ wheel10Primes,(1/(wheel10Cut b (n%210) p:ℚ):ℝ) := by
+      rw [hpref]
+      exact add_le_add_left (Finset.sum_le_sum (wheel10_row_bound b hn)) _
+    _ = (wheel10Tariff b (n%210):ℝ) := by
+      unfold wheel10Tariff
+      push_cast
+      rfl
+
+end FCReference.Erdos460
+#print axioms FCReference.Erdos460.wheel10_prime_dvd
+#print axioms FCReference.Erdos460.wheel10_covers
+#print axioms FCReference.Erdos460.wheel10_finite_certificate
+#print axioms FCReference.Erdos460.wheel10PrefixRat_cast
+#print axioms FCReference.Erdos460.wheel10_row_bound
+#print axioms FCReference.Erdos460.wheel10_actual_bound
