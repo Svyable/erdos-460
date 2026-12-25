@@ -47,9 +47,9 @@ sources:
   - title: "Prefix-spent masks and exact greedy charging"
     authors: ["Sven Hardy Benson"]
     id: "https://github.com/Svyable/erdos-460/tree/7112c0c5f31ebe1ac15c436127f47d49aa944cb3/research/1081-depth-tariff"
-    type: "original-proof"
-    relationship: "other"
-    note: "Exact source theorem FCReference.Erdos460.actualProperMean_wheel10_strict. The project retains the full source dependency graph and Mathlib pin."
+    type: "formalization"
+    relationship: "adapts"
+    note: "Exact source theorem FCReference.Erdos460.actualProperMean_wheel10_strict. This submission adapts the same author's prior Lean source presentation, retaining the full source dependency graph and Mathlib pin."
 related_formalizations:
   - id: "https://palomar-registry.org/entry?id=PALOMAR-2026-12-24-000019&version=1"
     relationship: "builds-on"
