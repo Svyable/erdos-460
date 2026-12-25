@@ -71,10 +71,12 @@ jobs:
           set -euo pipefail
           cd "$GITHUB_WORKSPACE"
           python3 - <<'PY'
-          import pathlib,re,subprocess
-          names = subprocess.check_output(["git","ls-files","-z"]).decode().split("\\0")
+          import pathlib,subprocess
+          names = subprocess.check_output(["git","ls-files","-z"]).decode().split(chr(0))
           errors = []
           files = [pathlib.Path(n) for n in names if n.endswith(".lean")]
+          if len(files) != 27:
+              errors.append("Expected exactly 27 Lean files, found "+str(len(files)))
           for p in files:
               if p.is_symlink():
                   errors.append(str(p)+": symbolic link")
@@ -82,15 +84,16 @@ jobs:
               t=p.read_text()
               if len(t.splitlines())>10000:
                   errors.append(str(p)+": exceeds 10000 lines")
-              if p.name != "lakefile.lean" and not re.search(r"^module(?:\\s|$)",t,re.M):
+              if p.name != "lakefile.lean" and not any(line.strip()=="module" for line in t.splitlines()):
                   errors.append(str(p)+": missing module header")
           c=pathlib.Path("research/1081-depth-tariff/Wheel10MeanChallenge.lean").read_text()
-          imports=re.findall(r"^(?:public )?import\\s+([^\\n]+)",c,re.M)
+          imports=[line.split("import ",1)[1].strip() for line in c.splitlines()
+                   if line.startswith(("import ","public import "))]
           if imports!=["Mathlib"] or len(c.splitlines())>1000 or len(c.encode())>102400:
               errors.append("Challenge import/size surface does not pass")
           print("Scanned Lean files:",len(files))
           if errors:
-              print("\\n".join(errors))
+              print(*errors,sep=chr(10))
               raise SystemExit("Repository source-surface preflight failure")
           print("Repository source-surface preflight PASS")
           PY
