@@ -31,9 +31,22 @@ jobs:
           lake build PrefixMask
           lake env lean -DwarningAsError=true PrefixMask.lean | tee audit-mask.log
           lake env leanchecker --verbose PrefixMask
-          for decl in FCReference.Erdos460.prefix_spends_prime FCReference.Erdos460.anchored_no_proper_two FCReference.Erdos460.unanchored_proper_two_even Erdos460.PrefixMask.far_weight_le_masked Erdos460.PrefixMask.near_row_le_masked; do
-            grep -F "'$decl' depends on axioms:" audit-mask.log | grep -Eq '\[(propext|Classical\.choice|Quot\.sound)(, (propext|Classical\.choice|Quot\.sound))*\]$'
-          done
+          python3 - <<'PY'
+          import re
+          source = open("PrefixMask.lean").read()
+          log = open("audit-mask.log").read()
+          names = re.findall(r"^#print axioms ([^\s]+)",source,re.M)
+          if len(names) != 45 or len(set(names)) != len(names):
+              raise SystemExit("incorrect audit cardinality")
+          for name in names:
+              hit = re.search(r"'"+re.escape(name)+r"' depends on axioms:\s*\[([^\]]*)\]",log)
+              no = ("'"+name+"' does not depend on any axioms") in log
+              if not hit and not no:
+                  raise SystemExit("missing audit "+name)
+              if hit and not {a.strip() for a in hit[1].split(",")} <= {"propext","Classical.choice","Quot.sound"}:
+                  raise SystemExit("bad axioms "+name)
+          print("ALL NAMED AXIOMS PASS",len(names))
+          PY
           ! grep -nE '\b(sorry|admit|native_decide|axiom)\b' PrefixMask.lean
       - name: Exact rational masks and mutation
         run: |

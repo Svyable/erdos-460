@@ -1177,3 +1177,193 @@ end FCReference.Erdos460
 #print axioms FCReference.Erdos460.lateOwner_card_le_one
 #print axioms FCReference.Erdos460.lateOwner_weight_le_wheel
 #print axioms FCReference.Erdos460.lateOwner_eq_empty_of_spent
+
+
+namespace Erdos460.PrefixMask
+open ElementaryCharge ElementaryDyadic CutoffOptimizer SvyableDepthTariff
+
+/-- Owner rows removed from a finite ledger pay neither their near
+charges nor their far charges. No actual owner-density lower bound
+is used to make the saving. -/
+theorem proper_prefix_le_complement_ledger (N : ℕ) (hN : 0 < N)
+    (S : Finset ℕ) (A : ℕ → Finset ℕ)
+    (hA : ∀ n, Admissible n (A n)) (L : ℕ → ℕ)
+    (hL : ∀ p : ℕ, p.Prime → 0 < L p)
+    (hm : ∀ n m, m ∈ A n \ roughSet n → m.minFac ∉ S) :
+    (∑ n ∈ Icc 1 N, properWeight n (A n)) ≤
+      (N:ℝ)*(∑ p ∈ primesThrough N \ S,
+        chargeCost ((ownerCount N p:ℝ)/(N:ℝ)) p (L p)) := by
+  classical
+  let P := (primesThrough N).filter (fun p => p ∉ S)
+  let H := fun p => ∑ d ∈ Ico p (L p),1/(d:ℝ)
+  have h := proper_prefix_le_masked_budgets N A hA L hL (fun p _ => p ∉ S) hm
+  have hnear :
+      (∑ m ∈ Icc 2 N, ∑ d ∈ (Ico m.minFac (L m.minFac)).filter
+        (fun _ => m.minFac ∉ S),1/(d:ℝ)) =
+      ∑ p ∈ P,(ownerCount N p:ℝ)*H p := by
+    let g : ℕ → ℝ := fun p => if p ∉ S then H p else 0
+    have hgrp := owner_group_sum N g
+    unfold g at hgrp
+    simp_rw [mul_ite,mul_zero] at hgrp
+    calc
+      _ = ∑ m ∈ Icc 2 N, if m.minFac ∉ S then H m.minFac else 0 := by
+        apply Finset.sum_congr rfl
+        intro m _
+        by_cases hm' : m.minFac ∉ S <;> simp [hm',H]
+      _ = _ := by simpa only [P,Finset.sum_filter] using hgrp
+  have hfar :
+      (∑ _n ∈ Icc 1 N, ∑ p ∈ P,1/(L p:ℝ)) =
+      (N:ℝ)*(∑ p ∈ P,1/(L p:ℝ)) := by
+    simp [Finset.sum_const,nsmul_eq_mul]
+  have hNr : (0:ℝ)<N := by exact_mod_cast hN
+  have hledger :
+      (N:ℝ)*(∑ p ∈ P,chargeCost ((ownerCount N p:ℝ)/(N:ℝ)) p (L p)) =
+        (N:ℝ)*(∑ p ∈ P,1/(L p:ℝ)) + ∑ p ∈ P,(ownerCount N p:ℝ)*H p := by
+    rw [Finset.mul_sum,Finset.mul_sum,←Finset.sum_add_distrib]
+    apply Finset.sum_congr rfl
+    intro p _
+    unfold chargeCost H
+    field_simp [hNr.ne']
+  have hP : P = primesThrough N \ S := by
+    ext p
+    simp [P,Finset.mem_sdiff]
+  change _ ≤ (∑ _n ∈ Icc 1 N, ∑ p ∈ P,1/(L p:ℝ)) + _ at h
+  rw [hfar,hnear,←hledger,hP] at h
+  exact h
+
+end Erdos460.PrefixMask
+
+namespace Erdos460.CutoffOptimizer
+open Finset Filter ElementaryDyadic SvyableDepthTariff
+
+/-- Every subset of head rows has its own limiting budget, with the
+full nonnegative head error usable as a common error bound. -/
+theorem finiteHead_subset_le (N Y : ℕ) (hN : 0 < N)
+    (T : Finset ℕ) (hT : T ⊆ (range Y).filter Nat.Prime) :
+    (∑ p ∈ T, chargeCost ((ownerCount N p:ℝ)/(N:ℝ)) p (densityCutoff p)) ≤
+      (∑ p ∈ T, limitingRowCharge (primeResidual p) p (densityCutoff p)) +
+        headError Y/(N:ℝ) := by
+  classical
+  have hNr : 0 < (N:ℝ) := by exact_mod_cast hN
+  let E := fun p : ℕ => ((p-1).factorial.totient:ℝ) *
+      ∑ d ∈ Ico p (densityCutoff p),1/(d:ℝ)
+  have herr : (∑ p ∈ T,E p) ≤ headError Y := by
+    unfold headError
+    exact Finset.sum_le_sum_of_subset_of_nonneg hT (fun _ _ _ => by dsimp [E]; positivity)
+  apply le_trans (b := (∑ p ∈ T, limitingRowCharge (primeResidual p) p (densityCutoff p)) +
+    (∑ p ∈ T,E p)/(N:ℝ)) _ (add_le_add le_rfl
+      (div_le_div_of_nonneg_right herr hNr.le))
+  rw [Finset.sum_div,←Finset.sum_add_distrib]
+  apply Finset.sum_le_sum
+  intro p hp
+  have hpr := (Finset.mem_filter.mp (hT hp)).2
+  have hb := ownerCount_le_density_plus_period N p hpr
+  have hx : (ownerCount N p:ℝ)/(N:ℝ) ≤ primeResidual p/(p:ℝ) +
+      ((p-1).factorial.totient:ℝ)/(N:ℝ) := by
+    apply (div_le_iff₀ hNr).mpr
+    calc
+      _ ≤ (N:ℝ)*(primeResidual p/(p:ℝ)) + ((p-1).factorial.totient:ℝ) := hb
+      _ = _ := by field_simp [hNr.ne']
+  unfold chargeCost limitingRowCharge E
+  let H := ∑ d ∈ Finset.Ico p (densityCutoff p),1/(d:ℝ)
+  have hH : 0 ≤ H := Finset.sum_nonneg fun _ _ => by positivity
+  change 1/(densityCutoff p:ℝ)+((ownerCount N p:ℝ)/(N:ℝ))*H ≤
+    (1/(densityCutoff p:ℝ)+(primeResidual p/(p:ℝ))*H) +
+          ((p-1).factorial.totient:ℝ)*H/(N:ℝ)
+  calc
+    _ ≤ 1/(densityCutoff p:ℝ)+(primeResidual p/(p:ℝ)+
+        ((p-1).factorial.totient:ℝ)/(N:ℝ))*H :=
+      add_le_add le_rfl (mul_le_mul_of_nonneg_right hx hH)
+    _ = _ := by ring
+
+/-- Exact limiting row saving for any finite prime subset of the head. -/
+theorem finiteHead_complement_le (N Y : ℕ) (hN : 0 < N)
+    (S : Finset ℕ) (hS : S ⊆ (range Y).filter Nat.Prime) :
+    (∑ p ∈ ((range Y).filter Nat.Prime) \ S,
+      chargeCost ((ownerCount N p:ℝ)/(N:ℝ)) p (densityCutoff p)) ≤
+      limitingPrefix Y -
+        (∑ p ∈ S,limitingRowCharge (primeResidual p) p (densityCutoff p)) +
+        headError Y/(N:ℝ) := by
+  classical
+  have h := finiteHead_subset_le N Y hN (((range Y).filter Nat.Prime) \ S)
+    (Finset.sdiff_subset)
+  have he : (∑ p ∈ ((range Y).filter Nat.Prime) \ S,
+      limitingRowCharge (primeResidual p) p (densityCutoff p)) +
+        (∑ p ∈ S,limitingRowCharge (primeResidual p) p (densityCutoff p)) =
+      limitingPrefix Y := by
+    unfold limitingPrefix
+    exact Finset.sum_sdiff hS
+  linarith only [h,he]
+
+end Erdos460.CutoffOptimizer
+#print axioms Erdos460.PrefixMask.proper_prefix_le_complement_ledger
+#print axioms Erdos460.CutoffOptimizer.finiteHead_subset_le
+#print axioms Erdos460.CutoffOptimizer.finiteHead_complement_le
+
+namespace Erdos460.CutoffOptimizer
+open Finset ElementaryDyadic SvyableDepthTariff
+
+/-- The complement retains the old upper tail and subtracts exactly the
+removed limiting head rows. The removed rows can now be priced by any
+separate pointwise certificate. -/
+theorem mixed_complement_le (N J : ℕ) (hN : 4 ≤ N)
+    (hY : 12 ≤ bandBase (J+1)) (hNY : bandBase (J+1) ≤ N)
+    (S : Finset ℕ) (hS : S ⊆ (range (bandBase (J+1))).filter Nat.Prime) :
+    (∑ p ∈ primesThrough N \ S,
+      chargeCost ((ownerCount N p:ℝ)/(N:ℝ)) p (mixedCutoff J p)) ≤
+      379/200 - (∑ p ∈ S,limitingRowCharge (primeResidual p) p (densityCutoff p)) +
+        headError (bandBase (J+1))/(N:ℝ) +
+        (2+2*roughBandConstant*((J:ℝ)+2))*(1/2:ℝ)^J := by
+  classical
+  let Y := bandBase (J+1)
+  let P := primesThrough N \ S
+  change (∑ p ∈ P, chargeCost ((ownerCount N p:ℝ)/(N:ℝ)) p (mixedCutoff J p)) ≤ _
+  rw [←Finset.sum_filter_add_sum_filter_not P (fun p => J < bandLevel p)]
+  have htail :
+      (∑ p ∈ P.filter (fun p => J < bandLevel p),
+        chargeCost ((ownerCount N p:ℝ)/(N:ℝ)) p (mixedCutoff J p)) ≤
+          (2+2*roughBandConstant*((J:ℝ)+2))*(1/2:ℝ)^J := by
+    rw [show (∑ p ∈ P.filter (fun p => J < bandLevel p),
+        chargeCost ((ownerCount N p:ℝ)/(N:ℝ)) p (mixedCutoff J p)) =
+          ∑ p ∈ P.filter (fun p => J < bandLevel p),
+            chargeCost ((ownerCount N p:ℝ)/(N:ℝ)) p (cutoff p) from
+      Finset.sum_congr rfl (fun p hp => by rw [mixedCutoff,ite_eq_left (Finset.mem_filter.mp hp).2])]
+    apply le_trans _ (finiteTail_le N J hN)
+    apply Finset.sum_le_sum_of_subset_of_nonneg
+    · intro p hp
+      have h := Finset.mem_filter.mp hp
+      exact Finset.mem_filter.mpr ⟨(Finset.mem_sdiff.mp h.1).1,h.2⟩
+    · intro p _ _
+      unfold chargeCost
+      positivity
+  have hset : P.filter (fun p => ¬ J < bandLevel p) = ((range Y).filter Nat.Prime) \ S := by
+    ext p
+    simp only [P,primesThrough,Finset.mem_filter,Finset.mem_sdiff,Finset.mem_range,Finset.mem_Icc]
+    constructor
+    · rintro ⟨⟨⟨⟨h2,_⟩,hp⟩,hnot⟩,hj⟩
+      have hlt : p < Y := by
+        by_contra! h
+        exact hj ((bandLevel_gt_iff p J h2).mpr h)
+      exact ⟨⟨hlt,hp⟩,hnot⟩
+    · rintro ⟨⟨hY',hp⟩,hnot⟩
+      refine ⟨⟨⟨⟨hp.two_le,hY'.le.trans hNY⟩,hp⟩,hnot⟩,?_⟩
+      intro hj
+      exact (not_le_of_gt hY') ((bandLevel_gt_iff p J hp.two_le).mp hj)
+  have hhead :
+      (∑ p ∈ P.filter (fun p => ¬J < bandLevel p),
+        chargeCost ((ownerCount N p:ℝ)/(N:ℝ)) p (mixedCutoff J p)) ≤
+          379/200 - (∑ p ∈ S,limitingRowCharge (primeResidual p) p (densityCutoff p)) +
+              headError Y/(N:ℝ) := by
+    rw [show (∑ p ∈ P.filter (fun p => ¬J < bandLevel p),
+        chargeCost ((ownerCount N p:ℝ)/(N:ℝ)) p (mixedCutoff J p)) =
+        ∑ p ∈ P.filter (fun p => ¬J < bandLevel p),
+          chargeCost ((ownerCount N p:ℝ)/(N:ℝ)) p (densityCutoff p) from
+      Finset.sum_congr rfl (fun p hp => by rw [mixedCutoff,ite_eq_right (Finset.mem_filter.mp hp).2])]
+    rw [hset]
+    have h := finiteHead_complement_le N Y (by omega) S hS
+    have hcap := sharp_limitingPrefix_plain_le Y hY
+    linarith only [h,hcap]
+  linarith only [hhead,htail]
+
+end Erdos460.CutoffOptimizer
+#print axioms Erdos460.CutoffOptimizer.mixed_complement_le
