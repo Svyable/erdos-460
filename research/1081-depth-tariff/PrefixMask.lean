@@ -1069,3 +1069,111 @@ theorem actualProperMean_period_enclosure (b : Bool) (D J : ℕ) {μ : ℝ}
 end FCReference.Erdos460
 #print axioms FCReference.Erdos460.truncatedProperMean_tendsto_period
 #print axioms FCReference.Erdos460.actualProperMean_period_enclosure
+
+
+namespace FCReference.Erdos460
+
+/-- Every actual future selection must avoid every prime already spent in
+the literal finite prefix, not merely the owner prime's first hit. -/
+theorem late_selected_coprime_prefix (b : Bool) {n D a c : ℕ}
+    (ha : a ∈ selected b n) (hDa : D < a) (hc : c ∈ greedyPrefix b n D) :
+    Nat.Coprime (n-a) (n-c) := by
+  have hs := (Finset.mem_filter.mp ha).2
+  have hn : 1 < n := by omega
+  have hc' : c ∈ greedyPrefix b n (n-1) :=
+    prefix_subset_of_le b n (by omega) hc
+  have hca : c < a := (prefix_elem_le b n D c hc).trans_lt hDa
+  exact (prefix_invariants b n hn (n-1) (by omega)).2
+    (Finset.mem_filter.mp ha).1 hc' hca
+
+/-- Local wheel feasibility of a proper owner. For every small prime q,
+an actual future owner avoids q if the prefix has spent it, or if q is
+smaller than the claimed least prime. -/
+theorem late_owner_avoids_small_prime (b : Bool) {n D a p q : ℕ}
+    (ha : a ∈ selected b n) (hDa : D < a)
+    (hp : (n-a).minFac = p) (hq : q.Prime)
+    (havoid : q < p ∨ ∃ c ∈ greedyPrefix b n D, q ∣ n-c) :
+    ¬ q ∣ n-a := by
+  intro hd
+  rcases havoid with hlt|⟨c,hc,hcd⟩
+  · have hmin := Nat.minFac_le_of_dvd hq.two_le hd
+    rw [hp] at hmin
+    omega
+  · exact (Nat.Prime.not_coprime_iff_dvd.mpr ⟨q,hq,hd,hcd⟩)
+      (late_selected_coprime_prefix b ha hDa hc)
+
+def lateOwnerOffsets (b : Bool) (n D p : ℕ) : Finset ℕ :=
+  (selected b n).filter (fun a => D < a ∧ (n-a).minFac = p ∧ p ≤ a)
+
+/-- The whole tail row has at most one term: distinct selected offsets
+cannot share the owner prime. -/
+theorem lateOwner_card_le_one (b : Bool) (n D p : ℕ) (hp : p.Prime) :
+    (lateOwnerOffsets b n D p).card ≤ 1 := by
+  classical
+  apply Finset.card_le_one.mpr
+  intro a ha c hc
+  have ha' := Finset.mem_filter.mp ha
+  have hc' := Finset.mem_filter.mp hc
+  have hda : p ∣ n-a := ha'.2.2.1 ▸ Nat.minFac_dvd _
+  have hdc : p ∣ n-c := hc'.2.2.1 ▸ Nat.minFac_dvd _
+  have hs := (Finset.mem_filter.mp ha'.1).2
+  have hn : 1 < n := by omega
+  rcases lt_trichotomy a c with h|h|h
+  · exfalso
+    exact (Nat.Prime.not_coprime_iff_dvd.mpr ⟨p,hp,hdc,hda⟩)
+      ((prefix_invariants b n hn (n-1) (by omega)).2
+        (Finset.mem_filter.mp hc'.1).1 (Finset.mem_filter.mp ha'.1).1 h)
+  · exact h
+  · exfalso
+    exact (Nat.Prime.not_coprime_iff_dvd.mpr ⟨p,hp,hda,hdc⟩)
+      ((prefix_invariants b n hn (n-1) (by omega)).2
+        (Finset.mem_filter.mp ha'.1).1 (Finset.mem_filter.mp hc'.1).1 h)
+
+/-- The next-wheel-hole tariff. A certificate excludes every earlier
+candidate between D and L by a small prime spent in the prefix or by
+least-prime ordering. Thus the entire future owner row costs at most
+1/L. Taking any certified L is sound; maximal L is the sharpest such
+local tariff. -/
+theorem lateOwner_weight_le_wheel (b : Bool) (n D p L : ℕ)
+    (hp : p.Prime) (hL : 0 < L)
+    (hholes : ∀ a : ℕ, D < a → p ≤ a → a < n → a < L → p ∣ n-a →
+      ∃ q : ℕ, q.Prime ∧ q ∣ n-a ∧
+        (q < p ∨ ∃ c ∈ greedyPrefix b n D, q ∣ n-c)) :
+    (∑ a ∈ lateOwnerOffsets b n D p, 1/(a:ℝ)) ≤ 1/(L:ℝ) := by
+  classical
+  have hcut : ∀ a ∈ lateOwnerOffsets b n D p, L ≤ a := by
+    intro a ha
+    have h := Finset.mem_filter.mp ha
+    have hs := (Finset.mem_filter.mp h.1).2
+    by_contra hle
+    obtain ⟨q,hq,hqd,havoid⟩ := hholes a h.2.1 h.2.2.2 hs.2
+      (by omega) (h.2.2.1 ▸ Nat.minFac_dvd _)
+    exact late_owner_avoids_small_prime b h.1 h.2.1 h.2.2.1 hq havoid hqd
+  calc
+    _ ≤ ∑ _a ∈ lateOwnerOffsets b n D p, 1/(L:ℝ) := by
+      apply Finset.sum_le_sum
+      intro a ha
+      exact one_div_le_one_div_of_le (by exact_mod_cast hL) (by exact_mod_cast hcut a ha)
+    _ = ((lateOwnerOffsets b n D p).card:ℝ)*(1/(L:ℝ)) := by
+      simp [Finset.sum_const,nsmul_eq_mul]
+    _ ≤ _ := by
+      have hc : ((lateOwnerOffsets b n D p).card:ℝ) ≤ 1 := by
+        exact_mod_cast lateOwner_card_le_one b n D p hp
+      nlinarith only [mul_le_mul_of_nonneg_right hc (show 0 ≤ 1/(L:ℝ) by positivity)]
+
+/-- A prefix-spent prime is removed entirely from the future tariff. -/
+theorem lateOwner_eq_empty_of_spent (b : Bool) {n D p c : ℕ}
+    (hp : p.Prime) (hc : c ∈ greedyPrefix b n D) (hpc : p ∣ n-c) :
+    lateOwnerOffsets b n D p = ∅ := by
+  apply Finset.not_nonempty_iff_eq_empty.mp
+  rintro ⟨a,ha⟩
+  have h := Finset.mem_filter.mp ha
+  exact late_owner_avoids_small_prime b h.1 h.2.1 h.2.2.1 hp
+    (Or.inr ⟨c,hc,hpc⟩) (h.2.2.1 ▸ Nat.minFac_dvd _)
+
+end FCReference.Erdos460
+#print axioms FCReference.Erdos460.late_selected_coprime_prefix
+#print axioms FCReference.Erdos460.late_owner_avoids_small_prime
+#print axioms FCReference.Erdos460.lateOwner_card_le_one
+#print axioms FCReference.Erdos460.lateOwner_weight_le_wheel
+#print axioms FCReference.Erdos460.lateOwner_eq_empty_of_spent
