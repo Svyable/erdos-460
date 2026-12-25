@@ -1005,6 +1005,8 @@ end FCReference.Erdos460
 
 
 namespace FCReference.Erdos460
+open _root_.Erdos460.ElementaryDyadic _root_.Erdos460.ElementaryTail
+open _root_.SvyableDepthTariff
 
 /-- Exact finite-period mean of the actual proper prefix. Unlike the
 charging majorant, this quantity is computed using the actual scan. -/
