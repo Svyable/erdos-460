@@ -1367,3 +1367,160 @@ theorem mixed_complement_le (N J : ℕ) (hN : 4 ≤ N)
 
 end Erdos460.CutoffOptimizer
 #print axioms Erdos460.CutoffOptimizer.mixed_complement_le
+
+
+namespace Erdos460.PrefixMask
+open ElementaryCharge ElementaryDyadic CutoffOptimizer SvyableDepthTariff
+
+/-- The actual portions of the proper sum, separated by least-prime
+ownership rather than by an independent sampling assumption. -/
+def ownerPart (n : ℕ) (S A : Finset ℕ) : ℝ :=
+  weight n ((A \ roughSet n).filter (fun m => m.minFac ∈ S))
+
+theorem properWeight_split_owner (n : ℕ) (S A : Finset ℕ) :
+    properWeight n A =
+      properWeight n (A.filter (fun m => m.minFac ∉ S)) + ownerPart n S A := by
+  classical
+  unfold properWeight ownerPart weight
+  have hset : A.filter (fun m => m.minFac ∉ S) \ roughSet n =
+      (A \ roughSet n).filter (fun m => m.minFac ∉ S) := by
+    ext m
+    simp only [Finset.mem_filter,Finset.mem_sdiff]
+    tauto
+  rw [hset]
+  have h := Finset.sum_filter_add_sum_filter_not (A \ roughSet n)
+    (fun m => m.minFac ∉ S) (fun m => 1/((n-m:ℕ):ℝ))
+  simpa only [not_not] using h.symm
+
+/-- Replace selected rows by an arbitrary certified pointwise tariff.
+The original mean budget is charged only for the complement. -/
+theorem proper_prefix_with_replacement_le (N J : ℕ) (hN : 4 ≤ N)
+    (hY : 12 ≤ bandBase (J+1)) (hNY : bandBase (J+1) ≤ N)
+    (S : Finset ℕ) (hS : S ⊆ (range (bandBase (J+1))).filter Nat.Prime)
+    (A : ℕ → Finset ℕ) (hA : ∀ n, Admissible n (A n))
+    (B : ℕ → ℝ) (hB : ∀ n, ownerPart n S (A n) ≤ B n) :
+    (∑ n ∈ Icc 1 N, properWeight n (A n)) ≤
+      (N:ℝ)*(379/200 - (∑ p ∈ S,limitingRowCharge (primeResidual p) p (densityCutoff p)) +
+        headError (bandBase (J+1))/(N:ℝ) +
+        (2+2*roughBandConstant*((J:ℝ)+2))*(1/2:ℝ)^J) + ∑ n ∈ Icc 1 N, B n := by
+  classical
+  let A' := fun n => (A n).filter (fun m => m.minFac ∉ S)
+  have hA' (n : ℕ) : Admissible n (A' n) := by
+    constructor
+    · exact (Finset.filter_subset _ _).trans (hA n).1
+    · intro x hx y hy hxy
+      exact (hA n).2 (Finset.mem_filter.mp hx).1 (Finset.mem_filter.mp hy).1 hxy
+  have hL : ∀ p : ℕ, p.Prime → 0 < mixedCutoff J p :=
+    fun p hp => hp.pos.trans_le (mixedCutoff_feasible J p hp)
+  have hm : ∀ n m, m ∈ A' n \ roughSet n → m.minFac ∉ S :=
+    fun _ _ hm => (Finset.mem_filter.mp (Finset.mem_sdiff.mp hm).1).2
+  have h := proper_prefix_le_complement_ledger N (by omega) S A' hA'
+    (mixedCutoff J) hL hm
+  have hmix := mixed_complement_le N J hN hY hNY S hS
+  calc
+    _ = ∑ n ∈ Icc 1 N, (properWeight n (A' n) + ownerPart n S (A n)) :=
+      Finset.sum_congr rfl (fun n _ => properWeight_split_owner n S (A n))
+    _ = (∑ n ∈ Icc 1 N, properWeight n (A' n)) +
+        (∑ n ∈ Icc 1 N, ownerPart n S (A n)) := Finset.sum_add_distrib
+    _ ≤ _ := add_le_add (h.trans (mul_le_mul_of_nonneg_left hmix (by positivity)))
+      (Finset.sum_le_sum fun n _ => hB n)
+
+end Erdos460.PrefixMask
+
+namespace Erdos460.CutoffOptimizer
+open ElementaryDyadic SvyableDepthTariff
+
+/-- Increasing the band cutoff only decreases the tail tariff. -/
+theorem tail_tariff_antitone : Antitone (fun J : ℕ =>
+    (2+2*roughBandConstant*((J:ℝ)+2))*(1/2:ℝ)^J) := by
+  have hC : 0 ≤ roughBandConstant := by
+    unfold roughBandConstant
+    have h2 : 0 < Real.log 2 := Real.log_pos (by norm_num)
+    have h4 : 0 < Real.log 4 := Real.log_pos (by norm_num)
+    positivity
+  apply antitone_nat_of_succ_le
+  intro J
+  change (2+2*roughBandConstant*((J+1:ℕ):ℝ+2))*(1/2:ℝ)^(J+1) ≤ _
+  rw [Nat.cast_add,Nat.cast_one,pow_succ,mul_comm ((1/2:ℝ)^J) (1/2),←mul_assoc]
+  apply mul_le_mul_of_nonneg_right _ (by positivity)
+  nlinarith only [hC,mul_nonneg hC (show 0 ≤ (J:ℝ) by positivity)]
+
+end Erdos460.CutoffOptimizer
+
+namespace FCReference.Erdos460
+open Filter
+open scoped Topology
+open _root_.Erdos460.CutoffOptimizer _root_.Erdos460.ElementaryDyadic
+open _root_.Erdos460.PrefixMask _root_.SvyableDepthTariff
+
+/-- Exact replacement theorem for a convergent owner tariff. The old
+limiting row weights are subtracted before the period average is added.
+This is a statement about the actual proper arithmetic mean. -/
+theorem actualProperMean_limit_le_of_owner_tariff (b : Bool)
+    (S : Finset ℕ) (J₀ : ℕ) (hJ₀ : 1 ≤ J₀)
+    (hS : S ⊆ (range (bandBase (J₀+1))).filter Nat.Prime)
+    (B : ℕ → ℝ) (ν : ℝ)
+    (hB : ∀ n, ownerPart n S (translates b n) ≤ B n)
+    (hν : Tendsto (fun N : ℕ => (∑ n ∈ Icc 1 N,B n)/(N:ℝ)) atTop (𝓝 ν)) :
+    ∃ μ : ℝ, Tendsto (actualProperMean b) atTop (𝓝 μ) ∧
+      μ ≤ 379/200 - (∑ p ∈ S,limitingRowCharge (primeResidual p) p (densityCutoff p)) + ν := by
+  obtain ⟨μ,hμ⟩ := actualProperMean_converges b
+  refine ⟨μ,hμ,?_⟩
+  let C : ℝ := 379/200 - ∑ p ∈ S,limitingRowCharge (primeResidual p) p (densityCutoff p)
+  change μ ≤ C+ν
+  by_contra hn
+  have hgt : C+ν < μ := lt_of_not_ge hn
+  let ε := (μ-(C+ν))/4
+  have hε : 0 < ε := by dsimp [ε]; linarith
+  obtain ⟨j,_,hj⟩ := exists_small_tail_at ε hε
+  let J := max J₀ j
+  let Y := bandBase (J+1)
+  have hJ : 1 ≤ J := hJ₀.trans (le_max_left _ _)
+  have htail := (tail_tariff_antitone (le_max_right J₀ j)).trans hj
+  have hYS : bandBase (J₀+1) ≤ Y := by
+    unfold Y bandBase
+    exact pow_le_pow_right' (by decide : 1 ≤ (2:ℕ))
+      (pow_le_pow_right' (by decide : 1 ≤ (2:ℕ)) (by dsimp [J]; omega))
+  have hS' : S ⊆ (range Y).filter Nat.Prime := by
+    intro p hp
+    have h := Finset.mem_filter.mp (hS hp)
+    exact Finset.mem_filter.mpr ⟨mem_range.mpr ((mem_range.mp h.1).trans_le hYS),h.2⟩
+  have hY : 12 ≤ Y := by
+    have hh : (2:ℕ)^2 ≤ 2^(J+1) := pow_le_pow_right' (by decide : 1 ≤ (2:ℕ)) (by omega)
+    have hhh : (2:ℕ)^(2^2:ℕ) ≤ 2^(2^(J+1):ℕ) :=
+      pow_le_pow_right' (by decide : 1 ≤ (2:ℕ)) hh
+    change 12 ≤ 2^(2^(J+1):ℕ)
+    norm_num at hhh
+    omega
+  obtain ⟨T,hT⟩ := exists_nat_gt (headError Y/ε)
+  have hm : ∀ᶠ N : ℕ in atTop, actualProperMean b N ≤ C+ν+3*ε := by
+    filter_upwards [eventually_ge_atTop (max Y T),
+      (tendsto_order.1 hν).2 (ν+ε) (by linarith)] with N hN hνN
+    have hNY : Y ≤ N := (le_max_left _ _).trans hN
+    have hNT : T ≤ N := (le_max_right _ _).trans hN
+    have hNr : 0 < (N:ℝ) := by exact_mod_cast (show 0 < N by omega)
+    have herror : headError Y/(N:ℝ) ≤ ε := by
+      apply (div_le_iff₀ hNr).mpr
+      have hh := (div_lt_iff₀ hε).mp hT
+      have hTN : (T:ℝ) ≤ N := by exact_mod_cast hNT
+      nlinarith only [hh,mul_le_mul_of_nonneg_right hTN hε.le]
+    have h := proper_prefix_with_replacement_le N J (by omega) hY hNY S hS'
+      (translates b) (translates_admissible b) B hB
+    simp_rw [←properSum_eq] at h
+    unfold actualProperMean
+    change (∑ n ∈ Icc 1 N,properSum b n)/(N:ℝ) ≤ _
+    have hratio := (div_le_div_of_nonneg_right h hNr.le)
+    rw [add_div,mul_div_cancel_left₀ _ hNr.ne'] at hratio
+    change _ ≤ C + headError Y/(N:ℝ) +
+      (2+2*roughBandConstant*((J:ℝ)+2))*(1/2:ℝ)^J +
+      (∑ n ∈ Icc 1 N,B n)/(N:ℝ) at hratio
+    linarith only [hratio,herror,htail,hνN]
+  have hc := le_of_tendsto hμ hm
+  dsimp [ε] at hc
+  linarith only [hc,hgt]
+
+end FCReference.Erdos460
+#print axioms Erdos460.PrefixMask.properWeight_split_owner
+#print axioms Erdos460.PrefixMask.proper_prefix_with_replacement_le
+#print axioms Erdos460.CutoffOptimizer.tail_tariff_antitone
+#print axioms FCReference.Erdos460.actualProperMean_limit_le_of_owner_tariff
