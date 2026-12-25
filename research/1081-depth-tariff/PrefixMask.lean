@@ -2151,6 +2151,8 @@ def wheel10PrefixRat (b : Bool) (r : ℕ) : ℚ :=
   ∑ a ∈ (greedyPrefix b n 10).filter (fun a => 0<a ∧
     ∃ p∈wheel10Primes, p≤a ∧ p∣n-a), 1/(a:ℚ)
 
+set_option maxRecDepth 100000 in
+set_option maxHeartbeats 0 in
 theorem wheel10PrefixRat_cast (b : Bool) (r : ℕ) :
     (wheel10PrefixRat b r:ℝ)=finiteProperPrefix b (210+r) 10 := by
   classical
@@ -2158,7 +2160,7 @@ theorem wheel10PrefixRat_cast (b : Bool) (r : ℕ) :
       ∃ p∈wheel10Primes, p≤a ∧ p∣210+r-a) =
       (greedyPrefix b (210+r) 10).filter (fun a => 0<a ∧ Proper (210+r) a) := by
     ext a
-    simp only [Finset.mem_filter]
+    simp only [Finset.mem_filter, Proper]
     constructor
     · rintro ⟨ha,hpos,p,hp,hpa,hpd⟩
       exact ⟨ha,hpos,p,(wheel10_prime_dvd hp).1,hpa,hpd⟩
