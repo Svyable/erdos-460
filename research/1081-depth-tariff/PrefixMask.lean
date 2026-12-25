@@ -1440,7 +1440,7 @@ theorem tail_tariff_antitone : Antitone (fun J : ℕ =>
     positivity
   apply antitone_nat_of_succ_le
   intro J
-  change (2+2*roughBandConstant*((J+1:ℕ):ℝ+2))*(1/2:ℝ)^(J+1) ≤ _
+  change (2+2*roughBandConstant*(((J+1:ℕ):ℝ)+2))*(1/2:ℝ)^(J+1) ≤ _
   rw [Nat.cast_add,Nat.cast_one,pow_succ,mul_comm ((1/2:ℝ)^J) (1/2),←mul_assoc]
   apply mul_le_mul_of_nonneg_right _ (by positivity)
   nlinarith only [hC,mul_nonneg hC (show 0 ≤ (J:ℝ) by positivity)]
