@@ -56,3 +56,31 @@ jobs:
           json.dump(cfg,open("/tmp/comparator-proper-mean-wheel10.json","w"))
           PY
           lake comparator --paranoid --config /tmp/comparator-proper-mean-wheel10.json
+      - name: Repository-wide Palomar surface preflight
+        run: |
+          set -euo pipefail
+          cd "$GITHUB_WORKSPACE"
+          python3 - <<'PY'
+          import pathlib,re,subprocess
+          names = subprocess.check_output(["git","ls-files","-z"]).decode().split("\\0")
+          errors = []
+          files = [pathlib.Path(n) for n in names if n.endswith(".lean")]
+          for p in files:
+              if p.is_symlink():
+                  errors.append(str(p)+": symbolic link")
+                  continue
+              t=p.read_text()
+              if len(t.splitlines())>10000:
+                  errors.append(str(p)+": exceeds 10000 lines")
+              if p.name != "lakefile.lean" and not re.search(r"^module(?:\\s|$)",t,re.M):
+                  errors.append(str(p)+": missing module header")
+          c=pathlib.Path("research/1081-depth-tariff/Wheel10MeanChallenge.lean").read_text()
+          imports=re.findall(r"^(?:public )?import\\s+([^\\n]+)",c,re.M)
+          if imports!=["Mathlib"] or len(c.splitlines())>1000 or len(c.encode())>102400:
+              errors.append("Challenge import/size surface does not pass")
+          print("Scanned Lean files:",len(files))
+          if errors:
+              print("\\n".join(errors))
+              raise SystemExit("Repository source-surface preflight failure")
+          print("Repository source-surface preflight PASS")
+          PY
