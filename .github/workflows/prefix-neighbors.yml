@@ -1,7 +1,7 @@
 name: Prefix neighbors
 on:
   push:
-    paths: ['research/VanishingForest.lean', 'research/check_intermediate_loss.py', 'research/IntermediateLoss.lean', 'research/SupplyBlocks.lean', 'research/TranslatedSupply.lean', 'research/check_supply_blocks.py', 'ErdosAverageCertificates/Analytic/RoughAsymptotic.lean', 'research/ExpiryWindow.lean', 'research/check_expiry_window.py', 'research/PrefixNeighbors.lean', 'research/check_prefix_neighbors.py', '.github/workflows/prefix-neighbors.yml']
+    paths: ['research/check_vanishing_forest.py', 'research/VanishingForest.lean', 'research/check_intermediate_loss.py', 'research/IntermediateLoss.lean', 'research/SupplyBlocks.lean', 'research/TranslatedSupply.lean', 'research/check_supply_blocks.py', 'ErdosAverageCertificates/Analytic/RoughAsymptotic.lean', 'research/ExpiryWindow.lean', 'research/check_expiry_window.py', 'research/PrefixNeighbors.lean', 'research/check_prefix_neighbors.py', '.github/workflows/prefix-neighbors.yml']
   workflow_dispatch:
 permissions:
   contents: read
@@ -21,6 +21,7 @@ jobs:
         run: |
           set -euo pipefail
           test "$(git rev-parse HEAD)" = "$GITHUB_SHA"
+          python3 research/check_vanishing_forest.py
           python3 research/check_intermediate_loss.py
           python3 research/check_prefix_neighbors.py
           python3 research/check_expiry_window.py
