@@ -99,3 +99,28 @@ for a, d, label in zip(ages, ages[1:], (p, q)):
     require(2*H*(H+1)*a <= label <= d < n)
 require(gcd(n-ages[0], n-ages[2]) == 1)
 print("two-link check passed at", n)
+
+# Contributions to m=6 from the two rough parents. Each row is tight.
+def pooled(n, m, rows):
+    score = Fraction()
+    for t, p, j, c in rows:
+        require(m < t <= n and t % p == 0 and p > 0)
+        require(0 <= c and c * sum(Fraction(1, i*p) for i in range(1,j+1)) <= Fraction(1, max(1, n-t)))
+        if m % p == 0 and (n-m)//p <= j:
+            score += c
+    return score
+
+rows = [(10, 2, 2, Fraction(4, 3)), (9, 3, 1, Fraction(3, 2))]
+require(rough(10, 1) and rough(9, 2) and not rough(6, 5))
+require(pooled(11, 6, rows) == Fraction(17, 6))
+for row in rows:
+    require(pooled(11, 6, [row]) < 2)
+require(pooled(11, 6, [(10, 2, 1, Fraction(4, 3)), rows[1]]) < 2)
+print("pooled threshold and deleted-parent controls passed")
+for k in range(1, 257):
+    m = 6*k
+    n = m+5
+    shifted = [(m+4, 2, 2, Fraction(4, 3)), (m+3, 3, 1, Fraction(3, 2))]
+    require(rough(m+4, 1) and rough(m+3, 2) and not rough(m, 5))
+    require((pooled(n, m, shifted)-1)/(n-m) == Fraction(11, 30))
+print("pooled progression checks passed")

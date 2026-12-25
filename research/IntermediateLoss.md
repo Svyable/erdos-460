@@ -176,3 +176,36 @@ if every sufficiently large endpoint has arbitrarily heavy such families
 with only rough roots (in the quantifier order of close_of_forest).
 This existence statement is still open. The test at n=68,769,988,741
 has two links and the final mark is coprime to the first one.
+
+## Pooling across parents and across rejected marks
+
+In PooledLoss.lean a parent t in U or t=n may choose any finite list
+of distinct pairs (p,J) with positive p dividing t. Each pair gives
+credit c ≥ 0 to every m < t divisible by p with floor((n-m)/p) ≤ J.
+The sum of c H_J/p (H_J is the Jth harmonic number) at t must be at most 1/max(1,n-t).
+In particular composite divisors are allowed.
+
+Since p divides t-m, every such m has offset at least p. The progression
+estimate bounds the weighted credit from each pair by its cost. Sum in
+the opposite order to get pooled_cost. Subtract the nonroot weight once
+to obtain net_credit, with s(m) the sum of all credits received by m.
+
+    ∑_{m in U minus R} (s(m)-1)/(n-m) ≤ 1 + W(U intersect R).
+
+With rough roots, the left side counts only nonrough marks. Unbounded
+net credit at every sufficiently large endpoint would imply both targets
+for both conventions. No uniform construction is proved. Zero-credit
+marks cost their full weight. Removing a mark from U also removes all
+its outgoing credits.
+
+At n=11 the rough parents 10 and 9 spend their full budgets on (2,2)
+and (3,1) respectively. The nonrough child 6 gets 4/3+3/2 = 17/6. Deleting either
+parent breaks the threshold 2. This illustrates pooling at fixed U,
+without implying that either divergence problem is decided.
+
+The example persists at every n=6k+5 for k≥1. The parents 6k+4 and
+6k+3 are rough at offsets 1 and 2, since the second is odd. Their
+common child 6k is nonrough and contributes weight 1/5 and net credit
+11/30. Thus the uniform vanishing conclusion for large single links
+in VanishingForest.md would be false for these pooled certificates.
+The gain stays bounded in this family.
