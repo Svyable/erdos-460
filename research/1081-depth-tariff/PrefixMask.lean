@@ -1524,3 +1524,157 @@ end FCReference.Erdos460
 #print axioms Erdos460.PrefixMask.proper_prefix_with_replacement_le
 #print axioms Erdos460.CutoffOptimizer.tail_tariff_antitone
 #print axioms FCReference.Erdos460.actualProperMean_limit_le_of_owner_tariff
+
+
+namespace FCReference.Erdos460
+open _root_.Erdos460.PrefixMask
+
+/-- The owner slice on translates is literally the same sum over
+selected proper offsets with the indicated least prime. -/
+theorem actual_ownerPart_eq (b : Bool) (n : ℕ) (S : Finset ℕ) :
+    ownerPart n S (translates b n) =
+      ∑ a ∈ ((selected b n).filter (Proper n)).filter (fun a => (n-a).minFac ∈ S),
+        1/(a:ℝ) := by
+  classical
+  let Q := ((selected b n).filter (Proper n)).filter (fun a => (n-a).minFac ∈ S)
+  have hset : ((translates b n \ _root_.Erdos460.roughSet n).filter
+      (fun m => m.minFac ∈ S)) = Q.image (fun a => n-a) := by
+    ext m
+    constructor
+    · intro hm
+      obtain ⟨hh,hS⟩ := Finset.mem_filter.mp hm
+      obtain ⟨hin,hout⟩ := Finset.mem_sdiff.mp hh
+      obtain ⟨a,ha,rfl⟩ := Finset.mem_image.mp hin
+      have h := (Finset.mem_filter.mp ha).2
+      have hprop : Proper n a := (proper_iff_not_rough n a h.2).mpr (by
+        intro hr
+        exact hout (Finset.mem_filter.mpr ⟨Finset.mem_Ico.mpr ⟨by omega,by omega⟩,hr⟩))
+      exact Finset.mem_image.mpr ⟨a,Finset.mem_filter.mpr
+        ⟨Finset.mem_filter.mpr ⟨ha,hprop⟩,hS⟩,rfl⟩
+    · intro hm
+      obtain ⟨a,ha,rfl⟩ := Finset.mem_image.mp hm
+      obtain ⟨haS,hS⟩ := Finset.mem_filter.mp ha
+      obtain ⟨hsel,hprop⟩ := Finset.mem_filter.mp haS
+      have h := (Finset.mem_filter.mp hsel).2
+      apply Finset.mem_filter.mpr
+      refine ⟨Finset.mem_sdiff.mpr ⟨Finset.mem_image.mpr ⟨a,hsel,rfl⟩,?_⟩,hS⟩
+      intro hr
+      exact (proper_iff_not_rough n a h.2).mp hprop (Finset.mem_filter.mp hr).2
+  unfold ownerPart
+  rw [hset,_root_.Erdos460.weight,Finset.sum_image]
+  · apply Finset.sum_congr rfl
+    intro a ha
+    have h := (Finset.mem_filter.mp (Finset.mem_filter.mp (Finset.mem_filter.mp ha).1).1).2
+    rw [show n-(n-a)=a by omega]
+  · intro a ha c hc he
+    have h₁ := (Finset.mem_filter.mp (Finset.mem_filter.mp (Finset.mem_filter.mp ha).1).1).2
+    have h₂ := (Finset.mem_filter.mp (Finset.mem_filter.mp (Finset.mem_filter.mp hc).1).1).2
+    change n-a = n-c at he
+    omega
+
+/-- Charge the prefix as a whole and group only the genuinely late
+offsets by their precise least-prime labels. -/
+theorem actual_ownerPart_le_prefix_add_rows (b : Bool) (n D : ℕ) (S : Finset ℕ) :
+    ownerPart n S (translates b n) ≤ truncatedProperSum b n D +
+      ∑ p ∈ S, ∑ a ∈ lateOwnerOffsets b n D p, 1/(a:ℝ) := by
+  classical
+  let Q := ((selected b n).filter (Proper n)).filter (fun a => (n-a).minFac ∈ S)
+  rw [actual_ownerPart_eq]
+  change (∑ a ∈ Q,1/(a:ℝ)) ≤ _
+  have hearly : (∑ a ∈ Q.filter (fun a => a ≤ D),1/(a:ℝ)) ≤
+      truncatedProperSum b n D := by
+    unfold truncatedProperSum
+    apply Finset.sum_le_sum_of_subset_of_nonneg
+    · intro a ha
+      rcases Finset.mem_filter.mp ha with ⟨ha,hD⟩
+      exact Finset.mem_filter.mpr ⟨(Finset.mem_filter.mp ha).1,hD⟩
+    · intro a _ _
+      positivity
+  let L := Q.filter (fun a => D < a)
+  have hsplit := Finset.sum_filter_add_sum_filter_not Q (fun a => a ≤ D)
+    (fun a => 1/(a:ℝ))
+  simp only [not_le] at hsplit
+  have hlate : (∑ a ∈ L,1/(a:ℝ)) ≤
+      ∑ p ∈ S, ∑ a ∈ lateOwnerOffsets b n D p,1/(a:ℝ) := by
+    calc
+      _ = ∑ a ∈ L, ∑ p ∈ S, if (n-a).minFac=p then 1/(a:ℝ) else 0 := by
+        apply Finset.sum_congr rfl
+        intro a ha
+        have hs := (Finset.mem_filter.mp (Finset.mem_filter.mp ha).1).2
+        symm
+        rw [Finset.sum_eq_single ((n-a).minFac)]
+        · simp
+        · intro p _ hp
+          rw [ite_eq_right (Ne.symm hp)]
+        · intro h
+          exact (h hs).elim
+      _ = ∑ p ∈ S, ∑ a ∈ L, if (n-a).minFac=p then 1/(a:ℝ) else 0 :=
+        Finset.sum_comm
+      _ ≤ _ := by
+        apply Finset.sum_le_sum
+        intro p _
+        rw [←Finset.sum_filter]
+        apply Finset.sum_le_sum_of_subset_of_nonneg
+        · intro a ha
+          obtain ⟨ha,hp⟩ := Finset.mem_filter.mp ha
+          obtain ⟨ha,hDa⟩ := Finset.mem_filter.mp ha
+          obtain ⟨ha,_⟩ := Finset.mem_filter.mp ha
+          obtain ⟨hsel,hproper⟩ := Finset.mem_filter.mp ha
+          obtain ⟨q,hq,hqa,hqd⟩ := hproper
+          have hmin := Nat.minFac_le_of_dvd hq.two_le hqd
+          exact Finset.mem_filter.mpr ⟨hsel,hDa,hp,by omega⟩
+        · intro a _ _
+          positivity
+  change (∑ a ∈ Q.filter (fun a => D < a),1/(a:ℝ)) ≤ _ at hlate
+  linarith only [hsplit,hearly,hlate]
+
+/-- A finite certificate may be checked on a wheel representative and
+transported to the actual endpoint. Every used witness prime must
+divide the wheel, and the certified search stays below the representative. -/
+theorem lateOwner_weight_le_wheel_rep (b : Bool) (n n' D M p L : ℕ)
+    (hn : D < n) (hn' : D < n') (hp : p.Prime) (hpM : p ∣ M)
+    (hL : 0 < L) (hLn' : L ≤ n')
+    (hM : ∀ q : ℕ, q.Prime → q ≤ D → q ∣ M)
+    (he : n ≡ n' [MOD M])
+    (hholes : ∀ a : ℕ, D < a → p ≤ a → a < L → p ∣ n'-a →
+      ∃ q : ℕ, q.Prime ∧ q ∣ M ∧ q ∣ n'-a ∧
+        (q < p ∨ ∃ c ∈ greedyPrefix b n' D, q ∣ n'-c)) :
+    (∑ a ∈ lateOwnerOffsets b n D p,1/(a:ℝ)) ≤ 1/(L:ℝ) := by
+  apply lateOwner_weight_le_wheel b n D p L hp hL
+  intro a haD hpa han haL hpd
+  have hpa' := (Nat.ModEq.sub_right (by omega : a ≤ n)
+    (by omega : a ≤ n') (he.of_dvd hpM)).dvd_iff (dvd_refl p)
+  obtain ⟨q,hq,hqM,hqd,havoid⟩ := hholes a haD hpa haL (hpa'.mp hpd)
+  have hqa' := (Nat.ModEq.sub_right (by omega : a ≤ n)
+    (by omega : a ≤ n') (he.of_dvd hqM)).dvd_iff (dvd_refl q)
+  refine ⟨q,hq,hqa'.mpr hqd,?_⟩
+  rcases havoid with hqP|⟨c,hc,hqc⟩
+  · exact Or.inl hqP
+  · have hcD := prefix_elem_le b n' D c hc
+    have hc' : c ∈ greedyPrefix b n D := by
+      rw [prefix_eq_of_wheel b hn hn' hM he]
+      exact hc
+    have hq' := (Nat.ModEq.sub_right (by omega : c ≤ n)
+      (by omega : c ≤ n') (he.of_dvd hqM)).dvd_iff (dvd_refl q)
+    exact Or.inr ⟨c,hc',hq'.mpr hqc⟩
+
+theorem lateOwner_eq_empty_of_rep_spent (b : Bool) (n n' D M p : ℕ)
+    (hn : D < n) (hn' : D < n') (hp : p.Prime) (hpM : p ∣ M)
+    (hM : ∀ q : ℕ, q.Prime → q ≤ D → q ∣ M)
+    (he : n ≡ n' [MOD M])
+    (hspent : ∃ c ∈ greedyPrefix b n' D, p ∣ n'-c) :
+    lateOwnerOffsets b n D p = ∅ := by
+  obtain ⟨c,hc,hpc⟩ := hspent
+  have hcD := prefix_elem_le b n' D c hc
+  have hc' : c ∈ greedyPrefix b n D := by
+    rw [prefix_eq_of_wheel b hn hn' hM he]
+    exact hc
+  have hpc' := (Nat.ModEq.sub_right (by omega : c ≤ n)
+    (by omega : c ≤ n') (he.of_dvd hpM)).dvd_iff (dvd_refl p)
+  exact lateOwner_eq_empty_of_spent b hp hc' (hpc'.mpr hpc)
+
+end FCReference.Erdos460
+#print axioms FCReference.Erdos460.actual_ownerPart_eq
+#print axioms FCReference.Erdos460.actual_ownerPart_le_prefix_add_rows
+#print axioms FCReference.Erdos460.lateOwner_weight_le_wheel_rep
+#print axioms FCReference.Erdos460.lateOwner_eq_empty_of_rep_spent
