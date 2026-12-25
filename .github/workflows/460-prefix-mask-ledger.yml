@@ -36,7 +36,7 @@ jobs:
           source = open("PrefixMask.lean").read()
           log = open("audit-mask.log").read()
           names = re.findall(r"^#print axioms ([^\s]+)",source,re.M)
-          if len(names) != 53 or len(set(names)) != len(names):
+          if len(names) != 59 or len(set(names)) != len(names):
               raise SystemExit("incorrect audit cardinality")
           for name in names:
               hit = re.search(r"'"+re.escape(name)+r"' depends on axioms:\s*\[([^\]]*)\]",log)
