@@ -1683,7 +1683,8 @@ end FCReference.Erdos460
 namespace FCReference.Erdos460
 open _root_.Erdos460.PrefixMask
 open _root_.Erdos460.CutoffOptimizer
-open Filter scoped Topology
+open Filter
+open scoped Topology
 
 /-- The 210-wheel uses exactly the prime owners at most ten. -/
 def wheel10Primes : Finset ℕ := {2,3,5,7}
@@ -1693,7 +1694,7 @@ theorem wheel10_prime_dvd {p : ℕ} (hp : p∈wheel10Primes) : p.Prime ∧ p∣2
   rcases hp with h|h|h|h <;> subst p <;> decide
 
 theorem wheel10_covers {p : ℕ} (hp : p.Prime) (h : p≤10) : p∈wheel10Primes := by
-  interval_cases p <;> norm_num [wheel10Primes] at hp ⊢
+  interval_cases p <;> norm_num [wheel10Primes] at *
 
 /-- A zero entry means spent owner; a positive entry is the first
 unexcluded hole. The numeric values are checked, not assumed. -/
@@ -2124,10 +2125,10 @@ def wheel10Cuts (b : Bool) : List (List ℕ) :=
 def wheel10Cut (b : Bool) (r p : ℕ) : ℕ :=
   ((wheel10Cuts b).getD r []).getD (if p=2 then 0 else if p=3 then 1 else if p=5 then 2 else 3) 0
 
-/-- Bounded representatives and actual greedy-prefix witnesses certify
-all four owner rows, with no assertion about a tail beyond the cut. -/
 set_option maxRecDepth 100000 in
 set_option maxHeartbeats 0 in
+/-- Bounded representatives and actual greedy-prefix witnesses certify
+all four owner rows, with no assertion about a tail beyond the cut. -/
 theorem wheel10_finite_certificate :
     ∀ (b : Bool) (r : Fin 210) (p : ℕ), p∈wheel10Primes →
       let n := 210+r.val
@@ -2153,17 +2154,20 @@ def wheel10PrefixRat (b : Bool) (r : ℕ) : ℚ :=
 theorem wheel10PrefixRat_cast (b : Bool) (r : ℕ) :
     (wheel10PrefixRat b r:ℝ)=finiteProperPrefix b (210+r) 10 := by
   classical
+  have hset : (greedyPrefix b (210+r) 10).filter (fun a => 0<a ∧
+      ∃ p∈wheel10Primes, p≤a ∧ p∣210+r-a) =
+      (greedyPrefix b (210+r) 10).filter (fun a => 0<a ∧ Proper (210+r) a) := by
+    ext a
+    simp only [Finset.mem_filter]
+    constructor
+    · rintro ⟨ha,hpos,p,hp,hpa,hpd⟩
+      exact ⟨ha,hpos,p,(wheel10_prime_dvd hp).1,hpa,hpd⟩
+    · rintro ⟨ha,hpos,p,hp,hpa,hpd⟩
+      have haD := prefix_elem_le b (210+r) 10 a ha
+      exact ⟨ha,hpos,p,wheel10_covers hp (hpa.trans haD),hpa,hpd⟩
   unfold wheel10PrefixRat finiteProperPrefix
+  rw [hset]
   push_cast
-  congr 1
-  ext a
-  simp only [Finset.mem_filter]
-  constructor
-  · rintro ⟨ha,hpos,p,hp,hpa,hpd⟩
-    exact ⟨ha,hpos,p,(wheel10_prime_dvd hp).1,hpa,hpd⟩
-  · rintro ⟨ha,hpos,p,hp,hpa,hpd⟩
-    have haD := prefix_elem_le b (210+r) 10 a ha
-    exact ⟨ha,hpos,p,wheel10_covers hp (hpa.trans haD),hpa,hpd⟩
 
 def wheel10Tariff (b : Bool) (r : ℕ) : ℚ :=
   wheel10PrefixRat b r + ∑ p ∈ wheel10Primes, 1/(wheel10Cut b r p:ℚ)
@@ -2177,7 +2181,7 @@ theorem wheel10_row_bound (b : Bool) {n : ℕ} (hn : 10<n)
   let r : Fin 210 := ⟨n%210,Nat.mod_lt _ (by decide)⟩
   let n' := 210+r.val
   let L := wheel10Cut b r.val p
-  have hmod : n ≡ n' [MOD 210] := by simp [Nat.ModEq,n',r,Nat.add_mod]
+  have hmod : n ≡ n' [MOD 210] := by simp [Nat.ModEq,n',r]
   have hM : ∀ q : ℕ, q.Prime → q≤10 → q∣210 :=
     fun q hq hqd => (wheel10_prime_dvd (wheel10_covers hq hqd)).2
   obtain ⟨hprime,hpM⟩ := wheel10_prime_dvd hp
@@ -2189,11 +2193,11 @@ theorem wheel10_row_bound (b : Bool) {n : ℕ} (hn : 10<n)
   obtain ⟨hL,hcert⟩ := hcert
   change _ ≤ (1/(L:ℚ):ℝ)
   by_cases hz : L=0
-  · rw [if_pos hz] at hcert
+  · rw [ite_eq_left hz] at hcert
     rw [lateOwner_eq_empty_of_rep_spent b n n' 10 210 p hn
       (by dsimp [n']; omega) hprime hpM hM hmod hcert]
     simp [hz]
-  · rw [if_neg hz] at hcert
+  · rw [ite_eq_right hz] at hcert
     have hbound := lateOwner_weight_le_wheel_rep b n n' 10 210 p L hn
       (by dsimp [n']; omega) hprime hpM (by omega)
       (by dsimp [n']; omega) hM hmod (by
@@ -2207,7 +2211,7 @@ theorem wheel10_row_bound (b : Bool) {n : ℕ} (hn : 10<n)
 210-periodic function of the endpoint after the first ten values. -/
 theorem wheel10_actual_bound (b : Bool) {n : ℕ} (hn : 10<n) :
     ownerPart n wheel10Primes (translates b n) ≤ (wheel10Tariff b (n%210):ℝ) := by
-  have hmod : n ≡ 210+n%210 [MOD 210] := by simp [Nat.ModEq,Nat.add_mod]
+  have hmod : n ≡ 210+n%210 [MOD 210] := by simp [Nat.ModEq]
   have hM : ∀ q : ℕ, q.Prime → q≤10 → q∣210 :=
     fun q hq hqd => (wheel10_prime_dvd (wheel10_covers hq hqd)).2
   have hpref : truncatedProperSum b n 10 = (wheel10PrefixRat b (n%210):ℝ) := by
@@ -2220,7 +2224,7 @@ theorem wheel10_actual_bound (b : Bool) {n : ℕ} (hn : 10<n) :
     _ ≤ (wheel10PrefixRat b (n%210):ℝ) +
         ∑ p ∈ wheel10Primes,(1/(wheel10Cut b (n%210) p:ℚ):ℝ) := by
       rw [hpref]
-      exact add_le_add_left (Finset.sum_le_sum (wheel10_row_bound b hn)) _
+      exact add_le_add (le_refl _) (Finset.sum_le_sum (wheel10_row_bound b hn))
     _ = (wheel10Tariff b (n%210):ℝ) := by
       unfold wheel10Tariff
       push_cast
