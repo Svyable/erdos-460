@@ -2161,17 +2161,23 @@ theorem wheelPrefixRat_cast (b : Bool) (n D : ℕ) (S : Finset ℕ)
   have hset : (greedyPrefix b n D).filter (fun a => 0<a ∧
       ∃ p∈S, p≤a ∧ p∣n-a) =
       (greedyPrefix b n D).filter (fun a => 0<a ∧ Proper n a) := by
-    ext a
-    simp only [Finset.mem_filter, Proper]
+    apply Finset.ext
+    intro a
     constructor
-    · rintro ⟨ha,hpos,p,hp,hpa,hpd⟩
-      exact ⟨ha,hpos,p,hS p hp,hpa,hpd⟩
-    · rintro ⟨ha,hpos,p,hp,hpa,hpd⟩
-      have haD := prefix_elem_le b n D a ha
-      exact ⟨ha,hpos,p,hcovers p hp (hpa.trans haD),hpa,hpd⟩
+    · intro ha
+      obtain ⟨hpre,hpos,p,hp,hpa,hpd⟩ := Finset.mem_filter.mp ha
+      apply Finset.mem_filter.mpr
+      refine ⟨hpre,hpos,?_⟩
+      exact ⟨p,hS p hp,hpa,hpd⟩
+    · intro ha
+      obtain ⟨hpre,hpos,hproper⟩ := Finset.mem_filter.mp ha
+      obtain ⟨p,hp,hpa,hpd⟩ := hproper
+      have haD := prefix_elem_le b n D a hpre
+      exact Finset.mem_filter.mpr ⟨hpre,hpos,p,hcovers p hp (hpa.trans haD),hpa,hpd⟩
   unfold wheelPrefixRat finiteProperPrefix
   rw [hset]
   push_cast
+  rfl
 
 def wheel10PrefixRat (b : Bool) (r : ℕ) : ℚ :=
   wheelPrefixRat b (210+r) 10 wheel10Primes
