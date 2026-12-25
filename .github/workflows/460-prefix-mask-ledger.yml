@@ -39,3 +39,5 @@ jobs:
         run: |
           python3 prefix-mask-check.py
           python3 -O prefix-mask-check.py
+          python3 wheel-hole-check.py
+          python3 -O wheel-hole-check.py
