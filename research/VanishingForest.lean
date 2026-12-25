@@ -166,7 +166,7 @@ private theorem shell_bound :
       push_cast
       rw [Real.log_pow,pow_succ]
       field_simp
-      <;> ring
+      ring
 
 /-- Every pairwise coprime set has uniformly vanishing bill as the minimum
 bit contribution L increases. The endpoint is arbitrary. -/
