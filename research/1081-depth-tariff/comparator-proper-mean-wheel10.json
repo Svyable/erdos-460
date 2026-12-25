@@ -4,13 +4,6 @@
   "theorem_names": [
     "FCProperMeanWheel10Certificate.actual_average_wheel10_strict"
   ],
-  "definition_names": [
-    "FCReference.Erdos460.greedyPrefix",
-    "FCReference.Erdos460.selected",
-    "FCReference.Erdos460.Proper",
-    "FCReference.Erdos460.properSum",
-    "FCProperMeanWheel10Certificate.average"
-  ],
   "permitted_axioms": [
     "propext",
     "Classical.choice",
