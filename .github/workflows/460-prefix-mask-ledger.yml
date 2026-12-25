@@ -1,0 +1,56 @@
+name: Prefix conditioned proper charging
+on:
+  push:
+    branches: ['research/460-prefix-mask-ledger']
+  pull_request:
+    paths: ['research/1081-depth-tariff/PrefixMask.lean']
+permissions:
+  contents: read
+jobs:
+  certify:
+    runs-on: ubuntu-latest
+    timeout-minutes: 45
+    defaults:
+      run:
+        working-directory: research/1081-depth-tariff/
+        shell: bash
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          ref: ${{ github.event.pull_request.head.sha || github.sha }}
+          persist-credentials: false
+      - name: Pin and install
+        run: |
+          test "$(git rev-parse HEAD)" = "${{ github.event.pull_request.head.sha || github.sha }}"
+          curl -fsSL https://raw.githubusercontent.com/leanprover/elan/master/elan-init.sh | sh -s -- -y --default-toolchain none
+          echo "$HOME/.elan/bin" >> "$GITHUB_PATH"
+      - name: Build, replay, audit
+        run: |
+          set -euo pipefail
+          lake exe cache get
+          lake build PrefixMask
+          lake env lean -DwarningAsError=true PrefixMask.lean | tee audit-mask.log
+          lake env leanchecker --verbose PrefixMask
+          python3 - <<'PY'
+          import re
+          source = open("PrefixMask.lean").read()
+          log = open("audit-mask.log").read()
+          names = re.findall(r"^#print axioms ([^\s]+)",source,re.M)
+          if len(names) != 66 or len(set(names)) != len(names):
+              raise SystemExit("incorrect audit cardinality")
+          for name in names:
+              hit = re.search(r"'"+re.escape(name)+r"' depends on axioms:\s*\[([^\]]*)\]",log)
+              no = ("'"+name+"' does not depend on any axioms") in log
+              if not hit and not no:
+                  raise SystemExit("missing audit "+name)
+              if hit and not {a.strip() for a in hit[1].split(",")} <= {"propext","Classical.choice","Quot.sound"}:
+                  raise SystemExit("bad axioms "+name)
+          print("ALL NAMED AXIOMS PASS",len(names))
+          PY
+          ! grep -nE '\b(sorry|admit|native_decide|axiom)\b' PrefixMask.lean
+      - name: Exact rational masks and mutation
+        run: |
+          python3 prefix-mask-check.py
+          python3 -O prefix-mask-check.py
+          python3 wheel-hole-check.py
+          python3 -O wheel-hole-check.py
