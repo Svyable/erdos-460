@@ -1,0 +1,101 @@
+version: "v0.4"
+project:
+  name: "Erdős 460: existence and strict bounds for the actual proper-only Cesàro mean"
+  description: >-
+    For both initial conventions of the literal Formal Conjectures greedy scan,
+    the proper-only reciprocal subsum has a finite real Cesàro limit. The limit
+    is strictly below 477/500 with zero initially selected and strictly below
+    1269/1000 when the zero test is omitted. This is an upper bound on the
+    actual mean, not an evaluation of the limit or a pointwise divergence result.
+  authors: ["Sven Hardy Benson"]
+  responsible_maintainers: ["Sven Hardy Benson"]
+  license: "MIT"
+repository:
+  role: "substantive-development"
+classification:
+  arxiv: ["math.NT"]
+  msc2020: ["11N25", "11N36", "11A05", "68V15"]
+sources:
+  - title: "Erdős Problem 460"
+    id: "https://www.erdosproblems.com/460"
+    type: "web post"
+    relationship: "background"
+    contributors:
+      - name: "Paul Erdős"
+        role: "problem proposer"
+      - name: "Thomas Bloom"
+        role: "database editor"
+    note: "Proper-only part (ii) and its Erdős–Graham variant; neither (i) nor (iii) is resolved here."
+  - title: "Formal Conjectures, Erdős Problem 460"
+    authors: ["The Formal Conjectures Authors"]
+    id: "https://github.com/google-deepmind/formal-conjectures/blob/a84bc00d47c5d147f24ff94f59c32c1509ceb188/FormalConjectures/ErdosProblems/460.lean"
+    type: "formalization"
+    relationship: "adapts"
+    license: "Apache-2.0"
+    note: "The greedyPrefix, selected, Proper, and properSum definitions are copied verbatim into FCReference.Erdos460, retaining the source notice. Project-owned material is MIT as declared by the root LICENSE; the inherited FC definitions remain Apache-2.0, with the original notice and LICENSES/Apache-2.0.txt retained."
+  - title: "An Average-Order Theorem for a Shifted Pairwise-Coprime Extremal Problem"
+    authors: ["Eric Li"]
+    id: "arXiv:2606.17955"
+    type: "article"
+    relationship: "background"
+    note: "Earlier average-order work for Erdős 1210; not claimed to prove the actual greedy limit or the strict constants in this submission."
+  - title: "Erdős 460 discussion"
+    id: "https://www.erdosproblems.com/forum/thread/460"
+    type: "web post"
+    relationship: "background"
+    note: "Credit Przemysław Chojecki and xiao-qiu-qiu for related greedy reciprocal-sum work, including the zero-liminf/oscillation direction. No first-proof claim about part (ii)."
+  - title: "Prefix-spent masks and exact greedy charging"
+    authors: ["Sven Hardy Benson"]
+    id: "https://github.com/Svyable/erdos-460/tree/7112c0c5f31ebe1ac15c436127f47d49aa944cb3/research/1081-depth-tariff"
+    type: "formalization"
+    relationship: "adapts"
+    note: "Exact source theorem FCReference.Erdos460.actualProperMean_wheel10_strict. This submission adapts the same author's prior Lean source presentation, retaining the full source dependency graph and Mathlib pin."
+related_formalizations:
+  - id: "https://palomar-registry.org/entry?id=PALOMAR-2026-12-24-000019&version=1"
+    relationship: "builds-on"
+    note: "Predecessor bounded-proper-mean result (42/84); registered snapshot unchanged. This package states the stronger actual mean result, not a new part-(ii) resolution."
+status:
+  scope: >-
+    A single theorem for both Boolean conventions. Finite-offset greedy prefix
+    functions are eventually periodic. Uniform tails and exact limiting-owner
+    replacement justify a 210-periodic four-owner certificate and strict
+    rational bounds for the full Cesàro mean. No exact mean value, larger-wheel
+    candidate bound, zero-liminf claim, or divergence result for (i)/(iii).
+    The source was certified at 7112c0c5f31ebe1ac15c436127f47d49aa944cb3
+    (CI 51731096174/job 159920074916, 66 standard-only audits).
+    The challenge has an intentional placeholder; the solution is a direct
+    invocation of the certified theorem. The submission wrapper has a separate
+    exact-head Comparator gate.
+  main_results:
+    - declaration: "FCProperMeanWheel10Certificate.actual_average_wheel10_strict"
+      file: "Wheel10MeanSolution.lean"
+      comparator_config: "comparator-proper-mean-wheel10.json"
+      sorry_count: 0
+      axioms: ["propext", "Classical.choice", "Quot.sound"]
+  sorry_count: 0
+  sorry_in_definitions: 0
+  axioms: ["propext", "Classical.choice", "Quot.sound"]
+automation:
+  methods:
+    - method: "agent"
+      models: ["ChatGPT"]
+      framework: "AI-assisted Lean proof development and certificate packaging"
+review:
+  status: "self-assessed; source proof CI green; submission-level Comparator is a separate gate"
+  reviewers: ["none"]
+  notes: "Novelty of actual mean existence and the strict bounds remains provisional pending specialist literature and human review."
+fidelity:
+  divergences: >-
+    Exact finite scan, forced insertion of one, stopping strictly below n,
+    and proper criterion p prime, p <= a, p divides n-a. Bool true denotes
+    initial zero selected; Bool false denotes the Erdős–Graham variant.
+    The average uses n in Finset.Icc 1 N divided by N. The source theorem
+    and challenge use verbatim copies of these definitions; Challenge imports only Mathlib; strict inequality is not relaxed.
+alignment:
+  namespace: "FCProperMeanWheel10Certificate"
+  statements:
+    - source: "Actual proper-only Cesàro mean, both conventions (candidate research extension of Erdős 460)"
+      lean: "FCProperMeanWheel10Certificate.actual_average_wheel10_strict"
+      module: "Wheel10MeanChallenge"
+      status: "proved"
+      note: "Solution imports only the certified source dependency path; Comparator checks the exact endpoint and definitions."

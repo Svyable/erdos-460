@@ -1,0 +1,110 @@
+name: Strict actual proper mean submission Comparator
+on:
+  push:
+    branches: ['palomar/actual-proper-mean-wheel10']
+  workflow_dispatch:
+permissions:
+  contents: read
+jobs:
+  verify:
+    runs-on: ubuntu-latest
+    timeout-minutes: 60
+    defaults:
+      run:
+        working-directory: research/1081-depth-tariff
+        shell: bash
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          persist-credentials: false
+      - name: Pin and install
+        run: |
+          set -euxo pipefail
+          test "$(git rev-parse HEAD)" = "$GITHUB_SHA"
+          test "$(git hash-object PrefixMask.lean)" = "dd509f3551833b282ec079661c1473cd603abb08"
+          test "$(git hash-object FC460Reference.lean)" = "2acf15b9d4f917be48f0cf2ccc9e99fc26471426"
+          test "$(git hash-object lake-manifest.json)" = "dd5fdd9e287d67c252af311f753fadd2e2ce45af"
+          while read -r blob path; do
+            test "$(git hash-object "$GITHUB_WORKSPACE/$path")" = "$blob"
+          done < "$GITHUB_WORKSPACE/SOURCE-PIN.tsv"
+          echo "All 25 proof-source modules and source support hashes PASS"
+          curl -fsSL https://raw.githubusercontent.com/leanprover/elan/master/elan-init.sh | sh -s -- -y --default-toolchain none
+          echo "$HOME/.elan/bin" >> "$GITHUB_PATH"
+      - name: Exact head build and kernel audit
+        run: |
+          set -euxo pipefail
+          lake exe cache get
+          lake build Wheel10MeanChallenge Wheel10MeanSolution
+          lake env lean -DwarningAsError=true Wheel10MeanSolution.lean | tee wheel10-mean-audit.log
+          lake env leanchecker --verbose Wheel10MeanSolution
+          python3 - <<'PY'
+          import re
+          text = open("wheel10-mean-audit.log").read()
+          rows = re.findall(r"'FCProperMeanWheel10Certificate\.actual_average_wheel10_strict' depends on axioms: \[([^\]]*)\]", text)
+          if len(rows) != 1 or not {x.strip() for x in rows[0].split(",")} <= {"propext","Classical.choice","Quot.sound"}:
+              raise SystemExit("invalid or missing scoped audit")
+          print("Strict actual mean audit PASS", rows)
+          PY
+          ! grep -nE '\b(sorry|admit|native_decide|axiom)\b' Wheel10MeanSolution.lean
+      - name: Exact rational source controls
+        run: |
+          python3 prefix-mask-check.py
+          python3 -O prefix-mask-check.py
+          python3 wheel-hole-check.py
+          python3 -O wheel-hole-check.py
+      - name: Independent Comparator
+        run: |
+          set -euxo pipefail
+          prefix=$(lean --print-prefix)
+          sudo apt-get update
+          sudo apt-get install -y bubblewrap
+          python3 - "$prefix" <<'PY'
+          import json,sys
+          cfg=json.load(open("comparator-proper-mean-wheel10.json"))
+          cfg.pop("enable_nanoda",None)
+          cfg["external_kernels"]={"nanoda":[sys.argv[1]+"/bin/nanoda_bin"],"con-ron":[sys.argv[1]+"/bin/con-ron"]}
+          json.dump(cfg,open("/tmp/comparator-proper-mean-wheel10.json","w"))
+          PY
+          lake comparator --paranoid --config /tmp/comparator-proper-mean-wheel10.json
+      - name: Repository-wide Palomar surface preflight
+        run: |
+          set -euo pipefail
+          cd "$GITHUB_WORKSPACE"
+          python3 - <<'PY'
+          import pathlib,subprocess
+          names = subprocess.check_output(["git","ls-files","-z"]).decode().split(chr(0))
+          errors = []
+          files = [pathlib.Path(n) for n in names if n.endswith(".lean")]
+          if len(files) != 27:
+              errors.append("Expected exactly 27 Lean files, found "+str(len(files)))
+          for p in files:
+              if p.is_symlink():
+                  errors.append(str(p)+": symbolic link")
+                  continue
+              t=p.read_text()
+              if len(t.splitlines())>10000:
+                  errors.append(str(p)+": exceeds 10000 lines")
+              if p.name != "lakefile.lean" and not any(line.strip()=="module" for line in t.splitlines()):
+                  errors.append(str(p)+": missing module header")
+          c=pathlib.Path("research/1081-depth-tariff/Wheel10MeanChallenge.lean").read_text()
+          imports=[line.split("import ",1)[1].strip() for line in c.splitlines()
+                   if line.startswith(("import ","public import "))]
+          if imports!=["Mathlib"] or len(c.splitlines())>1000 or len(c.encode())>102400:
+              errors.append("Challenge import/size surface does not pass")
+          print("Scanned Lean files:",len(files))
+          if errors:
+              print(*errors,sep=chr(10))
+              raise SystemExit("Repository source-surface preflight failure")
+          print("Repository source-surface preflight PASS")
+          PY
+
+  official-preflight:
+    uses: PalomarRegistry/PalomarSubmission/.github/workflows/submission.yml@063828e4d5a13cb3a5f7a5f853b3c320e2d980dc
+    with:
+      repository: ${{ github.repository }}
+      commit: ${{ github.sha }}
+      pipeline_commit: 063828e4d5a13cb3a5f7a5f853b3c320e2d980dc
+      request_id: meanwheel001
+      mode: full
+      execution_profile: palomar-standard-v1
+      options: '{"project_path":"research/1081-depth-tariff","comparator_config_path":"research/1081-depth-tariff/comparator-proper-mean-wheel10.json","formalization_metadata_path":"research/1081-depth-tariff/formalization.yaml","authorization_relationship":"I have approval from a responsible author or maintainer","authorization_evidence":"Maintainer-directed preflight only; no registry submission or registration."}'
