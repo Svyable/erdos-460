@@ -1002,3 +1002,68 @@ end FCReference.Erdos460
 #print axioms Erdos460.PrefixMask.unanchored_proper_prefix_le_ledger_sub_quarter
 #print axioms FCReference.Erdos460.eventual_actualProperMean_unanchored_le_165
 #print axioms FCReference.Erdos460.actualProperMean_unanchored_limit_le_165
+
+
+namespace FCReference.Erdos460
+
+/-- Exact finite-period mean of the actual proper prefix. Unlike the
+charging majorant, this quantity is computed using the actual scan. -/
+def periodProperMean (b : Bool) (D : ℕ) : ℝ :=
+  (∑ i ∈ Finset.range D.factorial, truncatedProperSum b (D+i+1) D) /
+    (D.factorial:ℝ)
+
+theorem truncatedProperMean_tendsto_period (b : Bool) (D : ℕ) :
+    Tendsto (truncatedProperMean b D) atTop (𝓝 (periodProperMean b D)) := by
+  have hμ := rangeMean_tendsto_periodAverage
+    (fun n => truncatedProperSum b (n+1) D) D D.factorial (Nat.factorial_pos _)
+    (by
+      intro n hn
+      have h : D < n+1 := by omega
+      have h' : D < n+1+D.factorial := by omega
+      rw [show n+D.factorial+1=n+1+D.factorial by omega,
+        ←finiteProperPrefix_eq_truncated b h',←finiteProperPrefix_eq_truncated b h,
+        finiteProperPrefix_factorial_period b h])
+  have heq : truncatedProperMean b D =
+      fun N : ℕ => (∑ n ∈ Finset.range N, truncatedProperSum b (n+1) D)/(N:ℝ) := by
+    funext N
+    unfold truncatedProperMean
+    have hs : Finset.Icc 1 N = Finset.Ico 1 (N+1) := by
+      ext n
+      simp only [Finset.mem_Icc,Finset.mem_Ico]
+      omega
+    rw [hs,Finset.sum_Ico_eq_sum_range]
+    simp [Nat.add_comm]
+  rw [heq]
+  exact hμ
+
+/-- Two-sided certificate on the actual limiting mean: a finite prefix
+is a lower bound, and adding the uniform tail tariff is an upper bound.
+The two cutoffs can be chosen independently. -/
+theorem actualProperMean_period_enclosure (b : Bool) (D J : ℕ) {μ : ℝ}
+    (hμ : Tendsto (actualProperMean b) atTop (𝓝 μ)) :
+    periodProperMean b D ≤ μ ∧
+      μ ≤ periodProperMean b D +
+        ((2+2*_root_.Erdos460.CutoffOptimizer.roughBandConstant*((J:ℝ)+2))*(1/2:ℝ)^J) +
+        (bandBase (J+1):ℝ)/((D:ℝ)+1) := by
+  have hp := truncatedProperMean_tendsto_period b D
+  constructor
+  · have hneg : ∀ᶠ N : ℕ in atTop,
+        truncatedProperMean b D N - actualProperMean b N ≤ 0 := Eventually.of_forall fun N => by
+      have hn : 0 ≤ actualProperMean b N - truncatedProperMean b D N := by
+        rw [actualProperMean_sub_truncated]
+        exact div_nonneg (Finset.sum_nonneg (fun n _ => by
+          unfold _root_.Erdos460.weight
+          positivity)) (by positivity)
+      linarith only [hn]
+    have h := le_of_tendsto (hp.sub hμ) hneg
+    linarith only [h]
+  · have h := le_of_tendsto (hμ.sub hp) (by
+      filter_upwards [eventually_ge_atTop (4:ℕ)] with N hN
+      have h' := actualProperMean_dist_truncated b D J N hN
+      rw [Real.dist_eq] at h'
+      exact (le_abs_self _).trans h')
+    linarith only [h]
+
+end FCReference.Erdos460
+#print axioms FCReference.Erdos460.truncatedProperMean_tendsto_period
+#print axioms FCReference.Erdos460.actualProperMean_period_enclosure
