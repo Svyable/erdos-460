@@ -632,6 +632,158 @@ theorem close_of_forest
     linarith only [w,bound]
   exact ⟨yes,ProblemSpec.full_yes_of_rough_yes b yes⟩
 
+
+/-- Each edge pays only for its own quotient range. A prime p receives
+floor(log₂ p) bits out of the parent's H-bit divisor budget. -/
+def LocalLink (n H : ℕ) (U : Finset ℕ) (m : ℕ) : Prop :=
+  ∃ t ∈ insert n U, m < t ∧ ∃ p J : ℕ, p.Prime ∧ p ∣ m ∧ p ∣ t ∧
+    (n-m)/p ≤ 2^J ∧ 2 * max 1 (n-t) * H * (J+1) ≤ Nat.log 2 p * p
+
+theorem local_row {n t H : ℕ} (ht : 0 < t) (tn : t ≤ n) (height : t ≤ 2^H)
+    (h : 0 < H) (S : Finset ℕ) (P : ℕ → ℕ)
+    (ok : ∀ m ∈ S, m < t ∧ (P m).Prime ∧ P m ∣ m ∧ P m ∣ t ∧
+      ∃ J : ℕ, (n-m)/P m ≤ 2^J ∧
+        2 * max 1 (n-t) * H * (J+1) ≤ Nat.log 2 (P m) * P m) :
+    2 * weight n S ≤ 1 / ((max 1 (n-t) : ℕ) : ℝ) := by
+  let B := max 1 (n-t)
+  have bp : 0 < B := by unfold B; omega
+  have pr : ∀ p ∈ S.image P, p.Prime ∧ p ∣ t := by
+    intro p a
+    obtain ⟨m,b,rfl⟩ := mem_image.mp a
+    exact ⟨(ok m b).2.1,(ok m b).2.2.2.1⟩
+  have bits : ∑ p ∈ S.image P, Nat.log 2 p ≤ H := by
+    have dvd : (∏ p ∈ S.image P, p) ∣ t :=
+      prod_primes_dvd _ (fun p a => (pr p a).1.prime) (fun p a => (pr p a).2)
+    apply (Nat.pow_le_pow_iff_right (by decide : 1 < 2)).mp
+    rw [← prod_pow_eq_pow_sum]
+    calc
+      _ ≤ ∏ p ∈ S.image P, p := prod_le_prod (fun p a => Nat.pow_log_le_self 2 (pr p a).1.ne_zero)
+      _ ≤ t := Nat.le_of_dvd ht dvd
+      _ ≤ 2^H := height
+  have bound : 2 * (B:ℝ) * H * weight n S ≤ H := by
+    have maps : ∀ m ∈ S, P m ∈ S.image P := fun _ a => mem_image_of_mem P a
+    unfold weight
+    rw [← sum_fiberwise_of_maps_to maps, mul_sum]
+    apply le_trans _ (Nat.cast_le.mpr bits : ((∑ p ∈ S.image P, Nat.log 2 p : ℕ) : ℝ) ≤ H)
+    rw [Nat.cast_sum]
+    apply sum_le_sum
+    intro p a
+    have hp := (pr p a).1.pos
+    let F := S.filter fun m => P m = p
+    have ne : F.Nonempty := by
+      obtain ⟨m,b,e⟩ := mem_image.mp a
+      exact ⟨m,mem_filter.mpr ⟨b,e⟩⟩
+    obtain ⟨x,hx,big⟩ := exists_max_image F (fun m => (n-m)/p) ne
+    obtain ⟨sx,ex⟩ := mem_filter.mp hx
+    obtain ⟨J,j,cost⟩ := (ok x sx).2.2.2.2
+    rw [ex] at j cost
+    have bill : weight n F ≤ ((J:ℝ)+1)/p := by
+      apply progression_cost hp
+      intro m b
+      obtain ⟨s,e⟩ := mem_filter.mp b
+      obtain ⟨lt,_,d,u,_⟩ := ok m s
+      rw [e] at d u
+      have := Nat.le_of_dvd (Nat.sub_pos_of_lt lt) (Nat.dvd_sub u d)
+      exact ⟨by omega,d,by omega,(big m b).trans j⟩
+    apply le_trans (mul_le_mul_of_nonneg_left bill (by positivity : (0:ℝ) ≤ 2 * B * H))
+    rw [← mul_div_assoc, div_le_iff₀ (by positivity : (0:ℝ) < p)]
+    unfold B
+    exact_mod_cast cost
+  change 2 * weight n S ≤ 1 / (B:ℝ)
+  rw [le_div_iff₀ (by positivity : (0:ℝ) < B)]
+  apply le_of_mul_le_mul_right _ (by positivity : (0:ℝ) < H)
+  linarith only [bound]
+
+theorem local_cost {n H : ℕ} (hn : 0 < n) (h : 0 < H) (height : n ≤ 2^H)
+    {A S : Finset ℕ} (valid : A ⊆ Ico 1 n)
+    (ok : ∀ m ∈ S, LocalLink n H A m) :
+    2 * weight n S ≤ 1 + weight n A := by
+  classical
+  have ex : ∀ m ∈ S, ∃ t p : ℕ, t ∈ insert n A ∧ m < t ∧
+      p.Prime ∧ p ∣ m ∧ p ∣ t ∧ ∃ J : ℕ, (n-m)/p ≤ 2^J ∧
+        2 * max 1 (n-t) * H * (J+1) ≤ Nat.log 2 p * p := by
+    intro m a
+    obtain ⟨t,b,l,p,J,c,d,e,f,g⟩ := ok m a
+    exact ⟨t,p,b,l,c,d,e,J,f,g⟩
+  choose! T P spec using ex
+  have maps : ∀ m ∈ S, T m ∈ insert n A := fun m a => (spec m a).1
+  calc
+    _ ≤ ∑ t ∈ insert n A, 1 / ((max 1 (n-t) : ℕ) : ℝ) := by
+      unfold weight
+      rw [← sum_fiberwise_of_maps_to maps, mul_sum]
+      apply sum_le_sum
+      intro t a
+      have sz : 0 < t ∧ t ≤ n := by
+        rcases mem_insert.mp a with e|u
+        · omega
+        · have := mem_Ico.mp (valid u)
+          omega
+      apply local_row sz.1 sz.2 (sz.2.trans height) h _ P
+      intro m b
+      obtain ⟨u,e⟩ := mem_filter.mp b
+      rw [← e]
+      exact (spec m u).2
+    _ = _ := by
+      have ne : n ∉ A := fun a => (lt_irrefl n) (mem_Ico.mp (valid a)).2
+      rw [sum_insert ne, Nat.sub_self, max_eq_left (by decide : 0 ≤ 1), Nat.cast_one, div_one]
+      congr 1
+      unfold weight
+      apply sum_congr rfl
+      intro t a
+      have := (mem_Ico.mp (valid a)).2
+      rw [max_eq_right (by omega : 1 ≤ n-t)]
+
+theorem local_forest_bound {n H : ℕ} (hn : 0 < n) (h : 0 < H) (height : n ≤ 2^H)
+    {U roots : Finset ℕ} (valid : U ⊆ Ico 1 n)
+    (ok : ∀ m ∈ U, m ∈ roots ∨ LocalLink n H U m) :
+    weight n U ≤ 2 * weight n roots + 1 := by
+  have links : 2 * weight n (U \ roots) ≤ 1 + weight n U := by
+    have sh : ∀ m ∈ U \ roots, LocalLink n H U m := by
+      intro m a
+      obtain ⟨u,v⟩ := mem_sdiff.mp a
+      exact (ok m u).resolve_left v
+    exact local_cost hn h height valid sh
+  have sub : weight n (U ∩ roots) ≤ weight n roots := by
+    apply sum_le_sum_of_subset_of_nonneg inter_subset_right
+    intros; positivity
+  have eq : weight n (U \ roots) + weight n (U ∩ roots) = weight n U := by
+    unfold weight
+    have diff : U \ roots = U \ (U ∩ roots) := by ext; simp
+    rw [diff]
+    exact sum_sdiff inter_subset_left
+  linarith only [links,sub,eq]
+
+theorem close_of_local_forest
+    (supply : ∀ C : ℝ, ∃ K : ℕ, ∀ n ≥ K, ∃ H : ℕ, 0 < H ∧ n ≤ 2^H ∧
+      ∃ U : Finset ℕ, U ⊆ Ico 1 n ∧ C < weight n U ∧
+        ∀ m ∈ U, Rough m (n-m) ∨ LocalLink n H U m)
+    (b : Bool) : ProblemSpec.RoughDiverges b ∧ ProblemSpec.FullDiverges b := by
+  classical
+  have yes : ProblemSpec.RoughDiverges b := by
+    intro C
+    obtain ⟨K,hK⟩ := supply (2*C+1)
+    refine ⟨K+1,?_⟩
+    intro n hn A G
+    obtain ⟨H,h,height,U,valid,w,ok⟩ := hK n (by omega)
+    have bound : weight n U ≤ 2 * weight n (roughSet n) + 1 := by
+      apply local_forest_bound (by omega : 0 < n) h height valid
+      intro m a
+      exact (ok m a).imp_left fun r => mem_filter.mpr ⟨valid a,r⟩
+    change C < weight n (roughSet n)
+    linarith only [w,bound]
+  exact ⟨yes,ProblemSpec.full_yes_of_rough_yes b yes⟩
+
+/-- With n=203, the only possible common prime is 101, below 144.
+The parent 202 is rough at distance one and the child is not rough. -/
+example : LocalLink 203 8 {202} 101 ∧ ¬ Shared 2 203 8 {202} 101 := by
+  constructor
+  · exact ⟨202, by simp, by decide, 101, 0, by decide, by decide, by decide,
+      by decide, by decide⟩
+  · rintro ⟨t,ht,_,p,_,d,_,c⟩
+    have := Nat.le_of_dvd (by decide : 0 < 101) d
+    simp only [mem_insert, mem_singleton] at ht
+    rcases ht with rfl|rfl <;> norm_num at c <;> omega
+
 end Erdos460.IntermediateLoss
 #print axioms Erdos460.IntermediateLoss.center_blocks
 #print axioms Erdos460.IntermediateLoss.masked_loss
@@ -653,3 +805,7 @@ end Erdos460.IntermediateLoss
 #print axioms Erdos460.IntermediateLoss.shared_cost
 #print axioms Erdos460.IntermediateLoss.forest_bound
 #print axioms Erdos460.IntermediateLoss.close_of_forest
+#print axioms Erdos460.IntermediateLoss.local_row
+#print axioms Erdos460.IntermediateLoss.local_cost
+#print axioms Erdos460.IntermediateLoss.local_forest_bound
+#print axioms Erdos460.IntermediateLoss.close_of_local_forest
