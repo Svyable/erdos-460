@@ -1532,9 +1532,10 @@ open _root_.Erdos460.PrefixMask
 /-- The owner slice on translates is literally the same sum over
 selected proper offsets with the indicated least prime. -/
 theorem actual_ownerPart_eq (b : Bool) (n : ℕ) (S : Finset ℕ) :
-    ownerPart n S (translates b n) =
-      ∑ a ∈ ((selected b n).filter (Proper n)).filter (fun a => (n-a).minFac ∈ S),
-        1/(a:ℝ) := by
+    ownerPart n S (translates b n) = (by
+      classical
+      exact ∑ a ∈ ((selected b n).filter (Proper n)).filter
+        (fun a => (n-a).minFac ∈ S), 1/(a:ℝ)) := by
   classical
   let Q := ((selected b n).filter (Proper n)).filter (fun a => (n-a).minFac ∈ S)
   have hset : ((translates b n \ _root_.Erdos460.roughSet n).filter
