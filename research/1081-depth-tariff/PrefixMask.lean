@@ -2146,30 +2146,41 @@ theorem wheel10_finite_certificate :
             (q<p ∨ ∃ c∈greedyPrefix b n 10, q∣n-c)) from h
   decide +kernel
 
-def wheel10PrefixRat (b : Bool) (r : ℕ) : ℚ :=
-  let n := 210+r
-  ∑ a ∈ (greedyPrefix b n 10).filter (fun a => 0<a ∧
-    ∃ p∈wheel10Primes, p≤a ∧ p∣n-a), 1/(a:ℚ)
+/-- Filter the literal finite prefix by a finite prime cover. Keeping D
+symbolic avoids reducing the greedy recursion at a large concrete cutoff
+during the cast proof. -/
+def wheelPrefixRat (b : Bool) (n D : ℕ) (S : Finset ℕ) : ℚ :=
+  ∑ a ∈ (greedyPrefix b n D).filter (fun a => 0<a ∧
+    ∃ p∈S, p≤a ∧ p∣n-a), 1/(a:ℚ)
 
-set_option maxRecDepth 100000 in
-set_option maxHeartbeats 0 in
-theorem wheel10PrefixRat_cast (b : Bool) (r : ℕ) :
-    (wheel10PrefixRat b r:ℝ)=finiteProperPrefix b (210+r) 10 := by
+theorem wheelPrefixRat_cast (b : Bool) (n D : ℕ) (S : Finset ℕ)
+    (hS : ∀ p∈S, p.Prime)
+    (hcovers : ∀ p : ℕ, p.Prime → p≤D → p∈S) :
+    (wheelPrefixRat b n D S:ℝ)=finiteProperPrefix b n D := by
   classical
-  have hset : (greedyPrefix b (210+r) 10).filter (fun a => 0<a ∧
-      ∃ p∈wheel10Primes, p≤a ∧ p∣210+r-a) =
-      (greedyPrefix b (210+r) 10).filter (fun a => 0<a ∧ Proper (210+r) a) := by
+  have hset : (greedyPrefix b n D).filter (fun a => 0<a ∧
+      ∃ p∈S, p≤a ∧ p∣n-a) =
+      (greedyPrefix b n D).filter (fun a => 0<a ∧ Proper n a) := by
     ext a
     simp only [Finset.mem_filter, Proper]
     constructor
     · rintro ⟨ha,hpos,p,hp,hpa,hpd⟩
-      exact ⟨ha,hpos,p,(wheel10_prime_dvd hp).1,hpa,hpd⟩
+      exact ⟨ha,hpos,p,hS p hp,hpa,hpd⟩
     · rintro ⟨ha,hpos,p,hp,hpa,hpd⟩
-      have haD := prefix_elem_le b (210+r) 10 a ha
-      exact ⟨ha,hpos,p,wheel10_covers hp (hpa.trans haD),hpa,hpd⟩
-  unfold wheel10PrefixRat finiteProperPrefix
+      have haD := prefix_elem_le b n D a ha
+      exact ⟨ha,hpos,p,hcovers p hp (hpa.trans haD),hpa,hpd⟩
+  unfold wheelPrefixRat finiteProperPrefix
   rw [hset]
   push_cast
+
+def wheel10PrefixRat (b : Bool) (r : ℕ) : ℚ :=
+  wheelPrefixRat b (210+r) 10 wheel10Primes
+
+theorem wheel10PrefixRat_cast (b : Bool) (r : ℕ) :
+    (wheel10PrefixRat b r:ℝ)=finiteProperPrefix b (210+r) 10 :=
+  wheelPrefixRat_cast b (210+r) 10 wheel10Primes
+    (fun _ hp => (wheel10_prime_dvd hp).1)
+    (fun _ hp h => wheel10_covers hp h)
 
 def wheel10Tariff (b : Bool) (r : ℕ) : ℚ :=
   wheel10PrefixRat b r + ∑ p ∈ wheel10Primes, 1/(wheel10Cut b r p:ℚ)
