@@ -2259,7 +2259,7 @@ end FCReference.Erdos460
 
 namespace FCReference.Erdos460
 open _root_.Erdos460.PrefixMask _root_.Erdos460.CutoffOptimizer
-open Filter ElementaryDyadic SvyableDepthTariff
+open Filter _root_.Erdos460.ElementaryDyadic _root_.SvyableDepthTariff
 open scoped Topology
 noncomputable def wheel10Majorant (b : Bool) (n : ℕ) : ℝ :=
   if 10<n then (wheel10Tariff b (n%210):ℝ)
@@ -2310,6 +2310,7 @@ theorem wheel10Majorant_tendsto (b : Bool) :
   rw [hs] at h
   unfold wheel10AverageRat
   push_cast
+  push_cast at h
   exact h
 
 private theorem sum_range_blocks (f : ℕ → ℚ) (k len : ℕ) :
