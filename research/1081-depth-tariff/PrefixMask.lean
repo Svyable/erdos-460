@@ -936,7 +936,6 @@ theorem unanchored_proper_prefix_le_ledger_sub_quarter (N : ℕ) (hN : 4 ≤ N) 
       C-1/2 + if n%2=0 then 1/2 else 0 := by
     by_cases hn : n%2=0
     · simp [allowed,hn,C]
-      <;> ring
     · have hf : P.filter (fun p => allowed p n) = P.erase 2 := by
         ext p
         simp only [Finset.mem_filter,Finset.mem_erase,allowed,hn,or_false]
