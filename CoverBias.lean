@@ -786,4 +786,556 @@ theorem polynomial_band_packing {n L b m : ℕ} {D : Finset ℕ}
 
 #print axioms earlier_cap
 #print axioms polynomial_band_packing
+
+/-! ## Anchored greedy scan and earlier blockers -/
+
+/-- The invariants needed below. G includes the anchor. -/
+structure Anchored (n : ℕ) (G : Finset ℕ) : Prop where
+  zero : 0 ∈ G
+  bound : ∀ a ∈ G, a < n
+  pair : ∀ a ∈ G, ∀ b ∈ G, a ≠ b → Nat.Coprime (n-a) (n-b)
+  reject : ∀ a < n, a ∉ G → ∃ b ∈ G, b < a ∧ ¬ Nat.Coprime (n-a) (n-b)
+
+/-- Instantiated by FCReference.Erdos460.greedyPrefix true n, including
+its special case for offset one. -/
+theorem anchored_of_scan {n : ℕ} (hn : 0 < n) (g : ℕ → Finset ℕ)
+    (hz : g 0 = {0})
+    (hstep : ∀ t, g (t+1) =
+      if t+1 = 1 ∨ ∀ b ∈ g t, Nat.Coprime (n-(t+1)) (n-b)
+      then insert (t+1) (g t) else g t) :
+    Anchored n (g (n-1)) := by
+  have aux : ∀ t < n, 0 ∈ g t ∧ (∀ a ∈ g t, a ≤ t) ∧
+      (∀ a ∈ g t, ∀ b ∈ g t, a ≠ b → Nat.Coprime (n-a) (n-b)) ∧
+      ∀ a ≤ t, a ∉ g t → ∃ b ∈ g t, b < a ∧ ¬ Nat.Coprime (n-a) (n-b) := by
+    intro t
+    induction t with
+    | zero => simp [hz]
+    | succ t ih =>
+      intro ht
+      obtain ⟨h0,hle,hpair,hr⟩ := ih (by omega)
+      rw [hstep]
+      split
+      · rename_i h
+        have hnew : ∀ b ∈ g t, Nat.Coprime (n-(t+1)) (n-b) := by
+          rcases h with he|hc
+          · intro b hb
+            have := hle b hb
+            rw [he,show b = 0 by omega,Nat.sub_zero]
+            have hn1 : n-1+1 = n := by omega
+            exact hn1 ▸ (show Nat.Coprime (n-1) (n-1+1) by simp)
+          · exact hc
+        refine ⟨mem_insert_of_mem h0,?_,?_,?_⟩
+        · intro a ha
+          rcases mem_insert.mp ha with rfl|ha'
+          · exact le_rfl
+          · exact (hle a ha').trans (by omega)
+        · intro a ha b hb hab
+          rcases mem_insert.mp ha with rfl|ha' <;> rcases mem_insert.mp hb with rfl|hb'
+          · exact (hab rfl).elim
+          · exact hnew _ hb'
+          · exact (hnew _ ha').symm
+          · exact hpair _ ha' _ hb' hab
+        · intro a ha hna
+          rw [mem_insert,not_or] at hna
+          obtain ⟨b,hb,hab,hc⟩ := hr a (by omega) hna.2
+          exact ⟨b,mem_insert_of_mem hb,hab,hc⟩
+      · rename_i h
+        refine ⟨h0,fun a ha => (hle a ha).trans (by omega),hpair,?_⟩
+        intro a ha hn'
+        by_cases he : a = t+1
+        · subst a
+          push Not at h
+          obtain ⟨_,b,hb,hc⟩ := h
+          exact ⟨b,hb,Nat.lt_succ_of_le (hle b hb),hc⟩
+        exact hr a (by omega) hn'
+  obtain ⟨h0,hle,hpair,hr⟩ := aux (n-1) (by omega)
+  exact ⟨h0,fun a ha => (hle a ha).trans_lt (by omega),hpair,
+    fun a ha => hr a (by omega)⟩
+
+/-- Small-sieve survivors that share a factor with the anchor. -/
+def anchoredHits (n j : ℕ) :=
+  (survivors n j).filter fun a => ¬ Nat.Coprime (n-a) n
+
+theorem anchor_cost {n j B : ℕ} (hn : 2^(j+1) ≤ n) (hb : n ≤ 2^B) :
+    9*j*(anchoredHits n j).card ≤ 20*B*cells j := by
+  let P := available n j {0}
+  have hsub : anchoredHits n j ⊆ P.biUnion (strikes n j) := by
+    intro a ha
+    obtain ⟨hs,hbad⟩ := mem_filter.mp ha
+    obtain ⟨hab,hfree⟩ := mem_filter.mp hs
+    have hu := (mem_Ico.mp hab).2
+    have hl := (mem_Ico.mp hab).1
+    obtain ⟨p,hp,hdiv⟩ := Nat.exists_prime_and_dvd hbad
+    have hpa := hdiv.trans (Nat.gcd_dvd_left _ _)
+    have hpn := hdiv.trans (Nat.gcd_dvd_right _ _)
+    have hd : p ∣ a := by
+      rw [show a = n-(n-a) by omega]
+      exact Nat.dvd_sub hpn hpa
+    have hle := Nat.le_of_dvd (lt_of_lt_of_le (by positivity) hl) hd
+    have hc : 2^(9*j) < p^20 := lt_of_not_ge fun h => hfree ⟨p,hp,h,hpa⟩
+    exact mem_biUnion.mpr ⟨p,mem_filter.mpr ⟨mem_range.mpr (hle.trans_lt hu),
+      hp,hc,0,mem_singleton_self _,by simpa using hpn⟩,mem_filter.mpr ⟨hab,hle,hpa⟩⟩
+  have hc : (anchoredHits n j).card ≤ P.card * cells j := by
+    refine (card_le_card hsub).trans (card_biUnion_le.trans ?_)
+    calc
+      _ ≤ ∑ _p ∈ P, cells j :=
+        sum_le_sum fun p hp => strike_cap hn (mem_filter.mp hp).2.2.1
+      _ = _ := by simp
+  have hcost := factor_budget (D := {1}) (k := j) (P := fun _ => P)
+    (by simp [Set.PairwiseDisjoint, Set.Pairwise])
+    (by
+      intro d hd p hp
+      obtain ⟨_,hpr,hcut,h,hh,hdiv⟩ := mem_filter.mp hp
+      simp only [mem_singleton] at hd hh
+      subst h
+      exact ⟨hpr,by simpa [hd] using hcut,by simpa using hdiv⟩)
+    (lt_of_lt_of_le (by positivity) hn) hb
+  simp only [sum_singleton,one_mul] at hcost
+  exact (Nat.mul_le_mul_left _ hc).trans (by
+    rw [← mul_assoc]
+    exact Nat.mul_le_mul_right _ hcost)
+
+theorem width_quadratic {j : ℕ} (hj : 100 ≤ j) : j*j ≤ 9*width j := by
+  have hsq : ∀ x : ℕ, 4 ≤ x → x*x ≤ 2^x := by
+    intro x hx
+    induction x, hx using Nat.le_induction with
+    | base => decide
+    | succ x hx ih =>
+      rw [pow_succ]
+      nlinarith
+  have hle : j ≤ 3*(9*j/20) := by omega
+  have h := hsq (9*j/20) (by omega)
+  unfold width
+  nlinarith [Nat.mul_le_mul hle hle]
+
+/-- Quantitative elimination of concentrated anchor hits. At a polynomial
+scale the fraction of the X/j benchmark is at most 20*C/j. -/
+theorem polynomial_anchor {n j C : ℕ} (hj : 100 ≤ j) (hn : 2^(j+1) ≤ n)
+    (hC : n ≤ 2^(j*C)) :
+    j*j*(anchoredHits n j).card ≤ 20*C*2^j := by
+  have h := anchor_cost hn hC
+  have hu : 9*(anchoredHits n j).card ≤ 20*C*cells j := by
+    apply Nat.le_of_mul_le_mul_left _ (by omega : 0 < j)
+    linarith only [h]
+  calc
+    _ ≤ 9 * width j * (anchoredHits n j).card :=
+      Nat.mul_le_mul_right _ (width_quadratic hj)
+    _ = 9 * (anchoredHits n j).card * width j := by ring
+    _ ≤ 20*C*cells j*width j := Nat.mul_le_mul_right _ hu
+    _ = _ := by rw [mul_assoc, cells_width]
+
+/-- Actual positive selected offsets responsible for rejected covered
+survivors. The anchor and directly selected candidates are excluded as
+witnesses for their own rejection. -/
+def blockers (n j : ℕ) (G : Finset ℕ) :=
+  G.filter fun b => 0 < b ∧ ∃ a ∈ survivors n j ∩ cover n j,
+    a ∉ G ∧ b < a ∧ ¬ Nat.Coprime (n-a) (n-b)
+
+def direct (n j : ℕ) (G : Finset ℕ) := (survivors n j ∩ cover n j) ∩ G
+
+theorem blockers_lt {n j b : ℕ} {G : Finset ℕ} (hb : b ∈ blockers n j G) :
+    b < 2^(j+1) := by
+  obtain ⟨_,_,a,ha,_,hlt,_⟩ := mem_filter.mp hb
+  exact hlt.trans (mem_Ico.mp (mem_filter.mp (mem_inter.mp ha).1).1).2
+
+theorem outside_direct {n j : ℕ} {G : Finset ℕ} (hg : Anchored n G)
+    (hn : 2^(j+1) ≤ n) :
+    outside n j (insert 0 (blockers n j G)) ⊆ direct n j G := by
+  intro a ha
+  have hac := (mem_sdiff.mp ha).1
+  refine mem_inter.mpr ⟨hac,?_⟩
+  by_contra hna
+  obtain ⟨hs,_,havoid⟩ := outside_witness ha
+  obtain ⟨hab,hfree⟩ := mem_filter.mp hs
+  have han := (mem_Ico.mp hab).2.trans_le hn
+  obtain ⟨b,hb,hlt,hbad⟩ := hg.reject a han hna
+  obtain ⟨p,hp,hd⟩ := Nat.exists_prime_and_dvd hbad
+  have hpa := hd.trans (Nat.gcd_dvd_left _ _)
+  have hpb := hd.trans (Nat.gcd_dvd_right _ _)
+  have hdiff : p ∣ a-b := by
+    rw [show a-b = (n-b)-(n-a) by omega]
+    exact Nat.dvd_sub hpb hpa
+  have hcut : 2^(9*j) < p^20 := lt_of_not_ge fun he => hfree ⟨p,hp,he,hpa⟩
+  have hle := (Nat.le_of_dvd (by omega : 0 < a-b) hdiff).trans (Nat.sub_le a b)
+  apply havoid p hp hcut hle hpa b _ hpb
+  rcases Nat.eq_zero_or_pos b with he|hpos
+  · exact mem_insert.mpr (Or.inl he)
+  · exact mem_insert_of_mem (mem_filter.mpr ⟨hb,hpos,a,hac,hna,hlt,hbad⟩)
+
+/-- A band pays directly or through distinct positive earlier blockers.
+The additive one is the full cost allowance for the anchor. -/
+theorem blocker_cost {n j B : ℕ} {G : Finset ℕ} (hg : Anchored n G)
+    (hj : 4 ≤ j) (hn : 2^(j+1) ≤ n) (hb : n ≤ 2^B)
+    (hs : 2^j ≤ 2*j*(survivors n j).card) (hw : (j:ℝ)*weight n j < 1/20)
+    (hd : 5*j*(direct n j G).card ≤ 2^j) :
+    9 * width j ≤ 100 * (B*((blockers n j G).card+1)) := by
+  let H := insert 0 (blockers n j G)
+  have hh : ∀ h ∈ H, h < n := by
+    intro h hH
+    rcases mem_insert.mp hH with rfl|hmem
+    · exact hg.bound _ hg.zero
+    · exact (blockers_lt hmem).trans_le hn
+  have ho : 5*j*(outside n j H).card ≤ 2^j :=
+    (Nat.mul_le_mul_left _ (card_le_card (outside_direct hg hn))).trans hd
+  have h := joint_spread (D := {1}) hj (by simp) (by simp) hh hb
+    (by simpa using hn) (by simpa using hs) (by simpa using hw) (by simpa using ho)
+  have he : H.card = (blockers n j G).card+1 := by
+    apply card_insert_of_notMem
+    simp [blockers]
+  simpa [he] using h
+
+/-- First occurrence of the least prime of the translated integer. -/
+def least (n b : ℕ) := (n-b).minFac
+def first (n b : ℕ) := b % least n b
+def properAt (n b : ℕ) : Prop := ∃ p : ℕ, p.Prime ∧ p ≤ b ∧ p ∣ n-b
+
+theorem least_spec {n b : ℕ} (hp : properAt n b) :
+    (least n b).Prime ∧ least n b ≤ b ∧ least n b ∣ n-b := by
+  obtain ⟨p,hp,hb,hd⟩ := hp
+  have hne : n-b ≠ 1 := by
+    intro he
+    rw [he] at hd
+    exact hp.one_lt.ne' (Nat.dvd_one.mp hd)
+  exact ⟨Nat.minFac_prime hne,(Nat.minFac_le_of_dvd hp.two_le hd).trans hb,
+    Nat.minFac_dvd _⟩
+
+theorem first_spec {n b : ℕ} {G : Finset ℕ} (hg : Anchored n G)
+    (hb : b ∈ G) (hp : properAt n b) :
+    first n b < least n b ∧ first n b + least n b ≤ b ∧
+    least n b ∣ n-first n b ∧ first n b ∉ G := by
+  obtain ⟨hpr,hle,hd⟩ := least_spec hp
+  have hlt : first n b < least n b := Nat.mod_lt _ hpr.pos
+  have hgap : first n b + least n b ≤ b := by
+    have h := Nat.mul_le_mul_left (least n b) ((Nat.one_le_div_iff hpr.pos).mpr hle)
+    rw [mul_one] at h
+    exact (Nat.add_le_add_left h _).trans_eq (Nat.mod_add_div b (least n b))
+  have hd' : least n b ∣ n-first n b := by
+    have := hg.bound b hb
+    rw [show n-first n b = (n-b)+(b-first n b) by omega]
+    exact dvd_add hd (Nat.dvd_sub_mod b)
+  refine ⟨hlt,hgap,hd',?_⟩
+  intro hf
+  have h := Nat.dvd_gcd hd hd'
+  rw [(hg.pair b hb _ hf (by omega)).gcd_eq_one] at h
+  exact hpr.one_lt.ne' (Nat.dvd_one.mp h)
+
+/-- A recursive step pays for a second, strictly smaller prime at the
+rejected offset. Both the selected offset and its least prime decrease. -/
+theorem earlier_step {n b : ℕ} {G : Finset ℕ} (hg : Anchored n G)
+    (hb : b ∈ G) (hp : properAt n b) :
+    ∃ c ∈ G, c < first n b ∧ 2*(c+1) < b ∧
+      ∃ q : ℕ, q.Prime ∧ q ∣ n-c ∧ q ∣ n-first n b ∧
+        q+c ≤ first n b ∧ least n c ≤ q ∧ q < least n b := by
+  obtain ⟨hlt,hgap,_,hf⟩ := first_spec hg hb hp
+  have hbn := hg.bound b hb
+  obtain ⟨c,hc,hl,hbad⟩ := hg.reject (first n b) (by omega) hf
+  obtain ⟨q,hq,hd⟩ := Nat.exists_prime_and_dvd hbad
+  have hqf := hd.trans (Nat.gcd_dvd_left _ _)
+  have hqc := hd.trans (Nat.gcd_dvd_right _ _)
+  have hdif : q ∣ first n b-c := by
+    rw [show first n b-c = (n-c)-(n-first n b) by omega]
+    exact Nat.dvd_sub hqc hqf
+  have hle := Nat.le_of_dvd (by omega : 0 < first n b-c) hdif
+  have := hq.two_le
+  exact ⟨c,hc,hl,by omega,q,hq,hqc,hqf,by omega,
+    Nat.minFac_le_of_dvd hq.two_le hqc,by omega⟩
+
+/-- A path follows genuine conflicts from first occurrences. -/
+inductive Descent (n : ℕ) (G : Finset ℕ) : ℕ → ℕ → ℕ → Prop where
+  | stop {a} : a ∈ G → ¬ properAt n a → Descent n G a a 0
+  | step {b c a l} : b ∈ G → properAt n b → c < first n b →
+      (∃ q : ℕ, q.Prime ∧ q ∣ n-c ∧ q ∣ n-first n b) →
+      Descent n G c a l → Descent n G b a (l+1)
+
+/-- Terminal offsets are rough or zero. Each step more than halves the
+shifted offset and the least prime drops by at least one. -/
+theorem descent_cost {n : ℕ} {G : Finset ℕ} (hg : Anchored n G)
+    (b : ℕ) (hb : b ∈ G) :
+    ∃ a ∈ G, ¬ properAt n a ∧ ∃ l, Descent n G b a l ∧
+      2^l*(a+1) ≤ b+1 ∧ least n a + l ≤ least n b := by
+  induction b using Nat.strong_induction_on with
+  | ind b ih =>
+    by_cases hp : properAt n b
+    · obtain ⟨c,hc,hl,hhalf,q,hq,hd,hf,_,hmin,hlt⟩ := earlier_step hg hb hp
+      obtain ⟨a,ha,hr,l,ht,hg',hm⟩ := ih c (by omega) hc
+      refine ⟨a,ha,hr,l+1,.step hb hp hl ⟨q,hq,hd,hf⟩ ht,?_,by omega⟩
+      rw [pow_succ,mul_comm (2^l),mul_assoc]
+      omega
+    · exact ⟨b,hb,hp,0,.stop hb hp,by simp,by simp⟩
+
+/-- In a common first-rejection fiber the children use distinct primes
+larger than r. The earlier blocker consumes a separate prime of n-r. -/
+theorem least_injective {n : ℕ} {G U : Finset ℕ} (hg : Anchored n G)
+    (hu : ∀ b ∈ U, b ∈ G ∧ properAt n b) : Set.InjOn (least n) ↑U := by
+  intro b hb c hc he
+  obtain ⟨hbg,hbp⟩ := hu b hb
+  obtain ⟨hcg,hcp⟩ := hu c hc
+  by_contra hne
+  obtain ⟨hp,_,hd⟩ := least_spec hbp
+  have hd' := (least_spec hcp).2.2
+  rw [← he] at hd'
+  have h := Nat.dvd_gcd hd hd'
+  rw [(hg.pair b hbg c hcg hne).gcd_eq_one] at h
+  exact hp.one_lt.ne' (Nat.dvd_one.mp h)
+
+theorem fiber_cost {n : ℕ} {G U : Finset ℕ} (hg : Anchored n G)
+    (hu : ∀ b ∈ U, b ∈ G ∧ properAt n b) {r : ℕ} (hr : r ∈ U.image (first n)) :
+    2 * (∏ b ∈ U.filter (fun b => first n b = r), least n b) ≤ n-r := by
+  let F := U.filter (fun b => first n b = r)
+  obtain ⟨x,hx,hxr⟩ := mem_image.mp hr
+  obtain ⟨hxg,hxp⟩ := hu x hx
+  obtain ⟨c,_,_,_,q,hq,_,hd,hqr,_,_⟩ := earlier_step hg hxg hxp
+  rw [hxr] at hd hqr
+  have hrn : r < n := by
+    have h := first_spec hg hxg hxp
+    have := hg.bound x hxg
+    omega
+  have hqout : q ∉ F.image (least n) := by
+    intro h
+    obtain ⟨b,hb,he⟩ := mem_image.mp h
+    obtain ⟨hbu,hbr⟩ := mem_filter.mp hb
+    have h := (first_spec hg (hu b hbu).1 (hu b hbu).2).1
+    omega
+  have sub : insert q (F.image (least n)) ⊆ (n-r).primeFactors := by
+    intro p hp
+    apply Nat.mem_primeFactors.mpr
+    rcases mem_insert.mp hp with rfl|hmem
+    · exact ⟨hq,hd,by omega⟩
+    obtain ⟨b,hb,rfl⟩ := mem_image.mp hmem
+    obtain ⟨hbu,hbr⟩ := mem_filter.mp hb
+    obtain ⟨hbg,hbp⟩ := hu b hbu
+    exact ⟨(least_spec hbp).1,hbr ▸ (first_spec hg hbg hbp).2.2.1,by omega⟩
+  have hprod := Nat.le_of_dvd (by omega : 0 < n-r)
+    ((prod_dvd_prod_of_subset _ _ (fun p => p) sub).trans (Nat.prod_primeFactors_dvd _))
+  have hi : Set.InjOn (least n) ↑F :=
+    least_injective hg (U := F) (fun b hb => hu b (mem_filter.mp hb).1)
+  rw [prod_insert hqout,prod_image hi] at hprod
+  exact (Nat.mul_le_mul_right _ hq.two_le).trans hprod
+
+/-- A multiplicative cost at one endpoint. Each r is charged only once,
+regardless of how many selected offsets first appeared there. -/
+theorem recursive_product {n : ℕ} {G U : Finset ℕ} (hg : Anchored n G)
+    (hu : ∀ b ∈ U, b ∈ G ∧ properAt n b) :
+    2^(U.image (first n)).card * (∏ b ∈ U, least n b) ≤
+      ∏ r ∈ U.image (first n), (n-r) := by
+  have h := prod_le_prod (fun r hr => fiber_cost hg hu (r := r) hr)
+  rw [prod_mul_distrib,prod_const,prod_fiberwise_of_maps_to
+    (fun b hb => mem_image_of_mem (first n) (show b ∈ U from hb))] at h
+  exact h
+
+
+private theorem distinct_product (S : Finset ℕ) (hs : ∀ p ∈ S, 2 ≤ p) :
+    (S.card+1).factorial ≤ ∏ p ∈ S, p := by
+  induction S using Finset.induction_on_max with
+  | empty => simp
+  | insert a S hmax ih =>
+    have ha := hs a (mem_insert_self _ _)
+    have hsub : S ⊆ Ico 2 a := by
+      intro p hp
+      exact mem_Ico.mpr ⟨hs p (mem_insert_of_mem hp), hmax p hp⟩
+    have hcard := card_le_card hsub
+    rw [Nat.card_Ico] at hcard
+    have hn : a ∉ S := fun h => (hmax a h).false
+    rw [card_insert_of_notMem hn,prod_insert hn,Nat.factorial_succ]
+    exact Nat.mul_le_mul (by omega) (ih (fun p hp => hs p (mem_insert_of_mem hp)))
+
+/-- Fan-in obstruction for any generation of proper selected offsets. -/
+theorem recursive_factorial {n : ℕ} {G U : Finset ℕ} (hg : Anchored n G)
+    (hu : ∀ b ∈ U, b ∈ G ∧ properAt n b) :
+    2^(U.image (first n)).card * (U.card+1).factorial ≤ n^(U.image (first n)).card := by
+  have hi := least_injective hg hu
+  have hl : ∀ p ∈ U.image (least n), 2 ≤ p := by
+    intro p hp
+    obtain ⟨b,hb,rfl⟩ := mem_image.mp hp
+    exact (least_spec (hu b hb).2).1.two_le
+  have h := distinct_product _ hl
+  rw [card_image_iff.mpr hi,prod_image hi] at h
+  refine (Nat.mul_le_mul_left _ h).trans ((recursive_product hg hu).trans ?_)
+  rw [← prod_const]
+  exact prod_le_prod fun r _ => Nat.sub_le n r
+
+/-- The first rejection of a proper owner is itself a smaller blocked
+candidate. This next generation may include the anchor or a rough root. -/
+def parents (n : ℕ) (G U : Finset ℕ) :=
+  G.filter fun c => ∃ b ∈ U, c < first n b ∧ ¬ Nat.Coprime (n-first n b) (n-c)
+
+theorem parent_generation {n X : ℕ} {G U : Finset ℕ} (hg : Anchored n G)
+    (hu : ∀ b ∈ U, b ∈ G ∧ properAt n b) (hx : ∀ b ∈ U, b < X) :
+    (∀ r ∈ U.image (first n), r ∉ G ∧ 2*r < X ∧
+      ∃ c ∈ parents n G U, c < r ∧ ¬ Nat.Coprime (n-r) (n-c)) ∧
+    (∀ c ∈ parents n G U, c ∈ G ∧ 2*(c+1) < X) := by
+  constructor
+  · intro r hr
+    obtain ⟨b,hb,rfl⟩ := mem_image.mp hr
+    obtain ⟨hbg,hbp⟩ := hu b hb
+    obtain ⟨hlt,hgap,_,hf⟩ := first_spec hg hbg hbp
+    have := hx b hb
+    have hbn := hg.bound b hbg
+    obtain ⟨c,hc,hl,hbad⟩ := hg.reject (first n b) (by omega) hf
+    exact ⟨hf,by omega,c,mem_filter.mpr ⟨hc,b,hb,hl,hbad⟩,hl,hbad⟩
+  · intro c hc
+    obtain ⟨hcg,b,hb,hl,_⟩ := mem_filter.mp hc
+    obtain ⟨hlt,hgap,_,_⟩ := first_spec hg (hu b hb).1 (hu b hb).2
+    have := hx b hb
+    exact ⟨hcg,by omega⟩
+
+/-- At every scale the same scan either selects substantial direct mass
+or uses many distinct positive earlier blockers. For the proper part of
+that set the factorial bound forces a second generation of rejections. -/
+def bill (n j C : ℕ) (G : Finset ℕ) : Prop :=
+  j*j*(anchoredHits n j).card ≤ 20*C*2^j ∧
+  (2^j ≤ 2*j*(survivors n j).card →
+    2^j < 5*j*(direct n j G).card ∨
+    9 * width j ≤ 200 * (j*C*(blockers n j G).card)) ∧
+  (let U := (blockers n j G).filter (properAt n)
+   let R := U.image (first n)
+   2^R.card * (U.card+1).factorial ≤ n^R.card ∧
+   (∀ r ∈ R, r ∉ G ∧ r < 2^j ∧ ∃ c ∈ parents n G U,
+     c < r ∧ ¬ Nat.Coprime (n-r) (n-c)) ∧
+   ∀ c ∈ parents n G U, c ∈ G ∧ c+1 < 2^j)
+
+theorem bill_of_dry {n j C : ℕ} {G : Finset ℕ} (hg : Anchored n G)
+    (hc : 0 < C) (hj : 200*C ≤ j) (hn : 2^(j+1) ≤ n)
+    (hC : n ≤ 2^(j*C)) (hw : (j:ℝ)*weight n j < 1/20) : bill n j C G := by
+  refine ⟨polynomial_anchor (by omega) hn hC,?_,?_⟩
+  · intro hs
+    rcases lt_or_ge (2^j) (5*j*(direct n j G).card) with h|h
+    · exact Or.inl h
+    right
+    have hl := blocker_cost hg (by omega) hn hC hs hw h
+    have ht := width_quadratic (by omega : 100 ≤ j)
+    have he := Nat.mul_le_mul_left j hj
+    linarith only [hl,ht,he]
+  · let U := (blockers n j G).filter (properAt n)
+    have hu : ∀ b ∈ U, b ∈ G ∧ properAt n b := by
+      intro b hb
+      obtain ⟨hbl,hp⟩ := mem_filter.mp hb
+      exact ⟨(mem_filter.mp hbl).1,hp⟩
+    obtain ⟨hr,ht⟩ := parent_generation (X := 2^(j+1)) hg hu
+      (fun _ h => blockers_lt (mem_filter.mp h).1)
+    refine ⟨recursive_factorial hg hu,?_,?_⟩
+    · intro r h
+      obtain ⟨hf,hl,he⟩ := hr r h
+      rw [pow_succ] at hl
+      exact ⟨hf,by omega,he⟩
+    · intro c h
+      obtain ⟨hg',hl⟩ := ht c h
+      rw [pow_succ] at hl
+      exact ⟨hg',by omega⟩
+
+/-- The same polynomial window works for every multiplier in D with the
+same endpoint, greedy set, and polynomial exponent. No survivor lower
+bound is needed for the anchor estimate or the recursive product. -/
+theorem simultaneous_blocker_cost {n L b m : ℕ} {D G : Finset ℕ}
+    (hg : Anchored n G) (hd : ∀ d ∈ D, 0 < d ∧ d ≤ b) (hb : 0 < b)
+    (hl : b*2^m ≤ L) (hlarge : 200*(8*(b*2^m))*(8*(b*2^m)) ≤ 4*L)
+    (hlo : 2^(4*L) ≤ n) (hn : n < 2^(4*(L+1)))
+    (hbudget : (∑ d ∈ D, (d:ℝ)) * (∑ j ∈ Ico 1 L, weight n j) <
+      1/20 * ((m:ℝ)/2)) :
+    ∃ k : ℕ, 200*(8*(b*2^m)) ≤ k ∧ n < (2^k)^(8*(b*2^m)) ∧
+      ∀ d ∈ D, d*k ∈ Ico 1 L ∧ ((d*k:ℕ):ℝ)*weight n (d*k) < 1/20 ∧
+        bill n (d*k) (8*(b*2^m)) G := by
+  obtain ⟨k,hpow,hw⟩ := polynomial_window hd hb (by norm_num : (0:ℝ) < 1/20) hl hn hbudget
+  let C := 8*(b*2^m)
+  have hC : n < 2^(k*C) := by rw [pow_mul]; exact hpow
+  have hk : 200*C ≤ k := by
+    have h := (Nat.pow_lt_pow_iff_right (by decide : 1 < (2:ℕ))).mp (hlo.trans_lt hC)
+    exact (Nat.lt_of_mul_lt_mul_right (hlarge.trans_lt h)).le
+  refine ⟨k,hk,hpow,?_⟩
+  intro d hD
+  obtain ⟨hj,ht⟩ := hw d hD
+  have hu := (mem_Ico.mp hj).2
+  have hd' := Nat.le_mul_of_pos_left k (hd d hD).1
+  exact ⟨hj,ht,bill_of_dry hg (by positivity) (hk.trans hd')
+    ((Nat.pow_le_pow_right (by decide) (by omega : d*k+1 ≤ 4*L)).trans hlo)
+    (hC.le.trans (Nat.pow_le_pow_right (by decide) (Nat.mul_le_mul_right C hd'))) ht⟩
+
+#print axioms anchored_of_scan
+#print axioms anchor_cost
+#print axioms width_quadratic
+#print axioms polynomial_anchor
+#print axioms outside_direct
+#print axioms blocker_cost
+#print axioms first_spec
+#print axioms earlier_step
+#print axioms descent_cost
+#print axioms fiber_cost
+#print axioms recursive_product
+#print axioms recursive_factorial
+#print axioms parent_generation
+#print axioms bill_of_dry
+#print axioms simultaneous_blocker_cost
+
+/-- Exponential form of the anchor bound, keeping the full cell width. -/
+theorem anchor_width {n j C : ℕ} (hj : 0 < j) (hn : 2^(j+1) ≤ n)
+    (hC : n ≤ 2^(j*C)) :
+    9*width j*(anchoredHits n j).card ≤ 20*C*2^j := by
+  have h := anchor_cost hn hC
+  have hu : 9*(anchoredHits n j).card ≤ 20*C*cells j := by
+    apply Nat.le_of_mul_le_mul_left _ hj
+    linarith only [h]
+  rw [mul_right_comm 9,← cells_width,← mul_assoc]
+  exact Nat.mul_le_mul_right _ hu
+
+/-- These ranges are disjoint for scales differing by a factor of three. -/
+def fresh (n j : ℕ) (G : Finset ℕ) :=
+  (blockers n j G).filter (fun b => 2^(j/3+1) ≤ b)
+
+theorem fresh_disjoint {n i j : ℕ} {G : Finset ℕ} (h : 3*i ≤ j) :
+    Disjoint (fresh n i G) (fresh n j G) := by
+  apply disjoint_left.mpr
+  intro b hi hj
+  have hu := blockers_lt (mem_filter.mp hi).1
+  have hl := (mem_filter.mp hj).2
+  exact hu.not_ge ((Nat.pow_le_pow_right (by decide) (by omega : i+1 ≤ j/3+1)).trans hl)
+
+theorem fresh_cost {n j C : ℕ} {G : Finset ℕ} (h : bill n j C G)
+    (hs : 2^j ≤ 2*j*(survivors n j).card) (hd : 5*j*(direct n j G).card ≤ 2^j) :
+    9*width j ≤ 200 * (j*C*((fresh n j G).card + 2^(j/3+1))) := by
+  have hsub : blockers n j G ⊆ fresh n j G ∪ range (2^(j/3+1)) := by
+    intro b hb
+    rcases le_or_gt (2^(j/3+1)) b with hl|hl
+    · exact mem_union_left _ (mem_filter.mpr ⟨hb,hl⟩)
+    · exact mem_union_right _ (mem_range.mpr hl)
+  have hc := (card_le_card hsub).trans (card_union_le _ _)
+  rw [card_range] at hc
+  exact ((h.2.1 hs).resolve_left hd.not_gt).trans
+    (Nat.mul_le_mul_left _ (Nat.mul_le_mul_left _ hc))
+
+/-- One reciprocal budget pays for all the separated groups, counting
+each actual selected offset at most once. -/
+theorem fresh_mass {n k : ℕ} {D G : Finset ℕ}
+    (hsep : ∀ d ∈ D, ∀ e ∈ D, d < e → 3*d ≤ e) :
+    (∑ d ∈ D, ((fresh n (d*k) G).card : ℝ) / (2:ℝ)^(d*k+1)) ≤
+      ∑ b ∈ G, (1:ℝ)/b := by
+  have hp : (↑D : Set ℕ).PairwiseDisjoint (fun d => fresh n (d*k) G) := by
+    intro d hd e he hne
+    rcases lt_or_gt_of_ne hne with hl|hl
+    · exact fresh_disjoint (by rw [← mul_assoc]; exact Nat.mul_le_mul_right k (hsep d hd e he hl))
+    · exact (fresh_disjoint (by rw [← mul_assoc]; exact Nat.mul_le_mul_right k (hsep e he d hd hl))).symm
+  have hsub : D.biUnion (fun d => fresh n (d*k) G) ⊆ G := by
+    intro b hb
+    obtain ⟨_,_,h⟩ := mem_biUnion.mp hb
+    exact (mem_filter.mp (mem_filter.mp h).1).1
+  have hu := sum_le_sum_of_subset_of_nonneg (f := fun b : ℕ => (1:ℝ)/b) hsub
+    (fun _ _ _ => by positivity)
+  rw [sum_biUnion hp] at hu
+  refine le_trans ?_ hu
+  apply sum_le_sum
+  intro d _
+  calc
+    _ = ∑ _b ∈ fresh n (d*k) G, (1:ℝ)/2^(d*k+1) := by
+      rw [sum_const,nsmul_eq_mul,← mul_div_assoc,mul_one]
+    _ ≤ _ := by
+      apply sum_le_sum
+      intro b hb
+      have h := (mem_filter.mp hb).1
+      have hpos := (mem_filter.mp h).2.1
+      exact one_div_le_one_div_of_le (by exact_mod_cast hpos)
+        (by exact_mod_cast (blockers_lt h).le)
+
+#print axioms anchor_width
+#print axioms fresh_disjoint
+#print axioms fresh_cost
+#print axioms fresh_mass
 end Erdos460.CoverBias
