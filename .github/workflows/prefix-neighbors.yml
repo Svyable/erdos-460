@@ -1,7 +1,7 @@
 name: Prefix neighbors
 on:
   push:
-    paths: ['research/PooledLoss.lean', 'research/check_vanishing_forest.py', 'research/VanishingForest.lean', 'research/check_intermediate_loss.py', 'research/IntermediateLoss.lean', 'research/SupplyBlocks.lean', 'research/TranslatedSupply.lean', 'research/check_supply_blocks.py', 'ErdosAverageCertificates/Analytic/RoughAsymptotic.lean', 'research/ExpiryWindow.lean', 'research/check_expiry_window.py', 'research/PrefixNeighbors.lean', 'research/check_prefix_neighbors.py', '.github/workflows/prefix-neighbors.yml']
+    paths: ['research/LocalPersistence.lean', 'research/PooledLoss.lean', 'research/check_vanishing_forest.py', 'research/VanishingForest.lean', 'research/check_intermediate_loss.py', 'research/IntermediateLoss.lean', 'research/SupplyBlocks.lean', 'research/TranslatedSupply.lean', 'research/check_supply_blocks.py', 'ErdosAverageCertificates/Analytic/RoughAsymptotic.lean', 'research/ExpiryWindow.lean', 'research/check_expiry_window.py', 'research/PrefixNeighbors.lean', 'research/check_prefix_neighbors.py', '.github/workflows/prefix-neighbors.yml']
   workflow_dispatch:
 permissions:
   contents: read
@@ -28,7 +28,7 @@ jobs:
           python3 research/check_supply_blocks.py
           lake build ProblemSpec Oscillation
           mkdir -p .lake/build/lib/lean/research
-          for name in PooledLoss IntermediateLoss PrefixNeighbors ExpiryWindow SupplyBlocks TranslatedSupply VanishingForest; do
+          for name in PooledLoss IntermediateLoss LocalPersistence PrefixNeighbors ExpiryWindow SupplyBlocks TranslatedSupply VanishingForest; do
             if [ "$name" = TranslatedSupply ]; then
               lake build ErdosAverageCertificates.Analytic.RoughAsymptotic
               lake env leanchecker -v ErdosAverageCertificates.Analytic.RoughAsymptotic
