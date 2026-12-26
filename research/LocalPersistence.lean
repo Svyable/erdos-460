@@ -88,7 +88,7 @@ private theorem harmonic_blocks (u v : ℕ) :
 
 private def packet (X u : ℕ) := band X ×ˢ Ioc (2^u) (2^(u+u))
 
-private theorem packet_mass {D X B u : ℕ} (dd : 128 ≤ D) (up : 0 < u)
+private theorem packet_mass {D X B u : ℕ} (dd : 128 ≤ D)
     (xp : 0 < X) (eq : B = 2*D*u) (supply : 5*X ≤ (band X).card * B) :
     1 / (16*(D:ℝ)) ≤ ∑ z ∈ packet X u, 1 / ((z.2*z.1+1:ℕ):ℝ) := by
   have dp : (0:ℝ) < D := by exact_mod_cast (show 0 < D by omega)
@@ -200,7 +200,7 @@ theorem persistent_local (D M N : ℕ) (dd : 128 ≤ D) :
     have inj : Set.InjOn f (packet X u : Set (ℕ × ℕ)) := packet_injective small tall
     rw [sum_image inj]
     have pc := prime_count B (by unfold u at ub; omega) X rfl
-    apply le_trans (packet_mass dd up xp rfl pc)
+    apply le_trans (packet_mass dd xp rfl pc)
     apply sum_le_sum
     intro z a
     obtain ⟨l,r⟩ := mem_product.mp a
