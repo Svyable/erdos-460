@@ -4,6 +4,9 @@ SPDX-License-Identifier: MIT
 -/
 module
 
+public import Mathlib.Data.Nat.ModEq
+public import Mathlib.Data.Nat.Prime.Infinite
+public import Mathlib.Data.Nat.GCD.BigOperators
 public import Mathlib.Algebra.BigOperators.Intervals
 public import Mathlib.Basic.Real.Basic
 public import Mathlib.Data.Nat.Prime.Defs
@@ -1338,4 +1341,612 @@ theorem fresh_mass {n k : ℕ} {D G : Finset ℕ}
 #print axioms fresh_disjoint
 #print axioms fresh_cost
 #print axioms fresh_mass
+/-! ## Prescribed first-rejection trees in the anchored scan -/
+
+private def smallPrimes (M : ℕ) := (range (M+1)).filter Nat.Prime
+
+private theorem primeCRT (S : Finset ℕ) (hs : ∀ t ∈ S, Nat.Prime t) (f : ℕ → ℕ) :
+    ∃ x < ∏ t ∈ S, t, ∀ t ∈ S, x ≡ f t [MOD t] := by
+  induction S using Finset.induction_on with
+  | empty => exact ⟨0, by simp, by simp⟩
+  | @insert a S ha ih =>
+    have hp := hs a (mem_insert_self _ _)
+    have ht : ∀ t ∈ S, Nat.Prime t := fun t h => hs t (mem_insert_of_mem h)
+    obtain ⟨x,hx,hres⟩ := ih ht
+    have co : Nat.Coprime a (∏ t ∈ S, t) := by
+      apply Nat.Coprime.prod_right
+      intro t h
+      exact (Nat.coprime_primes hp (ht t h)).mpr (by rintro rfl; contradiction)
+    let y := Nat.chineseRemainder co (f a) x
+    refine ⟨y.val,?_,?_⟩
+    · rw [prod_insert ha]
+      exact Nat.chineseRemainder_lt_mul co _ _ hp.ne_zero (by omega)
+    intro t h
+    rcases mem_insert.mp h with rfl|ht'
+    · exact y.property.1
+    exact (y.property.2.of_dvd (dvd_prod_of_mem (fun i => i) ht')).trans (hres t ht')
+
+private theorem largeCRT (M : ℕ) (f : ℕ → ℕ) :
+    ∃ x, M < x ∧ x ≤ (M+2)*(∏ t ∈ smallPrimes M, t) ∧
+      ∀ t : ℕ, t.Prime → t ≤ M → x ≡ f t [MOD t] := by
+  let P := ∏ t ∈ smallPrimes M, t
+  obtain ⟨x,hx,hr⟩ := primeCRT (smallPrimes M) (fun _ h => (mem_filter.mp h).2) f
+  have hp : 1 ≤ P := Nat.succ_le_of_lt (Nat.zero_le x |>.trans_lt hx)
+  refine ⟨x+(M+1)*P,?_,?_,?_⟩
+  · have h := Nat.mul_le_mul_left (M+1) hp
+    rw [mul_one] at h
+    omega
+  · change x+(M+1)*P ≤ (M+2)*P
+    rw [Nat.succ_mul (M+1)]
+    change x < P at hx
+    omega
+  intro t ht hle
+  have h : t ∈ smallPrimes M := mem_filter.mpr ⟨mem_range.mpr (by omega),ht⟩
+  have hmod : x+(M+1)*P ≡ x [MOD P] := Nat.add_mul_mod_self_right _ _ _
+  exact (hmod.of_dvd (dvd_prod_of_mem (fun i => i) h)).trans (hr t h)
+
+private def agrees (M n N : ℕ) := ∀ t : ℕ, t.Prime → t ≤ M → N ≡ n [MOD t]
+
+private theorem avoid_shift {n r t s : ℕ} (h : r ≡ n+s [MOD t]) (hs : ¬ t ∣ s) :
+    ¬ r ≡ n [MOD t] := by
+  intro he
+  exact hs (by simpa using (Nat.modEq_iff_dvd' (Nat.le_add_right n s)).mp (he.symm.trans h))
+
+/-- A first rejection with exactly one possible earlier selected blocker. -/
+def uniqueParent (n : ℕ) (G : Finset ℕ) (b a : ℕ) : Prop :=
+  b ∈ G ∧ properAt n b ∧ a ∈ G ∧
+    ∀ c ∈ G, (c < first n b ∧ ¬ Nat.Coprime (n-first n b) (n-c)) ↔ c = a
+
+private theorem conflict {n a b : ℕ} (ha : a ≤ n) (hb : b ≤ n)
+    (h : ¬ Nat.Coprime (n-a) (n-b)) :
+    ∃ t : ℕ, t.Prime ∧ a ≡ n [MOD t] ∧ b ≡ n [MOD t] := by
+  obtain ⟨t,ht,hd⟩ := Nat.exists_prime_and_dvd h
+  exact ⟨t,ht,(Nat.modEq_iff_dvd' ha).mpr (hd.trans (Nat.gcd_dvd_left _ _)),
+    (Nat.modEq_iff_dvd' hb).mpr (hd.trans (Nat.gcd_dvd_right _ _))⟩
+
+private theorem same_prime {n a b t : ℕ} (ht : t.Prime) (ha : a ≤ n) (hb : b ≤ n)
+    (h : a ≡ n [MOD t]) (h' : b ≡ n [MOD t]) :
+    ¬ Nat.Coprime (n-a) (n-b) := by
+  intro hc
+  have hd := Nat.dvd_gcd ((Nat.modEq_iff_dvd' ha).mp h) ((Nat.modEq_iff_dvd' hb).mp h')
+  rw [hc.gcd_eq_one] at hd
+  exact ht.one_lt.ne' (Nat.dvd_one.mp hd)
+
+private theorem edge_of_mask {n a q p r : ℕ} {G : Finset ℕ} (hg : Anchored n G)
+    (heven : 0 ≡ n [MOD 2]) (ha : a ∈ G) (haq : a ≡ n [MOD q]) (hq : q.Prime)
+    (hp : p.Prime) (har : a < r) (hrp : r < p) (hbn : r+2*p < n)
+    (hrq : r ≡ n [MOD q]) (hm : r+p ≡ n [MOD 2]) (hbp : r+2*p ≡ n [MOD p])
+    (hr : ∀ t : ℕ, t.Prime → t ≤ r → r ≡ n [MOD t] → t = q)
+    (hb : ∀ t : ℕ, t.Prime → t ≤ r+2*p → r+2*p ≡ n [MOD t] → t = p) :
+    uniqueParent n G (r+2*p) a ∧ least n (r+2*p) = p ∧ first n (r+2*p) = r := by
+  have hpd := (Nat.modEq_iff_dvd' hbn.le).mp hbp
+  have hprop : properAt n (r+2*p) := ⟨p,hp,by omega,hpd⟩
+  obtain ⟨hl,hll,hld⟩ := least_spec hprop
+  have hlp := hb _ hl hll ((Nat.modEq_iff_dvd' hbn.le).mpr hld)
+  have hf : first n (r+2*p) = r := by
+    unfold first
+    rw [hlp,Nat.add_mul_mod_self_right,Nat.mod_eq_of_lt hrp]
+  have hbad := same_prime hq (by omega : r ≤ n) (by omega : a ≤ n) hrq haq
+  have hrg : r ∉ G := fun h => hbad (hg.pair r h a ha (by omega))
+  have hmg : r+p ∉ G := by
+    intro h
+    exact same_prime Nat.prime_two (by omega : r+p ≤ n) (Nat.zero_le _) hm heven
+      (hg.pair _ h _ hg.zero (by omega))
+  have hbg : r+2*p ∈ G := by
+    by_contra h
+    obtain ⟨c,hc,hlt,hno⟩ := hg.reject _ hbn h
+    obtain ⟨t,ht,hbt,hct⟩ := conflict hbn.le (hg.bound c hc).le hno
+    have hd := (Nat.modEq_iff_dvd' hlt.le).mp (hct.trans hbt.symm)
+    have he := hb t ht ((Nat.le_of_dvd (by omega : 0 < r+2*p-c) hd).trans (Nat.sub_le _ _)) hbt
+    subst t
+    have hcr : c % p = r := by
+      calc c % p = (r+2*p) % p := hct.trans hbt.symm
+           _ = r := by rw [Nat.add_mul_mod_self_right,Nat.mod_eq_of_lt hrp]
+    have hx := Nat.mod_add_div c p
+    rw [hcr] at hx
+    rcases le_or_gt 2 (c/p) with hv|hv
+    · have := Nat.mul_le_mul_left p hv
+      omega
+    have : c/p = 0 ∨ c/p = 1 := (show ∀ x : ℕ, x < 2 → x = 0 ∨ x = 1 by omega) _ hv
+    rcases this with he|he <;> rw [he] at hx <;> simp only [mul_one,mul_zero] at hx
+    · exact hrg (by rwa [show r = c by omega])
+    · exact hmg (by rwa [show r+p = c by omega])
+  refine ⟨⟨hbg,hprop,ha,?_⟩,hlp,hf⟩
+  intro c hc
+  rw [hf]
+  constructor
+  · rintro ⟨hlt,hno⟩
+    obtain ⟨t,ht,hrt,hct⟩ := conflict (by omega : r ≤ n) (hg.bound c hc).le hno
+    have hd := (Nat.modEq_iff_dvd' hlt.le).mp (hct.trans hrt.symm)
+    have he := hr t ht ((Nat.le_of_dvd (by omega : 0 < r-c) hd).trans (Nat.sub_le _ _)) hrt
+    subst t
+    by_contra hne
+    exact same_prime hq (hg.bound c hc).le (hg.bound a ha).le hct haq
+      (hg.pair c hc a ha hne)
+  · rintro rfl
+    exact ⟨har,hbad⟩
+
+private theorem odd_shift {t p u : ℕ} (ht : t.Prime) (ht2 : 2 < t)
+    (hp : p.Prime) (htp : t < p) (hu : u = 2 ∨ u = 4) : ¬ t ∣ u*p := by
+  intro hd
+  have ha : ¬ t ∣ 2 := fun h => ht2.not_ge (Nat.le_of_dvd (by decide) h)
+  rcases ht.dvd_mul.mp hd with h|h
+  · rcases hu with rfl|rfl
+    · exact ha h
+    · exact (ht.dvd_mul.mp (show t ∣ 2*2 from h)).elim ha ha
+  · exact ((Nat.dvd_prime hp).mp h).elim ht.one_lt.ne' htp.ne
+
+/-- Append one vertex. Only primes up to the new offset are frozen. -/
+private theorem extend_mask {M n q : ℕ} (hM : 3 ≤ M)
+    (hq : q.Prime) (hq2 : 2 < q) (hqm : q ≤ M) :
+    ∃ r p N : ℕ, M < r ∧ r < p ∧ p.Prime ∧ agrees M n N ∧
+      r ≡ N [MOD q] ∧ r+p ≡ N [MOD 2] ∧ r+2*p ≡ N [MOD p] ∧
+      (∀ t : ℕ, t.Prime → t ≤ r → r ≡ N [MOD t] → t = q) ∧
+      (∀ t : ℕ, t.Prime → t ≤ r+2*p → r+2*p ≡ N [MOD t] → t = p) := by
+  obtain ⟨p,hpB,hp⟩ := Nat.exists_infinite_primes
+    ((M+2)*(∏ t ∈ smallPrimes M, t)+1)
+  let f := fun t : ℕ => if t = q then n else if t = 2 then n+p else n+2*p
+  obtain ⟨r,hr,hrB,hrf⟩ := largeCRT M f
+  have hrp : r < p := by omega
+  obtain ⟨N,_,_,hN⟩ := largeCRT (r+2*p) (fun t => if t ≤ M then n else r+p)
+  have old : agrees M n N := by
+    intro t ht h
+    simpa only [ite_eq_left h] using hN t ht (by omega)
+  have new : ∀ t : ℕ, t.Prime → M < t → t ≤ r+2*p → N ≡ r+p [MOD t] := by
+    intro t ht h hu
+    simpa only [ite_eq_right h.not_ge] using hN t ht hu
+  have hrq : r ≡ n [MOD q] := by simpa [f] using hrf q hq hqm
+  have hr2 : r ≡ n+p [MOD 2] := by
+    simpa [f,show 2 ≠ q by omega] using hrf 2 Nat.prime_two (by omega)
+  have hpn : ¬ 2 ∣ p := fun h => ((Nat.dvd_prime hp).mp h).elim (by decide) (by omega)
+  have hm : r+p ≡ n [MOD 2] := by
+    apply (hr2.add_right p).trans
+    apply Nat.ModEq.symm
+    exact (Nat.modEq_iff_dvd' (by omega)).mpr (by rw [show n+p+p-n = 2*p by omega]; simp)
+  have hbr : r+2*p ≡ r [MOD 2] := Nat.add_mul_mod_self_left _ _ _
+  refine ⟨r,p,N,hr,hrp,hp,old,hrq.trans (old q hq hqm).symm,
+    hm.trans (old 2 Nat.prime_two (by omega)).symm,?_,?_,?_⟩
+  · apply Nat.ModEq.symm
+    apply (new p hp (by omega) (by omega)).trans
+    exact (Nat.modEq_iff_dvd' (by omega)).mpr (by rw [show r+2*p-(r+p) = p by omega])
+  · intro t ht hu he
+    by_cases htM : t ≤ M
+    · have h := he.trans (old t ht htM)
+      by_contra hne
+      rcases eq_or_ne t 2 with rfl|ht2
+      · exact avoid_shift hr2 hpn h
+      have hs : r ≡ n+2*p [MOD t] := by simpa [f,hne,ht2] using hrf t ht htM
+      exact avoid_shift hs (odd_shift ht (lt_of_le_of_ne ht.two_le (Ne.symm ht2))
+        hp (by omega) (Or.inl rfl)) h
+    have hh := he.trans (new t ht (by omega) (by omega))
+    have hd := (Nat.modEq_iff_dvd' (by omega)).mp hh
+    rw [Nat.add_sub_cancel_left] at hd
+    exact False.elim (((Nat.dvd_prime hp).mp hd).elim ht.one_lt.ne' (by omega))
+  · intro t ht hu he
+    by_cases htM : t ≤ M
+    · have h := he.trans (old t ht htM)
+      rcases eq_or_ne t 2 with rfl|ht2
+      · exact False.elim (avoid_shift hr2 hpn (hbr.symm.trans h))
+      have hl := lt_of_le_of_ne ht.two_le (Ne.symm ht2)
+      rcases eq_or_ne t q with rfl|hne
+      · exact False.elim (avoid_shift (hrq.add_right (2*p))
+          (odd_shift ht hl hp (by omega) (Or.inl rfl)) h)
+      have hs : r ≡ n+2*p [MOD t] := by simpa [f,hne,ht2] using hrf t ht htM
+      have hh := hs.add_right (2*p)
+      rw [show n+2*p+2*p = n+4*p by omega] at hh
+      exact False.elim (avoid_shift hh (odd_shift ht hl hp (by omega) (Or.inr rfl)) h)
+    have hh := (new t ht (by omega) hu).symm.trans he.symm
+    have hd := (Nat.modEq_iff_dvd' (by omega)).mp hh
+    rw [show r+2*p-(r+p) = p by omega] at hd
+    exact ((Nat.dvd_prime hp).mp hd).resolve_left ht.one_lt.ne'
+
+private theorem one_selected {n : ℕ} {G : Finset ℕ} (hg : Anchored n G) (hn : 1 < n) :
+    1 ∈ G := by
+  by_contra h
+  obtain ⟨b,_,hb,hbad⟩ := hg.reject 1 hn h
+  obtain ⟨t,ht,h1,h0⟩ := conflict hn.le (by omega : b ≤ n) hbad
+  have := (h0.trans h1.symm).eq_of_lt_of_lt (hb.trans ht.one_lt) ht.one_lt
+  omega
+
+private def treeData (f : ℕ → ℕ) (K l M n : ℕ) (a q : ℕ → ℕ) : Prop :=
+  3 ≤ M ∧ K ≤ M ∧ 0 ≡ n [MOD 2] ∧ a 0 = 1 ∧
+  (∀ i ≤ l, a i ≤ M ∧ (q i).Prime ∧ 2 < q i ∧ q i ≤ M ∧ a i ≡ n [MOD q i]) ∧
+  ∀ N > M, agrees M n N → ∀ G, Anchored N G →
+    ∀ i ≤ l, a i ∈ G ∧ (0 < i → K < a i ∧
+      (∀ u < i, a u < first N (a i)) ∧ first N (a i) < a i ∧
+      uniqueParent N G (a i) (a (f i)))
+
+private theorem build_tree (f : ℕ → ℕ) (hf : ∀ i, 0 < i → f i < i) (K l : ℕ) :
+    ∃ M n a q, treeData f K l M n a q := by
+  induction l with
+  | zero =>
+    refine ⟨K+3,4,fun _ => 1,fun _ => 3,by omega,by omega,by decide,rfl,?_,?_⟩
+    · intro i _
+      dsimp
+      exact ⟨by omega,Nat.prime_three,by decide,by omega,by decide⟩
+    intro N hN _ G hg i hi
+    exact ⟨one_selected hg (by omega),by omega⟩
+  | succ l ih =>
+    obtain ⟨M,n,a,q,hM,hK,he,h1,hinfo,hprev⟩ := ih
+    have hpar := hf (l+1) (by omega)
+    obtain ⟨ha,hq,hq2,hqm,haq⟩ := hinfo (f (l+1)) (by omega)
+    obtain ⟨r,p,N,hr,hrp,hp,hold,hrq,hm,hbp,hrr,hbb⟩ :=
+      extend_mask (n := n) hM hq hq2 hqm
+    let A := fun i => if i ≤ l then a i else r+2*p
+    let Q := fun i => if i ≤ l then q i else p
+    have he' := he.trans (hold 2 Nat.prime_two (by omega)).symm
+    refine ⟨r+2*p,N,A,Q,by omega,by omega,he',by simp [A,h1],?_,?_⟩
+    · intro i hi
+      by_cases hil : i ≤ l
+      · obtain ⟨hai,hqi,h2,hu,hres⟩ := hinfo i hil
+        simp only [A,Q,hil,↓reduceIte]
+        exact ⟨by omega,hqi,h2,by omega,hres.trans (hold _ hqi hu).symm⟩
+      simp only [A,Q,hil,↓reduceIte]
+      exact ⟨le_rfl,hp,by omega,by omega,hbp⟩
+    intro W hW hmask G hg i hi
+    have ht : agrees M n W := fun t h ht =>
+      (hmask t h (by omega)).trans (hold t h ht)
+    have ih' := hprev W (by omega) ht G hg
+    by_cases hil : i ≤ l
+    · rw [show A i = a i by simp [A,hil]]
+      obtain ⟨hsel,hedata⟩ := ih' i hil
+      refine ⟨hsel,fun hpos => ?_⟩
+      obtain ⟨hlarge,hbelow,hlt,hu⟩ := hedata hpos
+      have hfi := hf i hpos
+      rw [show A (f i) = a (f i) by simp [A,show f i ≤ l by omega]]
+      refine ⟨hlarge,?_,hlt,hu⟩
+      intro u hui
+      simpa [A,show u ≤ l by omega] using hbelow u hui
+    have hi' : i = l+1 := by omega
+    subst i
+    obtain ⟨hup,_,hfirst⟩ := edge_of_mask hg
+      (he.trans (ht 2 Nat.prime_two (by omega)).symm)
+      (ih' (f (l+1)) (by omega)).1 (haq.trans (ht _ hq hqm).symm) hq hp
+      (ha.trans_lt hr) hrp hW (hrq.trans (hmask _ hq (by omega)).symm)
+      (hm.trans (hmask _ Nat.prime_two (by omega)).symm)
+      (hbp.trans (hmask _ hp (by omega)).symm)
+      (fun t h ht' hres => hrr t h ht' (hres.trans (hmask t h (by omega))))
+      (fun t h ht' hres => hbb t h ht' (hres.trans (hmask t h ht')))
+    rw [show A (l+1) = r+2*p by simp [A],
+      show A (f (l+1)) = a (f (l+1)) by simp [A,show f (l+1) ≤ l by omega], hfirst]
+    refine ⟨hup.1,fun _ => ⟨by omega,?_,by omega,hup⟩⟩
+    intro u hu
+    have hul : u ≤ l := by omega
+    simpa [A,hul] using (hinfo u hul).1.trans_lt hr
+
+/-- Arbitrary finite rooted trees in topological order. All nonroot
+vertices can be forced beyond K at a common endpoint exceeding K. -/
+theorem prescribed_tree (f : ℕ → ℕ) (hf : ∀ i, 0 < i → f i < i) (K l : ℕ) :
+    ∃ n > K, ∃ a : ℕ → ℕ, a 0 = 1 ∧ ∀ G, Anchored n G →
+      ∀ i ∈ Icc 1 l, K < a i ∧
+        (∀ u < i, a u < first n (a i)) ∧ first n (a i) < a i ∧
+        uniqueParent n G (a i) (a (f i)) := by
+  obtain ⟨M,n,a,q,_,hK,_,h1,_,h⟩ := build_tree f hf K l
+  obtain ⟨N,hN,_,hres⟩ := largeCRT M (fun _ => n)
+  refine ⟨N,hK.trans_lt hN,a,h1,fun G hg i hi => ?_⟩
+  obtain ⟨hi1,hil⟩ := mem_Icc.mp hi
+  exact (h N hN hres G hg i hil).2 hi1
+
+/-- Concrete existence, to avoid vacuous universal quantification over scans. -/
+private def actual (n : ℕ) : ℕ → Finset ℕ
+  | 0 => {0}
+  | t+1 =>
+      let s := actual n t
+      if t+1 = 1 ∨ ∀ b ∈ s, Nat.Coprime (n-(t+1)) (n-b)
+      then insert (t+1) s else s
+
+theorem tree_small_mass (f : ℕ → ℕ) (hf : ∀ i, 0 < i → f i < i)
+    (K l B : ℕ) (hB : 0 < B) :
+    ∃ n > K, ∃ G, Anchored n G ∧ ∃ a : ℕ → ℕ, a 0 = 1 ∧
+      (∀ i ∈ Icc 1 l, K < a i ∧ uniqueParent n G (a i) (a (f i))) ∧
+      Set.InjOn (fun i => first n (a i)) ↑(Icc 1 l) ∧
+      Set.InjOn a ↑(Icc 1 l) ∧
+      (∑ i ∈ Icc 1 l, (1:ℝ)/a i) ≤ 1/(B:ℝ) := by
+  obtain ⟨n,hn,a,h1,h⟩ := prescribed_tree f hf (K+l*B) l
+  have hg := anchored_of_scan (n := n) (by omega) (actual n) rfl (fun t => by rw [actual])
+  have ht := h _ hg
+  have hi : Set.InjOn (fun i => first n (a i)) ↑(Icc 1 l) := by
+    intro i hI j hJ he
+    rcases lt_trichotomy i j with hlt|heq|hgt
+    · exact ((lt_trans (ht i hI).2.2.1 ((ht j hJ).2.1 i hlt)).ne he).elim
+    · exact heq
+    · exact ((lt_trans (ht j hJ).2.2.1 ((ht i hI).2.1 j hgt)).ne he.symm).elim
+  refine ⟨n,by omega,_,hg,a,h1,fun i hI =>
+    ⟨lt_of_le_of_lt (Nat.le_add_right _ _) (ht i hI).1,(ht i hI).2.2.2⟩,hi,
+    fun i hI j hJ he => hi hI hJ (congrArg (first n) he),?_⟩
+  by_cases hl : l = 0
+  · subst l
+    simp
+  calc
+    _ ≤ ∑ _i ∈ Icc 1 l, (1:ℝ)/((l:ℝ)*B) := by
+      apply sum_le_sum
+      intro i hI
+      apply one_div_le_one_div_of_le (by positivity)
+      exact_mod_cast (Nat.le_trans (Nat.le_add_left _ _) (ht i hI).1.le)
+    _ = _ := by
+      rw [sum_const, Nat.card_Icc, Nat.add_sub_cancel, nsmul_eq_mul]
+      field_simp
+
+#print axioms prescribed_tree
+#print axioms tree_small_mass
+
+/-! ## Iterating the factorial bound without charging an ancestor twice -/
+
+/-- Start with any proper selected family. Keep all proper selected
+parents, including those shared by several distinct first rejections. -/
+def generation (n : ℕ) (G U : Finset ℕ) : ℕ → Finset ℕ
+  | 0 => U
+  | i+1 => (parents n G (generation n G U i)).filter (properAt n)
+
+/-- Number of distinct first rejections in excess of distinct continuing
+parents. This counts losses to roots as well as mergers. -/
+def attrition (n : ℕ) (G U : Finset ℕ) (i : ℕ) : ℕ :=
+  ((generation n G U i).image (first n)).card - (generation n G U (i+1)).card
+
+theorem generation_spec {n X : ℕ} {G U : Finset ℕ} (hg : Anchored n G)
+    (hu : ∀ b ∈ U, b ∈ G ∧ properAt n b ∧ b < X) (i : ℕ) :
+    ∀ b ∈ generation n G U i, b ∈ G ∧ properAt n b ∧ 0 < b ∧ 2^i*b < X := by
+  induction i with
+  | zero =>
+    intro b hb
+    obtain ⟨h,hp,hx⟩ := hu b hb
+    exact ⟨h,hp,(least_spec hp).1.pos.trans_le (least_spec hp).2.1,by simpa using hx⟩
+  | succ i ih =>
+    intro b hb
+    rw [generation] at hb
+    obtain ⟨hc,hp⟩ := mem_filter.mp hb
+    obtain ⟨hbg,a,ha,hlt,_⟩ := mem_filter.mp hc
+    obtain ⟨hag,hap,_,hx⟩ := ih a ha
+    obtain ⟨h1,h2,_,_⟩ := first_spec hg hag hap
+    refine ⟨hbg,hp,(least_spec hp).1.pos.trans_le (least_spec hp).2.1,?_⟩
+    rw [pow_succ,mul_assoc]
+    exact (Nat.mul_le_mul_left _ (by omega : 2*b ≤ a)).trans_lt hx
+
+/-- An update is justified by the factorial bound alone if it holds for
+every rejection count consistent with that inequality. e is an upper
+bound on attrition, and can be set to zero to study the ideal case. -/
+def factorialStep (n u e v : ℕ) : Prop :=
+  ∀ r : ℕ, 2^r*(u+1).factorial ≤ n^r → v ≤ r-e
+
+theorem generation_lower {n X h : ℕ} {G U : Finset ℕ} {v e : ℕ → ℕ}
+    (hg : Anchored n G) (hu : ∀ b ∈ U, b ∈ G ∧ properAt n b ∧ b < X)
+    (h0 : v 0 ≤ U.card)
+    (ha : ∀ i < h, attrition n G U i ≤ e i)
+    (hs : ∀ i < h, factorialStep n (v i) (e i) (v (i+1))) :
+    ∀ i ≤ h, v i ≤ (generation n G U i).card := by
+  intro i
+  induction i with
+  | zero => exact fun _ => h0
+  | succ i ih =>
+    intro hi
+    have hle := ih (by omega)
+    have hfac := recursive_factorial hg (U := generation n G U i)
+      (fun b hb => ⟨(generation_spec hg hu i b hb).1,(generation_spec hg hu i b hb).2.1⟩)
+    have hh := hs i hi _ ((Nat.mul_le_mul_left _
+      (Nat.factorial_le (Nat.succ_le_succ hle))).trans hfac)
+    have he := ha i hi
+    unfold attrition at he
+    omega
+
+/-- An offset may occur at several depths. The geometric sum through
+its last appearance is less than twice its largest charge. -/
+private theorem repeat_cap (F : ℕ → Finset ℕ) (b X h : ℕ)
+    (hx : ∀ i, b ∈ F i → 2^i*b < X) :
+    (∑ i ∈ range h, if b ∈ F i then 2^i else 0) * b ≤ 2*X := by
+  have geom : ∀ m : ℕ, (∑ i ∈ range m, (2:ℕ)^i) + 1 = 2^m := by
+    intro m
+    induction m with
+    | zero => simp
+    | succ m ih => rw [sum_range_succ,pow_succ]; omega
+  induction h with
+  | zero => simp
+  | succ h ih =>
+    by_cases hb : b ∈ F h
+    · have hsum : (∑ i ∈ range (h+1), if b ∈ F i then 2^i else 0) ≤ 2^(h+1) := by
+        rw [← geom]
+        apply Nat.le_succ_of_le
+        exact sum_le_sum fun i _ => by split <;> simp
+      refine (Nat.mul_le_mul_right b hsum).trans ?_
+      rw [pow_succ,mul_comm (2^h),mul_assoc]
+      exact Nat.mul_le_mul_left _ (hx h hb).le
+    · simpa [sum_range_succ,hb] using ih
+
+theorem generation_mass {n X : ℕ} {G U : Finset ℕ} (hg : Anchored n G)
+    (hu : ∀ b ∈ U, b ∈ G ∧ properAt n b ∧ b < X) (h : ℕ) :
+    ((∑ i ∈ range h, 2^i*(generation n G U i).card : ℕ) : ℝ) ≤
+      2*(X:ℝ)*∑ b ∈ G, (1:ℝ)/b := by
+  let F := generation n G U
+  have he : (∑ i ∈ range h, 2^i*(F i).card) =
+      ∑ b ∈ G, ∑ i ∈ range h, if b ∈ F i then (2:ℕ)^i else 0 := by
+    rw [sum_comm]
+    apply sum_congr rfl
+    intro i _
+    have hfi : G.filter (· ∈ F i) = F i := by
+      ext b
+      rw [mem_filter]
+      exact and_iff_right_of_imp (fun hb => (generation_spec hg hu i b hb).1)
+    rw [← sum_filter,hfi,sum_const,smul_eq_mul,mul_comm]
+  rw [he,Nat.cast_sum,mul_sum]
+  apply sum_le_sum
+  intro b _
+  by_cases hb : b = 0
+  · have hz : ∀ i, 0 ∉ F i := fun i hi =>
+      (Nat.lt_irrefl 0) (generation_spec hg hu i _ hi).2.2.1
+    simp [hb,hz]
+  rw [← mul_div_assoc,mul_one,le_div_iff₀ (by positivity : (0:ℝ) < b)]
+  exact_mod_cast repeat_cap F b X h (fun i hi => (generation_spec hg hu i b hi).2.2.2)
+
+/-- Amplification valid at a single endpoint, for arbitrary depth. -/
+theorem amplified_mass {n X h : ℕ} {G U : Finset ℕ} {v e : ℕ → ℕ}
+    (hg : Anchored n G) (hu : ∀ b ∈ U, b ∈ G ∧ properAt n b ∧ b < X)
+    (h0 : v 0 ≤ U.card)
+    (ha : ∀ i < h, attrition n G U i ≤ e i)
+    (hs : ∀ i < h, factorialStep n (v i) (e i) (v (i+1))) :
+    ((∑ i ∈ range (h+1), 2^i*v i : ℕ) : ℝ) ≤ 2*(X:ℝ)*∑ b ∈ G, (1:ℝ)/b := by
+  refine le_trans ?_ (generation_mass hg hu (h+1))
+  apply Nat.cast_le.mpr
+  exact sum_le_sum fun i hi => Nat.mul_le_mul_left _
+    (generation_lower hg hu h0 ha hs i (Nat.le_of_lt_succ (mem_range.mp hi)))
+
+/-! ## Limitation inside the quarter-power window -/
+
+private theorem factorial_upper (u : ℕ) : (u+1).factorial ≤ (u+1)^u := by
+  induction u with
+  | zero => simp
+  | succ u ih =>
+    rw [Nat.factorial_succ,pow_succ,mul_comm ((u+1+1)^u)]
+    exact Nat.mul_le_mul_left _ (ih.trans (Nat.pow_le_pow_left (by omega) _))
+
+/-- Even granting zero attrition, the factorial inequality admits a
+rejection count of ceil(u/3) in the entire low window. This is a statement
+about the numerical inequality, not existence of such an arithmetic scan. -/
+theorem factorial_admits_third {n X u : ℕ} (hx : 2 ≤ X) (hn : X^4 ≤ n)
+    (hu : u < X) :
+    2^((u+2)/3)*(u+1).factorial ≤ n^((u+2)/3) := by
+  let r := (u+2)/3
+  have h : (u+1).factorial ≤ X^(3*r) := by
+    refine (factorial_upper u).trans ((Nat.pow_le_pow_left hu u).trans ?_)
+    exact Nat.pow_le_pow_right (by omega) (by unfold r; omega)
+  calc
+    _ ≤ X^r * X^(3*r) := Nat.mul_le_mul (Nat.pow_le_pow_left hx r) h
+    _ = (X^4)^r := by rw [← pow_add,← pow_mul]; congr 1; omega
+    _ ≤ _ := Nat.pow_le_pow_left hn _
+
+theorem step_ceiling {n X u e v : ℕ} (hx : 2 ≤ X) (hn : X^4 ≤ n)
+    (hu : u < X) (hs : factorialStep n u e v) :
+    3*v ≤ u+2 ∧ v ≤ u := by
+  have h := hs _ (factorial_admits_third hx hn hu)
+  omega
+
+/-- The weighted sum stays bounded after dividing by the initial scale.
+This holds for every choice of nonnegative attrition allowances. -/
+theorem amplification_ceiling {n X h : ℕ} {v e : ℕ → ℕ}
+    (hx : 2 ≤ X) (hn : X^4 ≤ n) (h0 : v 0 < X)
+    (hs : ∀ i < h, factorialStep n (v i) (e i) (v (i+1))) :
+    (∑ i ∈ range (h+1), 2^i*v i) + 2^(h+1)*v h + 4 ≤
+      3*v 0 + 4*2^h := by
+  have hv : ∀ i ≤ h, v i < X := by
+    intro i
+    induction i with
+    | zero => exact fun _ => h0
+    | succ i ih =>
+      intro hi
+      have hprev := ih (by omega)
+      exact (step_ceiling hx hn hprev (hs i hi)).2.trans_lt hprev
+  induction h with
+  | zero => simp; omega
+  | succ h ih =>
+    have ht := ih (fun i hi => hs i (by omega)) (fun i hi => hv i (by omega))
+    have hu := (step_ceiling hx hn (hv h (by omega)) (hs h (by omega))).1
+    have hm := Nat.mul_le_mul_left (2^(h+1)) hu
+    rw [sum_range_succ]
+    rw [pow_succ (2:ℕ) (h+1)]
+    rw [pow_succ (2:ℕ) h] at hm ht ⊢
+    linarith only [hm,ht]
+
+theorem bounded_certificate {n X h : ℕ} {v e : ℕ → ℕ}
+    (hx : 2 ≤ X) (hn : X^4 ≤ n) (h0 : v 0 < X)
+    (hh : 2^h ≤ X)
+    (hs : ∀ i < h, factorialStep n (v i) (e i) (v (i+1))) :
+    ((∑ i ∈ range (h+1), 2^i*v i : ℕ) : ℝ) / (2*(X:ℝ)) < 7/2 := by
+  have hl := amplification_ceiling hx hn h0 hs
+  have hlt : (∑ i ∈ range (h+1), 2^i*v i) < 7*X := by omega
+  have hs' : ((∑ i ∈ range (h+1), 2^i*v i : ℕ) : ℝ) < 7*(X:ℝ) := by exact_mod_cast hlt
+  rw [div_lt_iff₀ (by positivity : (0:ℝ) < 2*X)]
+  linarith only [hs']
+
+#print axioms generation_spec
+#print axioms generation_lower
+#print axioms generation_mass
+#print axioms amplified_mass
+#print axioms factorial_admits_third
+#print axioms step_ceiling
+#print axioms amplification_ceiling
+#print axioms bounded_certificate
+
+/-- No depth restriction is needed for a certificate tied to a real
+scan, since every layer above the available depth is empty. -/
+theorem scan_certificate_ceiling {n X h : ℕ} {G U : Finset ℕ} {v e : ℕ → ℕ}
+    (hg : Anchored n G) (hu : ∀ b ∈ U, b ∈ G ∧ properAt n b ∧ b < X)
+    (hx : 2 ≤ X) (hn : X^4 ≤ n) (h0 : v 0 ≤ U.card)
+    (ha : ∀ i < h, attrition n G U i ≤ e i)
+    (hs : ∀ i < h, factorialStep n (v i) (e i) (v (i+1))) :
+    ((∑ i ∈ range (h+1), 2^i*v i : ℕ) : ℝ) / (2*(X:ℝ)) < 7/2 := by
+  have hsub : U ⊆ Ico 1 X := by
+    intro b hb
+    exact mem_Ico.mpr ⟨(least_spec (hu b hb).2.1).1.pos.trans_le
+      (least_spec (hu b hb).2.1).2.1,(hu b hb).2.2⟩
+  have hv : v 0 < X := by
+    have := h0.trans (card_le_card hsub)
+    rw [Nat.card_Ico] at this
+    omega
+  induction h with
+  | zero => exact bounded_certificate hx hn hv (by simp; omega) hs
+  | succ h ih =>
+    by_cases hh : 2^(h+1) ≤ X
+    · exact bounded_certificate hx hn hv hh hs
+    have hem : generation n G U (h+1) = ∅ := by
+      apply eq_empty_iff_forall_notMem.mpr
+      intro b hb
+      obtain ⟨_,_,hp,hl⟩ := generation_spec hg hu _ b hb
+      exact hh ((Nat.le_mul_of_pos_right _ hp).trans hl.le)
+    have ht := generation_lower hg hu h0 ha hs (h+1) le_rfl
+    rw [hem,card_empty] at ht
+    rw [sum_range_succ,Nat.eq_zero_of_le_zero ht,mul_zero,add_zero]
+    exact ih (fun i hi => ha i (by omega)) (fun i hi => hs i (by omega))
+
+/-- Remove just one count per nonempty generation. The rest contracts
+geometrically even with the most favorable attrition allowance. -/
+theorem excess_bound {n X h : ℕ} {v e : ℕ → ℕ}
+    (hx : 2 ≤ X) (hn : X^4 ≤ n) (h0 : v 0 < X)
+    (hs : ∀ i < h, factorialStep n (v i) (e i) (v (i+1))) :
+    (∑ i ∈ range (h+1), 2^i*(v i-1)) + 2^(h+1)*(v h-1) ≤ 3*(v 0-1) ∧
+      v h < X := by
+  induction h with
+  | zero => simp; omega
+  | succ h ih =>
+    obtain ⟨ht,hv⟩ := ih (fun i hi => hs i (by omega))
+    obtain ⟨hl,hu⟩ := step_ceiling hx hn hv (hs h (by omega))
+    refine ⟨?_,hu.trans_lt hv⟩
+    have hcon : 3*(v (h+1)-1) ≤ v h-1 := by omega
+    have hm := Nat.mul_le_mul_left (2^(h+1)) hcon
+    rw [sum_range_succ,pow_succ (2:ℕ) (h+1)]
+    linarith only [ht,hm]
+
+/-- Arbitrarily many disjoint starting families, with different cutoffs,
+attrition estimates and depths. Beyond the first unit in each generation,
+all certified mass is paid for by three times the starting mass. -/
+theorem disjoint_excess {n : ℕ} {D : Finset ℕ} {U : ℕ → Finset ℕ}
+    {X h : ℕ → ℕ} {v e : ℕ → ℕ → ℕ}
+    (hd : (↑D : Set ℕ).PairwiseDisjoint U)
+    (hu : ∀ d ∈ D, ∀ b ∈ U d, 0 < b ∧ b < X d)
+    (hx : ∀ d ∈ D, 2 ≤ X d) (hn : ∀ d ∈ D, X d ^ 4 ≤ n)
+    (h0 : ∀ d ∈ D, v d 0 ≤ (U d).card)
+    (hs : ∀ d ∈ D, ∀ i < h d, factorialStep n (v d i) (e d i) (v d (i+1))) :
+    (∑ d ∈ D, ((∑ i ∈ range (h d+1), 2^i*(v d i-1) : ℕ) : ℝ) / X d) ≤
+      3 * ∑ b ∈ D.biUnion U, (1:ℝ)/b := by
+  rw [sum_biUnion hd,mul_sum]
+  apply sum_le_sum
+  intro d hD
+  have hsub : U d ⊆ Ico 1 (X d) := fun b hb => mem_Ico.mpr (hu d hD b hb)
+  have hv := (h0 d hD).trans (card_le_card hsub)
+  rw [Nat.card_Ico] at hv
+  have hx' := hx d hD
+  have hle := (excess_bound hx' (hn d hD) (by omega : v d 0 < X d) (hs d hD)).1
+  have hcard := h0 d hD
+  have hcap : (∑ i ∈ range (h d+1), 2^i*(v d i-1)) ≤ 3*(U d).card := by omega
+  calc
+    _ ≤ 3*((U d).card:ℝ) / X d := div_le_div_of_nonneg_right
+      (by exact_mod_cast hcap) (Nat.cast_nonneg _)
+    _ = 3 * ∑ _b ∈ U d, (1:ℝ)/X d := by
+      rw [sum_const,nsmul_eq_mul,← mul_div_assoc,mul_one,mul_div_assoc]
+    _ ≤ _ := by
+      apply mul_le_mul_of_nonneg_left _ (by norm_num)
+      exact sum_le_sum fun b hb => one_div_le_one_div_of_le
+        (by exact_mod_cast (hu d hD b hb).1) (by exact_mod_cast (hu d hD b hb).2.le)
+
+#print axioms scan_certificate_ceiling
+#print axioms excess_bound
+#print axioms disjoint_excess
+
 end Erdos460.CoverBias
