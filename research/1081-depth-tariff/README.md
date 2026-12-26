@@ -4,7 +4,7 @@ Source: haoruilee/jsp-000898-lean at 23eba0f60ecc2b3e7d2f5c380f048026dfab23f8,
 JSP000898/HeckeDivergence.lean, Apache-2.0. The hereditary squarefree counting
 lemma is retained verbatim apart from its namespace and visibility; no OAI,
 Hecke, Tate or Siegel–Walfisz imports are needed for this slice. See the
-original third-party notices in this directory. Mathlib exact donor pin.
+original third-party notices in this directory and the donor's full [Apache-2.0 license](LICENSE), preserved byte-for-byte. The adapted source in this directory is Apache-2.0; the repository's root MIT license is unchanged. Mathlib exact donor pin.
 
 For X>=4, let P be any allowed prime set, E exceptional primes, and H_P,H_E
 the reciprocal sums of allowed and allowed-exceptional primes <=X.
@@ -30,6 +30,9 @@ Applications:
   #851 row-budget and fixed-modulus Mathlib PNT lane. Do not import 99
   analytic modules to use an elementary tariff.
 
-Candidate status until the dedicated CI proves the three named endpoints
-with standard axioms and independent kernel replay. Mathematical priority
+The exact proof head `d4ff4ec6e102d8b911a8c366502401676ea58448`
+[was certified](https://github.com/Svyable/erdos-460/actions/runs/51609837177):
+seven named standard-only endpoints, warning-fatal direct source checking,
+and independent kernel replay of `DepthTariff`. The all-integer extension
+retains the distinct exceptional-prime depth without requiring squarefreeness. Mathematical priority
 not asserted; the exponential tilt is a classical Chernoff mechanism.
