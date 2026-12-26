@@ -153,6 +153,79 @@ theorem harmonic_budget {n : ℕ} {T : Finset ℕ} {ε : ℝ}
   · rw [div_le_iff₀ (by positivity : (0:ℝ) < k), mul_comm]
     exact h k hk
 
+/-- At one endpoint, find an entire dilated pattern of dry bands.
+No distribution estimates are used. D can be the first r powers of three. -/
+theorem simultaneous {n : ℕ} {T D U : Finset ℕ} {ε : ℝ}
+    (hd : ∀ d ∈ D, 0 < d)
+    (hu : ∀ d ∈ D, ∀ k ∈ T, d*k ∈ U)
+    (hbudget : (∑ d ∈ D, (d:ℝ)) * (∑ j ∈ U, weight n j) <
+      ε * ∑ k ∈ T, (1:ℝ)/k) :
+    ∃ k ∈ T, ∀ d ∈ D, ((d*k:ℕ):ℝ) * weight n (d*k) < ε := by
+  by_contra! bad
+  apply (not_le_of_gt hbudget)
+  calc
+    _ ≤ ∑ k ∈ T, ∑ d ∈ D, (d:ℝ) * weight n (d*k) := by
+      rw [mul_sum]
+      apply sum_le_sum
+      intro k hk
+      obtain ⟨d,hD,h⟩ := bad k hk
+      refine le_trans ?_ (single_le_sum
+        (f := fun i : ℕ => (i:ℝ) * weight n (i*k))
+        (fun i _ => mul_nonneg (Nat.cast_nonneg i) (weight_nonneg n _)) hD)
+      by_cases hzero : k = 0
+      · rw [hzero, Nat.cast_zero, div_zero, mul_zero]
+        exact mul_nonneg (Nat.cast_nonneg _) (weight_nonneg n _)
+      rw [← mul_div_assoc, mul_one, div_le_iff₀ (by positivity : (0:ℝ) < k)]
+      rw [Nat.cast_mul] at h
+      exact h.trans_eq (by ring)
+    _ ≤ _ := by
+      rw [sum_comm, sum_mul]
+      apply sum_le_sum
+      intro d hD
+      rw [← mul_sum]
+      apply mul_le_mul_of_nonneg_left _ (Nat.cast_nonneg d)
+      have hi : Set.InjOn (fun k : ℕ => d*k) ↑T := by
+        intro a _ b _ hab
+        exact Nat.eq_of_mul_eq_mul_left (hd d hD) hab
+      have hsub : T.image (fun k => d*k) ⊆ U := by
+        intro x hx
+        obtain ⟨k,hk,rfl⟩ := mem_image.mp hx
+        exact hu d hD k hk
+      have he := sum_le_sum_of_subset_of_nonneg (f := weight n) hsub
+        (fun i _ _ => weight_nonneg n i)
+      rw [sum_image hi] at he
+      exact he
+
+/-- Conditional bias consequence on the same pattern, with all sieve inputs
+separate from the unconditional simultaneous-drought theorem. -/
+theorem simultaneous_bias {n : ℕ} {T D U : Finset ℕ} {ε : ℝ}
+    (hd : ∀ d ∈ D, 0 < d)
+    (hu : ∀ d ∈ D, ∀ k ∈ T, d*k ∈ U)
+    (hn : ∀ j ∈ U, 2^(j+1) ≤ n)
+    (hs : ∀ j ∈ U, 2 * (2:ℝ)^j ≤ 3.455 * j * (survivors n j).card)
+    (hb : ∀ j ∈ U, (cover n j).card / (2:ℝ)^j ≤ 0.79851)
+    (hbudget : (∑ d ∈ D, (d:ℝ)) * (∑ j ∈ U, weight n j) <
+      ε * ∑ k ∈ T, (1:ℝ)/k) :
+    ∃ k ∈ T, ∀ d ∈ D, 0.20149 - 3.455 * ε < bias n (d*k) := by
+  obtain ⟨k,hk,h⟩ := simultaneous hd hu hbudget
+  refine ⟨k,hk,fun d hD => ?_⟩
+  have hj := hu d hD k hk
+  have hl := numerical (hn _ hj) (hs _ hj) (hb _ hj)
+  linarith only [hl, h d hD]
+
+#print axioms simultaneous
+#print axioms simultaneous_bias
+
+/-- The geometric pattern has pairwise incompatible prime witnesses. -/
+theorem chain_separation {k i j p : ℕ} (hk : 4 ≤ k) (hij : i < j)
+    (hi : pool (3^i*k) p) (hj : pool (3^j*k) p) : False := by
+  apply pools_disjoint _ _ hi hj
+  · exact hk.trans (Nat.le_mul_of_pos_left k (by positivity))
+  · rw [← mul_assoc, mul_comm 3 (3^i), ← pow_succ]
+    exact Nat.mul_le_mul_right _ (Nat.pow_le_pow_right (by decide) hij)
+
+#print axioms chain_separation
+
 #print axioms uncovered
 #print axioms bias_lower
 #print axioms numerical
