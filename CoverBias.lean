@@ -4,6 +4,7 @@ SPDX-License-Identifier: MIT
 -/
 module
 
+public import Mathlib.Algebra.BigOperators.Intervals
 public import Mathlib.Basic.Real.Basic
 public import Mathlib.Data.Nat.Prime.Defs
 public import Mathlib.Order.Interval.Finset.Nat
@@ -35,10 +36,25 @@ def bias (n k : ℕ) : ℝ :=
   ((survivors n k ∩ cover n k).card : ℝ) / (survivors n k).card -
     (cover n k).card / (2:ℝ)^k
 
-/-- Definitionally the bandWeight of RoughLevBridge. -/
+/-- Standalone version of the bandWeight of RoughLevBridge. -/
 def weight (n k : ℕ) : ℝ :=
   ∑ a ∈ (band k).filter (fun a => a < n ∧
     ¬ ∃ p : ℕ, p.Prime ∧ p ≤ a ∧ p ∣ n-a), (1:ℝ) / a
+
+
+/-- Transport to the exact filter used in RoughLevBridge, independently of
+which decision procedure elaboration chose. Instantiate R with Rough n. -/
+theorem weight_eq_filter (n k : ℕ) (R : ℕ → Prop)
+    (hR : ∀ a, R a ↔ ¬ ∃ p : ℕ, p.Prime ∧ p ≤ a ∧ p ∣ n-a)
+    [DecidablePred fun a => a < n ∧ R a] :
+    weight n k =
+      ∑ a ∈ (Ico (2^k) (2^(k+1))).filter (fun a => a < n ∧ R a), (1:ℝ)/a := by
+  unfold weight
+  apply sum_congr _ (fun _ _ => rfl)
+  ext a
+  simp only [mem_filter, band, hR]
+
+#print axioms weight_eq_filter
 
 theorem uncovered {n k : ℕ} (hn : 2^(k+1) ≤ n) :
     survivors n k \ cover n k =
@@ -225,6 +241,90 @@ theorem chain_separation {k i j p : ℕ} (hk : 4 ≤ k) (hij : i < j)
     exact Nat.mul_le_mul_right _ (Nat.pow_le_pow_right (by decide) hij)
 
 #print axioms chain_separation
+
+-- From tail/RoughLevBridge.lean, kept local to avoid analytic dependencies.
+private theorem harmonic_block (a M : ℕ) (ha : 1 ≤ a) :
+    (M : ℝ) / 2 ≤ ∑ k ∈ Finset.Ico a (2 ^ M * a), (1 : ℝ) / k := by
+  induction M with
+  | zero => simp
+  | succ M ih =>
+    have hB : 1 ≤ 2 ^ M * a := Nat.one_le_iff_ne_zero.mpr (by positivity)
+    have hsplit : (∑ k ∈ Finset.Ico a (2 ^ M * a), (1 : ℝ) / k) +
+        (∑ k ∈ Finset.Ico (2 ^ M * a) (2 ^ (M + 1) * a), (1 : ℝ) / k) =
+        ∑ k ∈ Finset.Ico a (2 ^ (M + 1) * a), (1 : ℝ) / k := by
+      apply Finset.sum_Ico_consecutive
+      · exact Nat.le_mul_of_pos_left a (pow_pos (by norm_num) M)
+      · apply Nat.mul_le_mul_right
+        exact Nat.pow_le_pow_right (by norm_num) (Nat.le_succ M)
+    have hblock : (1 : ℝ) / 2 ≤
+        ∑ k ∈ Finset.Ico (2 ^ M * a) (2 ^ (M + 1) * a), (1 : ℝ) / k := by
+      have hcard : (Finset.Ico (2 ^ M * a) (2 ^ (M + 1) * a)).card = 2 ^ M * a := by
+        rw [Nat.card_Ico]
+        have : 2 ^ (M + 1) * a = 2 * (2 ^ M * a) := by rw [pow_succ]; ring
+        omega
+      have hterm : ∀ k ∈ Finset.Ico (2 ^ M * a) (2 ^ (M + 1) * a),
+          (1 : ℝ) / (2 * (2 ^ M * a)) ≤ 1 / k := by
+        intro k hk
+        rw [mem_Ico] at hk
+        apply one_div_le_one_div_of_le (by exact_mod_cast (hB.trans hk.1))
+        have h : k ≤ 2 * (2 ^ M * a) := by
+          have heq : 2 ^ (M + 1) * a = 2 * (2 ^ M * a) := by rw [pow_succ]; ring
+          omega
+        exact_mod_cast h
+      calc (1 : ℝ) / 2 = (2 ^ M * a : ℕ) • ((1 : ℝ) / (2 * (2 ^ M * a))) := by
+            rw [nsmul_eq_mul]
+            have hpos : ((2 ^ M * a : ℕ) : ℝ) ≠ 0 := by
+              exact_mod_cast (show 2 ^ M * a ≠ 0 by omega)
+            field_simp
+            push_cast
+            ring
+        _ ≤ ∑ k ∈ Finset.Ico (2 ^ M * a) (2 ^ (M + 1) * a), (1 : ℝ) / k := by
+            nth_rewrite 1 [← hcard]
+            exact Finset.card_nsmul_le_sum _ _ _ hterm
+    have hcast : ((M + 1 : ℕ) : ℝ) / 2 = (M : ℝ) / 2 + 1 / 2 := by
+      push_cast
+      ring
+    rw [hcast, ← hsplit]
+    linarith
+
+
+/-- A bounded budget forces the entire pattern at polynomial scales.
+Take L = floor(log₂(n)/4). Then Ico 1 L is the complete low-band range.
+F = b * 2^m, b bounds every multiplier. Thus n^(1/(8F)) < 2^k. -/
+theorem polynomial_window {n L b m : ℕ} {D : Finset ℕ} {ε : ℝ}
+    (hd : ∀ d ∈ D, 0 < d ∧ d ≤ b) (hb : 0 < b) (he : 0 < ε)
+    (hl : b * 2^m ≤ L) (hn : n < 2^(4*(L+1)))
+    (hbudget : (∑ d ∈ D, (d:ℝ)) * (∑ j ∈ Ico 1 L, weight n j) <
+      ε * ((m:ℝ)/2)) :
+    ∃ k : ℕ, n < (2^k)^(8*(b*2^m)) ∧ ∀ d ∈ D,
+      d*k ∈ Ico 1 L ∧ ((d*k:ℕ):ℝ) * weight n (d*k) < ε := by
+  let F := b * 2^m
+  let a := L / F
+  have hf : 0 < F := by unfold F; positivity
+  have ha : 1 ≤ a := Nat.div_pos hl hf
+  have hu : ∀ d ∈ D, ∀ k ∈ Ico a (2^m*a), d*k ∈ Ico 1 L := by
+    intro d hD k hk
+    obtain ⟨hk1,hk2⟩ := mem_Ico.mp hk
+    obtain ⟨hd1,hd2⟩ := hd d hD
+    refine mem_Ico.mpr ⟨Nat.mul_pos hd1 (ha.trans hk1), ?_⟩
+    calc
+      d*k ≤ b*k := Nat.mul_le_mul_right k hd2
+      _ < b*(2^m*a) := Nat.mul_lt_mul_of_pos_left hk2 hb
+      _ = a*F := by unfold F; ring
+      _ ≤ L := Nat.div_mul_le_self L F
+  obtain ⟨k,hk,hw⟩ := simultaneous (fun d h => (hd d h).1) hu
+    (hbudget.trans_le (mul_le_mul_of_nonneg_left (harmonic_block a m ha) he.le))
+  refine ⟨k,hn.trans_le ?_,fun d hD => ⟨hu d hD k hk,hw d hD⟩⟩
+  rw [← pow_mul]
+  apply Nat.pow_le_pow_right (by decide)
+  have hk1 := (mem_Ico.mp hk).1
+  have hr : L < (a+1)*F := (Nat.div_lt_iff_lt_mul hf).mp (Nat.lt_succ_self a)
+  calc
+    4*(L+1) ≤ 4*((a+1)*F) := Nat.mul_le_mul_left 4 hr
+    _ ≤ 4*((2*k)*F) := Nat.mul_le_mul_left 4 (Nat.mul_le_mul_right F (by omega))
+    _ = k*(8*(b*2^m)) := by unfold F; ring
+
+#print axioms polynomial_window
 
 #print axioms uncovered
 #print axioms bias_lower
