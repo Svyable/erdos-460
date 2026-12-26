@@ -53,20 +53,20 @@ theorem band_supply :
   exact_mod_cast result
 
 private theorem harmonic_blocks (u v : ℕ) :
-    (v:ℝ)/2 ≤ ∑ k ∈ Ioc (2^u) (2^(u+v)), 1/(k:ℝ) := by
+    (v:ℝ)/2 ≤ ∑ k ∈ Ioc (2^u : ℕ) (2^(u+v)), 1/(k:ℝ) := by
   induction v with
   | zero => simp
   | succ v ih =>
     let M := 2^(u+v)
     have hp : 0 < M := by unfold M; positivity
-    have split : Ioc (2^u) (2^(u+v.succ)) = Ioc (2^u) M ∪ Ioc M (2*M) := by
+    have split : Ioc (2^u : ℕ) (2^(u+(v+1))) = Ioc (2^u : ℕ) M ∪ Ioc M (2*M) := by
       have le : 2^u ≤ M := Nat.pow_le_pow_right (by decide) (by omega)
       rw [← Nat.add_assoc,pow_succ,mul_comm _ 2]
-      change Ioc (2^u) (2*M) = _
+      change Ioc (2^u : ℕ) (2*M) = _
       ext k
       simp only [mem_Ioc,mem_union]
       omega
-    have dis : Disjoint (Ioc (2^u) M) (Ioc M (2*M)) := by
+    have dis : Disjoint (Ioc (2^u : ℕ) M) (Ioc M (2*M)) := by
       rw [disjoint_left]
       intro k a b
       exact (not_lt_of_ge (mem_Ioc.mp a).2) (mem_Ioc.mp b).1
@@ -80,9 +80,10 @@ private theorem harmonic_blocks (u v : ℕ) :
           apply sum_le_sum
           intro k a
           obtain ⟨l,r⟩ := mem_Ioc.mp a
+          have kp := hp.trans l
           exact one_div_le_one_div_of_le (by positivity) (by exact_mod_cast r)
-    rw [split,sum_union dis,Nat.cast_succ]
-    change (v:ℝ) / 2 ≤ ∑ k ∈ Ioc (2^u) M, 1/(k:ℝ) at ih
+    rw [split,sum_union dis,Nat.cast_add,Nat.cast_one]
+    change (v:ℝ) / 2 ≤ ∑ k ∈ Ioc (2^u : ℕ) M, 1/(k:ℝ) at ih
     linarith only [ih,half]
 
 private def packet (X u : ℕ) := band X ×ˢ Ioc (2^u) (2^(u+u))
@@ -140,7 +141,7 @@ private theorem packet_injective {X u Q : ℕ} (small : 2^(u+u) ≤ X)
     rcases pr.dvd_mul.mp div with u|u
     · have := Nat.le_of_dvd lp u
       omega
-    · exact ((band_mem bq).1.dvd_iff_eq pr.ne_one).mp u
+    · exact (((band_mem bq).1.dvd_iff_eq pr.ne_one).mp u).symm
   subst q
   have kl := Nat.eq_of_mul_eq_mul_right pr.pos same
   rw [kl]
@@ -153,8 +154,8 @@ theorem persistent_local (D M N : ℕ) (dd : 128 ≤ D) :
     ∃ n H : ℕ, N < n ∧ 0 < H ∧ n ≤ 2^H ∧ n-1 ∈ roughSet n ∧
       ∃ S : Finset ℕ, 1/(16*(D:ℝ)) ≤ weight n S ∧
         ∀ m ∈ S, m ∈ Ico 1 n ∧ M*H < n-m ∧
-          LocalLink n H {n-1} m ∧ (∀ K : ℕ, 0 < K → ∀ U : Finset ℕ,
-            U ⊆ Ico 1 n → ¬ Shared K n H U m) ∧
+          LocalLink n H {n-1} m ∧ (∀ h K : ℕ, n ≤ 2^h → 0 < K → ∀ U : Finset ℕ,
+            U ⊆ Ico 1 n → ¬ Shared K n h U m) ∧
           (∃ q : ℕ, q.Prime ∧ q ∣ m ∧ q^D ≤ n-m) ∧
           (∀ b A, Greedy b n A → m ∉ A) ∧ m ∉ roughSet n := by
   classical
@@ -163,25 +164,28 @@ theorem persistent_local (D M N : ℕ) (dd : 128 ≤ D) :
   let B := 2*D*u
   let X : ℕ := 2^B
   let H := 40*X
-  let Q := primorial (16*X) * (16*X)^2
+  let Q := primorial (16*X) * 2^(4*X)
   have up : 0 < u := by unfold u; omega
   have ub : u+u ≤ B := by unfold B; nlinarith
   have bx : B < X := Nat.lt_two_pow_self
   have xp : 0 < X := by omega
   have hp : 0 < H := by unfold H; omega
   have small : 2^(u+u) ≤ X := Nat.pow_le_pow_right (by decide) ub
+  have bottom : 2^(4*X) ≤ Q := by
+    exact Nat.le_mul_of_pos_left _ (primorial_pos _)
   have tall : 16*X*X < Q := by
-    have h := Nat.mul_le_mul_right ((16*X)^2)
-      (show 1 ≤ primorial (16*X) from primorial_pos _)
-    unfold Q
-    nlinarith
+    apply lt_of_lt_of_le _ bottom
+    have eq : 16*X*X = 2^(4+B+B) := by
+      rw [pow_add,pow_add]
+      unfold X
+      ring
+    rw [eq]
+    exact (Nat.pow_lt_pow_iff_right (by decide : 1 < 2)).mpr (by omega)
   have height : Q+1 ≤ 2^H := by
-    have bound : Q ≤ 2^(2*(16*X)+(B+4)*2) := by
-      rw [pow_add,pow_mul,pow_mul]
-      have r : 2^(B+4) = 16*X := by rw [pow_add]; unfold X; ring
-      rw [r]
+    have bound : Q ≤ 2^(2*(16*X)+4*X) := by
+      rw [pow_add,pow_mul]
       exact Nat.mul_le_mul_right _ (primorial_le_four_pow _)
-    have lt : 2*(16*X)+(B+4)*2 < H := by unfold H; omega
+    have lt : 2*(16*X)+4*X < H := by unfold H; omega
     exact bound.trans_lt ((Nat.pow_lt_pow_iff_right (by decide : 1 < 2)).mpr lt)
   have large : X ≤ Q := by nlinarith
   have root : Q ∈ roughSet (Q+1) := by
@@ -231,7 +235,7 @@ theorem persistent_local (D M N : ℕ) (dd : 128 ≤ D) :
       unfold H
       rw [age]
       nlinarith
-    · refine ⟨Q,mem_insert_self _ _,by omega,p,u+u,pr,pm,div p pr pl,?_,?_⟩
+    · refine ⟨Q,by simp,by omega,p,u+u,pr,pm,div p pr pl,?_,?_⟩
       · rw [age]
         apply le_trans _ ku
         by_contra! bad
@@ -245,20 +249,22 @@ theorem persistent_local (D M N : ℕ) (dd : 128 ≤ D) :
         have e := Nat.mul_le_mul (a1.trans logp) px.le
         unfold H
         nlinarith
-    · intro K hk U valid h
-      obtain ⟨t,b,lt,q,hr,d,e,g⟩ := h
+    · intro h K height' hk U valid edge
+      have hh : 4*X < h := (Nat.pow_lt_pow_iff_right (by decide : 1 < 2)).mp
+        (lt_of_le_of_lt bottom (show Q < 2^h by omega))
+      obtain ⟨t,b,lt,q,hr,d,e,g⟩ := edge
       have le : t ≤ Q+1 := by
         rcases mem_insert.mp b with b|b
         · omega
         · exact (mem_Ico.mp (valid b)).2.le
       have ql := Nat.le_of_dvd (Nat.sub_pos_of_lt lt) (Nat.dvd_sub e d)
       have qage : q ≤ k*p+1 := by omega
-      have bound : H*(H+1) ≤ q := by
+      have bound : h*(h+1) ≤ q := by
         apply le_trans _ g
         simpa only [one_mul,mul_one] using Nat.mul_le_mul
-          (show 1 ≤ K from hk) (Nat.mul_le_mul_left (H*(H+1)) (le_max_left 1 (Q+1-t)))
+          (show 1 ≤ K from hk) (Nat.mul_le_mul_left (h*(h+1)) (le_max_left 1 (Q+1-t)))
       have e1 := Nat.mul_le_mul kx pl
-      unfold H at bound
+      have hs := Nat.mul_le_mul hh.le (show 4*X ≤ h+1 by omega)
       nlinarith
     · have aux : u < 2^u := Nat.lt_two_pow_self
       obtain ⟨q,hq,d⟩ := Nat.exists_prime_and_dvd (show k ≠ 1 by omega)
