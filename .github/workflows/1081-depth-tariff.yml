@@ -24,6 +24,11 @@ jobs:
           test "$(git rev-parse HEAD)" = "${{ github.event.pull_request.head.sha || github.sha }}"
           curl -fsSL https://raw.githubusercontent.com/leanprover/elan/master/elan-init.sh | sh -s -- -y --default-toolchain none
           echo "$HOME/.elan/bin" >> "$GITHUB_PATH"
+      - name: Verify donor license and proof source
+        run: |
+          test "$(git hash-object LICENSE)" = "261eeb9e9f8b2b4b0d119366dda99c6fd7d35c64"
+          grep -Fq '23eba0f60ecc2b3e7d2f5c380f048026dfab23f8' THIRD_PARTY.md
+          test "$(git hash-object DepthTariff.lean)" = "4bd16a98ccd24e50c2ab500e5ab528b4e759f2d9"
       - name: Build and replay
         run: |
           set -euo pipefail
