@@ -1,0 +1,32 @@
+name: Pointwise covering bias
+on:
+  push:
+    branches: [research/460-cover-bias]
+    paths: ['CoverBias.lean', '.github/workflows/cover-bias.yml']
+  pull_request:
+    paths: ['CoverBias.lean', '.github/workflows/cover-bias.yml']
+permissions:
+  contents: read
+concurrency:
+  group: cover-bias-${{ github.event.pull_request.head.sha || github.sha }}
+  cancel-in-progress: true
+jobs:
+  replay:
+    runs-on: ubuntu-latest
+    timeout-minutes: 35
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          ref: ${{ github.event.pull_request.head.sha || github.sha }}
+          persist-credentials: false
+      - name: Check exact revision and install Lean
+        run: |
+          test "$(git rev-parse HEAD)" = "${{ github.event.pull_request.head.sha || github.sha }}"
+          curl -fsSL https://raw.githubusercontent.com/leanprover/elan/master/elan-init.sh | sh -s -- -y --default-toolchain none
+          echo "$HOME/.elan/bin" >> "$GITHUB_PATH"
+      - name: Build and independently replay
+        run: |
+          set -euo pipefail
+          if grep -nE '\b(sorry|admit|axiom|native_decide)\b' CoverBias.lean; then exit 1; fi
+          lake exe cache get $(awk '/^public import Mathlib/{print $3}' CoverBias.lean)
+          lake env bash -c 'export LEAN_PATH="$PWD:$LEAN_PATH"; lean -DwarningAsError=true -o CoverBias.olean CoverBias.lean; leanchecker CoverBias'
