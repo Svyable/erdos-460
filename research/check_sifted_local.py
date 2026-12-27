@@ -43,3 +43,19 @@ require(21//7 == 22//7 and 21 != 22)
 # The product bound is essential for summing label costs.
 require(5*7 > 2**4 and 5 <= 2**4 and 7 <= 2**4)
 print(hits, "local incidences,", surviving, "sifted incidences, controls passed")
+
+# At n=35 the age-one root 34 links 17 with J=0. With K=1,
+# the upper strip boundary is exact at height 17.
+def in_strip(n, t, p, m, H, A, K):
+    require(0 < m < t < n <= 2**H and prime(p) and m%p == t%p == 0)
+    j = ((n-m)//p-1).bit_length()
+    cost = 2*(n-t)*H
+    bits = (p.bit_length()-1)*p
+    return A < n-t and cost*(j+1) <= bits < cost*(K+1)
+
+require([in_strip(35,34,17,17,h,0,1) for h in (16,17,18)] == [False,False,True])
+require(not in_strip(35,34,17,17,18,1,1))
+require(in_strip(35,34,17,17,34,0,1) and not in_strip(35,34,17,17,35,0,1))
+# At equality inflating J from zero to one succeeds. One height later it fails.
+require(2*17*2 == 17*4 < 2*18*2)
+print("strict strip, height inflation and prefix controls passed")
