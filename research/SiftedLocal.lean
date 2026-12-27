@@ -265,7 +265,7 @@ theorem sifted_row (ε : ℝ) (he : 0 < ε) :
       rcases rough m b with e|e
       · exact False.elim (pp.not_dvd_one (e ▸ d))
       · exact e _ pp d
-    refine ⟨pp,by omega,le_trans _ cost⟩
+    refine ⟨pp,by omega,le_trans ?_ cost⟩
     have pos : 0 < 2 * max 1 (n-t) := by positivity
     exact (Nat.le_mul_of_pos_left H pos).trans (Nat.le_mul_of_pos_right _ (by omega))
   have maps : ∀ m ∈ S, P m ∈ S.image P := fun _ a => mem_image_of_mem P a
@@ -413,7 +413,7 @@ theorem preliminary_vanishing (B D : ℕ) (ε : ℝ) (he : 0 < ε) :
   have large : Z*Z < H :=
     (Nat.pow_lt_pow_iff_right (by decide : 1 < 2)).mp
       (lt_of_lt_of_le (show 2^(Z*Z) < n by omega) height)
-  apply bound n H (by omega) (by omega) height U R valid card edges
+  apply bound n H (lt_of_lt_of_le (Nat.succ_pos _) hn) (by omega) height U R valid card edges
   intro m a r
   obtain ⟨t,w,l,p,J,pr,d,e,_,cost⟩ := edges m a
   have tn : t ≤ n := by
