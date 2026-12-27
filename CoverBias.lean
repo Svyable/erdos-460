@@ -1949,4 +1949,698 @@ theorem disjoint_excess {n : ℕ} {D : Finset ℕ} {U : ℕ → Finset ℕ}
 #print axioms excess_bound
 #print axioms disjoint_excess
 
+/-! ## All earlier occurrences and the limits of harmonic demand -/
+
+private theorem prime_factorial {p k : ℕ} (hp : p.Prime) (hd : p ∣ k.factorial) : p ≤ k := by
+  induction k with
+  | zero => exact (hp.one_lt.ne' (Nat.dvd_one.mp hd)).elim
+  | succ k ih =>
+    rw [Nat.factorial_succ] at hd
+    exact (hp.dvd_mul.mp hd).elim (Nat.le_of_dvd (by omega)) (fun h => Nat.le_succ_of_le (ih h))
+
+
+/-- Each earlier occurrence needs an earlier owner of a different prime.
+That prime cannot divide the backward step index. -/
+theorem occurrence {n b p t : ℕ} {G : Finset ℕ} (hg : Anchored n G)
+    (hb : b ∈ G) (hp : p.Prime) (hd : p ∣ n-b) (ht : 0 < t) (hle : t*p ≤ b) :
+    b-t*p ∉ G ∧ ∃ c ∈ G, c < b-t*p ∧ ∃ q : ℕ, q.Prime ∧
+      q ∣ n-c ∧ q ∣ (n-b)+t*p ∧ ¬ q ∣ n-b ∧ ¬ q ∣ t ∧ q ≠ p := by
+  have hbn := hg.bound b hb
+  have hlt : b-t*p < b := by have := Nat.mul_pos ht hp.pos; omega
+  have he : n-(b-t*p) = n-b+t*p := by omega
+  have hr : b-t*p ∉ G := by
+    intro ha
+    have h := hg.pair b hb _ ha hlt.ne'
+    rw [he] at h
+    exact (Nat.Prime.not_coprime_iff_dvd.mpr
+      ⟨p,hp,hd,dvd_add hd (dvd_mul_left _ _)⟩) h
+  obtain ⟨c,hc,hca,hbad⟩ := hg.reject _ (by omega : b-t*p < n) hr
+  rw [he] at hbad
+  obtain ⟨q,hq,hqa,hqc⟩ := Nat.Prime.not_coprime_iff_dvd.mp hbad
+  have hno : ¬ q ∣ n-b := fun h => Nat.Prime.not_coprime_iff_dvd.mpr
+    ⟨q,hq,h,hqc⟩ (hg.pair b hb c hc (by omega))
+  exact ⟨hr,c,hc,hca,q,hq,hqc,hqa,hno,
+    fun h => hno ((Nat.dvd_add_iff_left (dvd_mul_of_dvd_left h p)).mpr hqa),
+    fun h => hno (h.symm ▸ hd)⟩
+
+/-- A row sampled at positive multiples of K! has distinct witnesses.
+The shift s permits any window of K consecutive multiples. -/
+theorem row_witnesses {n b p K s : ℕ} {G : Finset ℕ} (hg : Anchored n G)
+    (hb : b ∈ G) (hp : p.Prime) (hd : p ∣ n-b)
+    (hlen : (s+K)*K.factorial*p ≤ b) :
+    ∃ Q : Finset ℕ, Q.card = K ∧ ∀ q ∈ Q, q.Prime ∧ K < q ∧
+      ∃ c ∈ G, c < b-s*K.factorial*p ∧ q ∣ n-c := by
+  let T := Ico s (s+K)
+  have aux : ∀ i ∈ T, ∃ q : ℕ, q.Prime ∧ K < q ∧ q ≠ p ∧
+      q ∣ n-b+(i+1)*K.factorial*p ∧ ∃ c ∈ G, c < b-s*K.factorial*p ∧ q ∣ n-c := by
+    intro i hi
+    obtain ⟨hl,hu⟩ := mem_Ico.mp hi
+    have hle := (Nat.mul_le_mul_right p (Nat.mul_le_mul_right K.factorial
+      (show i+1 ≤ s+K from hu))).trans hlen
+    obtain ⟨_,c,hc,hlt,q,hq,hqc,hqa,_,hnt,hne⟩ :=
+      occurrence hg hb hp hd (by positivity) hle
+    have hbig : K < q := lt_of_not_ge fun h =>
+      hnt (dvd_mul_of_dvd_right (Nat.dvd_factorial hq.pos h) _)
+    have h := Nat.mul_le_mul_right p (Nat.mul_le_mul_right K.factorial
+      (show s ≤ i+1 by omega))
+    exact ⟨q,hq,hbig,hne,hqa,c,hc,by omega,hqc⟩
+  choose! f hf using aux
+  have neq : ∀ i ∈ T, ∀ j ∈ T, i < j → f i ≠ f j := by
+    intro i hi j hj hlt he
+    obtain ⟨hq,hbig,hne,hdi,_⟩ := hf i hi
+    have hdj := (hf j hj).2.2.2.1
+    rw [← he] at hdj
+    have h := Nat.dvd_sub hdj hdi
+    rw [Nat.add_sub_add_left,← Nat.sub_mul,← Nat.sub_mul,Nat.add_sub_add_right] at h
+    have hnp : ¬ f i ∣ p := fun hh => ((Nat.dvd_prime hp).mp hh).elim hq.one_lt.ne' hne
+    have hnf : ¬ f i ∣ K.factorial := fun hh =>
+      hbig.not_ge (prime_factorial hq hh)
+    have hdiff := (hq.dvd_mul.mp ((hq.dvd_mul.mp h).resolve_right hnp)).resolve_right hnf
+    have hu := Nat.le_of_dvd (by omega : 0 < j-i) hdiff
+    have := mem_Ico.mp hi
+    have := mem_Ico.mp hj
+    omega
+  refine ⟨T.image f,?_,?_⟩
+  · have hinj : Set.InjOn f ↑T := by
+      intro i hi j hj h
+      rcases lt_trichotomy i j with hl|hl|hl
+      · exact (neq i hi j hj hl h).elim
+      · exact hl
+      · exact (neq j hj i hi hl h.symm).elim
+    rw [card_image_iff.mpr hinj, Nat.card_Ico]
+    omega
+  intro q h
+  obtain ⟨i,hi,rfl⟩ := mem_image.mp h
+  exact ⟨(hf i hi).1,(hf i hi).2.1,(hf i hi).2.2.2.2⟩
+
+/-- Count earlier owners, retaining the anchor as one explicit exception. -/
+theorem row_mass {n b p K s L : ℕ} {G : Finset ℕ} (hg : Anchored n G)
+    (hb : b ∈ G) (hp : p.Prime) (hd : p ∣ n-b)
+    (hlen : (s+K)*K.factorial*p ≤ b) (hK : 0 < K) (hn : n ≤ 2^L) :
+    let X := b-s*K.factorial*p
+    ((K+1:ℕ)^K ≤ n^((G.filter (· < X)).card)) ∧
+    ∀ m : ℕ, 2^m ≤ K+1 →
+      (m:ℝ)*K ≤ L * (1+(X:ℝ)*∑ c ∈ G.filter (· < X), (1:ℝ)/c) := by
+  intro X
+  let H := G.filter (· < X)
+  obtain ⟨Q,hcard,ht⟩ := row_witnesses hg hb hp hd hlen
+  let M := ∏ c ∈ H, (n-c)
+  have hpos : 0 < M := by
+    have h : (∏ _c ∈ H, (1:ℕ)) ≤ M :=
+      prod_le_prod fun c hc => Nat.sub_pos_of_lt (hg.bound c (mem_filter.mp hc).1)
+    simp only [prod_const_one] at h
+    exact h
+  have hsub : Q ⊆ M.primeFactors := by
+    intro q hq
+    obtain ⟨hpr,_,c,hc,hl,hdv⟩ := ht q hq
+    exact Nat.mem_primeFactors.mpr ⟨hpr,hdv.trans
+      (dvd_prod_of_mem (fun c => n-c) (show c ∈ H from mem_filter.mpr ⟨hc,hl⟩)),hpos.ne'⟩
+  have hcost : (K+1)^K ≤ n^H.card := by
+    calc
+      _ = ∏ _q ∈ Q, (K+1) := by rw [prod_const,hcard]
+      _ ≤ ∏ q ∈ Q, q := prod_le_prod fun q hq => (ht q hq).2.1
+      _ ≤ M := Nat.le_of_dvd hpos ((prod_dvd_prod_of_subset _ _ (fun q => q) hsub).trans
+        (Nat.prod_primeFactors_dvd M))
+      _ ≤ _ := by rw [← prod_const]; exact prod_le_prod fun c _ => Nat.sub_le n c
+  refine ⟨hcost,?_⟩
+  intro m hm
+  have hmk : m*K ≤ L*H.card := by
+    apply (Nat.pow_le_pow_iff_right (by decide : 1 < (2:ℕ))).mp
+    rw [pow_mul,pow_mul]
+    exact (Nat.pow_le_pow_left hm _).trans (hcost.trans (Nat.pow_le_pow_left hn _))
+  have hx : 0 < X := by
+    have h := Nat.mul_lt_mul_of_pos_right
+      (Nat.mul_lt_mul_of_pos_right (show s < s+K by omega) (Nat.factorial_pos K)) hp.pos
+    exact Nat.sub_pos_of_lt (h.trans_le hlen)
+  have hz : 0 ∈ H := mem_filter.mpr ⟨hg.zero,hx⟩
+  have hsum : (H.card : ℝ) ≤ 1+(X:ℝ)*∑ c ∈ H, (1:ℝ)/c := by
+    have he : (H.card : ℝ) = 1+∑ _c ∈ H.erase 0, (1:ℝ) := by
+      have hc : H.card = (H.erase 0).card + 1 := (card_erase_add_one hz).symm
+      simp only [sum_const,nsmul_eq_mul,mul_one]
+      exact_mod_cast (by omega : H.card = 1+(H.erase 0).card)
+    rw [he,mul_sum,← add_sum_erase _ (fun c : ℕ => (X:ℝ)*((1:ℝ)/c)) hz]
+    simp only [Nat.cast_zero,div_zero,mul_zero,zero_add]
+    apply add_le_add_right
+    apply sum_le_sum
+    intro c hc
+    have hcp := Nat.pos_of_ne_zero (mem_erase.mp hc).1
+    rw [← mul_div_assoc,mul_one,le_div_iff₀ (by exact_mod_cast hcp : (0:ℝ) < c),one_mul]
+    exact_mod_cast (mem_filter.mp (mem_erase.mp hc).2).2.le
+  exact le_trans (by exact_mod_cast hmk : (m:ℝ)*K ≤ L*(H.card:ℝ))
+    (mul_le_mul_of_nonneg_left hsum (Nat.cast_nonneg _))
+
+private theorem factor_two_mod_three (m : ℕ) (hm : m%3 = 2) :
+    ∃ p : ℕ, p.Prime ∧ p ∣ m ∧ p%3 = 2 := by
+  induction m using Nat.strong_induction_on with
+  | ind m ih =>
+    obtain ⟨p,hp,hpm⟩ := Nat.exists_prime_and_dvd (show m ≠ 1 by omega)
+    obtain ⟨d,rfl⟩ := hpm
+    by_cases he : p%3 = 2
+    · exact ⟨p,hp,dvd_mul_right _ _,he⟩
+    rw [Nat.mul_mod] at hm
+    have hd : d%3 = 2 := by
+      have h : p%3 = 0 ∨ p%3 = 1 := by omega
+      rcases h with h|h <;> rw [h] at hm <;> simp at hm
+      exact hm
+    have hlt : d < p*d := by
+      have := Nat.mul_le_mul_right d hp.two_le
+      omega
+    obtain ⟨q,hq,hqd,hmod⟩ := ih d hlt hd
+    exact ⟨q,hq,dvd_mul_of_dvd_right hqd _,hmod⟩
+
+private theorem far_prime (M : ℕ) : ∃ b : ℕ, b.Prime ∧ M < b ∧ b%3 = 2 := by
+  have h := Nat.factorial_pos M
+  obtain ⟨b,hb,hd,he⟩ := factor_two_mod_three (3*M.factorial-1) (by omega)
+  refine ⟨b,hb,?_,he⟩
+  by_contra! hle
+  have hd' := dvd_mul_of_dvd_right (Nat.dvd_factorial hb.pos hle) 3
+  exact hb.ne_one (Nat.dvd_one.mp ((Nat.dvd_sub_iff_right (by omega) hd').mp hd))
+
+private theorem power_three (a : ℕ) (ha : 0 < a)
+    (h : ∀ q : ℕ, q.Prime → q ∣ a → q = 3) : ∃ i, a = 3^i := by
+  induction a using Nat.strong_induction_on with
+  | ind a ih =>
+    by_cases he : a = 1
+    · exact ⟨0,he⟩
+    obtain ⟨q,hq,hd⟩ := Nat.exists_prime_and_dvd he
+    have := h q hq hd
+    subst q
+    obtain ⟨d,rfl⟩ := hd
+    obtain ⟨i,hi⟩ := ih d (by omega) (by omega)
+      (fun p hp hpd => h p hp (dvd_mul_of_dvd_right hpd _))
+    exact ⟨i+1,by rw [hi,pow_succ,mul_comm]⟩
+
+private theorem powers_mass {S : Finset ℕ} {b : ℕ}
+    (h : ∀ a ∈ S, a < b ∧ ∃ i, a = 3^i) :
+    ∑ a ∈ S, (1:ℝ)/a ≤ 3/2 := by
+  have hsub : S ⊆ (range b).image (fun i => (3:ℕ)^i) := by
+    intro a ha
+    obtain ⟨hl,i,rfl⟩ := h a ha
+    exact mem_image.mpr ⟨i,mem_range.mpr
+      ((Nat.lt_pow_self (by decide : 1 < (3:ℕ))).trans hl),rfl⟩
+  refine le_trans (sum_le_sum_of_subset_of_nonneg (f := fun a : ℕ => (1:ℝ)/a)
+    hsub (fun _ _ _ => by positivity)) ?_
+  refine le_trans (sum_image_le_of_nonneg (fun _ _ => by positivity)) ?_
+  push_cast
+  have hg : ∀ l : ℕ, (∑ i ∈ range l, (1:ℝ)/3^i) + 3/(2*3^l) = 3/2 := by
+    intro l
+    induction l with
+    | zero => norm_num
+    | succ l ih =>
+      rw [sum_range_succ,pow_succ]
+      have he : (1:ℝ)/3^l + 3/(2*(3^l*3)) = 3/(2*3^l) := by field_simp; ring
+      linarith
+  exact (le_add_of_nonneg_right (by positivity : (0:ℝ) ≤ 3/(2*3^b))).trans_eq (hg b)
+/-- An arbitrarily long complete row, entirely paid by the anchor.
+Only the prefix through b is bounded. -/
+theorem anchor_row (M : ℕ) :
+    ∃ n b : ℕ, ∃ G : Finset ℕ, Anchored n G ∧ b^4 < n ∧ M < b/3 ∧
+      b ∈ G ∧ least n b = 3 ∧ (∀ q : ℕ, q.Prime → q ≤ b → q ∣ n-b → q = 3) ∧
+      (∀ t ∈ Icc 1 (b/3), b-t*3 ∉ G ∧ ¬ Nat.Coprime (n-(b-t*3)) n) ∧
+      (∑ a ∈ G.filter (fun a => 0 < a ∧ a ≤ b), (1:ℝ)/a) ≤ 3/2 + 1/(b:ℝ) := by
+  obtain ⟨b,hb,hlarge,hmod⟩ := far_prime (3*M+3)
+  have hb4 : b ≤ b^4 := Nat.le_self_pow (by decide) _
+  let f := fun t : ℕ => if t = 3 then 2 else if t = b then 1 else 0
+  obtain ⟨n,hn,_,hres⟩ := largeCRT (b^4) f
+  have hbn := hb4.trans_lt hn
+  have hn3 : n%3 = 2 := by
+    have h := hres 3 Nat.prime_three (by omega)
+    simpa [Nat.ModEq,f] using h
+  have hnb : n%b = 1 := by
+    have h := hres b hb hb4
+    simpa [Nat.ModEq,f,show b ≠ 3 by omega,Nat.mod_eq_of_lt hb.one_lt] using h
+  have hzero : ∀ q : ℕ, q.Prime → q < b → q ≠ 3 → q ∣ n := by
+    intro q hq hlt hne
+    apply Nat.modEq_zero_iff_dvd.mp
+    simpa [f,hne,hlt.ne] using hres q hq (by omega)
+  let G := actual n (n-1)
+  have hg : Anchored n G := anchored_of_scan (by omega) (actual n) rfl (fun t => by rw [actual])
+  have only : ∀ a ∈ G, 0 < a → a < b → ∃ i, a = 3^i := by
+    intro a ha hpos hlt
+    apply power_three a hpos
+    intro q hq hd
+    by_contra hne
+    have hqn := hzero q hq ((Nat.le_of_dvd hpos hd).trans_lt hlt) hne
+    have hc := hg.pair a ha 0 hg.zero hpos.ne'
+    rw [Nat.sub_zero] at hc
+    exact Nat.Prime.not_coprime_iff_dvd.mpr ⟨q,hq,Nat.dvd_sub hqn hd,hqn⟩ hc
+  have hno : ∀ a ∈ G, a < b → a%3 ≠ 2 := by
+    intro a ha hlt
+    rcases Nat.eq_zero_or_pos a with he|hpos
+    · simp [he]
+    obtain ⟨i,rfl⟩ := only a ha hpos hlt
+    cases i with
+    | zero => decide
+    | succ i => rw [pow_succ,Nat.mul_mod_left]; decide
+  have hunique : ∀ q : ℕ, q.Prime → q ≤ b → q ∣ n-b → q = 3 := by
+    intro q hq hle hd
+    have hcon : b%q = n%q := (Nat.modEq_iff_dvd' hbn.le).mpr hd
+    rcases hle.eq_or_lt with he|hlt
+    · subst q
+      rw [Nat.mod_self,hnb] at hcon
+      contradiction
+    by_contra hne
+    have hqb := (Nat.dvd_sub_iff_right hbn.le (hzero q hq hlt hne)).mp hd
+    exact hlt.ne (((Nat.dvd_prime hb).mp hqb).resolve_left hq.ne_one)
+  have hd3 : 3 ∣ n-b := (Nat.modEq_iff_dvd' hbn.le).mp (hmod.trans hn3.symm)
+  have hprop : properAt n b := ⟨3,Nat.prime_three,by omega,hd3⟩
+  obtain ⟨hl,hu,hd⟩ := least_spec hprop
+  have hsel : b ∈ G := by
+    by_contra h
+    obtain ⟨c,hc,hlt,hbad⟩ := hg.reject b hbn h
+    obtain ⟨q,hq,hqb,hqc⟩ := Nat.Prime.not_coprime_iff_dvd.mp hbad
+    have hdiff : q ∣ b-c := by
+      rw [show b-c = (n-c)-(n-b) by omega]
+      exact Nat.dvd_sub hqc hqb
+    have he := hunique q hq ((Nat.le_of_dvd (by omega : 0 < b-c) hdiff).trans
+      (Nat.sub_le _ _)) hqb
+    subst q
+    exact hno c hc hlt (by omega)
+  refine ⟨n,b,G,hg,hn,by omega,hsel,hunique _ hl hu hd,hunique,?_,?_⟩
+  · intro t ht
+    obtain ⟨ht1,ht2⟩ := mem_Icc.mp ht
+    have hlt : b-t*3 < b := by omega
+    have hpos : 1 < b-t*3 := by omega
+    have hr : b-t*3 ∉ G := fun h => hno _ h hlt (by omega)
+    obtain ⟨q,hq,hqd⟩ := Nat.exists_prime_and_dvd hpos.ne'
+    have hne : q ≠ 3 := by rintro rfl; omega
+    have hqn := hzero q hq ((Nat.le_of_dvd (by omega : 0 < b-t*3) hqd).trans_lt hlt) hne
+    exact ⟨hr,Nat.Prime.not_coprime_iff_dvd.mpr ⟨q,hq,Nat.dvd_sub hqn hqd,hqn⟩⟩
+  · have hm : b ∈ G.filter (fun a => 0 < a ∧ a ≤ b) :=
+      mem_filter.mpr ⟨hsel,by omega,le_rfl⟩
+    rw [← sum_erase_add _ (fun a : ℕ => (1:ℝ)/a) hm]
+    apply add_le_add_left
+    apply powers_mass (b := b)
+    intro a ha
+    obtain ⟨hne,ha'⟩ := mem_erase.mp ha
+    obtain ⟨hag,hpos,hle⟩ := mem_filter.mp ha'
+    exact ⟨by omega,only a hag hpos (by omega)⟩
+
+#print axioms occurrence
+#print axioms row_witnesses
+#print axioms row_mass
+#print axioms anchor_row
+
+/-- Earlier offsets on the row owned by b at prime p. -/
+def earlierRow (b p : ℕ) :=
+  (Icc 1 (b/p)).image (fun t => b-t*p)
+
+theorem earlierRow_card (b : ℕ) {p : ℕ} (hp : p.Prime) :
+    (earlierRow b p).card = b/p := by
+  have hi : Set.InjOn (fun t => b-t*p) ↑(Icc 1 (b/p)) := by
+    intro i hi j hj he
+    have h1 := (Nat.le_div_iff_mul_le hp.pos).mp (mem_Icc.mp hi).2
+    have h2 := (Nat.le_div_iff_mul_le hp.pos).mp (mem_Icc.mp hj).2
+    change b-i*p = b-j*p at he
+    exact Nat.eq_of_mul_eq_mul_right hp.pos (by omega)
+  unfold earlierRow
+  rw [card_image_iff.mpr hi,Nat.card_Icc,Nat.add_sub_cancel]
+
+/-- All rows at once, including multiple primes owned by one selected
+offset. A blocker prime is different from every incoming prime. -/
+theorem row_collision {n : ℕ} {G P : Finset ℕ} {b : ℕ → ℕ} (hg : Anchored n G)
+    (hb : ∀ p ∈ P, p.Prime ∧ b p ∈ G ∧ p ∣ n-b p)
+    {a : ℕ} (ha : a ∈ P.biUnion (fun p => earlierRow (b p) p)) :
+    a ∉ G ∧ ∃ c ∈ G, c < a ∧ ∃ q : ℕ, q.Prime ∧ q ∣ n-c ∧
+      q * (∏ p ∈ P.filter (fun p => a ∈ earlierRow (b p) p), p) ∣ n-a := by
+  let F := P.filter (fun p => a ∈ earlierRow (b p) p)
+  have aux : ∀ p ∈ F, a < b p ∧ p ∣ n-a ∧ a ∉ G := by
+    intro p h
+    obtain ⟨hp,ha'⟩ := mem_filter.mp h
+    obtain ⟨hpr,hsel,hd⟩ := hb p hp
+    obtain ⟨t,ht,ht'⟩ := mem_image.mp ha'
+    obtain ⟨ht1,ht2⟩ := mem_Icc.mp ht
+    have hle := (Nat.le_div_iff_mul_le hpr.pos).mp ht2
+    have := hg.bound _ hsel
+    have := Nat.mul_pos ht1 hpr.pos
+    change b p-t*p = a at ht'
+    refine ⟨by omega,?_,ht' ▸ (occurrence hg hsel hpr hd ht1 hle).1⟩
+    rw [show n-a = n-b p+t*p by omega]
+    exact dvd_add hd (dvd_mul_left _ _)
+  obtain ⟨p,hp,hpa⟩ := mem_biUnion.mp ha
+  obtain ⟨hlt,_,hr⟩ := aux p (mem_filter.mpr ⟨hp,hpa⟩)
+  have han := hlt.trans (hg.bound _ (hb p hp).2.1)
+  obtain ⟨c,hc,hca,hbad⟩ := hg.reject _ han hr
+  obtain ⟨q,hq,hqa,hqc⟩ := Nat.Prime.not_coprime_iff_dvd.mp hbad
+  have hout : q ∉ F := by
+    intro hf
+    obtain ⟨_,hsel,hd⟩ := hb q (mem_filter.mp hf).1
+    exact Nat.Prime.not_coprime_iff_dvd.mpr ⟨q,hq,hqc,hd⟩
+      (hg.pair c hc _ hsel (hca.trans (aux q hf).1).ne)
+  have hsub : insert q F ⊆ (n-a).primeFactors := by
+    intro t ht
+    apply Nat.mem_primeFactors.mpr
+    rcases mem_insert.mp ht with rfl|h
+    · exact ⟨hq,hqa,by omega⟩
+    exact ⟨(hb t (mem_filter.mp h).1).1,(aux t h).2.1,by omega⟩
+  have h := (prod_dvd_prod_of_subset _ _ (fun t => t) hsub).trans
+    (Nat.prod_primeFactors_dvd _)
+  rw [prod_insert hout] at h
+  exact ⟨hr,c,hc,hca,q,hq,hqc,h⟩
+
+theorem all_rows_product {n : ℕ} {G P : Finset ℕ} {b : ℕ → ℕ} (hg : Anchored n G)
+    (hb : ∀ p ∈ P, p.Prime ∧ b p ∈ G ∧ p ∣ n-b p) :
+    let R := P.biUnion (fun p => earlierRow (b p) p)
+    2^R.card * (∏ p ∈ P, p^(b p/p)) ≤ ∏ a ∈ R, (n-a) := by
+  intro R
+  have h : ∀ a ∈ R, 2 * (∏ p ∈ P.filter (fun p => a ∈ earlierRow (b p) p), p) ≤ n-a := by
+    intro a ha
+    obtain ⟨_,c,hc,hl,q,hq,_,hd⟩ := row_collision hg hb ha
+    obtain ⟨p,hp,hpa⟩ := mem_biUnion.mp ha
+    obtain ⟨t,_,he⟩ := mem_image.mp hpa
+    have := hg.bound _ (hb p hp).2.1
+    change b p-t*p = a at he
+    exact (Nat.mul_le_mul_right _ hq.two_le).trans (Nat.le_of_dvd (by omega) hd)
+  have hu := prod_le_prod h
+  simp only [prod_mul_distrib,prod_const,prod_filter] at hu
+  rw [prod_comm (s := R) (t := P)] at hu
+  refine le_trans (le_of_eq ?_) hu
+  congr 1
+  apply prod_congr rfl
+  intro p hp
+  have he : R.filter (fun a => a ∈ earlierRow (b p) p) = earlierRow (b p) p := by
+    ext a
+    rw [mem_filter]
+    exact and_iff_right_of_imp (fun ha => mem_biUnion.mpr ⟨p,hp,ha⟩)
+  rw [← prod_filter,he,prod_const,earlierRow_card _ (hb p hp).1]
+
+#print axioms earlierRow_card
+#print axioms row_collision
+#print axioms all_rows_product
+
+/-- Union all earlier occurrences, deleting the ones the anchor can cover. -/
+def demand (n : ℕ) (P : Finset ℕ) (b : ℕ → ℕ) :=
+  (P.biUnion (fun p => earlierRow (b p) p)).filter fun a => Nat.Coprime (n-a) n
+
+def serves (n c a : ℕ) : Prop := c < a ∧ ¬ Nat.Coprime (n-a) (n-c)
+
+/-- Nonnegative prices on the distinct demands give a lower bound on
+positive selected mass. Each earlier owner pays its reciprocal only once. -/
+theorem demand_mass {n : ℕ} {G P : Finset ℕ} {b : ℕ → ℕ} (hg : Anchored n G)
+    (hb : ∀ p ∈ P, p.Prime ∧ b p ∈ G ∧ p ∣ n-b p)
+    (w : ℕ → ℝ) (hw : ∀ a ∈ demand n P b, 0 ≤ w a)
+    (hpay : ∀ c ∈ G, 0 < c →
+      ∑ a ∈ (demand n P b).filter (serves n c), w a ≤ (1:ℝ)/c) :
+    ∑ a ∈ demand n P b, w a ≤ ∑ c ∈ G, (1:ℝ)/c := by
+  let D := demand n P b
+  calc
+    _ ≤ ∑ a ∈ D, ∑ c ∈ G, if serves n c a then w a else 0 := by
+      apply sum_le_sum
+      intro a ha
+      obtain ⟨hr,_⟩ := mem_filter.mp ha
+      have hnot := (row_collision hg hb hr).1
+      obtain ⟨p,hp,hpa⟩ := mem_biUnion.mp hr
+      obtain ⟨t,_,rfl⟩ := mem_image.mp hpa
+      have hlt := (Nat.sub_le (b p) (t*p)).trans_lt (hg.bound _ (hb p hp).2.1)
+      obtain ⟨c,hc,hl,hbad⟩ := hg.reject _ hlt hnot
+      have h := single_le_sum (f := fun x => if serves n x (b p-t*p) then w (b p-t*p) else 0)
+        (fun x _ => by split; exact hw _ ha; exact le_rfl) hc
+      rwa [ite_eq_left (show serves n c (b p-t*p) from ⟨hl,hbad⟩)] at h
+    _ ≤ _ := by
+      rw [sum_comm]
+      apply sum_le_sum
+      intro c hc
+      rw [← sum_filter]
+      rcases Nat.eq_zero_or_pos c with rfl|hpos
+      · have h : D.filter (serves n 0) = ∅ := by
+          apply eq_empty_iff_forall_notMem.mpr
+          intro a ha
+          obtain ⟨had,_,hnc⟩ := mem_filter.mp ha
+          exact hnc (by simpa using (mem_filter.mp had).2)
+        rw [h]
+        simp
+      exact hpay c hc hpos
+
+/-- If at most F distinct demands can use any one positive owner,
+their harmonic mass transfers with loss F. -/
+theorem demand_transfer {n F : ℕ} {G P : Finset ℕ} {b : ℕ → ℕ} (hg : Anchored n G)
+    (hb : ∀ p ∈ P, p.Prime ∧ b p ∈ G ∧ p ∣ n-b p) (hf : 0 < F)
+    (hload : ∀ c ∈ G, 0 < c → ((demand n P b).filter (serves n c)).card ≤ F) :
+    ∑ a ∈ demand n P b, (1:ℝ)/a ≤ F * ∑ c ∈ G, (1:ℝ)/c := by
+  rw [← div_le_iff₀' (by positivity : (0:ℝ) < F), Finset.sum_div]
+  apply demand_mass hg hb (fun a => (1:ℝ)/a/F) (fun _ _ => by positivity)
+  intro c hc hpos
+  let S := (demand n P b).filter (serves n c)
+  calc
+    _ ≤ ∑ _a ∈ S, (1:ℝ)/c/F := by
+      apply sum_le_sum
+      intro a ha
+      exact div_le_div_of_nonneg_right (one_div_le_one_div_of_le
+        (by exact_mod_cast hpos) (by exact_mod_cast (mem_filter.mp ha).2.1.le)) (by positivity)
+    _ ≤ (F:ℝ)*((1:ℝ)/c/F) := by
+      rw [sum_const,nsmul_eq_mul]
+      exact mul_le_mul_of_nonneg_right (by exact_mod_cast hload c hc hpos) (by positivity)
+    _ = _ := by field_simp
+
+#print axioms demand_mass
+#print axioms demand_transfer
+
+private theorem factor_five (m : ℕ) (hm : m%5 = 2 ∨ m%5 = 3) :
+    ∃ p : ℕ, p.Prime ∧ p ∣ m ∧ (p%5 = 2 ∨ p%5 = 3) := by
+  induction m using Nat.strong_induction_on with
+  | ind m ih =>
+    obtain ⟨p,hp,hpm⟩ := Nat.exists_prime_and_dvd (show m ≠ 1 by omega)
+    obtain ⟨d,rfl⟩ := hpm
+    by_cases he : p%5 = 2 ∨ p%5 = 3
+    · exact ⟨p,hp,dvd_mul_right _ _,he⟩
+    rw [Nat.mul_mod] at hm
+    have hd : d%5 = 2 ∨ d%5 = 3 := by
+      have h : p%5 = 0 ∨ p%5 = 1 ∨ p%5 = 4 := by omega
+      rcases h with h|h|h <;> rw [h] at hm <;> omega
+    have hlt : d < p*d := by
+      have := Nat.mul_le_mul_right d hp.two_le
+      omega
+    obtain ⟨q,hq,hqd,hmod⟩ := ih d hlt hd
+    exact ⟨q,hq,dvd_mul_of_dvd_right hqd _,hmod⟩
+
+private theorem far_five (M : ℕ) :
+    ∃ b : ℕ, b.Prime ∧ M < b ∧ (b%5 = 2 ∨ b%5 = 3) := by
+  obtain ⟨m,_,_,hr⟩ := largeCRT (M+5) (fun t => if t = 5 then 2 else 1)
+  have he : m%5 = 2 := by simpa [Nat.ModEq] using hr 5 (by decide) (by omega)
+  obtain ⟨p,hp,hd,hmod⟩ := factor_five m (Or.inl he)
+  refine ⟨p,hp,?_,hmod⟩
+  by_contra! hle
+  have hne : p ≠ 5 := by omega
+  have h1 : m ≡ 1 [MOD p] := by simpa [hne] using hr p hp (by omega)
+  exact hp.ne_one (Nat.dvd_one.mp ((h1.dvd_iff (dvd_refl p)).mp hd))
+private theorem power_five (a : ℕ) (ha : 0 < a)
+    (h : ∀ q : ℕ, q.Prime → q ∣ a → q = 5) : ∃ i, a = 5^i := by
+  induction a using Nat.strong_induction_on with
+  | ind a ih =>
+    by_cases he : a = 1
+    · exact ⟨0,he⟩
+    obtain ⟨q,hq,hd⟩ := Nat.exists_prime_and_dvd he
+    have := h q hq hd
+    subst q
+    obtain ⟨d,rfl⟩ := hd
+    obtain ⟨i,hi⟩ := ih d (by omega) (by omega)
+      (fun p hp hpd => h p hp (dvd_mul_of_dvd_right hpd _))
+    exact ⟨i+1,by rw [hi,pow_succ,mul_comm]⟩
+
+private theorem shift_mass {S : Finset ℕ} {b : ℕ}
+    (h : ∀ a ∈ S, a < b ∧ ∃ i, a = 1+5^i) :
+    ∑ a ∈ S, (1:ℝ)/a ≤ 5/4 := by
+  have hsub : S ⊆ (range b).image (fun i => 1+(5:ℕ)^i) := by
+    intro a ha
+    obtain ⟨hl,i,rfl⟩ := h a ha
+    have := Nat.lt_pow_self (a := 5) (n := i) (by decide)
+    exact mem_image.mpr ⟨i,mem_range.mpr (by omega),rfl⟩
+  refine le_trans (sum_le_sum_of_subset_of_nonneg (f := fun a : ℕ => (1:ℝ)/a)
+    hsub (fun _ _ _ => by positivity)) ?_
+  refine le_trans (sum_image_le_of_nonneg (fun _ _ => by positivity)) ?_
+  push_cast
+  have hg : ∀ l : ℕ, (∑ i ∈ range l, (1:ℝ)/5^i) + 5/(4*5^l) = 5/4 := by
+    intro l
+    induction l with
+    | zero => norm_num
+    | succ l ih =>
+      rw [sum_range_succ,pow_succ]
+      have he : (1:ℝ)/5^l + 5/(4*(5^l*5)) = 5/(4*5^l) := by field_simp; ring
+      linarith
+  refine le_trans ?_ ((le_add_of_nonneg_right (by positivity : (0:ℝ) ≤ 5/(4*5^b))).trans_eq (hg b))
+  exact sum_le_sum fun i _ => one_div_le_one_div_of_le (by positivity) (by linarith)
+
+/-- An entire row is anchor-free, but offset one alone blocks every entry. -/
+theorem one_row (M : ℕ) :
+    ∃ n b : ℕ, ∃ G : Finset ℕ, Anchored n G ∧ b^4 < n ∧ M < b/5 ∧
+      b ∈ G ∧ least n b = 5 ∧ (∀ q : ℕ, q.Prime → q ≤ b → q ∣ n-b → q = 5) ∧
+      (∀ a ∈ G, a < b → ¬ properAt n a) ∧
+      1 ∈ G ∧ (∀ a ∈ earlierRow b 5, a ∉ G ∧ Nat.Coprime (n-a) n ∧ serves n 1 a) ∧
+      (∑ a ∈ G.filter (fun a => 0 < a ∧ a ≤ b), (1:ℝ)/a) ≤ 9/4 + 1/(b:ℝ) := by
+  obtain ⟨B,hB,hl,hmod⟩ := far_five (5*M+5)
+  let b := B+1
+  have hb4 : b ≤ b^4 := Nat.le_self_pow (by decide) _
+  let f := fun t : ℕ => if t = 5 then b else if t = B then 2 else 1
+  obtain ⟨n,hn,_,hres⟩ := largeCRT (b^4) f
+  have hbn := hb4.trans_lt hn
+  have h5 : Nat.Prime 5 := by decide
+  have hn5 : n%5 = b%5 := by simpa [f,Nat.ModEq] using hres 5 h5 (by omega)
+  have hnB : n%B = 2 := by
+    simpa [f,Nat.ModEq,show B ≠ 5 by omega,Nat.mod_eq_of_lt (show 2 < B by omega)]
+      using hres B hB (by omega)
+  have hsmall : ∀ q : ℕ, q.Prime → q < B → q ≠ 5 → n%q = 1 := by
+    intro q hq hlt hne
+    simpa [Nat.ModEq,f,hne,hlt.ne,Nat.mod_eq_of_lt hq.one_lt] using hres q hq (by omega)
+  have hcop : ∀ a : ℕ, 0 < a → a < b → Nat.Coprime (n-a) n := by
+    intro a hpos hlt
+    by_contra hbad
+    obtain ⟨q,hq,hd,hqn⟩ := Nat.Prime.not_coprime_iff_dvd.mp hbad
+    have hqa := (Nat.dvd_sub_iff_right (by omega) hqn).mp hd
+    have hu := Nat.le_of_dvd hpos hqa
+    have he := Nat.mod_eq_zero_of_dvd hqn
+    by_cases e : q = 5
+    · subst q; omega
+    by_cases e' : q = B
+    · subst q; omega
+    have := hsmall q hq (by omega) e
+    omega
+  let G := actual n (n-1)
+  have hg : Anchored n G := anchored_of_scan (by omega) (actual n) rfl (fun t => by rw [actual])
+  have h1 : 1 ∈ G := by
+    by_contra h
+    obtain ⟨c,_,hc,hbad⟩ := hg.reject 1 (by omega) h
+    rw [show c = 0 by omega,Nat.sub_zero] at hbad
+    exact hbad (hcop 1 (by omega) (by omega))
+  have hshift : ∀ a : ℕ, 1 < a → a < b → Nat.Coprime (n-a) (n-1) →
+      ∃ i, a = 1+5^i := by
+    intro a hpos hlt hca
+    have hp : ∀ q : ℕ, q.Prime → q ∣ a-1 → q = 5 := by
+      intro q hq hd
+      by_contra hne
+      have hu := Nat.le_of_dvd (by omega : 0 < a-1) hd
+      have he : 1 ≡ n [MOD q] := by
+        change 1%q = n%q
+        rw [Nat.mod_eq_of_lt hq.one_lt,hsmall q hq (by omega) hne]
+      have hd1 := (Nat.modEq_iff_dvd' (by omega)).mp he
+      have hd2 : q ∣ n-a := by
+        rw [show n-a = (n-1)-(a-1) by omega]
+        exact Nat.dvd_sub hd1 hd
+      exact Nat.Prime.not_coprime_iff_dvd.mpr ⟨q,hq,hd2,hd1⟩ hca
+    obtain ⟨i,hi⟩ := power_five (a-1) (by omega) hp
+    exact ⟨i,by omega⟩
+  have hbad : ∀ a : ℕ, a < b → a%5 = b%5 → serves n 1 a := by
+    intro a hlt he
+    have hpos : 1 < a := by omega
+    refine ⟨hpos,fun h => ?_⟩
+    obtain ⟨i,hi⟩ := hshift a hpos hlt h
+    cases i with
+    | zero => simp at hi; omega
+    | succ i => rw [pow_succ] at hi; omega
+  have hunique : ∀ q : ℕ, q.Prime → q ≤ b → q ∣ n-b → q = 5 := by
+    intro q hq hle hd
+    have hcon : b%q = n%q := (Nat.modEq_iff_dvd' hbn.le).mpr hd
+    have hlt : q < b := by
+      by_contra! he
+      have := hq.two_le
+      have hodd : ¬ 2 ∣ B := fun h => ((Nat.dvd_prime hB).mp h).elim (by decide) (by omega)
+      have eq : q = 2*(b/2) := by omega
+      have h2 := (Nat.dvd_prime hq).mp (show 2 ∣ q from ⟨b/2,eq⟩)
+      omega
+    by_contra hne
+    by_cases e : q = B
+    · subst q; rw [hnB, show b%B = 1 by unfold b; rw [Nat.add_mod_left,Nat.mod_eq_of_lt hB.one_lt]] at hcon; contradiction
+    have h1q : 1 ≡ b [MOD q] := by
+      change 1%q = b%q
+      rw [Nat.mod_eq_of_lt hq.one_lt,hcon,hsmall q hq (by omega) hne]
+    have ht : q ∣ B := by simpa [b] using (Nat.modEq_iff_dvd' (by omega)).mp h1q
+    exact e (((Nat.dvd_prime hB).mp ht).resolve_left hq.ne_one)
+  have hd5 : 5 ∣ n-b := (Nat.modEq_iff_dvd' hbn.le).mp hn5.symm
+  have hprop : properAt n b := ⟨5,h5,by omega,hd5⟩
+  obtain ⟨hpr,hu,hd⟩ := least_spec hprop
+  have hsel : b ∈ G := by
+    by_contra h
+    obtain ⟨c,hc,hlt,hno⟩ := hg.reject _ hbn h
+    obtain ⟨q,hq,hqb,hqc⟩ := Nat.Prime.not_coprime_iff_dvd.mp hno
+    have hdiff : q ∣ b-c := by
+      rw [show b-c = (n-c)-(n-b) by omega]
+      exact Nat.dvd_sub hqc hqb
+    have he := hunique q hq ((Nat.le_of_dvd (by omega : 0 < b-c) hdiff).trans
+      (Nat.sub_le _ _)) hqb
+    subst q
+    obtain ⟨hl1,hnc⟩ := hbad c hlt (by omega)
+    exact hnc (hg.pair c hc 1 h1 hl1.ne')
+  refine ⟨n,b,G,hg,hn,by omega,hsel,hunique _ hpr hu hd,hunique,?_,h1,?_,?_⟩
+  · intro a ha hlt hprop'
+    obtain ⟨q,hq,hqa,hqd⟩ := hprop'
+    have he : a%q = n%q := (Nat.modEq_iff_dvd' (by omega : a ≤ n)).mpr hqd
+    have hpos := hq.two_le
+    have hc := hg.pair a ha 1 h1 (by omega)
+    by_cases hqB : q = B
+    · subst q
+      rw [show a = B by omega,Nat.mod_self,hnB] at he
+      contradiction
+    by_cases hq5 : q = 5
+    · subst q
+      exact (hbad a hlt (he.trans hn5)).2 hc
+    have hm : 1 ≡ n [MOD q] := by
+      change 1%q = n%q
+      rw [Nat.mod_eq_of_lt hq.one_lt,hsmall q hq (by omega) hq5]
+    exact Nat.Prime.not_coprime_iff_dvd.mpr
+      ⟨q,hq,hqd,(Nat.modEq_iff_dvd' (by omega)).mp hm⟩ hc
+  · intro a ha
+    obtain ⟨t,ht,rfl⟩ := mem_image.mp ha
+    obtain ⟨ht1,ht2⟩ := mem_Icc.mp ht
+    obtain ⟨hl1,hnc⟩ := hbad (b-t*5) (by omega) (by omega)
+    exact ⟨fun h => hnc (hg.pair _ h _ h1 hl1.ne'),hcop _ (by omega) (by omega),hl1,hnc⟩
+  · let S := G.filter (fun a => 0 < a ∧ a ≤ b)
+    have hm : b ∈ S := mem_filter.mpr ⟨hsel,by omega,le_rfl⟩
+    have hm1 : 1 ∈ S.erase b := mem_erase.mpr ⟨by omega,mem_filter.mpr ⟨h1,by omega,by omega⟩⟩
+    rw [← sum_erase_add _ (fun a : ℕ => (1:ℝ)/a) hm,
+        ← sum_erase_add _ (fun a : ℕ => (1:ℝ)/a) hm1]
+    have hs : ∑ a ∈ (S.erase b).erase 1, (1:ℝ)/a ≤ 5/4 := by
+      apply shift_mass (b := b)
+      intro a ha
+      obtain ⟨hne,he⟩ := mem_erase.mp ha
+      obtain ⟨hnb,ha'⟩ := mem_erase.mp he
+      obtain ⟨hag,hpos,hle⟩ := mem_filter.mp ha'
+      exact ⟨by omega,hshift a (by omega) (by omega) (hg.pair a hag 1 h1 hne)⟩
+    norm_num at hs ⊢
+    linarith
+/-- Unbounded harmonic demand on complete rows can coexist with bounded
+selected prefix mass, even after discarding every anchor hit. The cutoff
+b is inside the low window but may be much smaller than its upper end. -/
+theorem unbounded_rejected_mass (M : ℕ) :
+    ∃ n b : ℕ, ∃ G : Finset ℕ, Anchored n G ∧ b^4 < n ∧ b ∈ G ∧
+      least n b = 5 ∧ (∀ q : ℕ, q.Prime → q ≤ b → q ∣ n-b → q = 5) ∧
+      (∀ a ∈ G, a < b → ¬ properAt n a) ∧ 1 ∈ G ∧
+      (∀ a ∈ earlierRow b 5, a ∉ G ∧ Nat.Coprime (n-a) n ∧ serves n 1 a) ∧
+      (M:ℝ) ≤ (∑ a ∈ earlierRow b 5, (1:ℝ)/a) ∧
+      (∑ a ∈ G.filter (fun a => 0 < a ∧ a ≤ b), (1:ℝ)/a) ≤ 9/4 + 1/(b:ℝ) := by
+  obtain ⟨n,b,G,hg,hn,hl,hb,hp,hu,hr,h1,hrow,hm⟩ := one_row (2^(10*M))
+  refine ⟨n,b,G,hg,hn,hb,hp,hu,hr,h1,hrow,?_,hm⟩
+  let T := Ico 1 (2^(10*M)*1)
+  let f := fun i : ℕ => b-(b/5+1-i)*5
+  have hf : ∀ i ∈ T, f i ∈ earlierRow b 5 := by
+    intro i hi
+    obtain ⟨hi1,hi2⟩ := mem_Ico.mp hi
+    exact mem_image.mpr ⟨b/5+1-i,mem_Icc.mpr ⟨by omega,by omega⟩,rfl⟩
+  have hinj : Set.InjOn f ↑T := by
+    intro i hi j hj he
+    obtain ⟨hi1,hi2⟩ := mem_Ico.mp hi
+    obtain ⟨hj1,hj2⟩ := mem_Ico.mp hj
+    unfold f at he
+    omega
+  have hsub : T.image f ⊆ earlierRow b 5 := by
+    intro a ha
+    obtain ⟨i,hi,rfl⟩ := mem_image.mp ha
+    exact hf i hi
+  refine le_trans ?_ (sum_le_sum_of_subset_of_nonneg hsub (fun _ _ _ => by positivity))
+  rw [sum_image hinj]
+  have hlow : ((10*M:ℕ):ℝ)/2 ≤ ∑ i ∈ T, (1:ℝ)/i := harmonic_block 1 (10*M) le_rfl
+  have hle : (∑ i ∈ T, (1:ℝ)/i) ≤ 5*∑ i ∈ T, (1:ℝ)/f i := by
+    rw [mul_sum]
+    apply sum_le_sum
+    intro i hi
+    obtain ⟨hi1,hi2⟩ := mem_Ico.mp hi
+    have hfi := (hrow _ (hf i hi)).2.2.1
+    have hpos : (0:ℝ) < f i := by exact_mod_cast (by omega : 0 < f i)
+    have hip : (0:ℝ) < i := by exact_mod_cast hi1
+    rw [← mul_div_assoc,mul_one,div_le_div_iff₀ hip hpos,one_mul]
+    exact_mod_cast (show f i ≤ 5*i by unfold f; omega)
+  push_cast at hlow
+  linarith only [hlow,hle]
+
+#print axioms one_row
+#print axioms unbounded_rejected_mass
+
 end Erdos460.CoverBias
