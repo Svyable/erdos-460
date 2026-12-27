@@ -55,7 +55,8 @@ theorem long_row {y X : ℕ} {δ : ℝ} (sparse : Sparse y (2^X) δ) (hd : 0 < �
           obtain ⟨s,e⟩ := mem_filter.mp u
           rw [← e] at v
           exact (not_lt_of_ge v) (long m s)
-        simp [empty,weight]
+        rw [empty]
+        simp [weight]
       · intro m b
         obtain ⟨s,e⟩ := mem_filter.mp b
         obtain ⟨lt,_,d,_,_⟩ := ok m s
@@ -170,13 +171,13 @@ def PowerLink (n H E : ℕ) (U R : Finset ℕ) (m : ℕ) : Prop :=
     2 * max 1 (n-t) * H * (J+1) ≤ Nat.log 2 p * p
 
 /-- No bound on the number of roots or depth. Only direct children need sieving. -/
-theorem power_vanishing (D E : ℕ) (ε : ℝ) (he : 0 < ε) :
+theorem power_residual (D E : ℕ) (ε : ℝ) (he : 0 < ε) :
     ∃ N : ℕ, ∀ n ≥ N, ∀ H : ℕ, n ≤ 2^H →
-      ∀ U R : Finset ℕ, U ⊆ Ico 1 n → Admissible n R →
-      (∀ m ∈ U \ R, PowerLink n H E U R m) →
-      (∀ m ∈ U \ R, LocalLink n H R m →
+      ∀ U R Bad : Finset ℕ, Bad ⊆ U \ R → U ⊆ Ico 1 n → Admissible n R →
+      (∀ m ∈ (U \ R) \ Bad, PowerLink n H E U R m) →
+      (∀ m ∈ (U \ R) \ Bad, LocalLink n H R m →
         ∀ q : ℕ, q.Prime → q ∣ m → n-m < 2*q^D) →
-      weight n (U \ R) < ε := by
+      weight n (U \ R) < 2 * weight n Bad + ε := by
   classical
   obtain ⟨C,cp,M,late⟩ := late_row D E
   obtain ⟨M',small⟩ := admissible_bill_small (ε/8/C) (by positivity)
@@ -187,23 +188,24 @@ theorem power_vanishing (D E : ℕ) (ε : ℝ) (he : 0 < ε) :
   obtain ⟨Y,row⟩ := sifted_row δ hd
   let Z := 2*Y^D
   refine ⟨2^(Z*Z)+1,?_⟩
-  intro n hn' H height U R valid adm ok pre
+  intro n hn' H height U R Bad subBad valid adm ok pre
   have large : Z*Z < H :=
     (Nat.pow_lt_pow_iff_right (by decide : 1 < 2)).mp
       (lt_of_lt_of_le (show 2^(Z*Z) < n by omega) height)
-  have hn : 0 < n := by omega
+  have hn : 0 < n := lt_of_lt_of_le (Nat.succ_pos _) hn'
   have h : 0 < H := by omega
   let S := U \ R
+  let G := S \ Bad
   let A := insert n (U ∩ R)
-  have ex : ∀ m ∈ S, ∃ t p : ℕ, t ∈ insert n U ∧ (t ∈ R → n-t ≤ (t/p-m/p)^E) ∧ m < t ∧
+  have ex : ∀ m ∈ G, ∃ t p : ℕ, t ∈ insert n U ∧ (t ∈ R → n-t ≤ (t/p-m/p)^E) ∧ m < t ∧
       p.Prime ∧ p ∣ m ∧ p ∣ t ∧ ∃ J : ℕ, (n-m)/p ≤ 2^J ∧
         2 * max 1 (n-t) * H * (J+1) ≤ Nat.log 2 p * p := by
     intro m a
     obtain ⟨t,b,l,p,J,z,c,d,e,f,g⟩ := ok m a
     exact ⟨t,p,b,z,l,c,d,e,J,f,g⟩
   choose! T P spec using ex
-  let F := fun t => S.filter fun m => T m = t
-  have maps : ∀ m ∈ S, T m ∈ A ∪ S := by
+  let F := fun t => G.filter fun m => T m = t
+  have maps : ∀ m ∈ G, T m ∈ A ∪ S := by
     intro m a
     rcases mem_insert.mp (spec m a).1 with e|u
     · exact mem_union.mpr (Or.inl (mem_insert.mpr (Or.inl e)))
@@ -218,7 +220,7 @@ theorem power_vanishing (D E : ℕ) (ε : ℝ) (he : 0 < ε) :
     · have := (mem_Ico.mp (valid u)).2
       omega
     · exact v (mem_inter.mp w).2
-  have eq : weight n S = (∑ t ∈ A, weight n (F t)) + ∑ t ∈ S, weight n (F t) := by
+  have eq : weight n G = (∑ t ∈ A, weight n (F t)) + ∑ t ∈ S, weight n (F t) := by
     rw [← sum_union dis]
     exact (sum_fiberwise_of_maps_to maps (fun m => 1 / ((n-m:ℕ):ℝ))).symm
   have sz : ∀ t ∈ A, 0 < t ∧ t ≤ n ∧ t ∈ insert n R := by
@@ -327,10 +329,60 @@ theorem power_vanishing (D E : ℕ) (ε : ℝ) (he : 0 < ε) :
         rw [← e]
         exact (spec m u).2.2)
     rwa [max_eq_right (by omega : 1 ≤ n-t)] at cost
-  change weight n S < ε
-  linarith only [first,later,eq,he]
+  have split : weight n G + weight n Bad = weight n S := sum_sdiff subBad
+  change weight n S < 2 * weight n Bad + ε
+  linarith only [first,later,eq,he,split]
+
+/-- In particular, no mass persists if every edge from a root has a power gap. -/
+theorem power_vanishing (D E : ℕ) (ε : ℝ) (he : 0 < ε) :
+    ∃ N : ℕ, ∀ n ≥ N, ∀ H : ℕ, n ≤ 2^H →
+      ∀ U R : Finset ℕ, U ⊆ Ico 1 n → Admissible n R →
+      (∀ m ∈ U \ R, PowerLink n H E U R m) →
+      (∀ m ∈ U \ R, LocalLink n H R m →
+        ∀ q : ℕ, q.Prime → q ∣ m → n-m < 2*q^D) →
+      weight n (U \ R) < ε := by
+  obtain ⟨N,h⟩ := power_residual D E ε he
+  refine ⟨N,?_⟩
+  intro n hn H height U R valid adm links pre
+  have v := h n hn H height U R ∅ (empty_subset _) valid adm
+  rw [sdiff_empty] at v
+  simpa [weight] using v links pre
+
+/-- At distance one the edge is allowed. Moving the endpoint one step
+breaks every power condition, even for a rough root and a sifted child. -/
+theorem gap_boundary :
+    PowerLink 52 6 1 {51} {51} 34 ∧
+    Rough 51 2 ∧ LocalLink 53 6 {51} 34 ∧
+    (∀ q : ℕ, q.Prime → q ∣ 34 → 53-34 < 2*q^5) ∧
+    (∀ E : ℕ, ¬ PowerLink 53 6 E {51} {51} 34) := by
+  refine ⟨⟨51,by simp,by decide,17,0,fun _ => by decide,by decide,by decide,
+    by decide,by decide,by decide⟩,Or.inr ?_,
+    ⟨51,by simp,by decide,17,0,by decide,by decide,by decide,by decide,by decide⟩,?_,?_⟩
+  · intro q pq d
+    have := pq.two_le
+    by_contra! h
+    have : q = 2 := by omega
+    subst q
+    exact (by decide : ¬ 2 ∣ 51) d
+  · intro q pq _
+    exact lt_of_lt_of_le (by decide : 53-34 < 2*2^5)
+      (Nat.mul_le_mul_left 2 (Nat.pow_le_pow_left pq.two_le 5))
+  · rintro E ⟨t,u,_,p,_J,g,pr,d,e,_⟩
+    simp only [mem_insert,mem_singleton] at u
+    rcases u with rfl|rfl
+    · have v := Nat.dvd_gcd d e
+      have one : Nat.gcd 34 53 = 1 := by decide
+      rw [one] at v
+      exact pr.not_dvd_one v
+    · have v : p ∣ 17 := Nat.dvd_sub e d
+      have eq := ((by decide : Nat.Prime 17).dvd_iff_eq pr.ne_one).mp v
+      subst p
+      have bad : (2:ℕ) ≤ 1^E := g (by simp)
+      simp at bad
 
 end Erdos460.IntermediateLoss
 #print axioms Erdos460.IntermediateLoss.long_row
 #print axioms Erdos460.IntermediateLoss.late_row
 #print axioms Erdos460.IntermediateLoss.power_vanishing
+#print axioms Erdos460.IntermediateLoss.power_residual
+#print axioms Erdos460.IntermediateLoss.gap_boundary
