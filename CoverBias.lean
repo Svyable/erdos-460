@@ -3,6 +3,9 @@ Copyright 2026 Sven Hardy Benson
 SPDX-License-Identifier: MIT
 -/
 module
+public import Mathlib.Data.Nat.Choose.Factorization
+public import Mathlib.Data.Nat.Choose.Bounds
+public import Mathlib.Data.Nat.Log
 
 public import Mathlib.Data.Nat.ModEq
 public import Mathlib.Data.Nat.Prime.Infinite
@@ -2642,5 +2645,733 @@ theorem unbounded_rejected_mass (M : ℕ) :
 
 #print axioms one_row
 #print axioms unbounded_rejected_mass
+
+
+
+/-! ## Congestion from large divisors of consecutive translates -/
+
+private theorem slice_bound {N H : ℕ} (hn : 2*H ≤ N) (hp : 0 < N)
+    {S : Finset ℕ} (hs : S ⊆ range H) :
+    N^S.card ≤ (2*H)^H * N^(∏ i ∈ S, (N-i)).primeFactors.card := by
+  let A := ∏ i ∈ S, (N-i)
+  have ha : 0 < A := by
+    have h : (∏ _i ∈ S, (1:ℕ)) ≤ A := by
+      apply prod_le_prod
+      intro i hi
+      have := mem_range.mp (hs hi)
+      omega
+    simp only [prod_const_one] at h; exact h
+  have hdesc : ∀ m, (∏ i ∈ range m, (N-i)) = N.descFactorial m := by
+    intro m
+    induction m with
+    | zero => simp
+    | succ m ih => rw [prod_range_succ,ih,Nat.descFactorial_succ,mul_comm]
+  have hd : A ∣ H.factorial * N.choose H := by
+    rw [← Nat.descFactorial_eq_factorial_mul_choose,← hdesc]
+    exact prod_dvd_prod_of_subset _ _ _ hs
+  have hc := Nat.choose_pos (by omega : H ≤ N)
+  have hf := Nat.factorial_pos H
+  have hfac := (Nat.factorization_le_iff_dvd ha.ne' (Nat.mul_pos hf hc).ne').mpr hd
+  rw [Nat.factorization_mul hf.ne' hc.ne'] at hfac
+  have hu : A ≤ H.factorial * N^A.primeFactors.card := by
+    let T := A.primeFactors ∪ H.factorial.primeFactors
+    have hprod : ∏ p ∈ T, p^H.factorial.factorization p = H.factorial := by
+      refine Eq.trans ?_ (Nat.prod_primeFactors_pow_factorization hf.ne').symm
+      symm
+      apply prod_subset (subset_union_right)
+      intro p h ht
+      have hpr := Nat.prime_of_mem_primeFactors ((mem_union.mp h).resolve_right ht)
+      have hnd : ¬p ∣ H.factorial := fun hh => ht (Nat.mem_primeFactors.mpr ⟨hpr,hh,hf.ne'⟩)
+      rw [Nat.factorization_eq_zero_of_not_dvd hnd,pow_zero]
+    calc
+      A = ∏ p ∈ A.primeFactors, p^A.factorization p := Nat.prod_primeFactors_pow_factorization ha.ne'
+      _ ≤ ∏ p ∈ A.primeFactors, p^H.factorial.factorization p * N := by
+        apply prod_le_prod
+        intro p h
+        have hle := hfac p
+        rw [Finsupp.add_apply] at hle
+        exact (Nat.pow_le_pow_right (Nat.prime_of_mem_primeFactors h).pos hle).trans
+          (by rw [pow_add]; exact Nat.mul_le_mul_left _ (Nat.pow_factorization_choose_le hp))
+      _ ≤ _ := by
+        rw [prod_mul_distrib,prod_const]
+        apply Nat.mul_le_mul_right
+        refine le_trans ?_ hprod.le
+        exact prod_le_prod_of_subset_of_one_le subset_union_left
+          (fun p h hnot => Nat.one_le_pow _ _ (Nat.prime_of_mem_primeFactors
+            ((mem_union.mp h).resolve_left hnot)).pos)
+  have hcard := card_le_card hs
+  rw [card_range] at hcard
+  calc
+    _ = ∏ _i ∈ S, N := (prod_const _).symm
+    _ ≤ ∏ i ∈ S, 2*(N-i) := by
+      apply prod_le_prod
+      intro i hi
+      have := mem_range.mp (hs hi)
+      omega
+    _ = 2^S.card * A := by rw [prod_mul_distrib,prod_const]
+    _ ≤ 2^H * (H^H * N^A.primeFactors.card) :=
+      Nat.mul_le_mul (Nat.pow_le_pow_right (by decide) hcard)
+        (hu.trans (Nat.mul_le_mul_right _ (Nat.factorial_le_pow H)))
+    _ = _ := by rw [← mul_assoc,← mul_pow]
+
+private theorem prime_cap {k : ℕ} {P : Finset ℕ}
+    (h : ∀ p ∈ P, p.Prime ∧ p ≤ 48*k) : P.card ≤ 16*k+2 := by
+  let A := (range (8*k)).image (fun i => 6*i+1)
+  let B := (range (8*k)).image (fun i => 6*i+5)
+  have hs : P ⊆ (A ∪ B) ∪ {2,3} := by
+    intro p hp
+    obtain ⟨hpr,hl⟩ := h p hp
+    rcases hpr.eq_two_or_odd with he|ho
+    · simp [he]
+    by_cases he : p = 3
+    · simp [he]
+    have hd : ¬3 ∣ p := fun hh => ((Nat.dvd_prime hpr).mp hh).elim (by decide) (by omega)
+    apply mem_union_left
+    have hdiv : p/6 ∈ range (8*k) := mem_range.mpr (by omega)
+    rcases (show p = 6*(p/6)+1 ∨ p = 6*(p/6)+5 by omega) with hu|hu
+    · exact mem_union_left _ (mem_image.mpr ⟨p/6,hdiv,hu.symm⟩)
+    · exact mem_union_right _ (mem_image.mpr ⟨p/6,hdiv,hu.symm⟩)
+  have ha : A.card ≤ 8*k := card_image_le.trans (card_range _).le
+  have hb : B.card ≤ 8*k := card_image_le.trans (card_range _).le
+  have ht := (card_le_card hs).trans (card_union_le _ _)
+  have he : ({2,3} : Finset ℕ).card = 2 := by decide
+  have := card_union_le A B
+  omega
+
+/-- At least k odd offsets between 6k and 48k have a large prime in
+their half-translate. Uniform in N, with no distribution hypothesis. -/
+theorem many_large {N k : ℕ} (hk : 0 < k) (hn : (48*k)^12 ≤ N) :
+    k ≤ ((Ico (3*k) (24*k)).filter fun i =>
+      ∃ p : ℕ, p.Prime ∧ 48*k < p ∧ p ∣ N-i).card := by
+  let W := Ico (3*k) (24*k)
+  let big := fun i => ∃ p : ℕ, p.Prime ∧ 48*k < p ∧ p ∣ N-i
+  let S := W.filter fun i => ¬ big i
+  have hsmall : ∀ p ∈ (∏ i ∈ S, (N-i)).primeFactors, p.Prime ∧ p ≤ 48*k := by
+    intro p hp
+    obtain ⟨hpr,hd,_⟩ := Nat.mem_primeFactors.mp hp
+    refine ⟨hpr,?_⟩
+    by_contra! hlt
+    have aux : ∀ T : Finset ℕ, T ⊆ S → ¬ p ∣ ∏ i ∈ T, (N-i) := by
+      intro T
+      induction T using Finset.induction_on with
+      | empty => exact fun _ h => hpr.ne_one (Nat.dvd_one.mp h)
+      | @insert i T hi ih =>
+        intro hsub h
+        rw [prod_insert hi] at h
+        rcases hpr.dvd_mul.mp h with hd'|hd'
+        · exact (mem_filter.mp (hsub (mem_insert_self i T))).2 ⟨p,hpr,hlt,hd'⟩
+        exact ih (fun _ hu => hsub (mem_insert_of_mem hu)) hd'
+    exact aux S Subset.rfl hd
+  have hN := (Nat.le_self_pow (by decide : 12 ≠ 0) (48*k)).trans hn
+  have hu : N^S.card ≤ N^(2*k) * N^(16*k+2) := by
+    have hs : S ⊆ range (24*k) := fun _ h =>
+      mem_range.mpr (mem_Ico.mp (mem_filter.mp h).1).2
+    refine (slice_bound (by omega : 2*(24*k) ≤ N) (by omega) hs).trans (Nat.mul_le_mul ?_
+      (Nat.pow_le_pow_right (by omega) (prime_cap hsmall)))
+    rw [show 2*(24*k) = 48*k by omega,show 24*k = 12*(2*k) by omega,pow_mul]
+    exact Nat.pow_le_pow_left hn _
+  rw [← pow_add] at hu
+  have he := (Nat.pow_le_pow_iff_right (by omega : 1 < N)).mp hu
+  have hsum : (W.filter big).card + S.card = W.card := card_filter_add_card_filter_not big
+  have hw : W.card = 21*k := by unfold W; rw [Nat.card_Ico]; omega
+  change k ≤ (W.filter big).card
+  omega
+
+/-- No row truncation: the scan through n-1 owns every prime below n. -/
+theorem full_ownership {n : ℕ} {G : Finset ℕ} (hg : Anchored n G) :
+    ∃ b : ℕ → ℕ, ∀ p : ℕ, p.Prime → p < n → b p ∈ G ∧ p ∣ n-b p := by
+  have h : ∀ p : ℕ, p.Prime → p < n → ∃ a ∈ G, p ∣ n-a := by
+    intro p hp hpn
+    have he : n-(n-p) = p := by omega
+    by_cases ha : n-p ∈ G
+    · exact ⟨n-p,ha,by rw [he]⟩
+    obtain ⟨c,hc,_,hbad⟩ := hg.reject _ (by have := hp.pos; omega : n-p < n) ha
+    rw [he] at hbad
+    exact ⟨c,hc,by_contra fun hnd => hbad (hp.coprime_iff_not_dvd.mpr hnd)⟩
+  choose! b hb using h
+  exact ⟨b,hb⟩
+
+/-- A large prime in the half-translate gives a later owner and an
+anchor-free demand served by the earliest positive offset. -/
+theorem later_owner {N i p c : ℕ} {G : Finset ℕ}
+    (hg : Anchored (2*N+1) G) (hn : Nat.Prime (2*N+1)) (hi : 0 < i) (hu : i < N)
+    (hp : p.Prime) (hl : 2*i+1 < p) (hd : p ∣ N-i)
+    (hc : c ∈ G) (ho : p ∣ 2*N+1-c) :
+    2*i+1 < c ∧ 2*i+1 ∈ earlierRow c p ∧
+      Nat.Coprime (2*N+1-(2*i+1)) (2*N+1) ∧ serves (2*N+1) 1 (2*i+1) := by
+  have h1 : 1 ∈ G := by
+    by_contra h
+    obtain ⟨x,_,hx,hbad⟩ := hg.reject 1 (by omega) h
+    rw [show x = 0 by omega,Nat.sub_zero] at hbad
+    exact hbad (Nat.Coprime.symm (hn.coprime_iff_not_dvd.mpr fun hdiv =>
+      (Nat.le_of_dvd (by omega : 0 < 2*N+1-1) hdiv).not_gt (by omega)))
+  have he : 2*N+1-(2*i+1) = 2*(N-i) := by omega
+  have hbad : serves (2*N+1) 1 (2*i+1) := by
+    refine ⟨by omega,Nat.Prime.not_coprime_iff_dvd.mpr ⟨2,Nat.prime_two,?_,?_⟩⟩
+    · rw [he]; exact dvd_mul_right _ _
+    · simp
+  have hpa : p ∣ 2*N+1-(2*i+1) := by rw [he]; exact dvd_mul_of_dvd_right hd _
+  have hlt : 2*i+1 < c := by
+    have := hg.bound c hc
+    rcases lt_trichotomy c (2*i+1) with h|h|h
+    · have hdiff := Nat.dvd_sub ho hpa
+      rw [show 2*N+1-c-(2*N+1-(2*i+1)) = 2*i+1-c by omega] at hdiff
+      have := Nat.le_of_dvd (by omega : 0 < 2*i+1-c) hdiff
+      omega
+    · subst c
+      exact (hbad.2 (hg.pair _ hc _ h1 (by omega))).elim
+    · exact h
+  have hcN := hg.bound c hc
+  have hdif := Nat.dvd_sub hpa ho
+  rw [show 2*N+1-(2*i+1)-(2*N+1-c) = c-(2*i+1) by omega] at hdif
+  obtain ⟨t,ht⟩ := hdif
+  rw [mul_comm p t] at ht
+  have htpos : 0 < t := Nat.pos_of_ne_zero (by intro h; rw [h,zero_mul] at ht; omega)
+  refine ⟨hlt,mem_image.mpr ⟨t,mem_Icc.mpr ⟨htpos,
+    (Nat.le_div_iff_mul_le hp.pos).mpr (by omega)⟩,by omega⟩,?_,hbad⟩
+  exact Nat.Coprime.symm (hn.coprime_iff_not_dvd.mpr fun hdiv =>
+    (Nat.le_of_dvd (by omega : 0 < 2*N+1-(2*i+1)) hdiv).not_gt (by omega))
+
+/-- Distinct demands witnessed by primes larger than the band endpoint. -/
+def crowded (n k : ℕ) (b : ℕ → ℕ) :=
+  (Ico (6*k) (48*k)).filter fun a =>
+    Nat.Coprime (n-a) n ∧ serves n 1 a ∧
+      ∃ p : ℕ, p.Prime ∧ 48*k < p ∧ p < n ∧ a ∈ earlierRow (b p) p
+
+theorem crowded_card {N k : ℕ} {G : Finset ℕ} {b : ℕ → ℕ}
+    (hg : Anchored (2*N+1) G) (hn : Nat.Prime (2*N+1))
+    (hb : ∀ p : ℕ, p.Prime → p < 2*N+1 → b p ∈ G ∧ p ∣ 2*N+1-b p)
+    (hk : 0 < k) (hN : (48*k)^12 ≤ N) :
+    k ≤ (crowded (2*N+1) k b).card := by
+  refine (many_large hk hN).trans (card_le_card_of_injOn (fun i => 2*i+1) ?_ ?_)
+  · intro i h
+    obtain ⟨hi,p,hp,hl,hd⟩ := mem_filter.mp h
+    obtain ⟨hi1,hi2⟩ := mem_Ico.mp hi
+    have := (Nat.le_self_pow (by decide : 12 ≠ 0) (48*k)).trans hN
+    have hu := Nat.le_of_dvd (by omega : 0 < N-i) hd
+    have hpn : p < 2*N+1 := by omega
+    obtain ⟨hc,ho⟩ := hb p hp hpn
+    obtain ⟨_,hr,hcp,hs⟩ := later_owner (i := i) hg hn (by omega) (by omega) hp (by omega) hd hc ho
+    change 2*i+1 ∈ crowded (2*N+1) k b
+    exact mem_filter.mpr ⟨mem_Ico.mpr ⟨by omega,by omega⟩,hcp,hs,p,hp,hl,hpn,hr⟩
+  · intro i _ j _ he
+    exact (show i = j by dsimp at he; omega)
+
+/-- Congested offsets with at least one witness owned by A*k. -/
+def nearby (n k A : ℕ) (b : ℕ → ℕ) := (crowded n k b).filter fun a =>
+  ∃ p : ℕ, p.Prime ∧ 48*k < p ∧ p < n ∧ a ∈ earlierRow (b p) p ∧ b p ≤ A*k
+
+def ownerBand (G : Finset ℕ) (k A : ℕ) := G.filter fun c => 6*k < c ∧ c ≤ A*k
+
+private theorem row_dvd {c a p : ℕ} (hp : p.Prime) (h : a ∈ earlierRow c p) :
+    a < c ∧ p ∣ c-a := by
+  obtain ⟨t,ht,rfl⟩ := mem_image.mp h
+  obtain ⟨ht1,ht2⟩ := mem_Icc.mp ht
+  have := (Nat.le_div_iff_mul_le hp.pos).mp ht2
+  have := Nat.mul_pos ht1 hp.pos
+  exact ⟨by omega,by rw [show c-(c-t*p) = t*p by omega]; exact dvd_mul_left _ _⟩
+
+theorem owner_count {n k A C : ℕ} {G : Finset ℕ} {b : ℕ → ℕ}
+    (hg : Anchored n G)
+    (hb : ∀ p : ℕ, p.Prime → p < n → b p ∈ G ∧ p ∣ n-b p)
+    (hk : 1 < k) (hn : n ≤ k^C) :
+    (nearby n k A b).card ≤ C * (ownerBand G k A).card := by
+  let S := nearby n k A b
+  have aux : ∀ a ∈ S, ∃ p : ℕ, p.Prime ∧ 48*k < p ∧ (a < b p ∧ p ∣ b p-a) ∧
+      p ∣ n-b p ∧ b p ∈ ownerBand G k A := by
+    intro a ha
+    obtain ⟨h,p,hp,hl,hu,hr,hle⟩ := mem_filter.mp ha
+    obtain ⟨hc,hd⟩ := hb p hp hu
+    obtain ⟨hlt,hdif⟩ := row_dvd hp hr
+    exact ⟨p,hp,hl,⟨hlt,hdif⟩,hd,mem_filter.mpr ⟨hc,
+      ((mem_Ico.mp (mem_filter.mp h).1).1.trans_lt hlt),hle⟩⟩
+  choose! f hf using aux
+  have hinj : Set.InjOn f ↑S := by
+    have uniq : ∀ a ∈ S, ∀ d ∈ S, a < d → f a ≠ f d := by
+      intro a ha d hd hlt he
+      have h1 := (hf a ha).2.2.1.2
+      have h2 := (hf d hd).2.2.1.2
+      rw [← he] at h2
+      have hdc := (hf d hd).2.2.1.1
+      rw [← he] at hdc
+      have hdiff := Nat.dvd_sub h1 h2
+      rw [show b (f a)-a-(b (f a)-d) = d-a by omega] at hdiff
+      have hl := Nat.le_of_dvd (by omega : 0 < d-a) hdiff
+      have hu := (mem_Ico.mp (mem_filter.mp (mem_filter.mp hd).1).1).2
+      have := (hf a ha).2.1
+      omega
+    intro a ha d hd he
+    rcases lt_trichotomy a d with h|h|h
+    · exact (uniq a ha d hd h he).elim
+    · exact h
+    · exact (uniq d hd a ha h he.symm).elim
+  let H := ownerBand G k A
+  let M := ∏ c ∈ H, (n-c)
+  have hm : 0 < M := by
+    have h : (∏ _c ∈ H, (1:ℕ)) ≤ M :=
+      prod_le_prod fun _ hc => Nat.sub_pos_of_lt (hg.bound _ (mem_filter.mp hc).1)
+    simp only [prod_const_one] at h
+    exact h
+  have hsub : S.image f ⊆ M.primeFactors := by
+    intro p hp
+    obtain ⟨a,ha,rfl⟩ := mem_image.mp hp
+    obtain ⟨hpr,_,_,hd,hc⟩ := hf a ha
+    exact Nat.mem_primeFactors.mpr ⟨hpr,hd.trans
+      (dvd_prod_of_mem (fun c => n-c) (show b (f a) ∈ H from hc)),hm.ne'⟩
+  apply (Nat.pow_le_pow_iff_right hk).mp
+  calc
+    _ = ∏ _p ∈ S.image f, k := by rw [prod_const,card_image_iff.mpr hinj]
+    _ ≤ ∏ p ∈ S.image f, p := by
+      apply prod_le_prod
+      intro p hp
+      obtain ⟨a,ha,rfl⟩ := mem_image.mp hp
+      have := (hf a ha).2.1
+      omega
+    _ ≤ M := Nat.le_of_dvd hm ((prod_dvd_prod_of_subset _ _ (fun p => p) hsub).trans
+      (Nat.prod_primeFactors_dvd _))
+    _ ≤ _ := by
+      rw [pow_mul,← prod_const]
+      exact prod_le_prod fun c _ => (Nat.sub_le n c).trans hn
+
+def remote (n k A : ℕ) (b : ℕ → ℕ) := crowded n k b \ nearby n k A b
+
+def load (T : Finset ℕ) : ℝ := ∑ a ∈ T, (1:ℝ)/a
+
+private theorem load_lb {T : Finset ℕ} {x : ℕ} (h : ∀ a ∈ T, 0 < a ∧ a ≤ x) :
+    (T.card:ℝ) ≤ x * load T := by
+  unfold load
+  rw [mul_sum]
+  calc
+    _ = ∑ _a ∈ T, (1:ℝ) := by simp
+    _ ≤ _ := by
+      apply sum_le_sum
+      intro a ha
+      rw [← mul_div_assoc,mul_one,le_div_iff₀ (by exact_mod_cast (h a ha).1 : (0:ℝ) < a),
+        one_mul]
+      exact_mod_cast (h a ha).2
+
+theorem crowded_load {N k : ℕ} {G : Finset ℕ} {b : ℕ → ℕ}
+    (hg : Anchored (2*N+1) G) (hn : Nat.Prime (2*N+1))
+    (hb : ∀ p : ℕ, p.Prime → p < 2*N+1 → b p ∈ G ∧ p ∣ 2*N+1-b p)
+    (hk : 0 < k) (hN : (48*k)^12 ≤ N) :
+    1 ≤ 48 * load (crowded (2*N+1) k b) := by
+  have hc := crowded_card hg hn hb hk hN
+  have h := load_lb (T := crowded (2*N+1) k b) (x := 48*k) (by
+    intro a ha
+    obtain ⟨hl,hu⟩ := mem_Ico.mp (mem_filter.mp ha).1
+    omega)
+  push_cast at h
+  apply le_of_mul_le_mul_left _ (by exact_mod_cast hk : (0:ℝ) < k)
+  linarith only [h,show (k:ℝ) ≤ (crowded (2*N+1) k b).card by exact_mod_cast hc]
+
+theorem remote_or_mass {N k A C : ℕ} {G : Finset ℕ} {b : ℕ → ℕ}
+    (hg : Anchored (2*N+1) G) (hn : Nat.Prime (2*N+1))
+    (hb : ∀ p : ℕ, p.Prime → p < 2*N+1 → b p ∈ G ∧ p ∣ 2*N+1-b p)
+    (hk : 1 < k) (hN : (48*k)^12 ≤ N) (hc : 2*N+1 ≤ k^C) :
+    1 ≤ (C:ℝ)*A * load (ownerBand G k A) + 48 * load (remote (2*N+1) k A b) := by
+  have hle := crowded_card hg hn hb (by omega : 0 < k) hN
+  have ho := owner_count (A := A) hg hb hk hc
+  have he : (remote (2*N+1) k A b).card + (nearby (2*N+1) k A b).card =
+      (crowded (2*N+1) k b).card := card_sdiff_add_card_eq_card (filter_subset _ _)
+  have hh : (k:ℝ) ≤ (remote (2*N+1) k A b).card + (C:ℝ)*(ownerBand G k A).card := by
+    exact_mod_cast (show k ≤ (remote (2*N+1) k A b).card + C*(ownerBand G k A).card by omega)
+  have hr := load_lb (T := remote (2*N+1) k A b) (x := 48*k) (by
+    intro a ha
+    obtain ⟨hl,hu⟩ := mem_Ico.mp (mem_filter.mp (mem_sdiff.mp ha).1).1
+    omega)
+  have hs := load_lb (T := ownerBand G k A) (x := A*k) (by
+    intro c hc'
+    obtain ⟨_,hl,hu⟩ := mem_filter.mp hc'
+    omega)
+  push_cast at hr hs
+  apply le_of_mul_le_mul_left _ (by positivity : (0:ℝ) < k)
+  linarith only [hh,hr,mul_le_mul_of_nonneg_left hs (Nat.cast_nonneg C (α := ℝ))]
+
+/-- The owner is later than R times the rejected offset. Only a fixed
+polynomial window of offsets is counted, independently of R. -/
+def farLoadSet (n R : ℕ) (b : ℕ → ℕ) :=
+  (range n).filter fun a => n ≤ a^49 ∧ a^12 ≤ n ∧ Nat.Coprime (n-a) n ∧
+    serves n 1 a ∧ ∃ p : ℕ, p.Prime ∧ a < p ∧ p < n ∧
+      a ∈ earlierRow (b p) p ∧ R*a < b p
+
+def oneLoadSet (n : ℕ) (b : ℕ → ℕ) :=
+  (range n).filter fun a => n ≤ a^49 ∧ a^12 ≤ n ∧ Nat.Coprime (n-a) n ∧
+    serves n 1 a ∧ ∃ p : ℕ, p.Prime ∧ a < p ∧ p < n ∧ a ∈ earlierRow (b p) p
+
+private theorem sum_load_le {m : ℕ} {S : ℕ → Finset ℕ} {T : Finset ℕ}
+    (hs : ∀ i < m, S i ⊆ T) (hd : ∀ i < m, ∀ j < m, i < j →
+      ∀ a ∈ S i, ∀ c ∈ S j, a < c) :
+    (∑ i ∈ range m, load (S i)) ≤ load T := by
+  have hdis : (↑(range m) : Set ℕ).PairwiseDisjoint S := by
+    intro i hi j hj hne
+    apply disjoint_left.mpr
+    intro a ha hb
+    rcases lt_or_gt_of_ne hne with h|h
+    · exact (lt_irrefl a) (hd i (mem_range.mp hi) j (mem_range.mp hj) h a ha a hb)
+    · exact (lt_irrefl a) (hd j (mem_range.mp hj) i (mem_range.mp hi) h a hb a ha)
+  have hsub : (range m).biUnion S ⊆ T := by
+    intro a ha
+    obtain ⟨i,hi,h⟩ := mem_biUnion.mp ha
+    exact hs i (mem_range.mp hi) h
+  unfold load
+  rw [← sum_biUnion hdis]
+  exact sum_le_sum_of_subset_of_nonneg hsub (fun _ _ _ => by positivity)
+
+/-- Every occupied band is charged to offset one; distant ownership
+is forced unless the actual selected mass pays for nearby owners. -/
+theorem simultaneous_congestion {N m R : ℕ} {G : Finset ℕ} {b : ℕ → ℕ}
+    (hg : Anchored (2*N+1) G) (hn : Nat.Prime (2*N+1))
+    (hb : ∀ p : ℕ, p.Prime → p < 2*N+1 → b p ∈ G ∧ p ∣ 2*N+1-b p)
+    (hm : 0 < m)
+    (hlo : (48*(R+1))^(24*m) ≤ N)
+    (hhi : N < (48*(R+1))^(24*(m+1))) :
+    (m:ℝ) ≤ 48 * load (oneLoadSet (2*N+1) b) ∧
+    (m:ℝ) ≤ 49*(48*R:ℕ) * load G + 48 * load (farLoadSet (2*N+1) R b) := by
+  let B := 48*(R+1)
+  let k := fun i : ℕ => B^(m+i)
+  have hB : 48 ≤ B := by unfold B; omega
+  have hpow : ∀ i < m, 1 < k i ∧ (48*k i)^12 ≤ N ∧ 2*N+1 ≤ (k i)^49 := by
+    intro i hi
+    have hki : B ≤ k i := Nat.le_self_pow (by omega) _
+    have hu : N < (k i)^48 := by
+      refine hhi.trans_le ?_
+      unfold k
+      rw [← pow_mul]
+      exact Nat.pow_le_pow_right (by omega) (by omega)
+    refine ⟨by omega,?_,?_⟩
+    · refine le_trans ?_ hlo
+      calc
+        _ ≤ (B*k i)^12 := Nat.pow_le_pow_left (Nat.mul_le_mul_right _ hB) _
+        _ = B^((m+i+1)*12) := by unfold k; rw [pow_mul B (m+i+1),pow_succ B (m+i), mul_comm B]
+        _ ≤ _ := Nat.pow_le_pow_right (by omega) (by omega)
+    · rw [show 49 = 48+1 by rfl,pow_succ]
+      have h := Nat.mul_le_mul_left (k i ^ 48) (by omega : 2 ≤ k i)
+      omega
+  have hgap : ∀ i j : ℕ, i < j → B*k i ≤ k j := by
+    intro i j hij
+    unfold k
+    rw [mul_comm,← pow_succ]
+    exact Nat.pow_le_pow_right (by omega) (by omega)
+  let S := fun i => crowded (2*N+1) (k i) b
+  have hsep : ∀ i j : ℕ, i < j → ∀ a ∈ S i, ∀ c ∈ S j, a < c := by
+    intro i j hij a ha c hc
+    have hu := (mem_Ico.mp (mem_filter.mp ha).1).2
+    have hl := (mem_Ico.mp (mem_filter.mp hc).1).1
+    have := (Nat.mul_le_mul_right _ hB).trans (hgap i j hij)
+    omega
+  have hsub : ∀ i < m, S i ⊆ oneLoadSet (2*N+1) b := by
+    intro i hi a ha
+    obtain ⟨hl,hc,hs,p,hp,hlt,hu,hr⟩ := mem_filter.mp ha
+    obtain ⟨hal,hau⟩ := mem_Ico.mp hl
+    obtain ⟨_,hlo',hhi'⟩ := hpow i hi
+    exact mem_filter.mpr ⟨mem_range.mpr (by omega),
+      hhi'.trans (Nat.pow_le_pow_left (by omega) _),
+      (Nat.pow_le_pow_left hau.le _).trans (hlo'.trans (by omega)),
+      hc,hs,p,hp,by omega,hu,hr⟩
+  have hrem : ∀ i < m, remote (2*N+1) (k i) (48*R) b ⊆ farLoadSet (2*N+1) R b := by
+    intro i hi a ha
+    obtain ⟨hs,hnot⟩ := mem_sdiff.mp ha
+    obtain ⟨hm',hl,hu,hc,h1,_⟩ := mem_filter.mp (hsub i hi hs)
+    obtain ⟨hw,_,_,p,hp,hlt,hpn,hr⟩ := mem_filter.mp hs
+    have hlt' := (mem_Ico.mp hw).2
+    have hfar : 48*R*k i < b p := lt_of_not_ge fun he =>
+      hnot (mem_filter.mpr ⟨hs,p,hp,hlt,hpn,hr,he⟩)
+    have he := Nat.mul_le_mul_left R hlt'.le
+    rw [← mul_assoc,mul_comm R 48] at he
+    exact mem_filter.mpr ⟨hm',hl,hu,hc,h1,p,hp,by omega,hpn,hr,he.trans_lt hfar⟩
+  constructor
+  · have hs := sum_load_le hsub (fun i _ j _ hij => hsep i j hij)
+    have hh : (∑ _i ∈ range m, (1:ℝ)) ≤ ∑ i ∈ range m, 48 * load (S i) := by
+      apply sum_le_sum
+      intro i hi
+      obtain ⟨hk,hN,_⟩ := hpow i (mem_range.mp hi)
+      exact crowded_load hg hn hb (by omega) hN
+    rw [← mul_sum] at hh
+    simpa using hh.trans (mul_le_mul_of_nonneg_left hs (by norm_num : (0:ℝ) ≤ 48))
+  · have hr := sum_load_le hrem (fun i _ j _ hij a ha c hc =>
+      hsep i j hij a (mem_sdiff.mp ha).1 c (mem_sdiff.mp hc).1)
+    have ho : (∑ i ∈ range m, load (ownerBand G (k i) (48*R))) ≤ load G := by
+      apply sum_load_le (fun _ _ => filter_subset _ _)
+      intro i _ j _ hij a ha c hc
+      have hu := (mem_filter.mp ha).2.2
+      have hl := (mem_filter.mp hc).2.1
+      have ht := (Nat.mul_le_mul_right (k i) (by unfold B; omega : 48*R ≤ B)).trans (hgap i j hij)
+      omega
+    have hh := sum_le_sum (s := range m) (fun i hi =>
+      remote_or_mass (A := 48*R) hg hn hb (hpow i (mem_range.mp hi)).1
+        (hpow i (mem_range.mp hi)).2.1 (hpow i (mem_range.mp hi)).2.2)
+    rw [sum_add_distrib,← mul_sum,← mul_sum] at hh
+    simpa only [sum_const,card_range,nsmul_eq_mul,mul_one,Nat.cast_ofNat] using
+      hh.trans (add_le_add (mul_le_mul_of_nonneg_left ho (by positivity))
+        (mul_le_mul_of_nonneg_left hr (by positivity)))
+private theorem prime_product (x : ℕ) (P : Finset ℕ)
+    (h : ∀ p ∈ P, Nat.Prime p ∧ p ≤ x) : (∏ p ∈ P, p) ≤ 2^(4*x) := by
+  induction x using Nat.strong_induction_on generalizing P with
+  | ind x ih =>
+    by_cases hx : x ≤ 1
+    · have : P = ∅ := eq_empty_iff_forall_notMem.mpr fun p hp =>
+        (h p hp).1.one_lt.not_ge ((h p hp).2.trans hx)
+      rw [this,prod_empty]
+      exact Nat.one_le_pow _ _ (by decide)
+    let y := (x+1)/2
+    have hy : y < x := by unfold y; omega
+    have hc := Nat.choose_pos hy.le
+    have hs : P.filter (fun p => ¬p ≤ y) ⊆ (x.choose y).primeFactors := by
+      intro p hp
+      obtain ⟨hm,hl⟩ := mem_filter.mp hp
+      obtain ⟨hp,hx'⟩ := h p hm
+      refine Nat.mem_primeFactors.mpr ⟨hp,?_,hc.ne'⟩
+      have hd := Nat.dvd_factorial hp.pos hx'
+      rw [← Nat.choose_mul_factorial_mul_factorial hy.le] at hd
+      rcases hp.dvd_mul.mp hd with h1|h1
+      · exact (hp.dvd_mul.mp h1).resolve_right fun he => hl (prime_factorial hp he)
+      · have := prime_factorial hp h1
+        unfold y at *
+        omega
+    rw [← prod_filter_mul_prod_filter_not P (fun p => p ≤ y)]
+    refine (Nat.mul_le_mul (ih y hy _ (fun p hp =>
+      ⟨(h p (mem_filter.mp hp).1).1,(mem_filter.mp hp).2⟩))
+      ((Nat.le_of_dvd hc ((prod_dvd_prod_of_subset _ _ (fun p => p) hs).trans
+      (Nat.prod_primeFactors_dvd _))).trans (Nat.choose_le_two_pow _ _))).trans ?_
+    rw [← pow_add]
+    exact Nat.pow_le_pow_right (by decide) (by unfold y; omega)
+
+
+theorem nearby_sparse {n k A : ℕ} {G : Finset ℕ} {b : ℕ → ℕ}
+    (hb : ∀ p : ℕ, p.Prime → p < n → b p ∈ G ∧ p ∣ n-b p)
+    (ha : 0 < A) (hpow : 2^(8*A) ≤ k) :
+    2*(nearby n k A b).card ≤ k := by
+  let S := nearby n k A b
+  have aux : ∀ a ∈ S, ∃ p : ℕ, p.Prime ∧ 48*k < p ∧ (a < b p ∧ p ∣ b p-a) ∧
+      p ∣ n-b p ∧ b p ∈ ownerBand G k A := by
+    intro a ha
+    obtain ⟨h,p,hp,hl,hu,hr,hle⟩ := mem_filter.mp ha
+    obtain ⟨hc,hd⟩ := hb p hp hu
+    obtain ⟨hlt,hdif⟩ := row_dvd hp hr
+    exact ⟨p,hp,hl,⟨hlt,hdif⟩,hd,mem_filter.mpr ⟨hc,
+      ((mem_Ico.mp (mem_filter.mp h).1).1.trans_lt hlt),hle⟩⟩
+  choose! f hf using aux
+  have hinj : Set.InjOn f ↑S := by
+    have uniq : ∀ a ∈ S, ∀ d ∈ S, a < d → f a ≠ f d := by
+      intro a ha d hd hlt he
+      have h1 := (hf a ha).2.2.1.2
+      have h2 := (hf d hd).2.2.1.2
+      rw [← he] at h2
+      have hdc := (hf d hd).2.2.1.1
+      rw [← he] at hdc
+      have hdiff := Nat.dvd_sub h1 h2
+      rw [show b (f a)-a-(b (f a)-d) = d-a by omega] at hdiff
+      have hl := Nat.le_of_dvd (by omega : 0 < d-a) hdiff
+      have hu := (mem_Ico.mp (mem_filter.mp (mem_filter.mp hd).1).1).2
+      have := (hf a ha).2.1
+      omega
+    intro a ha d hd he
+    rcases lt_trichotomy a d with h|h|h
+    · exact (uniq a ha d hd h he).elim
+    · exact h
+    · exact (uniq d hd a ha h he.symm).elim
+  have ht : 2^(8*A*S.card) ≤ 2^(4*(A*k)) := by
+    calc
+      _ ≤ k^S.card := by rw [pow_mul]; exact Nat.pow_le_pow_left hpow _
+      _ = ∏ _p ∈ S.image f, k := by rw [prod_const,card_image_iff.mpr hinj]
+      _ ≤ ∏ p ∈ S.image f, p := by
+        apply prod_le_prod
+        intro p hp
+        obtain ⟨a,ha,rfl⟩ := mem_image.mp hp
+        have := (hf a ha).2.1
+        omega
+      _ ≤ _ := by
+        apply prime_product
+        intro p hp
+        obtain ⟨a,ha,rfl⟩ := mem_image.mp hp
+        obtain ⟨hp,_,⟨hl,hd⟩,_,hc⟩ := hf a ha
+        exact ⟨hp,(Nat.le_of_dvd (Nat.sub_pos_of_lt hl) hd).trans
+          ((Nat.sub_le _ _).trans (mem_filter.mp hc).2.2)⟩
+  have h := (Nat.pow_le_pow_iff_right (by decide : 1 < 2)).mp ht
+  apply Nat.le_of_mul_le_mul_left _ (show 0 < 4*A by omega)
+  change 4*A*(2*S.card) ≤ 4*A*k
+  linarith only [h]
+
+theorem remote_congestion {N m B : ℕ} {G : Finset ℕ} {b : ℕ → ℕ}
+    (hg : Anchored (2*N+1) G) (hn : Nat.Prime (2*N+1))
+    (hb : ∀ p : ℕ, p.Prime → p < 2*N+1 → b p ∈ G ∧ p ∣ 2*N+1-b p)
+    (hm : 0 < m) (hbig : 2^384 ≤ B)
+    (hlo : B^(24*m) ≤ N)
+    (hhi : N < B^(24*(m+1))) :
+    (m:ℝ) ≤ 96 * load (farLoadSet (2*N+1) m b) := by
+  let R := m
+  let k := fun i : ℕ => B^(m+i)
+  have hB : 48 ≤ B := le_trans (le_trans (by decide : 48 ≤ 2^6) (Nat.pow_le_pow_right (by decide) (by decide))) hbig
+  have hpow : ∀ i < m, 1 < k i ∧ (48*k i)^12 ≤ N ∧ 2*N+1 ≤ (k i)^49 := by
+    intro i hi
+    have hki : B ≤ k i := Nat.le_self_pow (by omega) _
+    have hu : N < (k i)^48 := by
+      refine hhi.trans_le ?_
+      unfold k
+      rw [← pow_mul]
+      exact Nat.pow_le_pow_right (by omega) (by omega)
+    refine ⟨by omega,?_,?_⟩
+    · refine le_trans ?_ hlo
+      calc
+        _ ≤ (B*k i)^12 := Nat.pow_le_pow_left (Nat.mul_le_mul_right _ hB) _
+        _ = B^((m+i+1)*12) := by unfold k; rw [pow_mul B (m+i+1),pow_succ B (m+i), mul_comm B]
+        _ ≤ _ := Nat.pow_le_pow_right (by omega) (by omega)
+    · rw [show 49 = 48+1 by rfl,pow_succ]
+      have h := Nat.mul_le_mul_left (k i ^ 48) (by omega : 2 ≤ k i)
+      omega
+  have hgap : ∀ i j : ℕ, i < j → B*k i ≤ k j := by
+    intro i j hij
+    unfold k
+    rw [mul_comm,← pow_succ]
+    exact Nat.pow_le_pow_right (by omega) (by omega)
+  let S := fun i => crowded (2*N+1) (k i) b
+  have hsep : ∀ i j : ℕ, i < j → ∀ a ∈ S i, ∀ c ∈ S j, a < c := by
+    intro i j hij a ha c hc
+    have hu := (mem_Ico.mp (mem_filter.mp ha).1).2
+    have hl := (mem_Ico.mp (mem_filter.mp hc).1).1
+    have := (Nat.mul_le_mul_right _ hB).trans (hgap i j hij)
+    omega
+  have hsub : ∀ i < m, S i ⊆ oneLoadSet (2*N+1) b := by
+    intro i hi a ha
+    obtain ⟨hl,hc,hs,p,hp,hlt,hu,hr⟩ := mem_filter.mp ha
+    obtain ⟨hal,hau⟩ := mem_Ico.mp hl
+    obtain ⟨_,hlo',hhi'⟩ := hpow i hi
+    exact mem_filter.mpr ⟨mem_range.mpr (by omega),
+      hhi'.trans (Nat.pow_le_pow_left (by omega) _),
+      (Nat.pow_le_pow_left hau.le _).trans (hlo'.trans (by omega)),
+      hc,hs,p,hp,by omega,hu,hr⟩
+  have hrem : ∀ i < m, remote (2*N+1) (k i) (48*R) b ⊆ farLoadSet (2*N+1) R b := by
+    intro i hi a ha
+    obtain ⟨hs,hnot⟩ := mem_sdiff.mp ha
+    obtain ⟨hm',hl,hu,hc,h1,_⟩ := mem_filter.mp (hsub i hi hs)
+    obtain ⟨hw,_,_,p,hp,hlt,hpn,hr⟩ := mem_filter.mp hs
+    have hlt' := (mem_Ico.mp hw).2
+    have hfar : 48*R*k i < b p := lt_of_not_ge fun he =>
+      hnot (mem_filter.mpr ⟨hs,p,hp,hlt,hpn,hr,he⟩)
+    have he := Nat.mul_le_mul_left R hlt'.le
+    rw [← mul_assoc,mul_comm R 48] at he
+    exact mem_filter.mpr ⟨hm',hl,hu,hc,h1,p,hp,by omega,hpn,hr,he.trans_lt hfar⟩
+  have hr := sum_load_le hrem (fun i _ j _ hij a ha c hc =>
+    hsep i j hij a (mem_sdiff.mp ha).1 c (mem_sdiff.mp hc).1)
+  have hh : (∑ _i ∈ range m, (1:ℝ)) ≤
+      ∑ i ∈ range m, 96 * load (remote (2*N+1) (k i) (48*R) b) := by
+    apply sum_le_sum
+    intro i hi
+    obtain ⟨hk,hN,_⟩ := hpow i (mem_range.mp hi)
+    have hle := crowded_card hg hn hb (by omega : 0 < k i) hN
+    have hpk : 2^(8*(48*R)) ≤ k i := by
+      rw [show 8*(48*R) = 384*m by unfold R; ring,pow_mul]
+      exact (Nat.pow_le_pow_left hbig _).trans (Nat.pow_le_pow_right (by omega) (by omega))
+    have ho := nearby_sparse hb (by unfold R; omega : 0 < 48*R) hpk
+    let T := remote (2*N+1) (k i) (48*R) b
+    have he : T.card + (nearby (2*N+1) (k i) (48*R) b).card =
+        (crowded (2*N+1) (k i) b).card := card_sdiff_add_card_eq_card (filter_subset _ _)
+    have hh : (k i:ℝ) ≤ 2*T.card := by exact_mod_cast (show k i ≤ 2*T.card by omega)
+    have hl := load_lb (T := T) (x := 48*k i) (by
+      intro a ha
+      obtain ⟨hl,hu⟩ := mem_Ico.mp (mem_filter.mp (mem_sdiff.mp ha).1).1
+      omega)
+    push_cast at hl
+    change 1 ≤ 96 * load T
+    apply le_of_mul_le_mul_left _ (by positivity : (0:ℝ) < k i)
+    linarith only [hh,hl]
+  rw [← mul_sum] at hh
+  simpa using hh.trans (mul_le_mul_of_nonneg_left hr (by norm_num : (0:ℝ) ≤ 96))
+private theorem trim_load (C : ℝ) (hc : 0 ≤ C) (T : Finset ℕ)
+    (ht : C ≤ load T) : ∃ S ⊆ T, C ≤ load S ∧ load S ≤ C+1 := by
+  induction T using Finset.induction_on with
+  | empty => exact ⟨∅,Subset.rfl,ht,by simp [load]; linarith⟩
+  | @insert a T ha ih =>
+    by_cases h : C ≤ load T
+    · obtain ⟨S,hs,hl,hu⟩ := ih h
+      exact ⟨S,hs.trans (subset_insert _ _),hl,hu⟩
+    refine ⟨_,Subset.rfl,ht,?_⟩
+    have hu : (1:ℝ)/a ≤ 1 := by
+      by_cases hz : a = 0
+      · simp [hz]
+      have h1 : (1:ℝ) ≤ a := by exact_mod_cast Nat.one_le_iff_ne_zero.mpr hz
+      exact div_le_self (by norm_num) h1
+    unfold load at *
+    rw [sum_insert ha]
+    linarith
+
+/-- A single selected blocker and later owners of total reciprocal cost
+at most 1/D can jointly witness arbitrarily large rejected mass.
+The cost counts even repeated owners with multiplicity. This does not
+bound the full selected sum. -/
+theorem cheap_congestion {N C B D : ℕ} {G : Finset ℕ}
+    (hg : Anchored (2*N+1) G) (hn : Nat.Prime (2*N+1))
+    (hc : 0 < C) (hdpos : 0 < D) (hbig : 2^384 ≤ B) (hlo : (B^24)^(96*C*D) ≤ N) :
+    1 ∈ G ∧ ∃ (S : Finset ℕ) (w b : ℕ → ℕ),
+      (C:ℝ) ≤ load S ∧ (∑ a ∈ S, (1:ℝ)/b (w a)) ≤ 1 / D ∧
+      Set.InjOn w ↑S ∧ ∀ a ∈ S,
+        a ∉ G ∧ 2*N+1 ≤ a^49 ∧ a^12 ≤ 2*N+1 ∧ Nat.Coprime (2*N+1-a) (2*N+1) ∧
+        serves (2*N+1) 1 a ∧ (w a).Prime ∧ a < w a ∧ w a < 2*N+1 ∧
+        b (w a) ∈ G ∧ w a ∣ 2*N+1-b (w a) ∧
+        a ∈ earlierRow (b (w a)) (w a) ∧ 96*C*D*a < b (w a) := by
+  have h1 := one_selected hg hn.one_lt
+  obtain ⟨b,hb⟩ := full_ownership hg
+  let m := Nat.log (B^24) N
+  have hB : 1 < B := lt_of_lt_of_le (one_lt_pow₀ (by decide) (by decide)) hbig
+  have hB' : 1 < B^24 := one_lt_pow₀ hB (by decide)
+  have hm : 96*C*D ≤ m := Nat.le_log_of_pow_le hB' hlo
+  have hmc0 := (Nat.le_mul_of_pos_right (96*C) hdpos).trans hm
+  have hN : 0 < N := lt_of_lt_of_le (by positivity) hlo
+  have hl := remote_congestion (m := m) hg hn hb (by omega) hbig
+    (by rw [pow_mul]; exact Nat.pow_log_le_self _ hN.ne')
+    (by rw [pow_mul]; exact Nat.lt_pow_succ_log_self hB' N)
+  have hmc : 96*(C:ℝ) ≤ m := by exact_mod_cast hmc0
+  obtain ⟨S,hs,hlow,hu⟩ := trim_load C (by positivity) (farLoadSet (2*N+1) m b)
+    (by linarith only [hl,hmc])
+  have hwit : ∀ a ∈ S, ∃ p : ℕ, p.Prime ∧ a < p ∧ p < 2*N+1 ∧
+      a ∈ earlierRow (b p) p ∧ m*a < b p := fun a ha =>
+    (mem_filter.mp (hs ha)).2.2.2.2.2
+  choose! w hw using hwit
+  refine ⟨h1,S,w,b,hlow,?_,?_,?_⟩
+  · have hcost : (m:ℝ)*(∑ a ∈ S, (1:ℝ)/b (w a)) ≤ load S := by
+      rw [mul_sum]
+      apply sum_le_sum
+      intro a ha
+      obtain ⟨_,_,_,_,hserve,_⟩ := mem_filter.mp (hs ha)
+      have ha' := hserve.1
+      have hfar := (hw a ha).2.2.2.2
+      have hp : 0 < b (w a) := by omega
+      rw [← mul_div_assoc,mul_one,div_le_div_iff₀ (by positivity) (by positivity),one_mul]
+      exact_mod_cast hfar.le
+    have hc' : (1:ℝ) ≤ C := by exact_mod_cast hc
+    have hmd : 96*(C:ℝ)*D ≤ m := by exact_mod_cast hm
+    apply le_of_mul_le_mul_left _ (by linarith : (0:ℝ) < m)
+    rw [← mul_div_assoc,mul_one,le_div_iff₀ (by positivity)]
+    refine (mul_le_mul_of_nonneg_right (hcost.trans hu) (Nat.cast_nonneg D)).trans ?_
+    exact le_trans (mul_le_mul_of_nonneg_right (by linarith : (C:ℝ)+1 ≤ 96*C)
+      (Nat.cast_nonneg D)) hmd
+  · intro a ha d hd he
+    have heq : ∀ z ∈ S, z ≡ b (w z) [MOD w z] := by
+      intro z hz
+      obtain ⟨hp,_,_,hr,_⟩ := hw z hz
+      obtain ⟨hl',hd'⟩ := row_dvd hp hr
+      exact (Nat.modEq_iff_dvd' hl'.le).mpr hd'
+    have h := heq a ha
+    have hlt := (hw a ha).2.1
+    rw [he] at h hlt
+    exact (h.trans (heq d hd).symm).eq_of_lt_of_lt hlt (hw d hd).2.1
+  · intro a ha
+    obtain ⟨_,hl',hu',hcop,hserve,_⟩ := mem_filter.mp (hs ha)
+    obtain ⟨hp,hlt,hpn,hr,hfar⟩ := hw a ha
+    obtain ⟨hg',hd⟩ := hb _ hp hpn
+    exact ⟨fun h => hserve.2 (hg.pair _ h _ h1 hserve.1.ne'),hl',hu',hcop,hserve,
+      hp,hlt,hpn,hg',hd,hr,(Nat.mul_le_mul_right _ hm).trans_lt hfar⟩
+
+#print axioms many_large
+#print axioms full_ownership
+#print axioms later_owner
+#print axioms crowded_card
+#print axioms owner_count
+#print axioms crowded_load
+#print axioms remote_or_mass
+#print axioms simultaneous_congestion
+#print axioms nearby_sparse
+#print axioms remote_congestion
+#print axioms cheap_congestion
 
 end Erdos460.CoverBias
