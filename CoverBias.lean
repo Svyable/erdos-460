@@ -3374,4 +3374,587 @@ theorem cheap_congestion {N C B D : ℕ} {G : Finset ℕ}
 #print axioms remote_congestion
 #print axioms cheap_congestion
 
+
+
+/-! ## Whole rows after excluding a common family of selected blockers -/
+
+def freePrefix (P : Finset ℕ) (x : ℕ) :=
+  (Icc 1 x).filter fun u => ∀ q ∈ P, ¬ q ∣ u
+
+def density (P : Finset ℕ) : ℝ := ∏ q ∈ P, (1 - (1:ℝ)/q)
+
+private theorem peel {P : Finset ℕ} (hP : ∀ q ∈ P, Nat.Prime q)
+    {p : ℕ} (hp : p.Prime) (hn : p ∉ P) (x : ℕ) :
+    (freePrefix (insert p P) x).card + (freePrefix P (x/p)).card =
+      (freePrefix P x).card := by
+  have he : (freePrefix P x).filter (fun u => p ∣ u) =
+      (freePrefix P (x/p)).image (fun t => t*p) := by
+    ext u
+    constructor
+    · intro hu
+      obtain ⟨hu,t,rfl⟩ := mem_filter.mp hu
+      obtain ⟨hl,ha⟩ := mem_filter.mp hu
+      obtain ⟨h1,h2⟩ := mem_Icc.mp hl
+      refine mem_image.mpr ⟨t,mem_filter.mpr ⟨mem_Icc.mpr ⟨?_,?_⟩,?_⟩,mul_comm _ _⟩
+      · by_contra! he
+        simp [show t = 0 by omega] at h1
+      · exact (Nat.le_div_iff_mul_le hp.pos).mpr (by rwa [mul_comm])
+      · exact fun q hq hd => ha q hq (dvd_mul_of_dvd_right hd _)
+    · intro hu
+      obtain ⟨t,ht,rfl⟩ := mem_image.mp hu
+      obtain ⟨hl,ha⟩ := mem_filter.mp ht
+      obtain ⟨h1,h2⟩ := mem_Icc.mp hl
+      refine mem_filter.mpr ⟨mem_filter.mpr ⟨mem_Icc.mpr
+        ⟨Nat.mul_pos h1 hp.pos,(Nat.le_div_iff_mul_le hp.pos).mp h2⟩,?_⟩,dvd_mul_left _ _⟩
+      intro q hq hd
+      have he := ((hP q hq).dvd_mul.mp hd).resolve_left (ha q hq)
+      exact hn (((Nat.prime_dvd_prime_iff_eq (hP q hq) hp).mp he) ▸ hq)
+  have hf : freePrefix (insert p P) x = (freePrefix P x).filter (fun u => ¬ p ∣ u) := by
+    ext u
+    simp [freePrefix,and_assoc,and_left_comm,and_comm]
+  have hi : Set.InjOn (fun t => t*p) ↑(freePrefix P (x/p)) :=
+    fun _ _ _ _ h => Nat.eq_of_mul_eq_mul_right hp.pos h
+  rw [hf,← card_image_iff.mpr hi,← he,add_comm,card_filter_add_card_filter_not]
+
+theorem prefix_error {P : Finset ℕ} (hP : ∀ q ∈ P, Nat.Prime q) :
+    0 ≤ density P ∧ density P ≤ 1 ∧ ∀ x : ℕ,
+    |((freePrefix P x).card:ℝ) - x*density P| ≤ 3^P.card := by
+  induction P using Finset.induction_on with
+  | empty => simp [density,freePrefix,Nat.card_Icc]
+  | @insert p P hn ih =>
+    have hp := hP p (mem_insert_self _ _)
+    have hs := fun q hq => hP q (mem_insert_of_mem hq)
+    obtain ⟨h0,h1,he⟩ := ih hs
+    have hpr : (1:ℝ) < p := by exact_mod_cast hp.one_lt
+    have hf : 0 ≤ 1 - (1:ℝ)/p :=
+      sub_nonneg.mpr (div_le_self (by norm_num) hpr.le)
+    have hd : density (insert p P) = (1 - (1:ℝ)/p)*density P := by
+      unfold density
+      rw [prod_insert hn]
+    rw [hd,card_insert_of_notMem hn]
+    refine ⟨mul_nonneg hf h0,(mul_le_of_le_one_left h0 (by simp)).trans h1,?_⟩
+    intro x
+    have eq : ((freePrefix (insert p P) x).card:ℝ) + (freePrefix P (x/p)).card =
+        (freePrefix P x).card := by exact_mod_cast peel hs hp hn x
+    have hl : (↑(x/p):ℝ) ≤ x/(p:ℝ) := by
+      rw [le_div_iff₀ (by positivity)]
+      exact_mod_cast Nat.div_mul_le_self x p
+    have hu : (x:ℝ)/p < ↑(x/p)+1 := by
+      rw [div_lt_iff₀ (by positivity)]
+      rw [mul_comm]
+      exact_mod_cast Nat.lt_mul_div_succ x hp.pos
+    have hh : 0 ≤ ((x:ℝ)/p-↑(x/p))*density P := mul_nonneg (sub_nonneg.mpr hl) h0
+    have hu' := (mul_le_of_le_one_left h0 (by linarith : (x:ℝ)/p-↑(x/p) ≤ 1)).trans h1
+    have hpow : (1:ℝ) ≤ 3^P.card := one_le_pow₀ (by norm_num)
+    rw [pow_succ,show (x:ℝ)*((1-1/(p:ℝ))*density P) =
+      x*density P - x/(p:ℝ)*density P by ring]
+    obtain ⟨ha,hb⟩ := abs_le.mp (he x)
+    obtain ⟨hc,hd'⟩ := abs_le.mp (he (x/p))
+    rw [abs_le]
+    constructor <;> linarith only [ha,hb,hc,hd',eq,hh,hu',hpow]
+
+theorem density_floor {P : Finset ℕ} (hP : ∀ q ∈ P, Nat.Prime q) :
+    1 ≤ ((P.card:ℝ)+1)*density P := by
+  induction P using Finset.strongInductionOn with
+  | _ P ih =>
+    rcases P.eq_empty_or_nonempty with h|h
+    · simp [h,density]
+    let p := P.max' h
+    have hp : p ∈ P := max'_mem _ _
+    have hsub : P ⊆ Icc 2 p := fun q hq =>
+      mem_Icc.mpr ⟨(hP q hq).two_le,le_max' _ _ hq⟩
+    have hc := card_le_card hsub
+    rw [Nat.card_Icc] at hc
+    have hp' := (hP p hp).two_le
+    have hl : (P.card:ℝ)+1 ≤ p := by exact_mod_cast (show P.card+1 ≤ p by omega)
+    have hi := ih (P.erase p) (erase_ssubset hp) (fun q hq => hP q (mem_erase.mp hq).2)
+    have hd : density P = (1-1/(p:ℝ))*density (P.erase p) := by
+      unfold density
+      exact (mul_prod_erase _ _ hp).symm
+    have he : ((P.erase p).card:ℝ)+1 = P.card := by
+      exact_mod_cast card_erase_add_one hp
+    rw [he] at hi
+    rw [hd,← mul_assoc]
+    refine hi.trans (mul_le_mul_of_nonneg_right ?_
+      (prefix_error (P := P.erase p) (fun q hq => hP q (mem_erase.mp hq).2)).1)
+    rw [mul_sub,mul_one,← mul_div_assoc,mul_one]
+    linarith only [(div_le_one (by positivity : (0:ℝ) < p)).mpr hl]
+
+def freeWindow (P : Finset ℕ) (x y : ℕ) := freePrefix P y \ freePrefix P x
+
+theorem window_sieve {P : Finset ℕ} (hP : ∀ q ∈ P, Nat.Prime q)
+    {x y : ℕ} (hxy : x ≤ y) :
+    (↑(y-x):ℝ) ≤ ((P.card:ℝ)+1)*((freeWindow P x y).card + 2*3^P.card : ℝ) := by
+  have hs : freePrefix P x ⊆ freePrefix P y := by
+    intro u hu
+    obtain ⟨h,h'⟩ := mem_filter.mp hu
+    exact mem_filter.mpr ⟨mem_Icc.mpr ⟨(mem_Icc.mp h).1,(mem_Icc.mp h).2.trans hxy⟩,h'⟩
+  have he : ((freeWindow P x y).card:ℝ)+(freePrefix P x).card = (freePrefix P y).card :=
+    by exact_mod_cast card_sdiff_add_card_eq_card hs
+  have hi := (prefix_error hP).2.2
+  calc
+    _ ≤ ((P.card:ℝ)+1)*density P*↑(y-x) := le_mul_of_one_le_left (by positivity) (density_floor hP)
+    _ ≤ _ := by
+      rw [mul_assoc,Nat.cast_sub hxy]
+      apply mul_le_mul_of_nonneg_left _ (by positivity)
+      linarith only [he,(abs_le.mp (hi x)).2,(abs_le.mp (hi y)).1]
+
+def blockerPrimes (n : ℕ) (H : Finset ℕ) := H.biUnion fun c => (n-c).primeFactors
+
+def escaped (n : ℕ) (H : Finset ℕ) (b p : ℕ) :=
+  (earlierRow b p).filter fun a => ∀ c ∈ H, ¬ serves n c a
+
+def strip (n : ℕ) (H : Finset ℕ) (b p k : ℕ) :=
+  (escaped n H b p).filter fun a => k*p ≤ a ∧ a < 2*k*p
+
+/-- The unit step with b=n models the full scan. Otherwise b owns the step. -/
+theorem strip_count {n b p k : ℕ} {G H : Finset ℕ} (hg : Anchored n G)
+    (hh : H ⊆ G) (hb : b ≤ n) (hp : 0 < p) (hd : p ∣ n-b)
+    (hown : p = 1 ∨ b ∈ G)
+    (hk : 2*k*p ≤ b) :
+    let r := (blockerPrimes n H).card
+    k ≤ (r+1)*((strip n H b p k).card + 2*3^r) := by
+  let P := blockerPrimes n H
+  let y := n/p-k
+  let x := n/p-2*k
+
+  have hn : 2*k ≤ n/p := (Nat.le_div_iff_mul_le hp).mpr (by omega)
+  have he : y-x = k := by unfold x y; omega
+  have hP : ∀ q ∈ P, Nat.Prime q := by
+    intro q hq
+    obtain ⟨c,_,hc⟩ := mem_biUnion.mp hq
+    exact (Nat.mem_primeFactors.mp hc).1
+  have hmul := Nat.div_mul_le_self n p
+  have hrem := Nat.lt_div_mul_add (a := n) hp
+  let S := freeWindow P x y
+  have hu : ∀ u ∈ S, x < u ∧ u ≤ y ∧ u*p ≤ n := by
+    intro u h
+    obtain ⟨hm,hn'⟩ := mem_sdiff.mp h
+    obtain ⟨hl,hf⟩ := mem_filter.mp hm
+    obtain ⟨h1,h2⟩ := mem_Icc.mp hl
+    exact ⟨lt_of_not_ge fun hle => hn' (mem_filter.mpr ⟨mem_Icc.mpr ⟨h1,hle⟩,hf⟩),
+      h2,(Nat.mul_le_mul_right p (h2.trans (Nat.sub_le _ _))).trans hmul⟩
+  have hcard : S.card ≤ (strip n H b p k).card := by
+    apply card_le_card_of_injOn (fun u => n-u*p)
+    · intro u h
+      obtain ⟨h1,h2,h3⟩ := hu u h
+      change n-u*p ∈ strip n H b p k
+      have h4 := Nat.mul_le_mul_right p (show u+k ≤ n/p by unfold y at h2; omega)
+      have h5 := Nat.mul_le_mul_right p (show n/p+1 ≤ u+2*k by unfold x at h1; omega)
+      rw [add_mul] at h4
+      rw [add_mul,add_mul,one_mul] at h5
+      have ha : n-u*p < b := by omega
+      have heq : n-(n-u*p) = u*p := by omega
+      have hdiff := Nat.dvd_sub (dvd_mul_left p u) hd
+      rw [show u*p-(n-b) = b-(n-u*p) by omega] at hdiff
+      refine mem_filter.mpr ⟨mem_filter.mpr ⟨?_,?_⟩,by omega,by omega⟩
+      · obtain ⟨t,ht⟩ := hdiff
+        rw [mul_comm p t] at ht
+        have ht' : 0 < t := by
+          by_contra! hzero
+          simp [show t = 0 by omega] at ht
+          omega
+        exact mem_image.mpr ⟨t,mem_Icc.mpr ⟨ht',(Nat.le_div_iff_mul_le hp).mpr
+          (by omega)⟩,by omega⟩
+      · intro c hc hbad
+        obtain ⟨hca,hno⟩ := hbad
+        change c < n-u*p at hca
+        rw [heq] at hno
+        obtain ⟨q,hq,hqu,hqc⟩ := Nat.Prime.not_coprime_iff_dvd.mp hno
+        have hm : q ∈ P := mem_biUnion.mpr ⟨c,hc,Nat.mem_primeFactors.mpr
+          ⟨hq,hqc,by omega⟩⟩
+        rcases hq.dvd_mul.mp hqu with hq'|hq'
+        · exact (mem_filter.mp (mem_sdiff.mp h).1).2 q hm hq'
+        · have hsel := hown.resolve_left (fun he => hq.one_lt.ne' (Nat.dvd_one.mp (he ▸ hq' : q ∣ 1)))
+          exact (Nat.Prime.not_coprime_iff_dvd.mpr ⟨q,hq,hq'.trans hd,hqc⟩)
+              (hg.pair b hsel c (hh hc) (by omega))
+    · intro u h v h' huv
+      have := (hu u h).2.2
+      have := (hu v h').2.2
+      exact Nat.eq_of_mul_eq_mul_right hp (by dsimp at huv; omega)
+  have hs := window_sieve hP (show x ≤ y by unfold x y; omega)
+  rw [he] at hs
+  have hs' : k ≤ (P.card+1)*(S.card+2*3^P.card) := by exact_mod_cast hs
+  exact hs'.trans (Nat.mul_le_mul_left _ (Nat.add_le_add_right hcard _))
+
+theorem strip_load {n b p k : ℕ} {G H : Finset ℕ} (hg : Anchored n G)
+    (hh : H ⊆ G) (hb : b ≤ n) (hp : 0 < p) (hd : p ∣ n-b)
+    (hown : p = 1 ∨ b ∈ G)
+    (hk : 2*k*p ≤ b)
+    (hl : 4*((blockerPrimes n H).card+1)*3^(blockerPrimes n H).card ≤ k) :
+    1 ≤ 4*((blockerPrimes n H).card+1:ℝ)*p*load (strip n H b p k) := by
+  let r := (blockerPrimes n H).card
+  let S := strip n H b p k
+  have h := strip_count hg hh hb hp hd hown hk
+  change k ≤ (r+1)*(S.card+2*3^r) at h
+  change 4*(r+1)*3^r ≤ k at hl
+  have hc : (k:ℝ) ≤ 2*(r+1:ℝ)*S.card := by
+    exact_mod_cast (show k ≤ 2*(r+1)*S.card by linarith only [h,hl])
+  have hkp : 0 < k := lt_of_lt_of_le (by positivity) hl
+  have hm := load_lb (T := S) (x := 2*k*p) (by
+    intro a ha
+    obtain ⟨_,h1,h2⟩ := mem_filter.mp ha
+    exact ⟨(Nat.mul_pos hkp hp).trans_le h1,h2.le⟩)
+  push_cast at hm
+  change 1 ≤ 4*(r+1:ℝ)*p*load S
+  apply le_of_mul_le_mul_left _ (by positivity : (0:ℝ) < k)
+  linarith only [hc,mul_le_mul_of_nonneg_left hm (by positivity : (0:ℝ) ≤ 2*(r+1:ℝ))]
+
+def highEscape (n : ℕ) (H : Finset ℕ) (b p m : ℕ) :=
+  (escaped n H b p).filter fun a => 2^(4*m)*p ≤ a ∧ a < 2^(5*m)*p
+
+theorem row_escape_load {n b p m : ℕ} {G H : Finset ℕ} (hg : Anchored n G)
+    (hh : H ⊆ G) (hb : b ≤ n) (hp : 0 < p) (hd : p ∣ n-b)
+    (hown : p = 1 ∨ b ∈ G)
+    (hk : 2^(5*m)*p ≤ b) (hr : (blockerPrimes n H).card < m) :
+    (m:ℝ) ≤ 4*((blockerPrimes n H).card+1:ℝ)*p*load (highEscape n H b p m) := by
+  let r := (blockerPrimes n H).card
+  let k := fun i : ℕ => 2^(4*m+i)
+  have hu : ∀ i < m, 2*k i*p ≤ 2^(5*m)*p := by
+    intro i hi
+    apply Nat.mul_le_mul_right
+    unfold k
+    rw [mul_comm,← pow_succ]
+    exact Nat.pow_le_pow_right (by decide) (by omega)
+  have hl : ∀ i, 4*(r+1)*3^r ≤ k i := by
+    intro i
+    change r < m at hr
+    calc
+      _ ≤ 4*2^r*4^r := Nat.mul_le_mul (Nat.mul_le_mul_left _ (Nat.lt_pow_self (by decide)))
+        (Nat.pow_le_pow_left (by decide) _)
+      _ = 2^(2+r+2*r) := by rw [pow_add,pow_add,pow_mul]; rfl
+      _ ≤ _ := Nat.pow_le_pow_right (by decide) (by omega)
+  let S := fun i => strip n H b p (k i)
+  have hsub : ∀ i < m, S i ⊆ highEscape n H b p m := by
+    intro i hi a ha
+    obtain ⟨he,h1,h2⟩ := mem_filter.mp ha
+    exact mem_filter.mpr ⟨he,(Nat.mul_le_mul_right p (Nat.pow_le_pow_right
+      (by decide : 0 < 2) (Nat.le_add_right (4*m) i))).trans h1,h2.trans_le (hu i hi)⟩
+  have hs := sum_load_le hsub (by
+    intro i _ j _ hij a ha c hc
+    have he : 2*k i ≤ k j := by
+      unfold k
+      rw [mul_comm,← pow_succ]
+      exact Nat.pow_le_pow_right (by decide) (by omega)
+    exact (mem_filter.mp ha).2.2.trans_le
+      ((Nat.mul_le_mul_right p he).trans (mem_filter.mp hc).2.1))
+  have ha := sum_le_sum (s := range m) (fun i hi =>
+    strip_load hg hh hb hp hd hown ((hu i (mem_range.mp hi)).trans hk) (hl i))
+  rw [← mul_sum] at ha
+  simpa using ha.trans (mul_le_mul_of_nonneg_left hs (by positivity))
+
+/-- Count the large prime factors of a common blocker pool just once. -/
+theorem pool_size {n m L t : ℕ} {G H : Finset ℕ} (hg : Anchored n G)
+    (hh : H ⊆ G) (hL : 0 < L) (hn : n ≤ 2^(L*m))
+    (hm : 2*t*(2^(2*t*L*H.card)+1) ≤ m) :
+    t*((blockerPrimes n H).card+1) ≤ m := by
+  let D := 2*t*L*H.card
+  let P := blockerPrimes n H
+  let T := P.filter fun q => 2^D ≤ q
+  have hs : P.card ≤ 2^D + T.card := by
+    have h : P ⊆ range (2^D) ∪ T := by
+      intro q hq
+      by_cases he : 2^D ≤ q
+      · exact mem_union_right _ (mem_filter.mpr ⟨hq,he⟩)
+      · exact mem_union_left _ (mem_range.mpr (by omega))
+    simpa only [card_range] using (card_le_card h).trans (card_union_le _ _)
+  let M := ∏ c ∈ H, (n-c)
+  have hM : 0 < M := by
+    have h : (∏ _c ∈ H, (1:ℕ)) ≤ M := prod_le_prod fun _ hc => Nat.sub_pos_of_lt (hg.bound _ (hh hc))
+    simp only [prod_const_one] at h
+    exact h
+  have hsub : T ⊆ M.primeFactors := by
+    intro q hq
+    obtain ⟨c,hc,hq'⟩ := mem_biUnion.mp (mem_filter.mp hq).1
+    obtain ⟨hp,hd,_⟩ := Nat.mem_primeFactors.mp hq'
+    exact Nat.mem_primeFactors.mpr ⟨hp,hd.trans (dvd_prod_of_mem (fun c => n-c) hc),hM.ne'⟩
+  have he : D*T.card ≤ L*m*H.card := by
+    apply (Nat.pow_le_pow_iff_right (by decide : 1 < 2)).mp
+    calc
+      _ = ∏ _q ∈ T, 2^D := by rw [prod_const,pow_mul]
+      _ ≤ ∏ q ∈ T, q := prod_le_prod fun _ hq => (mem_filter.mp hq).2
+      _ ≤ M := Nat.le_of_dvd hM ((prod_dvd_prod_of_subset _ _ (fun q => q) hsub).trans
+        (Nat.prod_primeFactors_dvd _))
+      _ ≤ _ := by
+        rw [pow_mul _ (L*m),← prod_const]
+        exact prod_le_prod fun c _ => (Nat.sub_le n c).trans hn
+  have hu : 2*t*T.card ≤ m := by
+    by_cases hh' : H = ∅
+    · simp [T,P,blockerPrimes,hh']
+    apply Nat.le_of_mul_le_mul_left _ (Nat.mul_pos hL (card_pos.mpr (nonempty_iff_ne_empty.mpr hh')))
+    unfold D at he
+    linarith only [he]
+  change 2*t*(2^D+1) ≤ m at hm
+  change t*(P.card+1) ≤ m
+  linarith only [hm,hu,Nat.mul_le_mul_left t hs]
+
+/-- All rows can use the same exceptional family H. -/
+theorem polynomial_row {n b p m L C : ℕ} {G H : Finset ℕ} (hg : Anchored n G)
+    (hh : H ⊆ G) (hb : b ≤ n) (hp : 0 < p) (hd : p ∣ n-b)
+    (hown : p = 1 ∨ b ∈ G)
+    (hk : 2^(5*m)*p ≤ b) (hL : 0 < L) (hn : n ≤ 2^(L*m)) (hc : 0 < C)
+    (hm : 8*C*(2^(8*C*L*H.card)+1) ≤ m) :
+    (C:ℝ)/p ≤ load (highEscape n H b p m) := by
+  have hs := pool_size (t := 4*C) hg hh hL hn (by rw [← mul_assoc,show 2*4 = 8 by rfl]; exact hm)
+  let r := (blockerPrimes n H).card
+  have hr : r < m := lt_of_lt_of_le (by
+    change r < 4*C*(r+1)
+    exact Nat.lt_of_succ_le (Nat.le_mul_of_pos_left _ (by omega))) hs
+  have hl := row_escape_load hg hh hb hp hd hown hk hr
+  rw [div_le_iff₀ (by positivity)]
+  apply le_of_mul_le_mul_left _ (by positivity : (0:ℝ) < 4*(r+1:ℝ))
+  have he : 4*(C:ℝ)*(r+1:ℝ) ≤ m := by exact_mod_cast hs
+  change (m:ℝ) ≤ 4*(r+1:ℝ)*p*load (highEscape n H b p m) at hl
+  linarith only [he,hl]
+
+def jointEscape (n m : ℕ) (H P : Finset ℕ) (b : ℕ → ℕ) :=
+  P.biUnion fun p => highEscape n H (b p) p m
+
+theorem joint_rejection {n m : ℕ} {G H P : Finset ℕ} {b : ℕ → ℕ} (hg : Anchored n G)
+    (hb : ∀ p ∈ P, p.Prime ∧ b p ∈ G ∧ p ∣ n-b p)
+    {a : ℕ} (ha : a ∈ jointEscape n m H P b) :
+    a ∉ G ∧ ∃ c ∈ G \ H, serves n c a := by
+  obtain ⟨p,hp,he⟩ := mem_biUnion.mp ha
+  obtain ⟨hr,havoid⟩ := mem_filter.mp (mem_filter.mp he).1
+  obtain ⟨_,hs,_⟩ := hb p hp
+  obtain ⟨hno,_⟩ := row_collision hg hb
+    (mem_biUnion.mpr ⟨p,hp,hr⟩ : a ∈ P.biUnion (fun p => earlierRow (b p) p))
+  have hlt' := (row_dvd (hb p hp).1 hr).1
+  obtain ⟨d,hd,hda,hbad⟩ := hg.reject _ (hlt'.trans (hg.bound _ hs)) hno
+  exact ⟨hno,d,mem_sdiff.mpr ⟨hd,fun h => havoid d h ⟨hda,hbad⟩⟩,hda,hbad⟩
+
+/-- Distinct rejected offsets, with multiplicity bounded by the endpoint exponent. -/
+theorem joint_load {n m L C : ℕ} {G H P : Finset ℕ} {b : ℕ → ℕ} (hg : Anchored n G)
+    (hh : H ⊆ G) (hb : ∀ p ∈ P, p.Prime ∧ b p ∈ G ∧ p ∣ n-b p)
+    (hsize : ∀ p ∈ P, 2^m ≤ p ∧ 2^(5*m)*p ≤ b p)
+    (hL : 0 < L) (hn : n ≤ 2^(L*m)) (hc : 0 < C)
+    (hm : 8*C*(2^(8*C*L*H.card)+1) ≤ m) :
+    (C:ℝ)*load P ≤ L * load (jointEscape n m H P b) := by
+  let S := fun p => highEscape n H (b p) p m
+  let U := jointEscape n m H P b
+  have hover : ∀ a ∈ U, (P.filter fun p => a ∈ S p).card ≤ L := by
+    intro a ha
+    obtain ⟨p,hp,he⟩ := mem_biUnion.mp ha
+    have hr := (mem_filter.mp (mem_filter.mp he).1).1
+    have hlt := (row_dvd (hb p hp).1 hr).1.trans (hg.bound _ (hb p hp).2.1)
+    obtain ⟨_,_,_,_,q,hq,_,hd⟩ := row_collision hg hb
+      (mem_biUnion.mpr ⟨p,hp,hr⟩ : a ∈ P.biUnion (fun p => earlierRow (b p) p))
+    let T := P.filter fun p => a ∈ earlierRow (b p) p
+    have ht : P.filter (fun p => a ∈ S p) ⊆ T := by
+      intro v hv
+      obtain ⟨hv,h⟩ := mem_filter.mp hv
+      exact mem_filter.mpr ⟨hv,(mem_filter.mp (mem_filter.mp h).1).1⟩
+    refine (card_le_card ht).trans ?_
+    have hmp : 0 < m := lt_of_lt_of_le (by positivity) hm
+    apply Nat.le_of_mul_le_mul_left _ hmp
+    apply (Nat.pow_le_pow_iff_right (by decide : 1 < 2)).mp
+    calc
+      _ = ∏ _v ∈ T, 2^m := by rw [pow_mul,prod_const]
+      _ ≤ ∏ v ∈ T, v := prod_le_prod fun v hv => (hsize v (mem_filter.mp hv).1).1
+      _ ≤ n-a := Nat.le_of_dvd (Nat.sub_pos_of_lt hlt) ((dvd_mul_left _ q).trans hd)
+      _ ≤ _ := by rw [mul_comm m L]; exact (Nat.sub_le _ _).trans hn
+  calc
+    _ = ∑ p ∈ P, (C:ℝ)/p := by unfold load; rw [mul_sum]; simp [div_eq_mul_inv]
+    _ ≤ ∑ p ∈ P, load (S p) := by
+      apply sum_le_sum
+      intro p hp
+      obtain ⟨hp',hs,hd⟩ := hb p hp
+      exact polynomial_row hg hh (hg.bound _ hs).le hp'.pos hd (.inr hs) (hsize p hp).2 hL hn hc hm
+    _ = ∑ p ∈ P, ∑ a ∈ U, if a ∈ S p then (1:ℝ)/a else 0 := by
+      apply sum_congr rfl
+      intro p hp
+      have he : U.filter (fun a => a ∈ S p) = S p := by
+        ext a
+        rw [mem_filter]
+        exact and_iff_right_of_imp (fun h => mem_biUnion.mpr ⟨p,hp,h⟩)
+      rw [← sum_filter,he]
+      rfl
+    _ ≤ _ := by
+      rw [sum_comm]
+      unfold load
+      rw [mul_sum]
+      apply sum_le_sum
+      intro a ha
+      rw [← sum_filter,sum_const,nsmul_eq_mul]
+      exact mul_le_mul_of_nonneg_right (by exact_mod_cast hover a ha) (by positivity)
+
+/-- Fix any single assignment of a serving blocker to each distinct
+rejected offset. A shared offset may be charged only once. -/
+def overloaded (U G : Finset ℕ) (f : ℕ → ℕ) (D : ℝ) :=
+  G.filter fun c => 0 < c ∧ D < c * load (U.filter fun a => f a = c)
+
+private theorem assigned_cost {U V G : Finset ℕ} {f : ℕ → ℕ} {D : ℝ} (hd : 0 ≤ D)
+    (hv : V ⊆ U)
+    (hf : ∀ a ∈ V, f a ∈ G ∧ f a ∉ insert 0 (overloaded U G f D)) :
+    load V ≤ D * load G := by
+  calc
+    _ = ∑ a ∈ V, ∑ c ∈ G, if f a = c then (1:ℝ)/a else 0 := by
+      apply sum_congr rfl
+      intro a ha
+      simp [(hf a ha).1]
+    _ ≤ _ := by
+      rw [sum_comm]
+      unfold load
+      rw [mul_sum]
+      apply sum_le_sum
+      intro c hc
+      rw [← sum_filter]
+      by_cases h : c ∈ insert 0 (overloaded U G f D)
+      · have he : V.filter (fun a => f a = c) = ∅ := by
+          apply eq_empty_iff_forall_notMem.mpr
+          intro a ha
+          obtain ⟨haV,rfl⟩ := mem_filter.mp ha
+          exact (hf a haV).2 h
+        rw [he,sum_empty]
+        positivity
+      have hp : 0 < c := Nat.pos_of_ne_zero (fun he => h (mem_insert.mpr (.inl he)))
+      have hl : (c:ℝ)*load (U.filter fun a => f a = c) ≤ D :=
+        le_of_not_gt fun h' => h (mem_insert_of_mem (mem_filter.mpr ⟨hc,hp,h'⟩))
+      refine le_trans (sum_le_sum_of_subset_of_nonneg
+        (filter_subset_filter (fun a => f a = c) hv) (fun _ _ _ => by positivity)) ?_
+      rw [← mul_div_assoc,mul_one,le_div_iff₀ (by positivity),mul_comm]
+      exact hl
+
+theorem whole_row_dichotomy {n m L C K : ℕ} {G P : Finset ℕ} {b f : ℕ → ℕ}
+    {D : ℝ} (hg : Anchored n G)
+    (hb : ∀ p ∈ P, p.Prime ∧ b p ∈ G ∧ p ∣ n-b p)
+    (hsize : ∀ p ∈ P, 2^m ≤ p ∧ 2^(5*m)*p ≤ b p)
+    (hL : 0 < L) (hn : n ≤ 2^(L*m)) (hc : 0 < C) (hd : 0 ≤ D)
+    (hm : 8*C*(2^(8*C*L*(K+1))+1) ≤ m)
+    (hf : ∀ a ∈ jointEscape n m ∅ P b, f a ∈ G ∧ serves n (f a) a) :
+    (C:ℝ)*load P ≤ L*D*load G ∨ K < (overloaded (jointEscape n m ∅ P b) G f D).card := by
+  let U := jointEscape n m ∅ P b
+  let H := insert 0 (overloaded U G f D)
+  let V := jointEscape n m H P b
+  apply or_iff_not_imp_right.mpr
+  intro h
+  have hcard : H.card ≤ K+1 :=
+    (card_insert_le _ _).trans (Nat.add_le_add_right (le_of_not_gt h) _)
+  have hh : H ⊆ G := insert_subset hg.zero (filter_subset _ _)
+  have hv : V ⊆ U := by
+    intro a ha
+    obtain ⟨p,hp,he⟩ := mem_biUnion.mp ha
+    obtain ⟨he,hl⟩ := mem_filter.mp he
+    exact mem_biUnion.mpr ⟨p,hp,mem_filter.mpr
+      ⟨mem_filter.mpr ⟨(mem_filter.mp he).1,by simp⟩,hl⟩⟩
+  have hcost := assigned_cost (f := f) (G := G) hd hv (by
+    intro a ha
+    obtain ⟨hc',hs⟩ := hf a (hv ha)
+    obtain ⟨p,_,he⟩ := mem_biUnion.mp ha
+    exact ⟨hc',fun h' => (mem_filter.mp (mem_filter.mp he).1).2 _ h' hs⟩)
+  have hm' : 8*C*(2^(8*C*L*H.card)+1) ≤ m :=
+    le_trans (Nat.mul_le_mul_left _ (Nat.add_le_add_right
+      (Nat.pow_le_pow_right (by decide : 0 < 2) (Nat.mul_le_mul_left _ hcard)) _)) hm
+  rw [mul_assoc (L:ℝ)]
+  exact (joint_load hg hh hb hsize hL hn hc hm').trans
+    (mul_le_mul_of_nonneg_left hcost (by positivity))
+
+def rejectedWindow (m : ℕ) (G : Finset ℕ) :=
+  Ico (2^(4*m)) (2^(5*m)) \ G
+
+theorem scan_assignment {n m : ℕ} {G : Finset ℕ} (hg : Anchored n G)
+    (hk : 2^(5*m) ≤ n) :
+    ∃ f : ℕ → ℕ, ∀ a ∈ rejectedWindow m G, f a ∈ G ∧ serves n (f a) a := by
+  have h : ∀ a ∈ rejectedWindow m G, ∃ c ∈ G, serves n c a := by
+    intro a ha
+    obtain ⟨ha,hn⟩ := mem_sdiff.mp ha
+    exact hg.reject _ ((mem_Ico.mp ha).2.trans_le hk) hn
+  choose! f hf using h
+  exact ⟨f,hf⟩
+
+/-- No row-length hypothesis. Either the selected mass is large, or
+every single assignment has more than K overloaded positive blockers. -/
+theorem scan_overload {n m L C K : ℕ} {G : Finset ℕ} {f : ℕ → ℕ}
+    {D : ℝ} (hg : Anchored n G) (hk : 2^(5*m) ≤ n)
+    (hL : 0 < L) (hn : n ≤ 2^(L*m)) (hc : 0 < C) (hd : 0 ≤ D)
+    (hm : 8*C*(2^(8*C*L*(K+1))+1) ≤ m)
+    (hf : ∀ a ∈ rejectedWindow m G, f a ∈ G ∧ serves n (f a) a) :
+    (C:ℝ) ≤ (1+D)*load G ∨ K < (overloaded (rejectedWindow m G) G f D).card := by
+  let U := rejectedWindow m G
+  let H := insert 0 (overloaded U G f D)
+  let V := highEscape n H n 1 m
+  apply or_iff_not_imp_right.mpr
+  intro h
+  have hcard : H.card ≤ K+1 :=
+    (card_insert_le _ _).trans (Nat.add_le_add_right (le_of_not_gt h) _)
+  have hh : H ⊆ G := insert_subset hg.zero (filter_subset _ _)
+  have hv : V \ G ⊆ U := by
+    intro a ha
+    obtain ⟨ha,hno⟩ := mem_sdiff.mp ha
+    exact mem_sdiff.mpr ⟨mem_Ico.mpr (by simpa using (mem_filter.mp ha).2),hno⟩
+  have hcost := assigned_cost (f := f) (G := G) hd hv (by
+    intro a ha
+    obtain ⟨hc',hs⟩ := hf a (hv ha)
+    exact ⟨hc',fun h' => (mem_filter.mp (mem_filter.mp (mem_sdiff.mp ha).1).1).2 _ h' hs⟩)
+  have hm' : 8*C*(2^(8*C*L*H.card)+1) ≤ m :=
+    le_trans (Nat.mul_le_mul_left _ (Nat.add_le_add_right
+      (Nat.pow_le_pow_right (by decide : 0 < 2) (Nat.mul_le_mul_left _ hcard)) _)) hm
+  have he : (C:ℝ) ≤ load V := by
+    simpa [V] using polynomial_row (p := 1) hg hh (le_refl n) (by decide) (one_dvd _)
+      (.inl rfl) (by simpa) hL hn hc hm'
+  have hu : V ⊆ G ∪ (V \ G) := by
+    intro a ha
+    by_cases h : a ∈ G
+    · exact mem_union_left _ h
+    · exact mem_union_right _ (mem_sdiff.mpr ⟨ha,h⟩)
+  have hl : load V ≤ load G + load (V \ G) := by
+    unfold load
+    rw [← sum_union (by exact disjoint_sdiff_self_right)]
+    exact sum_le_sum_of_subset_of_nonneg hu (fun _ _ _ => by positivity)
+  linarith only [he,hl,hcost]
+
+/-- At every sufficiently large endpoint the entire rejection window
+lies below the fourth root and above the tenth root. -/
+theorem pointwise_overload {n C K : ℕ} {G : Finset ℕ} {D : ℝ}
+    (hg : Anchored n G) (hc : 0 < C) (hd : 0 ≤ D)
+    (hn : 2^(20*(8*C*(2^(8*C*40*(K+1))+1))) ≤ n)
+    (hsmall : (1+D)*load G < C) :
+    ∃ m : ℕ, (∀ a ∈ rejectedWindow m G, n ≤ a^10 ∧ a^4 < n) ∧
+      (∃ f : ℕ → ℕ, ∀ a ∈ rejectedWindow m G, f a ∈ G ∧ serves n (f a) a) ∧
+      ∀ f : ℕ → ℕ, (∀ a ∈ rejectedWindow m G, f a ∈ G ∧ serves n (f a) a) →
+        K < (overloaded (rejectedWindow m G) G f D).card := by
+  let m := Nat.log 2 n / 20
+  have hm : 8*C*(2^(8*C*40*(K+1))+1) ≤ m := by
+    have := Nat.le_log_of_pow_le (by decide : 1 < 2) hn
+    unfold m
+    omega
+  have hm' : 0 < m := lt_of_lt_of_le (by positivity) hm
+  have hl : 2^(20*m) ≤ n :=
+    le_trans (Nat.pow_le_pow_right (by decide : 0 < 2) (by unfold m; omega))
+      (Nat.pow_log_le_self _ (hg.bound _ hg.zero).ne')
+  have hu : n ≤ 2^(40*m) := by
+    refine (Nat.lt_pow_succ_log_self (by decide : 1 < 2) n).le.trans ?_
+    apply Nat.pow_le_pow_right (by decide)
+    unfold m at *
+    omega
+  have hk := le_trans (Nat.pow_le_pow_right (by decide : 0 < 2)
+    (show 5*m ≤ 20*m by omega)) hl
+  refine ⟨m,?_,scan_assignment hg hk,fun f hf =>
+    (scan_overload hg hk (by decide : 0 < 40) hu hc hd hm hf).resolve_left hsmall.not_ge⟩
+  intro a ha
+  obtain ⟨h1,h2⟩ := mem_Ico.mp (mem_sdiff.mp ha).1
+  constructor
+  · refine hu.trans ?_
+    rw [show 40*m = 4*m*10 by ring,pow_mul]
+    exact Nat.pow_le_pow_left h1 _
+  · refine lt_of_lt_of_le ?_ hl
+    rw [show 20*m = 5*m*4 by ring,pow_mul]
+    exact Nat.pow_lt_pow_left h2 (by decide)
+
+
+#print axioms prefix_error
+#print axioms density_floor
+#print axioms window_sieve
+#print axioms strip_count
+#print axioms strip_load
+#print axioms row_escape_load
+#print axioms pool_size
+#print axioms polynomial_row
+#print axioms joint_rejection
+#print axioms joint_load
+#print axioms whole_row_dichotomy
+#print axioms scan_assignment
+#print axioms scan_overload
+#print axioms pointwise_overload
+
 end Erdos460.CoverBias
