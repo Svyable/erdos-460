@@ -59,3 +59,24 @@ require(in_strip(35,34,17,17,34,0,1) and not in_strip(35,34,17,17,35,0,1))
 # At equality inflating J from zero to one succeeds. One height later it fails.
 require(2*17*2 == 17*4 < 2*18*2)
 print("strict strip, height inflation and prefix controls passed")
+
+# The multiplier-two example is one unit beyond the allowed slack.
+p, m, t, n, H = 101, 101, 303, 305, 9
+require(n <= 2**H and prime(p) and m%p == t%p == 0)
+require(2*(n-t)*H*2 <= p*(p.bit_length()-1) and (n-m)//p == 2)
+require(t%2 == 1 and n-t == 2 and n-m == 2*p+2)
+require(not (n-t <= 1 or t%2 == 0))
+# All finite first-generation witnesses at and below the stated bound.
+checked = 0
+for p in range(3, 100):
+    if not prime(p):
+        continue
+    for m in range(p, 401, p):
+        q = next(i for i in range(2, m+1) if m%i == 0)
+        for A in range(6):
+            for d in range(5+A, 2*q+A+1):
+                for gap in range(p, d, p):
+                    require(d-gap <= A or (m+gap)%2 == 0)
+                    checked += 1
+require(checked > 1000)
+print("linear cutoff incidences", checked, "and one-unit mutation passed")
