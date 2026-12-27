@@ -7517,4 +7517,605 @@ theorem simultaneous_pairs (B M A h d D T : ℕ) :
 #print axioms pair_mass
 #print axioms simultaneous_pairs
 
+/-! ## Simultaneous reuse on disjoint exact-incidence families
+
+Replay the seed up to a selected c. Give c every prime larger than c
+through the test window. Subsequent selected offsets differ from c
+by smooth numbers. Congruence classes realize all prescribed traces
+simultaneously, with no other blockers on the pair families. -/
+
+private theorem mask_conflict {n N a b c : ℕ} (ha : a ≤ c) (hb : b < a)
+    (hn : c < n) (hN : c < N) (hr : agrees c n N)
+    (h : ¬ Nat.Coprime (n-a) (n-b)) : ¬ Nat.Coprime (N-a) (N-b) := by
+  obtain ⟨p,hp,h1,h2⟩ := conflict (by omega : a ≤ n) (by omega : b ≤ n) h
+  have hd := (Nat.modEq_iff_dvd' hb.le).mp (h2.trans h1.symm)
+  have := Nat.le_of_dvd (Nat.sub_pos_of_lt hb) hd
+  have he := (hr p hp (by omega)).symm
+  exact same_prime hp (by omega) (by omega) (h1.trans he) (h2.trans he)
+
+private theorem replay_scan {n N c : ℕ} {G H : Finset ℕ} (hg : Anchored n G)
+    (hh : Anchored N H) (hn : c < n) (hN : c < N) (hr : agrees c n N) :
+    ∀ a ≤ c, a ∈ G ↔ a ∈ H := by
+  intro a
+  induction a using Nat.strong_induction_on with
+  | ind a ih =>
+    intro ha
+    constructor
+    · intro h
+      by_contra he
+      obtain ⟨b,hb,hlt,hbad⟩ := hh.reject a (by omega) he
+      exact mask_conflict ha hlt hN hn (fun p hp h => (hr p hp h).symm) hbad
+        (hg.pair a h b ((ih b hlt (by omega)).mpr hb) hlt.ne')
+    intro h
+    by_contra he
+    obtain ⟨b,hb,hlt,hbad⟩ := hg.reject a (by omega) he
+    exact mask_conflict ha hlt hn hN hr hbad
+      (hh.pair a h b ((ih b hlt (by omega)).mp hb) hlt.ne')
+
+private def friable (c X : ℕ) :=
+  (Icc 1 X).filter fun a => ∀ p : ℕ, p.Prime → p ∣ a → p ≤ c
+
+private theorem friable_bound (X c : ℕ) : load (friable (c+1) X) ≤ (c:ℝ)+1 := by
+  induction c with
+  | zero =>
+    have hs : friable 1 X ⊆ {1} := by
+      intro a ha
+      rw [mem_singleton]
+      by_contra h
+      obtain ⟨p,hp,hd⟩ := Nat.exists_prime_and_dvd h
+      exact hp.one_lt.not_ge ((mem_filter.mp ha).2 p hp hd)
+    exact (sum_le_sum_of_subset_of_nonneg hs (fun _ _ _ => by positivity)).trans
+      (by simp)
+  | succ c ih =>
+    let S := friable (c+2) X
+    let U := S.image fun a => (c+2)*a
+    have hs : S ⊆ friable (c+1) X ∪ U := by
+      intro a ha
+      by_cases h : a ∈ friable (c+1) X
+      · exact mem_union_left _ h
+      obtain ⟨hl,hf⟩ := mem_filter.mp ha
+      have hh : ¬ ∀ p : ℕ, p.Prime → p ∣ a → p ≤ c+1 :=
+        fun he => h (mem_filter.mpr ⟨hl,he⟩)
+      push Not at hh
+      obtain ⟨p,hp,hd,hgt⟩ := hh
+      have := hf p hp hd
+      obtain ⟨b,rfl⟩ := hd
+      obtain ⟨ha,hu⟩ := mem_Icc.mp hl
+      apply mem_union_right
+      exact mem_image.mpr ⟨b,mem_filter.mpr ⟨mem_Icc.mpr
+        ⟨Nat.pos_of_mul_pos_left ha,(Nat.le_mul_of_pos_left _ hp.pos).trans hu⟩,
+        fun q hq hd => hf q hq (dvd_mul_of_dvd_right hd _)⟩,by rw [show c+2=p by omega]⟩
+    have he : ((c:ℝ)+2)*load U = load S := by
+      have hi : Set.InjOn (fun a : ℕ => (c+2)*a) ↑S :=
+        fun _ _ _ _ e => Nat.eq_of_mul_eq_mul_left (by omega) e
+      unfold load U
+      rw [sum_image hi,mul_sum]
+      apply sum_congr rfl
+      intro a ha
+      have := (mem_Icc.mp (mem_filter.mp ha).1).1
+      push_cast
+      field_simp
+    have hh : load S ≤ ((c:ℝ)+1) + load U :=
+      (sum_le_sum_of_subset_of_nonneg hs (fun _ _ _ => by positivity)).trans
+        ((load_union _ _).trans (add_le_add ih le_rfl))
+    change load S ≤ _
+    push_cast
+    apply le_of_mul_le_mul_left _ (by positivity : (0:ℝ) < c+1)
+    linarith only [he,mul_le_mul_of_nonneg_left hh (by positivity : (0:ℝ) ≤ c+2)]
+
+
+private theorem replay_budget {N X c : ℕ} {H : Finset ℕ}
+    (hh : Anchored N H) (hc : c ∈ H)
+    (hr : ∀ p : ℕ, p.Prime → c < p → p ≤ X → N ≡ c [MOD p]) :
+    load (H ∩ Icc 1 X) ≤ 2*(c:ℝ)+1 := by
+  let V := H ∩ Ioc c X
+  let F := fun a : ℕ => a-c
+  have hsub : V.image F ⊆ friable (c+1) X := by
+    intro z hz
+    obtain ⟨a,ha,rfl⟩ := mem_image.mp hz
+    obtain ⟨ha,hi⟩ := mem_inter.mp ha
+    obtain ⟨hl,hu⟩ := mem_Ioc.mp hi
+    unfold F
+    refine mem_filter.mpr ⟨mem_Icc.mpr ⟨by omega,by omega⟩,?_⟩
+    intro p hp hd
+    by_contra! h
+    have := Nat.le_of_dvd (Nat.sub_pos_of_lt hl) hd
+    have hm := (hr p hp (by omega) (by omega)).symm
+    exact same_prime hp (hh.bound a ha).le (hh.bound c hc).le
+      (((Nat.modEq_iff_dvd' hl.le).mpr hd).symm.trans hm) hm (hh.pair a ha c hc hl.ne')
+  have hv : load V ≤ load (V.image F) := by
+    have hi : Set.InjOn F ↑V := by
+      intro a ha b hb he
+      have := mem_Ioc.mp (mem_inter.mp ha).2
+      have := mem_Ioc.mp (mem_inter.mp hb).2
+      unfold F at he
+      omega
+    unfold load
+    rw [sum_image hi]
+    apply sum_le_sum
+    intro a ha
+    have := (mem_Ioc.mp (mem_inter.mp ha).2).1
+    exact one_div_le_one_div_of_le (by exact_mod_cast Nat.sub_pos_of_lt this)
+      (by exact_mod_cast Nat.sub_le a c)
+  have hpre : load (Icc 1 c) ≤ (c:ℝ) := by
+    calc
+      _ ≤ ∑ _a ∈ Icc 1 c, (1:ℝ) := by
+        apply sum_le_sum
+        intro a ha
+        exact one_div_le_one_div_of_le (by norm_num : (0:ℝ) < 1)
+          (by exact_mod_cast (mem_Icc.mp ha).1) |>.trans (by simp)
+      _ = _ := by simp [Nat.card_Icc]
+  have hs : H ∩ Icc 1 X ⊆ Icc 1 c ∪ V := by
+    intro a ha
+    obtain ⟨ha,hi⟩ := mem_inter.mp ha
+    have := mem_Icc.mp hi
+    rcases le_or_gt a c with h|h
+    · exact mem_union_left _ (mem_Icc.mpr ⟨this.1,h⟩)
+    exact mem_union_right _ (mem_inter.mpr ⟨ha,mem_Ioc.mpr ⟨h,this.2⟩⟩)
+  have hut : load (V.image F) ≤ load (friable (c+1) X) :=
+    sum_le_sum_of_subset_of_nonneg hsub fun _ _ _ => by positivity
+  exact (sum_le_sum_of_subset_of_nonneg hs (fun _ _ _ => by positivity)).trans
+    ((load_union _ _).trans (by linarith [friable_bound X c]))
+
+private theorem progression_load {x D : ℕ} (hx : x < D) (a M : ℕ) (ha : 1 ≤ a) :
+    (M:ℝ) ≤ load ((Ico a (2^(4*D*M)*a)).image fun i => x+i*D) := by
+  let I := Ico a (2^(4*D*M)*a)
+  have hd : 0 < D := by omega
+  have hi : Set.InjOn (fun i => x+i*D) ↑I :=
+    fun _ _ _ _ h => Nat.eq_of_mul_eq_mul_right hd (Nat.add_left_cancel h)
+  have h : load I ≤ 2*(D:ℝ)*load (I.image fun i => x+i*D) := by
+    unfold load
+    rw [sum_image hi,mul_sum]
+    apply sum_le_sum
+    intro i hi
+    have hp := ha.trans (mem_Ico.mp hi).1
+    have hh := Nat.le_mul_of_pos_left D hp
+    rw [← mul_div_assoc,mul_one,div_le_div_iff₀ (by positivity) (by positivity),one_mul]
+    exact_mod_cast (show x+i*D ≤ 2*D*i by rw [mul_assoc,mul_comm D i]; omega)
+  have hh : ((4*D*M:ℕ):ℝ)/2 ≤ load I := harmonic_block _ _ ha
+  push_cast at hh
+  apply le_of_mul_le_mul_left _ (by positivity : (0:ℝ) < 2*D)
+  change _ ≤ _ * load (I.image fun i => x+i*D)
+  linarith only [hh,h]
+
+
+/-- The trace is taken against every earlier selected blocker. -/
+def sharedTrace (N c X : ℕ) (H T : Finset ℕ) :=
+  (Ioc c X).filter fun a => a ∈ misses N H ∧
+    (∀ p : ℕ, p.Prime → p ≤ c → (p ∣ N-a ↔ p ∈ T)) ∧
+    ∀ b ∈ H, serves N b a ↔ b < a ∧ (b = c ∨ ∃ p ∈ T, p ∣ N-b)
+
+private theorem shared_trace_mem {N c X a : ℕ} {H T : Finset ℕ}
+    (hh : Anchored N H) (hc : c ∈ H) (hx : X^4 < N)
+    (hr : ∀ p : ℕ, p.Prime → c < p → p ≤ X → N ≡ c [MOD p])
+    (ht : ∀ p ∈ T, Nat.Prime p ∧ p ≤ c)
+    (ha : c < a) (hu : a ≤ X) (hb : serves N c a)
+    (hm : ∀ p : ℕ, p.Prime → p ≤ c → (p ∣ N-a ↔ p ∈ T)) :
+    a ∈ sharedTrace N c X H T := by
+  have h4 := (Nat.pow_le_pow_left hu 4).trans_lt hx
+  have han := (Nat.le_self_pow (by decide : 4 ≠ 0) a).trans_lt h4
+  refine mem_filter.mpr ⟨mem_Ioc.mpr ⟨ha,hu⟩,mem_sdiff.mpr
+    ⟨mem_filter.mpr ⟨mem_range.mpr han,h4⟩,fun h => hb.2 (hh.pair a h c hc ha.ne')⟩,hm,?_⟩
+  intro b h
+  constructor
+  · rintro ⟨hl,hbad⟩
+    obtain ⟨p,hp,hd,hd'⟩ := Nat.Prime.not_coprime_iff_dvd.mp hbad
+    refine ⟨hl,?_⟩
+    by_cases he : p ≤ c
+    · exact .inr ⟨p,(hm p hp he).mp hd,hd'⟩
+    have hdif := Nat.dvd_sub hd' hd
+    rw [show N-b-(N-a) = a-b by omega] at hdif
+    have := Nat.le_of_dvd (Nat.sub_pos_of_lt hl) hdif
+    left
+    by_contra hn
+    have hv := (Nat.modEq_iff_dvd' (hh.bound _ hc).le).mp (hr p hp (by omega) (by omega)).symm
+    exact Nat.Prime.not_coprime_iff_dvd.mpr ⟨p,hp,hd',hv⟩ (hh.pair b h c hc hn)
+  rintro ⟨hl,rfl|⟨p,hp,hd⟩⟩
+  · exact hb
+  obtain ⟨hp',hle⟩ := ht p hp
+  exact ⟨hl,Nat.Prime.not_coprime_iff_dvd.mpr ⟨p,hp',(hm p hp' hle).mpr hp,hd⟩⟩
+
+set_option maxHeartbeats 1200000 in
+/-- Replay any anchored seed through a selected offset c. At one later
+endpoint every small-prime trace carries the requested mass, with c
+serving all of them. The selected bound holds only through X. -/
+theorem shared_replay {n c : ℕ} {G : Finset ℕ} (hg : Anchored n G)
+    (hc : c ∈ G) (M L : ℕ) :
+    ∃ N X : ℕ, ∃ H : Finset ℕ, L < X ∧ X^4 < N ∧ Anchored N H ∧
+      (∀ a ≤ c, a ∈ G ↔ a ∈ H) ∧
+      (∀ p : ℕ, p.Prime → p ≤ c → N ≡ n [MOD p]) ∧
+      (∀ p : ℕ, p.Prime → c < p → p ≤ X → N ≡ c [MOD p]) ∧
+      load (H ∩ Icc 1 X) ≤ 2*(c:ℝ)+1 ∧
+      ∀ T : Finset ℕ, (∀ p ∈ T, Nat.Prime p ∧ p ≤ c) →
+        (M:ℝ) ≤ load (sharedTrace N c X H T) := by
+  obtain ⟨r,hr,hpr⟩ := Nat.exists_infinite_primes (c+1)
+  let P := smallPrimes r
+  let D := ∏ p ∈ P, p
+  have hp : ∀ p ∈ P, Nat.Prime p := fun _ h => (mem_filter.mp h).2
+  have hd : 0 < D := by
+    have h : (∏ _p ∈ P, (1:ℕ)) ≤ D := prod_le_prod fun p h => (hp p h).pos
+    simp only [prod_const_one] at h
+    exact h
+  let B := 2^(4*D*M)*(r+1)
+  let X := B*D + r + L + 1
+  have hrx : r ≤ X := by unfold X; omega
+  have hxx := Nat.le_self_pow (by decide : 4 ≠ 0) X
+  obtain ⟨N,hN,_,hmod⟩ := largeCRT (X^4) (fun p => if p ≤ c then n else c)
+  have hold : agrees c n N := by
+    intro p hp he
+    simpa [he] using hmod p hp (by omega)
+  have hnew : ∀ p : ℕ, p.Prime → c < p → p ≤ X → N ≡ c [MOD p] := by
+    intro p hp he hu
+    simpa [he.not_ge] using hmod p hp (by omega)
+  let H := actual N (N-1)
+  have hh : Anchored N H := anchored_of_scan (by omega) (actual N) rfl (fun t => by rw [actual])
+  have he := replay_scan hg hh (hg.bound _ hc) (by omega) hold
+  have hc' := (he c le_rfl).mp hc
+  refine ⟨N,X,H,by unfold X; omega,hN,hh,he,hold,hnew,replay_budget hh hc' hnew,?_⟩
+  intro T ht
+  obtain ⟨x,hx,hres⟩ := primeCRT P hp (fun p => if p ≤ c then
+    (if p ∈ T then N else N+1) else c)
+  change x < D at hx
+  refine (progression_load hx (r+1) M (by omega)).trans
+    (sum_le_sum_of_subset_of_nonneg ?_ (fun _ _ _ => by positivity))
+  intro a ha
+  obtain ⟨i,hi,rfl⟩ := mem_image.mp ha
+  obtain ⟨hl,hu⟩ := mem_Ico.mp hi
+  change i < B at hu
+  have h1 := Nat.le_mul_of_pos_right i hd
+  have h2 := Nat.mul_le_mul_right D (show i+1 ≤ B by omega)
+  rw [add_mul,one_mul] at h2
+  have hle : x+i*D ≤ X := by unfold X; omega
+  have hcon : ∀ p : ℕ, p.Prime → p ≤ r → x+i*D ≡
+      (if p ≤ c then (if p ∈ T then N else N+1) else c) [MOD p] := by
+    intro p hp he
+    have h : p ∈ P := mem_filter.mpr ⟨mem_range.mpr (by omega),hp⟩
+    have heq : x+i*D ≡ x [MOD D] := Nat.add_mul_mod_self_right _ _ _
+    exact (heq.of_dvd (dvd_prod_of_mem (fun q => q) h)).trans (hres p h)
+  have hcmod : x+i*D ≡ c [MOD r] := by
+    simpa [show ¬ r ≤ c by omega] using hcon r hpr le_rfl
+  have hb : serves N c (x+i*D) := ⟨by omega,same_prime hpr (by omega) (by omega)
+    (hcmod.trans (hnew r hpr hr hrx).symm) (hnew r hpr hr hrx).symm⟩
+  apply shared_trace_mem hh hc' hN hnew ht (by omega) hle hb
+  intro p hp' he'
+  rw [← Nat.modEq_iff_dvd' (by omega : x+i*D ≤ N)]
+  have h := hcon p hp' (by omega)
+  rw [ite_eq_left he'] at h
+  by_cases hh : p ∈ T
+  · rw [ite_eq_left hh] at h
+    exact iff_of_true h hh
+  rw [ite_eq_right hh] at h
+  exact iff_of_false (avoid_shift h hp'.not_dvd_one) hh
+
+
+theorem trace_pattern {N c X s a : ℕ} {H T : Finset ℕ}
+    (hh : Anchored N H) (hc : c ∈ H) (hs : 2^s ≤ c)
+    (hr : ∀ p : ℕ, p.Prime → c < p → p ≤ X → N ≡ c [MOD p])
+    (ht : ∀ p ∈ T, Nat.Prime p ∧ p ≤ c)
+    (ha : a ∈ sharedTrace N c X H T) : a ∈ patternHits N s H T := by
+  obtain ⟨hi,hm,hp,_⟩ := mem_filter.mp ha
+  obtain ⟨hl,hu⟩ := mem_Ioc.mp hi
+  refine mem_filter.mpr ⟨hm,by omega,?_⟩
+  intro p h
+  rcases mem_union.mp h with h|h
+  · obtain ⟨b,hb,hb'⟩ := mem_biUnion.mp h
+    obtain ⟨hb,hlb⟩ := mem_inter.mp hb
+    have hlt := mem_range.mp hlb
+    obtain ⟨hpr,hd,_⟩ := Nat.mem_primeFactors.mp hb'
+    by_cases he : p ≤ c
+    · exact hp p hpr he
+    refine iff_of_false ?_ (fun h => he (ht p h).2)
+    intro h
+    have hn := mem_range.mp (mem_filter.mp (mem_sdiff.mp hm).1).1
+    have hv := Nat.dvd_sub hd h
+    rw [show N-b-(N-a) = a-b by omega] at hv
+    have := Nat.le_of_dvd (by omega : 0 < a-b) hv
+    have hd' := (Nat.modEq_iff_dvd' (hh.bound _ hc).le).mp (hr p hpr (by omega) (by omega)).symm
+    exact Nat.Prime.not_coprime_iff_dvd.mpr ⟨p,hpr,hd,hd'⟩ (hh.pair b hb c hc (by omega))
+  obtain ⟨hi,hpr⟩ := mem_filter.mp h
+  exact hp p hpr ((mem_range.mp hi).le.trans hs)
+
+/-- Every replayed trace has precisely the prescribed owners and c,
+including when the blocker search runs all the way up to the hit. -/
+theorem trace_full {N c X a : ℕ} {H T : Finset ℕ} {u : ℕ → ℕ}
+    (hh : Anchored N H) (ho : ∀ p ∈ T, p.Prime ∧ u p ∈ H ∧ u p < c ∧ p ∣ N-u p)
+    (ha : a ∈ sharedTrace N c X H T) (b : ℕ) (hb : b ∈ H) :
+    serves N b a ↔ b = c ∨ b ∈ T.image u := by
+  obtain ⟨hi,_,_,hs⟩ := mem_filter.mp ha
+  have hl := (mem_Ioc.mp hi).1
+  rw [hs b hb]
+  constructor
+  · rintro ⟨_,he|⟨p,hp,hd⟩⟩
+    · exact .inl he
+    obtain ⟨hpr,hu,_,hd'⟩ := ho p hp
+    refine .inr (mem_image.mpr ⟨p,hp,?_⟩)
+    by_contra h
+    exact Nat.Prime.not_coprime_iff_dvd.mpr ⟨p,hpr,hd',hd⟩ (hh.pair _ hu _ hb h)
+  rintro (rfl|he)
+  · exact ⟨hl,.inl rfl⟩
+  obtain ⟨p,hp,rfl⟩ := mem_image.mp he
+  obtain ⟨_,_,hu,hd⟩ := ho p hp
+  exact ⟨hu.trans hl,.inr ⟨p,hp,hd⟩⟩
+
+/-- A common additional blocker can pay arbitrarily much on every edge
+of a finite owner graph. The bound on the replayed prefix depends on c,
+but is independent of the requested mass and the number of edges. -/
+theorem pair_replay {n c s : ℕ} {G W : Finset ℕ} {u : ℕ → ℕ}
+    (hg : Anchored n G) (hc : c ∈ G) (hs : 2^s ≤ c)
+    (ho : ∀ p ∈ W, p.Prime ∧ p < 2^s ∧ u p ∈ G ∧ u p < 2^s ∧ p ∣ n-u p)
+    (M L : ℕ) :
+    ∃ N X : ℕ, ∃ H : Finset ℕ, L < X ∧ X^4 < N ∧ Anchored N H ∧
+      (∀ a ≤ c, a ∈ G ↔ a ∈ H) ∧ (∀ p : ℕ, p.Prime → p ≤ c → N ≡ n [MOD p]) ∧ c ∈ H ∧
+      (∀ p : ℕ, p.Prime → c < p → p ≤ X → N ≡ c [MOD p]) ∧
+      load (H ∩ Icc 1 X) ≤ 2*(c:ℝ)+1 ∧
+      ∃ F : ℕ × ℕ → Finset ℕ,
+        (↑(crossPairs W u) : Set (ℕ × ℕ)).PairwiseDisjoint F ∧
+        (∀ z ∈ crossPairs W u, (M:ℝ) ≤ load (F z) ∧
+          ∀ a ∈ F z, c < a ∧ a ≤ X ∧ a ∈ patternHits N s H {z.1,z.2} ∧
+            ∀ b ∈ H, serves N b a ↔ b = c ∨ b = u z.1 ∨ b = u z.2) ∧
+        (M:ℝ)*(crossPairs W u).card ≤
+          load ((pairHits N s H W u ∩ Ioc c X).filter (serves N c)) := by
+  obtain ⟨N,X,H,hl,hx,hh,he,hold,hnew,hcost,hall⟩ := shared_replay hg hc M L
+  let F := fun z : ℕ × ℕ => sharedTrace N c X H {z.1,z.2}
+  have hc' := (he c le_rfl).mp hc
+  have ht : ∀ z ∈ crossPairs W u, ({z.1,z.2} : Finset ℕ) ⊆ W := by
+    intro z h
+    obtain ⟨h1,h2⟩ := mem_product.mp (mem_filter.mp h).1
+    exact insert_subset h1 (singleton_subset_iff.mpr h2)
+  have hp : ∀ p ∈ W, Nat.Prime p ∧ p ≤ c :=
+    fun p h => ⟨(ho p h).1,(ho p h).2.1.le.trans hs⟩
+  have hd : (↑(crossPairs W u) : Set (ℕ × ℕ)).PairwiseDisjoint F := by
+    intro x hx y hy hne
+    apply disjoint_left.mpr
+    intro a ha hb
+    have hiff : ∀ r ∈ W, r = x.1 ∨ r = x.2 ↔ r = y.1 ∨ r = y.2 := by
+      intro r h
+      obtain ⟨h1,h2⟩ := hp r h
+      simpa only [mem_insert,mem_singleton] using
+        ((mem_filter.mp ha).2.2.1 r h1 h2).symm.trans ((mem_filter.mp hb).2.2.1 r h1 h2)
+    obtain ⟨hx,hx',_⟩ := mem_filter.mp hx
+    obtain ⟨_,hy',_⟩ := mem_filter.mp hy
+    have h1 := (hiff x.1 (mem_product.mp hx).1).mp (.inl rfl)
+    have h2 := (hiff x.2 (mem_product.mp hx).2).mp (.inr rfl)
+    exact hne (Prod.ext (by omega) (by omega))
+  have hm : ∀ z ∈ crossPairs W u, (M:ℝ) ≤ load (F z) :=
+    fun z hz => hall _ (fun p h => hp p (ht z hz h))
+  have hpat : ∀ z ∈ crossPairs W u, ∀ a ∈ F z, a ∈ patternHits N s H {z.1,z.2} :=
+    fun z hz _ ha => trace_pattern hh hc' hs hnew (fun p h => hp p (ht z hz h)) ha
+  refine ⟨N,X,H,hl,hx,hh,he,hold,hc',hnew,hcost,F,hd,?_,?_⟩
+  · intro z hz
+    refine ⟨hm z hz,?_⟩
+    intro a ha
+    obtain ⟨hl,hu⟩ := mem_Ioc.mp (mem_filter.mp ha).1
+    refine ⟨hl,hu,hpat z hz a ha,?_⟩
+    have hv : ∀ p ∈ W, Nat.Prime p ∧ u p ∈ H ∧ u p < c ∧ p ∣ N-u p := by
+      intro p h
+      obtain ⟨hpr,hlt,hu,hub,hd⟩ := ho p h
+      have hb := (he _ (hub.le.trans hs)).mp hu
+      have hh' := (Nat.modEq_iff_dvd' (hg.bound _ hu).le).mpr hd
+      exact ⟨hpr,hb,hub.trans_le hs,(Nat.modEq_iff_dvd' (hh.bound _ hb).le).mp
+        (hh'.trans (hold p hpr (hlt.le.trans hs)).symm)⟩
+    intro b hb
+    simpa only [image_insert,image_singleton,mem_insert,mem_singleton] using
+      trace_full (u := u) hh (fun p h => hv p (ht z hz h)) ha b hb
+  have hsub : (crossPairs W u).biUnion F ⊆
+      (pairHits N s H W u ∩ Ioc c X).filter (serves N c) := by
+    intro a h
+    obtain ⟨z,hz,ha⟩ := mem_biUnion.mp h
+    obtain ⟨hi,_,_,hserv⟩ := mem_filter.mp ha
+    exact mem_filter.mpr ⟨mem_inter.mpr ⟨mem_biUnion.mpr ⟨z,hz,hpat z hz a ha⟩,hi⟩,
+      (hserv c hc').mpr ⟨(mem_Ioc.mp hi).1,.inl rfl⟩⟩
+  refine le_trans ?_ (sum_le_sum_of_subset_of_nonneg hsub (fun _ _ _ => by positivity))
+  rw [sum_biUnion hd,mul_comm,← nsmul_eq_mul,← sum_const]
+  exact sum_le_sum hm
+
+
+set_option maxHeartbeats 900000 in
+private theorem prime_band (d : ℕ) :
+    ∃ j ≥ d+4, ∃ W ⊆ band j, W.card = d ∧ ∀ q ∈ W, Nat.Prime q := by
+  let t := d+64
+  let N := 2^t
+  let P := primesTo (N^2)
+  let F := fun i => P ∩ band i
+  have h : ∃ j ≥ t, d ≤ (F j).card := by
+    by_contra! hn
+    have hs : P ⊆ range (N+1) ∪ (Icc t (2*t)).biUnion F := by
+      intro q hq
+      by_cases he : q ≤ N
+      · exact mem_union_left _ (mem_range.mpr (by omega))
+      have hl := Nat.le_log_of_pow_le (by decide : 1 < 2) (lt_of_not_ge he : 2^t < q).le
+      have hu := (mem_Icc.mp (mem_filter.mp hq).1).2
+      have hb := Nat.pow_log_le_self 2 (mem_filter.mp hq).2.ne_zero
+      have ht : Nat.log 2 q ≤ 2*t := by
+        apply (Nat.pow_le_pow_iff_right (by decide : 1 < 2)).mp
+        rw [mul_comm,pow_mul]
+        exact hb.trans hu
+      exact mem_union_right _ (mem_biUnion.mpr ⟨_,mem_Icc.mpr ⟨hl,ht⟩,
+        mem_inter.mpr ⟨hq,mem_Ico.mpr ⟨hb,Nat.lt_pow_succ_log_self (by decide) _⟩⟩⟩)
+    have hf : ((Icc t (2*t)).biUnion F).card ≤ (t+1)*d := by
+      refine card_biUnion_le.trans ?_
+      have h := sum_le_sum (s := Icc t (2*t)) (fun i hi => (hn i (mem_Icc.mp hi).1).le)
+      simpa only [sum_const,smul_eq_mul,Nat.card_Icc,show 2*t+1-t=t+1 by omega] using h
+    have hh := (card_le_card hs).trans (card_union_le _ _)
+    rw [card_range] at hh
+    have ht : t*N < P.card := by
+      simpa [N,P] using abundant (j := t) (r := 1) (by unfold t; omega) (by decide) (by decide)
+    have hu : t < N := Nat.lt_two_pow_self
+    have hd : d+64 = t := rfl
+    nlinarith [Nat.mul_le_mul_right d hu, Nat.mul_le_mul_left N hd.le]
+  obtain ⟨j,hj,hh⟩ := h
+  obtain ⟨W,hw,he⟩ := exists_subset_card_eq hh
+  exact ⟨j,by unfold t at hj; omega,W,hw.trans inter_subset_right,he,
+    fun _ h => (mem_filter.mp (mem_inter.mp (hw h)).1).2⟩
+
+set_option maxHeartbeats 900000 in
+private theorem seed_band {j : ℕ} {W : Finset ℕ} (hj : W.card+4 ≤ j)
+    (hw : W ⊆ band j) (hp : ∀ q ∈ W, Nat.Prime q) :
+    let c := 2^(j+1)+1
+    ∃ n G, ∃ u : ℕ → ℕ, Anchored n G ∧ c ∈ G ∧ Set.InjOn u ↑W ∧
+      ∀ p ∈ W, p.Prime ∧ p < 2^(j+1) ∧ u p ∈ G ∧ u p < 2^(j+1) ∧ p ∣ n-u p := by
+  intro c
+  let i := fun p => if h : p ∈ W then (W.equivFin ⟨p,h⟩).val + 1 else 1
+  let u := fun p => 2^(i p)+1
+  have hi : ∀ p ∈ W, 1 ≤ i p ∧ i p < j := by
+    intro p h
+    unfold i
+    rw [dite_eq_left h]
+    have := (W.equivFin ⟨p,h⟩).isLt
+    omega
+  have hu : ∀ p ∈ W, u p < 2^j := by
+    intro p h
+    have hv := Nat.pow_le_pow_right (by decide : 0 < 2) (Nat.succ_le_of_lt (hi p h).2)
+    rw [pow_succ] at hv
+    have := Nat.le_self_pow (by have := (hi p h).1; omega : i p ≠ 0) 2
+    unfold u
+    omega
+  have h2 : 2 < 2^j := lt_of_lt_of_le (by decide : 2 < 2^2)
+    (Nat.pow_le_pow_right (by decide) (by omega))
+  obtain ⟨n,hn,_,hr⟩ := largeCRT c (fun p => if p ∈ W then u p else if p=2 then 0 else 1)
+  let G := actual n (n-1)
+  have hg : Anchored n G := anchored_of_scan (by omega) (actual n) rfl (fun t => by rw [actual])
+  have hmain : ∀ k : ℕ, 1 ≤ k → k < j ∨ k = j+1 → 2^k+1 ∈ G := by
+    intro k hk hcase
+    have hle : 2^k+1 ≤ c := Nat.add_le_add_right
+      (Nat.pow_le_pow_right (by decide) (by omega)) _
+    by_contra h
+    obtain ⟨b,hb,hl,hbad⟩ := hg.reject _ (by omega) h
+    obtain ⟨p,hpr,ha,hb'⟩ := conflict (by omega : 2^k+1 ≤ n) (by omega : b ≤ n) hbad
+    have hd := (Nat.modEq_iff_dvd' hl.le).mp (hb'.trans ha.symm)
+    have hpl := Nat.le_of_dvd (Nat.sub_pos_of_lt hl) hd
+    have he := ha.trans (hr p hpr (by omega))
+    by_cases hm : p ∈ W
+    · rw [ite_eq_left hm] at he
+      have hq := (mem_Ico.mp (hw hm)).1
+      have hlt := hu p hm
+      have heq := (he.symm : u p ≡ 2^k+1 [MOD p])
+      have hlk : 2^k+1 ≤ 2^j := by
+        rcases hcase with hv|hv
+        · exact Nat.pow_lt_pow_right (by decide : 1 < 2) hv
+        subst k
+        have hi' := (hi p hm).1
+        have hl' : u p ≤ 2^(j+1)+1 := by rw [pow_succ]; omega
+        have hh := (Nat.modEq_iff_dvd' hl').mp heq
+        unfold u at hh
+        rw [Nat.add_sub_add_right,← Nat.pow_sub_mul_pow 2 (by have := (hi p hm).2; omega :
+          i p ≤ j+1),← Nat.sub_one_mul] at hh
+        have hnot : ¬ p ∣ 2^(i p) := fun h =>
+          (by omega : ¬ p ≤ 2) (Nat.le_of_dvd (by decide) (hpr.dvd_of_dvd_pow h))
+        have hd' := (hpr.dvd_mul.mp hh).resolve_right hnot
+        have hv := Nat.pow_le_pow_right (by decide : 0 < 2) (by omega : j+1-i p ≤ j)
+        have hx := Nat.le_self_pow (by have := (hi p hm).2; omega : j+1-i p ≠ 0) 2
+        have := Nat.le_of_dvd (by omega : 0 < 2^(j+1-i p)-1) hd'
+        omega
+      have hpos : 0 < u p := Nat.succ_pos _
+      have htop : 2^k+1 = p := by omega
+      have hd' := (Nat.modEq_iff_dvd' (by omega : u p ≤ 2^k+1)).mp heq
+      have := Nat.le_of_dvd (by omega : 0 < 2^k+1-u p) hd'
+      omega
+    rw [ite_eq_right hm] at he
+    by_cases he2 : p = 2
+    · subst p
+      rw [ite_eq_left rfl] at he
+      have hh := Nat.modEq_zero_iff_dvd.mp he
+      have := (Nat.dvd_add_right (dvd_pow_self 2 (by omega : k ≠ 0))).mp hh
+      omega
+    rw [ite_eq_right he2] at he
+    have hh := (Nat.modEq_iff_dvd' (by omega : 1 ≤ 2^k+1)).mp he.symm
+    rw [Nat.add_sub_cancel] at hh
+    exact he2 ((Nat.prime_dvd_prime_iff_eq hpr Nat.prime_two).mp (hpr.dvd_of_dvd_pow hh))
+  refine ⟨n,G,u,hg,hmain _ (by omega) (.inr rfl),?_,?_⟩
+  · intro p h q h' he
+    change p ∈ W at h
+    change q ∈ W at h'
+    have hh := Nat.pow_right_injective (by decide : 1 < 2) (Nat.add_right_cancel he)
+    unfold i at hh
+    rw [dite_eq_left h,dite_eq_left h'] at hh
+    exact congrArg Subtype.val (W.equivFin.injective (Fin.ext (Nat.add_right_cancel hh)))
+  intro p h
+  have hl := (mem_Ico.mp (hw h)).2
+  have hg' := hmain _ (hi p h).1 (.inl (hi p h).2)
+  have ht := hu p h
+  refine ⟨hp p h,hl,hg',ht.trans_le (Nat.pow_le_pow_right (by decide) (by omega)),?_⟩
+  apply (Nat.modEq_iff_dvd' (hg.bound _ hg').le).mp
+  simpa [h] using (hr p (hp p h) (by unfold c at hn; omega)).symm
+
+
+/-- For any finite population, fix the band and the common blocker first.
+The mass on *each* distinct pair can then be made arbitrarily large while
+the through-window selected mass stays bounded independently of M and L.
+No control of the rest of the fourth-root window is asserted. -/
+theorem simultaneous_reuse (d : ℕ) :
+    ∃ j ≥ d+4, ∃ W ⊆ band j, ∃ u : ℕ → ℕ,
+      W.card = d ∧ Set.InjOn u ↑W ∧
+      let c := 2^(j+1)+1
+      ∀ M L : ℕ, ∃ N X : ℕ, ∃ H : Finset ℕ,
+        L < X ∧ X^4 < N ∧ Anchored N H ∧ c ∈ H ∧
+        (∀ p : ℕ, p.Prime → c < p → p ≤ X → N ≡ c [MOD p]) ∧
+        load (H ∩ Icc 1 X) ≤ 2*(c:ℝ)+1 ∧
+        (∀ p ∈ W, p.Prime ∧ u p ∈ H ∧ u p < 2^(j+1) ∧ p ∣ N-u p) ∧
+        ∃ F : ℕ × ℕ → Finset ℕ,
+          (↑(crossPairs W u) : Set (ℕ × ℕ)).PairwiseDisjoint F ∧
+          ∀ p ∈ W, ∀ q ∈ W, p < q →
+            (M:ℝ) ≤ load (F (p,q)) ∧ ∀ a ∈ F (p,q),
+              c < a ∧ a ≤ X ∧ a ∈ patternHits N (j+1) H {p,q} ∧
+              ∀ b ∈ H, serves N b a ↔ b = c ∨ b = u p ∨ b = u q := by
+  obtain ⟨j,hj,W,hw,hcard,hp⟩ := prime_band d
+  obtain ⟨n,G,u,hg,hc,hi,ho⟩ := seed_band (by omega) hw hp
+  refine ⟨j,hj,W,hw,u,hcard,hi,?_⟩
+  intro c M L
+  obtain ⟨N,X,H,hl,hx,hh,he,hold,hc',hnew,hcost,F,hd,hf,_⟩ :=
+    pair_replay hg hc (Nat.le_succ _) ho (M+1) L
+  refine ⟨N,X,H,hl,hx,hh,hc',hnew,hcost,?_,F,hd,?_⟩
+  · intro p h
+    obtain ⟨hp,_,hu,hlt,hd⟩ := ho p h
+    have hmem := (he _ (by omega : u p ≤ 2^(j+1)+1)).mp hu
+    refine ⟨hp,hmem,hlt,?_⟩
+    apply (Nat.modEq_iff_dvd' (hh.bound _ hmem).le).mp
+    exact ((Nat.modEq_iff_dvd' (hg.bound _ hu).le).mpr hd).trans
+      (hold p hp (Nat.le_succ_of_le (ho p h).2.1.le)).symm
+  intro p hp q hq hlt
+  have h := hf (p,q) (mem_filter.mpr ⟨mem_product.mpr ⟨hp,hq⟩,hlt,
+    fun he => hlt.ne (hi hp hq he)⟩)
+  exact ⟨le_trans (by exact_mod_cast Nat.le_succ M) h.1,h.2⟩
+
+
+/-- Cost of assigning all larger primes through X to one selected offset.
+For fixed c the replay cannot fill a polynomial-sized window. -/
+theorem replay_scale {N X c J K : ℕ} {H : Finset ℕ} (hh : Anchored N H)
+    (hc : c ∈ H) (hn : N ≤ 2^K) (hj : 2 ≤ J) (hx : 2^J ≤ X)
+    (hr : ∀ p : ℕ, p.Prime → c < p → p ≤ X → N ≡ c [MOD p]) :
+    2^J ≤ 4*J*(1+c+K) := by
+  let P := primesTo (2^J)
+  have hs : freePrefix P (2^J) ⊆ {1} := by
+    intro a ha
+    obtain ⟨hi,hf⟩ := mem_filter.mp ha
+    obtain ⟨hl,hu⟩ := mem_Icc.mp hi
+    rw [mem_singleton]
+    by_contra he
+    obtain ⟨q,hq,hd⟩ := Nat.exists_prime_and_dvd he
+    exact hf q (mem_filter.mpr ⟨mem_Icc.mpr ⟨hq.pos,(Nat.le_of_dvd hl hd).trans hu⟩,hq⟩) hd
+  have hsub : P ⊆ Icc 1 c ∪ blockerPrimes N {c} := by
+    intro p hp
+    obtain ⟨hi,hp⟩ := mem_filter.mp hp
+    obtain ⟨hl,hu⟩ := mem_Icc.mp hi
+    rcases le_or_gt p c with he|he
+    · exact mem_union_left _ (mem_Icc.mpr ⟨hl,he⟩)
+    have hd := (Nat.modEq_iff_dvd' (hh.bound c hc).le).mp (hr p hp he (hu.trans hx)).symm
+    exact mem_union_right _ (mem_biUnion.mpr ⟨c,mem_singleton_self _,
+      Nat.mem_primeFactors.mpr ⟨hp,hd,(Nat.sub_pos_of_lt (hh.bound c hc)).ne'⟩⟩)
+  have ht := pool_bits (H := {c}) (L := 1) (m := K) hh (singleton_subset_iff.mpr hc) (by simpa)
+  have h1 := card_le_card hs
+  have h2 := (card_le_card hsub).trans (card_union_le _ _)
+  simp only [card_singleton,Nat.card_Icc,Nat.add_sub_cancel,one_mul,mul_one] at h1 h2 ht
+  exact (prime_supply (P := P) hj (fun _ h => (mem_filter.mp h).2)).trans
+    (Nat.mul_le_mul_left _ (by omega))
+
+
+#print axioms shared_replay
+#print axioms trace_pattern
+#print axioms trace_full
+#print axioms pair_replay
+#print axioms simultaneous_reuse
+#print axioms replay_scale
+
 end Erdos460.CoverBias
