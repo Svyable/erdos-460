@@ -4971,12 +4971,12 @@ private theorem stack_room {t B : ℕ} (ht : 8 ≤ t) (hb : B ≤ t) :
       nlinarith
   exact lt_of_le_of_lt (Nat.mul_le_mul_right _ hb) h
 
-theorem stack_slices {n K C t : ℕ} {G : Finset ℕ} {f g : ℕ → ℕ} {D : ℝ}
-    (hg : Anchored n G) (hf : routing n G f g) (hd : 0 ≤ D) (hc : 0 < C)
-    (hb : (1+D)*load G ≤ C) (hk : K ≤ 2^(2^t))
+private theorem sum_separated_slices {n C t : ℕ} {Q : Finset ℕ}
     (ht : 32 ≤ t) (hct : C ≤ t) (hu : n ≤ 2^(2^(2^t)))
+    (hs : ∀ s : ℕ, 2^t ≤ s → (2^nextCut C s)^4 ≤ n → n ≤ 2^(2^s) →
+      1 ≤ 16*load (Q ∩ Ioc (2^s) (2^nextCut C s)))
     (r : ℕ) (hl : (2^(2^(8^r*t)))^4 ≤ n) :
-    (r:ℝ) ≤ 16 * load (used n G f g D K ∩ Ioc (2^(2^t)) (2^(2^(8^r*t)))) := by
+    (r:ℝ) ≤ 16 * load (Q ∩ Ioc (2^(2^t)) (2^(2^(8^r*t)))) := by
   induction r with
   | zero => simp [load]
   | succ r ih =>
@@ -4990,9 +4990,8 @@ theorem stack_slices {n K C t : ℕ} {G : Finset ℕ} {f g : ℕ → ℕ} {D : �
     have hreach := reach_le (show 32 ≤ v by omega)
       (hct.trans (hv.trans (Nat.lt_pow_self (by decide : 1 < 2)).le))
     have hnext := Nat.pow_le_pow_right (by decide : 0 < 2) hreach
-    have hslice := prime_slice hg hf hd hc hb (hk.trans (hpow t v hv))
+    have hslice := hs (2^v) (Nat.pow_le_pow_right (by decide) hv)
       ((Nat.pow_le_pow_left hnext 4).trans hl) (hu.trans (Nat.pow_le_pow_right (by decide) (hpow t v hv)))
-    let Q := used n G f g D K
     let A := Q ∩ Ioc (2^(2^t)) (2^(2^v))
     let B := Q ∩ Ioc (2^(2^v)) (2^nextCut C (2^v))
     have hdj : Disjoint A B := by
@@ -5017,6 +5016,16 @@ theorem stack_slices {n K C t : ℕ} {G : Finset ℕ} {f g : ℕ → ℕ} {D : �
     rw [Nat.cast_succ]
     change _ ≤ 16*load (Q ∩ Ioc (2^(2^t)) (2^(2^(8*v))))
     linarith only [hsmall,hslice,he]
+
+theorem stack_slices {n K C t : ℕ} {G : Finset ℕ} {f g : ℕ → ℕ} {D : ℝ}
+    (hg : Anchored n G) (hf : routing n G f g) (hd : 0 ≤ D) (hc : 0 < C)
+    (hb : (1+D)*load G ≤ C) (hk : K ≤ 2^(2^t))
+    (ht : 32 ≤ t) (hct : C ≤ t) (hu : n ≤ 2^(2^(2^t)))
+    (r : ℕ) (hl : (2^(2^(8^r*t)))^4 ≤ n) :
+    (r:ℝ) ≤ 16 * load (used n G f g D K ∩ Ioc (2^(2^t)) (2^(2^(8^r*t)))) := by
+  apply sum_separated_slices ht hct hu _ r hl
+  intro s hs
+  exact prime_slice hg hf hd hc hb (hk.trans (Nat.pow_le_pow_right (by decide) hs))
 
 def capacityThreshold (C r : ℕ) := 2^(2^(2^(32+C+8^r+2)))
 
@@ -5199,5 +5208,555 @@ theorem delay_or_multiplicity {n K c A d : ℕ} {G : Finset ℕ} {f g : ℕ → 
 #print axioms prune_light
 #print axioms joint_prime_escape
 #print axioms delay_or_multiplicity
+
+/-! ## Simultaneous deletion of prime labels and direct payments
+
+First choose a common residual set of rejected offsets, independently
+of any assignment. Remove all inexpensive isolated options globally.
+After any assignment on the remaining offsets, repeat that deletion
+using only labels actually assigned to each owner. -/
+
+/-- S may contain any primes, including labels never assigned.
+Only divisors at most the offset can have an earlier occurrence. -/
+def remaining (n : ℕ) (G S : Finset ℕ) (K : ℕ) :=
+  (misses n G).filter fun a =>
+    (∀ c ∈ earlyPool n K G, Nat.Coprime (n-a) (n-c)) ∧
+    ∀ q ∈ S, q ≤ a → ¬ q ∣ n-a
+
+private theorem slice_after_deletion {n K s C : ℕ} {G S : Finset ℕ}
+    (hg : Anchored n G) (hS : ∀ p ∈ S, Nat.Prime p)
+    (hc : 0 < C) (hk : K ≤ 2^s) (hs : 0 < s)
+    (hR : load G + load (remaining n G S K) ≤ C)
+    (hl : (2^nextCut C s)^4 ≤ n) (hu : n ≤ 2^(2^s)) :
+    1 ≤ 16*load (S ∩ Ioc (2^s) (2^nextCut C s)) := by
+  let M := 2^s
+  let E := earlyPool n K G
+  let P := blockerPrimes n E ∪ (Icc 1 M).filter Nat.Prime
+  let R := G ∪ remaining n G S K
+  let X := 2^nextCut C s
+  have hx : X ≤ n := (Nat.le_self_pow (by decide : 4 ≠ 0) X).trans hl
+  have hcap : covered n P (S ∩ Ioc M X) R X := by
+    intro a ha hfree
+    by_cases h : a ∈ G
+    · exact .inl (mem_union_left _ h)
+    by_cases hq : ∃ q ∈ S, q ≤ a ∧ q ∣ n-a
+    · obtain ⟨q,hq,hqa,hd⟩ := hq
+      have hp := hS q hq
+      have ht : M < q := lt_of_not_ge fun he =>
+        hfree q (mem_union_right _ (mem_filter.mpr ⟨mem_Icc.mpr ⟨hp.pos,he⟩,hp⟩)) hd
+      exact .inr ⟨q,mem_inter.mpr ⟨hq,mem_Ioc.mpr ⟨ht,hqa.trans ha.le⟩⟩,hqa,hd⟩
+    have hm : a ∈ misses n G := mem_sdiff.mpr ⟨mem_filter.mpr
+      ⟨mem_range.mpr (ha.trans_le hx),(Nat.pow_lt_pow_left ha (by decide : 4 ≠ 0)).trans_le hl⟩,h⟩
+    refine .inl (mem_union_right _ (mem_filter.mpr ⟨hm,?_,
+      fun q hq' he hd => hq ⟨q,hq',he,hd⟩⟩))
+    intro c hc
+    by_contra he
+    obtain ⟨q,hp,hd,hc'⟩ := Nat.Prime.not_coprime_iff_dvd.mp he
+    exact hfree q (mem_union_left _ (mem_biUnion.mpr ⟨c,hc,Nat.mem_primeFactors.mpr
+      ⟨hp,hc',(Nat.sub_pos_of_lt (hg.bound _ (mem_filter.mp hc).1)).ne'⟩⟩)) hd
+  have hd : Disjoint G (remaining n G S K) := disjoint_left.mpr fun a ha h =>
+    (mem_sdiff.mp (mem_filter.mp h).1).2 ha
+  have he : load R = load G + load (remaining n G S K) := sum_union hd
+  apply joint_capacity (j := 3*s+2) (C := C) _ _ (by omega) _ hc hx hcap (he.trans_le hR)
+  · intro q hq
+    rcases mem_union.mp hq with h|h
+    · obtain ⟨c,_,h'⟩ := mem_biUnion.mp h
+      exact Nat.prime_of_mem_primeFactors h'
+    exact (mem_filter.mp h).2
+  · exact fun p hp => (hS p (mem_inter.mp hp).1).pos
+  · have h := pool_bits (H := E) (L := 1) (m := M) hg (filter_subset _ _) (by rw [one_mul]; exact hu)
+    rw [one_mul] at h
+    have h1 := h.trans (Nat.mul_le_mul_left _ (early_size (K := K) hg))
+    have h2 : P.card ≤ M*(2*M+1)+M := by
+      refine (card_union_le _ _).trans (Nat.add_le_add (h1.trans
+        (Nat.mul_le_mul_left _ (by unfold M; omega))) ?_)
+      simpa [Nat.card_Icc] using card_filter_le (Icc 1 M) Nat.Prime
+    rw [pow_add,mul_comm 3 s,pow_mul]
+    change P.card+1 ≤ M^3*4
+    have hM : 2 ≤ M := Nat.le_self_pow (by omega) _
+    clear * - h2 hM
+    nlinarith [Nat.pow_le_pow_right (i := 2) (j := 3) (by omega : 0 < M) (by decide)]
+
+/-- No mixture of bounded prime prices and bounded direct payments
+covers all the rejections below the fourth root. The same cutoff works
+for every deletion set S, however it is chosen at this endpoint. -/
+theorem mixed_escape (B M L : ℕ) :
+    ∃ N : ℕ, ∀ n ≥ N, ∃ K : ℕ, n ≤ 2^K ∧
+      ∀ G : Finset ℕ, Anchored n G → load G ≤ B →
+      ∀ S : Finset ℕ, (∀ p ∈ S, Nat.Prime p) → load S ≤ L →
+        (M:ℝ) < load (remaining n G S K) := by
+  let C := B+M+1
+  let r := 16*L+1
+  refine ⟨capacityThreshold C r,?_⟩
+  intro n hn
+  obtain ⟨t,ht,hct,hu,hl⟩ := tower_room hn
+  let K := 2^(2^t)
+  refine ⟨K,hu,?_⟩
+  intro G hg hb S hS hL
+  by_contra! h
+  have hR : load G + load (remaining n G S K) ≤ C := by
+    unfold C
+    push_cast
+    linarith
+  have hsum := sum_separated_slices (Q := S) ht hct hu (by
+    intro s hs h1 h2
+    exact slice_after_deletion hg hS (by unfold C; omega)
+      (Nat.pow_le_pow_right (by decide) hs) (lt_of_lt_of_le (by positivity) hs)
+      hR h1 h2) r hl
+  have hle : (r:ℝ) ≤ 16*load S := hsum.trans
+    (mul_le_mul_of_nonneg_left (sum_le_sum_of_subset_of_nonneg inter_subset_left
+      (fun _ _ _ => by positivity)) (by norm_num))
+  unfold r at hle
+  push_cast at hle
+  linarith
+
+/-- Strictly larger labels within a factor 1 + 1/h for positive h. -/
+def neighbors (P : Finset ℕ) (h q : ℕ) :=
+  P.filter fun p => q < p ∧ h*p ≤ (h+1)*q
+
+def isolated (P : Finset ℕ) (A c h d : ℕ) :=
+  P.filter fun q => c ≤ A*q ∧ (neighbors P h q).card < d
+
+private theorem cluster_bound {h d : ℕ} {S : Finset ℕ}
+    (hp : ∀ q ∈ S, 0 < q) (hs : ∀ q ∈ S, (neighbors S h q).card < d) :
+    ∀ x : ℕ, (∀ q ∈ S, x ≤ q) → (x:ℝ)*load S ≤ (h+1:ℝ)*d := by
+  induction S using Finset.strongInductionOn with
+  | _ S ih =>
+    intro x hx
+    rcases S.eq_empty_or_nonempty with he|he
+    · simp [he,load]; positivity
+    let q := S.min' he
+    have hq : q ∈ S := min'_mem _ _
+    have hmin : ∀ p ∈ S, q ≤ p := fun p h => min'_le _ _ h
+    let U := S.filter fun p => h*p ≤ (h+1)*q
+    let V := S \ U
+    have hqu : q ∈ U := mem_filter.mpr ⟨hq,by rw [add_mul,one_mul]; omega⟩
+    have hu : U.card ≤ d := by
+      have hsub : U ⊆ insert q (neighbors S h q) := by
+        intro p h
+        obtain ⟨ha,hb⟩ := mem_filter.mp h
+        rcases (hmin p ha).eq_or_lt with he'|hl
+        · exact mem_insert.mpr (.inl he'.symm)
+        exact mem_insert_of_mem (mem_filter.mpr ⟨ha,hl,hb⟩)
+      exact ((card_le_card hsub).trans (card_insert_le _ _)).trans (hs q hq)
+    have hu' : (q:ℝ)*load U ≤ d := by
+      unfold load
+      rw [mul_sum]
+      calc
+        _ ≤ ∑ _p ∈ U, (1:ℝ) := by
+          apply sum_le_sum
+          intro p h
+          have hh := (mem_filter.mp h).1
+          have := hp p hh
+          rw [← mul_div_assoc,mul_one,div_le_one (by positivity)]
+          exact_mod_cast hmin p hh
+        _ ≤ _ := by simpa using (show (U.card:ℝ) ≤ d by exact_mod_cast hu)
+    have hv : V ⊂ S := ⟨sdiff_subset,fun he' => (mem_sdiff.mp (he' hq)).2 hqu⟩
+    have hv' : (q:ℝ)*load V ≤ h*d := by
+      rcases V.eq_empty_or_nonempty with he'|hne
+      · simp [he',load]; positivity
+      let p := V.min' hne
+      have hpp : p ∈ V := min'_mem _ _
+      have hgt : (h+1)*q < h*p := lt_of_not_ge fun hh =>
+        (mem_sdiff.mp hpp).2 (mem_filter.mpr ⟨hv.1 hpp,hh⟩)
+      have hupp := ih V hv (fun _ ha => hp _ (hv.1 ha)) (fun z hz =>
+        lt_of_le_of_lt (card_le_card (filter_subset_filter _ hv.1)) (hs z (hv.1 hz)))
+        p (fun z hz => min'_le _ _ hz)
+      have hpos : 0 ≤ load V := sum_nonneg fun _ _ => by positivity
+      have hineq : (h+1:ℝ)*q ≤ h*p := by exact_mod_cast hgt.le
+      apply le_of_mul_le_mul_left _ (by positivity : (0:ℝ) < h+1)
+      linarith only [mul_le_mul_of_nonneg_right hineq hpos,
+        mul_le_mul_of_nonneg_left hupp (Nat.cast_nonneg (α := ℝ) h)]
+    have heq : load V + load U = load S := sum_sdiff (filter_subset _ _)
+    rw [← heq]
+    refine le_trans (mul_le_mul_of_nonneg_right (by exact_mod_cast hx q hq : (x:ℝ) ≤ q)
+      (show 0 ≤ load V + load U from heq.symm ▸ (show 0 ≤ load S from
+        sum_nonneg fun _ _ => by positivity))) ?_
+    linarith only [hu',hv']
+
+/-- The isolated labels can be paid for at bounded cost per owner,
+even if the number of distinct factors is arbitrarily large. -/
+theorem isolated_price {P : Finset ℕ} (hp : ∀ q ∈ P, 0 < q)
+    {c : ℕ} (hc : 0 < c) (A h d : ℕ) :
+    load (isolated P A c h d) ≤ ((A:ℝ)*(h+1)*d)*(1/c) := by
+  let S := isolated P A c h d
+  rcases S.eq_empty_or_nonempty with he|he
+  · change load S ≤ _
+    rw [he]
+    simp only [load,sum_empty]
+    positivity
+  let q := S.min' he
+  have hq : q ∈ S := min'_mem _ _
+  have hle : (c:ℝ) ≤ (A:ℝ)*q := by exact_mod_cast (mem_filter.mp hq).2.1
+  have h := cluster_bound (S := S) (h := h) (d := d)
+    (fun _ hz => hp _ (mem_filter.mp hz).1) (fun p hz =>
+      lt_of_le_of_lt (card_le_card (filter_subset_filter _ (show S ⊆ P from filter_subset _ _)))
+        (mem_filter.mp hz).2.2) q (fun p hz => min'_le _ _ hz)
+  rw [← mul_div_assoc,mul_one,le_div_iff₀ (by positivity)]
+  change load S * (c:ℝ) ≤ _
+  have hs : 0 ≤ load S := sum_nonneg fun _ _ => by positivity
+  linarith only [mul_le_mul_of_nonneg_left h (Nat.cast_nonneg (α := ℝ) A),
+    mul_le_mul_of_nonneg_left hle hs]
+
+def exceptions (n : ℕ) (G : Finset ℕ) (A h d : ℕ) :=
+  (G.erase 0).biUnion fun c => isolated (n-c).primeFactors A c h d
+
+private theorem load_union (U V : Finset ℕ) : load (U ∪ V) ≤ load U + load V := by
+  have h : 0 ≤ load (U ∩ V) := sum_nonneg fun _ _ => by positivity
+  exact le_trans (le_add_of_nonneg_right h) (le_of_eq sum_union_inter)
+
+private theorem load_union_family (G : Finset ℕ) (F : ℕ → Finset ℕ) :
+    load (G.biUnion F) ≤ ∑ c ∈ G, load (F c) := by
+  induction G using Finset.induction_on with
+  | empty => simp [load]
+  | @insert c G hc ih =>
+    rw [biUnion_insert,sum_insert hc]
+    exact (load_union _ _).trans (add_le_add le_rfl ih)
+
+theorem exception_price (n : ℕ) (G : Finset ℕ) (A h d : ℕ) :
+    load (exceptions n G A h d) ≤ (A:ℝ)*(h+1)*d*load G := by
+  have he : load (G.erase 0) ≤ load G :=
+    sum_le_sum_of_subset_of_nonneg (erase_subset _ _) (fun _ _ _ => by positivity)
+  refine le_trans ?_ (mul_le_mul_of_nonneg_left he (by positivity : (0:ℝ) ≤ A*(h+1:ℝ)*d))
+  unfold load exceptions
+  rw [mul_sum]
+  refine (load_union_family (G.erase 0) (fun c => isolated (n-c).primeFactors A c h d)).trans ?_
+  apply sum_le_sum
+  intro c hc
+  exact isolated_price (fun _ hq => (Nat.prime_of_mem_primeFactors hq).pos)
+    (Nat.pos_of_ne_zero (mem_erase.mp hc).1) A h d
+
+/-- Every possible shared prime at the rejected offset faces the
+same restriction, without first fixing an assignment. -/
+def constrained (n : ℕ) (G : Finset ℕ) (K A h d a : ℕ) : Prop :=
+  ∀ c ∈ G, c < a → ∀ q : ℕ, q.Prime → q ∣ n-c → q ∣ n-a →
+    K < c ∧ (∀ p : ℕ, p.Prime → p ∣ n-c → K < p) ∧
+    (A*q < c ∨ d ≤ (neighbors (n-c).primeFactors h q).card)
+
+theorem remaining_constrained {n K A h d a : ℕ} {G S : Finset ℕ}
+    (hg : Anchored n G) (hs : exceptions n G A h d ⊆ S)
+    (ha : a ∈ remaining n G S K) : constrained n G K A h d a := by
+  obtain ⟨hm,he,hf⟩ := mem_filter.mp ha
+  have han := mem_range.mp (mem_filter.mp (mem_sdiff.mp hm).1).1
+  intro c hc hca q hp hd hu
+  have hne : c ∉ earlyPool n K G := fun h =>
+    (Nat.Prime.not_coprime_iff_dvd.mpr ⟨q,hp,hu,hd⟩) (he c h)
+  have hck : K < c := lt_of_not_ge fun h => hne (mem_filter.mpr ⟨hc,.inl h⟩)
+  refine ⟨hck,fun p hpr hpd => lt_of_not_ge fun h =>
+    hne (mem_filter.mpr ⟨hc,.inr ⟨p,hpr,h,hpd⟩⟩),?_⟩
+  by_contra! h
+  have hq : q ∈ (n-c).primeFactors := Nat.mem_primeFactors.mpr
+    ⟨hp,hd,(Nat.sub_pos_of_lt (hg.bound _ hc)).ne'⟩
+  have hsub := Nat.dvd_sub hd hu
+  rw [show n-c-(n-a) = a-c by omega] at hsub
+  have := Nat.le_of_dvd (Nat.sub_pos_of_lt hca) hsub
+  exact hf q (hs (mem_biUnion.mpr ⟨c,mem_erase.mpr ⟨by omega,hc⟩,
+    mem_filter.mpr ⟨hq,h⟩⟩)) (by omega) hu
+
+def hardSet (n : ℕ) (G : Finset ℕ) (K A h d : ℕ) :=
+  remaining n G (exceptions n G A h d) K
+
+def labelsAt (U : Finset ℕ) (f g : ℕ → ℕ) (c : ℕ) :=
+  (U.filter fun a => f a = c).image g
+
+def retained (U : Finset ℕ) (f g : ℕ → ℕ) (A h d c : ℕ) :=
+  labelsAt U f g c \ isolated (labelsAt U f g c) A c h d
+
+def intense (U G : Finset ℕ) (f g : ℕ → ℕ) (D T : ℕ) :=
+  (overloaded U G f D).filter fun c => (T:ℝ) < c * load (labelsAt U f g c)
+
+/-- Keep only delayed or locally clustered labels on owners passing both
+tests within U. The neighboring labels need not themselves be retained. -/
+def critical (U G : Finset ℕ) (f g : ℕ → ℕ) (A h d D T : ℕ) :=
+  (intense U G f g D T).biUnion (retained U f g A h d)
+
+private theorem within_label {n c q : ℕ} {G U : Finset ℕ} {f g : ℕ → ℕ}
+    (hu : U ⊆ misses n G) (hq : q ∈ labelsAt U f g c) :
+    q ∈ assignedPrimes n G f g c :=
+  image_mono g (filter_subset_filter _ hu) hq
+
+theorem critical_spec {n K A h d D T q : ℕ} {G : Finset ℕ} {f g : ℕ → ℕ}
+    (hf : routing n G f g) (hq : q ∈ critical (hardSet n G K A h d) G f g A h d D T) :
+    let U := hardSet n G K A h d
+    ∃ c ∈ G, ∃ a ∈ U, f a = c ∧ g a = q ∧ q.Prime ∧ q ∣ n-c ∧
+      (D:ℝ) < c * load (U.filter fun z => f z = c) ∧
+      (T:ℝ) < c * load (labelsAt U f g c) ∧
+      (A*q < c ∨ d ≤ (neighbors (labelsAt U f g c) h q).card) := by
+  intro U
+  obtain ⟨c,hc,hq⟩ := mem_biUnion.mp hq
+  obtain ⟨hc,ht⟩ := mem_filter.mp hc
+  obtain ⟨hc,_,hd⟩ := mem_filter.mp hc
+  obtain ⟨hq,hnot⟩ := mem_sdiff.mp hq
+  obtain ⟨a,ha,he⟩ := mem_image.mp hq
+  obtain ⟨ha,hfa⟩ := mem_filter.mp ha
+  have hu : U ⊆ misses n G := filter_subset _ _
+  obtain ⟨_,hpr,hdiv,_⟩ := assigned_spec hf (within_label hu hq)
+  refine ⟨c,hc,a,ha,hfa,he,hpr,hdiv,hd,ht,?_⟩
+  by_contra! hh
+  exact hnot (mem_filter.mpr ⟨hq,hh⟩)
+
+private theorem label_price {G U : Finset ℕ} {F : ℕ → Finset ℕ} {L : ℝ}
+    (hl : 0 ≤ L) (hu : U ⊆ G)
+    (h : ∀ c ∈ U, load (F c) ≤ L * (1/c)) :
+    load (U.biUnion F) ≤ L * load G := by
+  refine (load_union_family _ _).trans ?_
+  refine le_trans ?_ (mul_le_mul_of_nonneg_left (show load U ≤ load G from
+    sum_le_sum_of_subset_of_nonneg hu (fun _ _ _ => by positivity)) hl)
+  unfold load
+  rw [mul_sum]
+  exact sum_le_sum h
+
+private theorem all_labels_bound {n A h d D T : ℕ} {G U : Finset ℕ} {f g : ℕ → ℕ}
+    (hf : routing n G f g) (hu : U ⊆ misses n G) :
+    load ((overloaded U G f D).biUnion (labelsAt U f g)) ≤
+      ((T:ℝ)+A*(h+1:ℝ)*d)*load G + load (critical U G f g A h d D T) := by
+  let O := overloaded U G f (D:ℝ)
+  let I := intense U G f g D T
+  let F := labelsAt U f g
+  let J := fun c => isolated (F c) A c h d
+  have ho : O ⊆ G := filter_subset _ _
+  have hi : I ⊆ O := filter_subset _ _
+  have h1 : load ((O \ I).biUnion F) ≤ T*load G := by
+    apply label_price (by positivity) (Subset.trans sdiff_subset ho)
+    intro c hc
+    obtain ⟨hc,he⟩ := mem_sdiff.mp hc
+    have hp := (mem_filter.mp hc).2.1
+    have ht : (c:ℝ)*load (F c) ≤ T := le_of_not_gt fun h => he (mem_filter.mpr ⟨hc,h⟩)
+    rw [← mul_div_assoc,mul_one,le_div_iff₀ (by positivity),mul_comm]
+    exact ht
+  have h2 : load (I.biUnion J) ≤ (A:ℝ)*(h+1)*d*load G := by
+    apply label_price (by positivity) (hi.trans ho)
+    intro c hc
+    exact isolated_price (fun q hq => (assigned_spec hf (within_label hu hq)).2.1.pos)
+      (mem_filter.mp (hi hc)).2.1 A h d
+  let Q := critical U G f g A h d D T
+  have hs : O.biUnion F ⊆ ((O \ I).biUnion F ∪ I.biUnion J) ∪ Q := by
+    intro q hq
+    obtain ⟨c,hc,hq⟩ := mem_biUnion.mp hq
+    by_cases he : c ∈ I
+    · by_cases hj : q ∈ J c
+      · exact mem_union_left _ (mem_union_right _ (mem_biUnion.mpr ⟨c,he,hj⟩))
+      exact mem_union_right _ (mem_biUnion.mpr ⟨c,he,mem_sdiff.mpr ⟨hq,hj⟩⟩)
+    exact mem_union_left _ (mem_union_left _ (mem_biUnion.mpr ⟨c,mem_sdiff.mpr ⟨hc,he⟩,hq⟩))
+  rw [add_mul]
+  exact (sum_le_sum_of_subset_of_nonneg hs (fun _ _ _ => by positivity)).trans
+    ((load_union _ _).trans (add_le_add ((load_union _ _).trans (add_le_add h1 h2)) le_rfl))
+
+/-- The same family works against all assignments. Both overload tests
+are computed using this family alone. -/
+theorem robust_escape (B M A h d D T : ℕ) :
+    ∃ N : ℕ, ∀ n ≥ N, ∃ K : ℕ, n ≤ 2^K ∧
+      ∀ G : Finset ℕ, Anchored n G → load G ≤ B →
+        let U := hardSet n G K A h d
+        (M:ℝ) < load U ∧ (∀ a ∈ U, constrained n G K A h d a) ∧
+        ∀ f g : ℕ → ℕ, routing n G f g → (M:ℝ) < load (critical U G f g A h d D T) := by
+  let W := A*(h+1)*d
+  let L := W*B + ((T+W)*B+M)
+  obtain ⟨N,hN⟩ := mixed_escape B (M+D*B) L
+  refine ⟨N,?_⟩
+  intro n hn
+  obtain ⟨K,hk,hforce⟩ := hN n hn
+  refine ⟨K,hk,?_⟩
+  intro G hg hb U
+  let E := exceptions n G A h d
+  have hE : ∀ q ∈ E, Nat.Prime q := by
+    intro q hq
+    obtain ⟨_,_,hh⟩ := mem_biUnion.mp hq
+    exact Nat.prime_of_mem_primeFactors (mem_filter.mp hh).1
+  have he : load E ≤ (W:ℝ)*B := by
+    unfold W
+    push_cast
+    exact (exception_price n G A h d).trans (mul_le_mul_of_nonneg_left hb (by positivity))
+  have hu : U ⊆ misses n G := filter_subset _ _
+  have hU : ∀ a ∈ U, constrained n G K A h d a :=
+    fun _ ha => remaining_constrained hg (Subset.refl E) ha
+  refine ⟨?_,hU,?_⟩
+  · have hl : (W:ℝ)*B ≤ L := by exact_mod_cast Nat.le_add_right (W*B) ((T+W)*B+M)
+    have h := hforce G hg hb E hE (he.trans hl)
+    exact lt_of_le_of_lt (by exact_mod_cast Nat.le_add_right M (D*B)) h
+  intro f g hf
+  by_contra! hlow
+  let O := overloaded U G f D
+  let Q := O.biUnion (labelsAt U f g)
+  have hq : ∀ q ∈ Q, Nat.Prime q := by
+    intro q hq
+    obtain ⟨_,_,hq⟩ := mem_biUnion.mp hq
+    exact (assigned_spec hf (within_label hu hq)).2.1
+  have hprice : load (E ∪ Q) ≤ L := by
+    have h1 := all_labels_bound (A := A) (h := h) (d := d) (D := D) (T := T) hf hu
+    refine (load_union E Q).trans (add_le_add he (h1.trans
+      (add_le_add (mul_le_mul_of_nonneg_left hb (by positivity)) hlow)) |>.trans ?_)
+    unfold L W
+    push_cast
+    exact le_rfl
+  let V := remaining n G (E ∪ Q) K
+  have hv : V ⊆ U := by
+    intro a ha
+    obtain ⟨hm,h1,h2⟩ := mem_filter.mp ha
+    exact mem_filter.mpr ⟨hm,h1,fun q hq => h2 q (mem_union_left _ hq)⟩
+  have hsmall : load V ≤ (D:ℝ)*load G := by
+    apply assigned_cost (f := f) (by positivity) hv
+    intro a ha
+    obtain ⟨hc,hca,hp,hd',hga⟩ := hf a (hu (hv ha))
+    have hck := (hU a (hv ha) _ hc hca _ hp hd' hga).1
+    refine ⟨hc,?_⟩
+    intro hbad
+    rcases mem_insert.mp hbad with hz|ho
+    · omega
+    have hmem : g a ∈ Q := mem_biUnion.mpr ⟨f a,ho,mem_image.mpr
+      ⟨a,mem_filter.mpr ⟨hv ha,rfl⟩,rfl⟩⟩
+    have hdiff := Nat.dvd_sub hd' hga
+    have := hg.bound _ hc
+    have := mem_range.mp (mem_filter.mp (mem_sdiff.mp (hu (hv ha))).1).1
+    rw [show n-f a-(n-a) = a-f a by omega] at hdiff
+    have := Nat.le_of_dvd (Nat.sub_pos_of_lt hca) hdiff
+    exact (mem_filter.mp ha).2.2 _ (mem_union_right _ hmem) (by omega) hga
+  have hl : ((M+D*B:ℕ):ℝ) < load V :=
+    hforce G hg hb _ (fun q hq' => (mem_union.mp hq').elim (hE q) (hq q)) hprice
+  push_cast at hl
+  linarith only [hl,hsmall,mul_le_mul_of_nonneg_left hb (Nat.cast_nonneg (α := ℝ) D),
+    Nat.cast_nonneg (α := ℝ) M]
+
+/-- A label is available only through a strictly earlier selected offset. -/
+def availablePrime (n : ℕ) (G : Finset ℕ) (a q : ℕ) : Prop :=
+  ∃ c ∈ G, c < a ∧ Nat.Prime q ∧ q ∣ n-c ∧ q ∣ n-a
+
+def irredundant (n : ℕ) (G U : Finset ℕ) (g : ℕ → ℕ) : Prop :=
+  ∀ q ∈ U.image g, ∃ a ∈ U, g a = q ∧
+    ∀ p ∈ U.image g, availablePrime n G a p → p = q
+
+theorem private_routing {n : ℕ} {G U : Finset ℕ} (hg : Anchored n G)
+    (hu : U ⊆ misses n G) :
+    ∃ f g : ℕ → ℕ, routing n G f g ∧ irredundant n G U g := by
+  obtain ⟨f,g,hf⟩ := routing_exists hg
+  let covers := fun S : Finset ℕ => ∀ a ∈ U, ∃ q ∈ S, availablePrime n G a q
+  let F := (U.image g).powerset.filter covers
+  have h0 : U.image g ∈ F := by
+    refine mem_filter.mpr ⟨mem_powerset.mpr (Subset.refl _),?_⟩
+    intro a ha
+    exact ⟨g a,mem_image_of_mem g ha,f a,hf a (hu ha)⟩
+  obtain ⟨S,hs,hmin⟩ := exists_min_image F Finset.card ⟨_,h0⟩
+  obtain ⟨hsub,hcov⟩ := mem_filter.mp hs
+  have h : ∀ a ∈ misses n G, ∃ q c : ℕ, (a ∈ U → q ∈ S) ∧
+      c ∈ G ∧ c < a ∧ q.Prime ∧ q ∣ n-c ∧ q ∣ n-a := by
+    intro a ha
+    by_cases he : a ∈ U
+    · obtain ⟨q,hq,c,hc⟩ := hcov a he
+      exact ⟨q,c,fun _ => hq,hc⟩
+    exact ⟨g a,f a,fun h => (he h).elim,hf a ha⟩
+  choose! v u hv using h
+  have hvS : U.image v ⊆ S := by
+    intro q hq
+    obtain ⟨a,ha,rfl⟩ := mem_image.mp hq
+    exact (hv a (hu ha)).1 ha
+  refine ⟨u,v,fun a ha => (hv a ha).2,?_⟩
+  intro q hq
+  have hbad : ¬ covers (S.erase q) := by
+    intro hc
+    have hle := hmin _ (mem_filter.mpr
+      ⟨mem_powerset.mpr ((erase_subset q S).trans (mem_powerset.mp hsub)),hc⟩ : S.erase q ∈ F)
+    exact (card_lt_card (erase_ssubset (hvS hq))).not_ge hle
+  unfold covers at hbad
+  push Not at hbad
+  obtain ⟨a,ha,hpr⟩ := hbad
+  have hone : ∀ p ∈ U.image v, availablePrime n G a p → p = q := by
+    intro p hp hpa
+    exact by_contra fun hne => hpr p (mem_erase.mpr ⟨hne,hvS hp⟩) hpa
+  exact ⟨a,ha,hone _ (mem_image_of_mem v ha) ⟨u a,(hv a (hu ha)).2⟩,hone⟩
+
+theorem private_escape (B M A h d D T : ℕ) :
+    ∃ N : ℕ, ∀ n ≥ N, ∃ K : ℕ, n ≤ 2^K ∧
+      ∀ G : Finset ℕ, Anchored n G → load G ≤ B →
+        let U := hardSet n G K A h d
+        ∃ f g : ℕ → ℕ, routing n G f g ∧ irredundant n G U g ∧
+          (M:ℝ) < load (critical U G f g A h d D T) := by
+  obtain ⟨N,hN⟩ := robust_escape B M A h d D T
+  refine ⟨N,?_⟩
+  intro n hn
+  obtain ⟨K,hk,h⟩ := hN n hn
+  refine ⟨K,hk,?_⟩
+  intro G hg hb U
+  obtain ⟨f,g,hf,hir⟩ := private_routing hg (show U ⊆ misses n G from filter_subset _ _)
+  exact ⟨f,g,hf,hir,(h G hg hb).2.2 f g hf⟩
+
+/-- For labels of a common owner, private demands separate the divisibility
+patterns even when the same prime covers other rows elsewhere. -/
+theorem private_hit {n c q : ℕ} {G U : Finset ℕ} {f g : ℕ → ℕ}
+    (hg : Anchored n G) (hf : routing n G f g) (hu : U ⊆ misses n G)
+    (hi : irredundant n G U g) (hq : q ∈ labelsAt U f g c) :
+    ∃ a ∈ U, c < a ∧ f a = c ∧ g a = q ∧
+      ∀ p ∈ labelsAt U f g c, p ∣ n-a ↔ p = q := by
+  have hsub : labelsAt U f g c ⊆ U.image g := image_mono _ (filter_subset _ _)
+  obtain ⟨a,ha,hg',ha'⟩ := hi q (hsub hq)
+  obtain ⟨hc,hp,hd,_⟩ := assigned_spec hf (within_label hu hq)
+  obtain ⟨hs,hlt,_,hd',hu'⟩ := hf a (hu ha)
+  rw [hg'] at hd' hu'
+  have he : f a = c := by
+    by_contra h
+    exact (Nat.Prime.not_coprime_iff_dvd.mpr ⟨q,hp,hd',hd⟩) (hg.pair _ hs _ hc h)
+  rw [he] at hlt
+  refine ⟨a,ha,hlt,he,hg',?_⟩
+  intro p hm
+  obtain ⟨_,hp',hdp,_⟩ := assigned_spec hf (within_label hu hm)
+  exact ⟨fun h => ha' p (hsub hm) ⟨c,hc,hlt,hp',hdp,h⟩,fun h => h.symm ▸ hu'⟩
+
+/-- A critical prime forces a long earlier row or a tight cluster
+with an explicit multiplicative cost at the same selected offset. -/
+theorem row_or_cluster {n K A h d D T q : ℕ} {G : Finset ℕ} {f g : ℕ → ℕ}
+    (hg : Anchored n G) (hf : routing n G f g)
+    (hq : q ∈ critical (hardSet n G K A h d) G f g A h d D T) :
+    let U := hardSet n G K A h d
+    ∃ c ∈ G, q ∈ labelsAt U f g c ∧
+      (A ≤ (earlierRow c q).card ∨
+        ∃ P ⊆ labelsAt U f g c, d+1 ≤ P.card ∧ q ∈ P ∧
+          (∀ p ∈ P, q ≤ p ∧ h*p ≤ (h+1)*q) ∧
+          (∏ p ∈ P, p) ∣ n-c ∧ q^(d+1) ≤ n-c) := by
+  intro U
+  obtain ⟨c,hc,a,ha,he,he',hp,_,_,_,hor⟩ := critical_spec hf hq
+  have hmm : q ∈ labelsAt U f g c := mem_image.mpr ⟨a,mem_filter.mpr ⟨ha,he⟩,he'⟩
+  refine ⟨c,hc,hmm,?_⟩
+  rcases hor with hl|hl
+  · exact .inl (by rw [earlierRow_card c hp]; exact (Nat.le_div_iff_mul_le hp.pos).mpr hl.le)
+  right
+  let F := labelsAt U f g c
+  let P := insert q (neighbors F h q)
+  have hsub : P ⊆ F := insert_subset hmm (filter_subset _ _)
+  have hsize : d+1 ≤ P.card := by
+    have hnot : q ∉ neighbors F h q := fun h => (mem_filter.mp h).2.1.false
+    unfold P
+    rw [card_insert_of_notMem hnot]
+    exact Nat.succ_le_succ hl
+  have hbounds : ∀ p ∈ P, q ≤ p ∧ h*p ≤ (h+1)*q := by
+    intro p hm
+    rcases mem_insert.mp hm with h'|h'
+    · subst p
+      rw [add_mul,one_mul]
+      omega
+    exact ⟨(mem_filter.mp h').2.1.le,(mem_filter.mp h').2.2⟩
+  have hpos := Nat.sub_pos_of_lt (hg.bound _ hc)
+  have hs : P ⊆ (n-c).primeFactors := by
+    intro p hm
+    obtain ⟨_,hpr,hd,_⟩ := assigned_spec hf
+      (within_label (show U ⊆ misses n G from filter_subset _ _) (hsub hm))
+    exact Nat.mem_primeFactors.mpr ⟨hpr,hd,hpos.ne'⟩
+  have hd := (prod_dvd_prod_of_subset _ _ (fun p => p) hs).trans (Nat.prod_primeFactors_dvd _)
+  refine ⟨P,hsub,hsize,mem_insert_self _ _,hbounds,hd,?_⟩
+  calc
+    _ ≤ q^P.card := Nat.pow_le_pow_right hp.pos hsize
+    _ = ∏ _p ∈ P, q := (prod_const _).symm
+    _ ≤ ∏ p ∈ P, p := prod_le_prod fun p hm => (hbounds p hm).1
+    _ ≤ _ := Nat.le_of_dvd hpos hd
+
+
+#print axioms mixed_escape
+#print axioms isolated_price
+#print axioms exception_price
+#print axioms remaining_constrained
+#print axioms critical_spec
+#print axioms robust_escape
+#print axioms private_routing
+#print axioms private_escape
+#print axioms private_hit
+#print axioms row_or_cluster
 
 end Erdos460.CoverBias
