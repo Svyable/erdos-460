@@ -188,3 +188,7 @@ roots = ["GreedyUniformShell"]
 [[lean_lib]]
 name = "RoughWilsonShell"
 roots = ["RoughWilsonShell"]
+
+[[lean_lib]]
+name = "GreedyShiftRelative"
+roots = ["GreedyShiftRelative"]
