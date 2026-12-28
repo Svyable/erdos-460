@@ -51,7 +51,7 @@ theorem charge_mem {b : Bool} {n h a : ℕ} {A : Finset ℕ}
   have hrnot : r ∉ A := by
     rcases hd with h₁ | h₂
     · simpa [r, rejectedTranslate, h₁.1] using h₁.2
-    · simpa [r, rejectedTranslate, h₂.2] using h₂.2
+    · simp [r, rejectedTranslate, h₂.2]
   have hrange : r ∈ Ico 1 n := by
     apply mem_Ico.mpr
     rcases hr with h₁ | h₂ <;> omega
@@ -71,7 +71,7 @@ theorem charge_mem {b : Bool} {n h a : ℕ} {A : Finset ℕ}
     refine ⟨p, ?_⟩
     simp only [blockerLabels, mem_filter, mem_Icc]
     exact ⟨⟨hp.two_le,hpb⟩, hp,hpr,hph,hblock⟩
-  simpa only [chargePrime, dif_pos hnon] using (min'_mem _ hnon)
+  simpa only [chargePrime, dite_eq_left hnon] using (min'_mem _ hnon)
 
 /-- Exact harmonic accounting over the disjoint charged prime fibers. -/
 theorem fiber_weight (D : Finset ℕ) (q : ℕ → ℕ) (w : ℕ → ℝ) :
@@ -101,7 +101,8 @@ theorem residue_card_le (D : Finset ℕ) {n L U p : ℕ} (hp : 0<p)
       have ha' := hband a ha
       have hle : a-L ≤ U-L := by omega
       have hdiv : (a-L)/p ≤ (U-L)/p := Nat.div_le_div_right hle
-      exact mem_range.mpr (by omega)) (by
+      change (a-L)/p ∈ range ((U-L)/p+1)
+      exact mem_range.mpr (Nat.lt_succ_of_le hdiv)) (by
       intro x hx y hy he
       change (x-L)/p = (y-L)/p at he
       have hx' := hband x hx
@@ -183,17 +184,17 @@ theorem actual_row_le {b : Bool} {n h L U p : ℕ} {A D : Finset ℕ}
       by_cases hm : n-a ∈ A
       · have ht : p ∣ n-h-a := by
           simpa [rejectedTranslate, hm, show n-(a+h)=n-h-a by omega] using hh
-        rw [if_pos he, if_pos ht]
+        rw [ite_eq_left he, ite_eq_left ht]
         have hn : 0 ≤ (if p ∣ n-a then (1:ℝ)/a else 0) := by
           split_ifs <;> positivity
         linarith
       · have ht : p ∣ n-a := by
           simpa [rejectedTranslate, hm] using hh
-        rw [if_pos he, if_pos ht]
+        rw [ite_eq_left he, ite_eq_left ht]
         have hn : 0 ≤ (if p ∣ n-h-a then (1:ℝ)/a else 0) := by
           split_ifs <;> positivity
         linarith
-    · simp only [he, if_false]
+    · simp only [he, ite_false]
       split_ifs <;> positivity
   have h0 := residue_mass_le D (n := n) (p := p) hp hL
     (fun a ha => ⟨(hband a ha).1,(hband a ha).2.1,by have := (hband a ha).2.2; omega⟩)
