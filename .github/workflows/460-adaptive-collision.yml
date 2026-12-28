@@ -1,0 +1,33 @@
+name: Adaptive sieve collision certificate
+on:
+  push:
+    branches: ['research/460-adaptive-collision']
+  workflow_dispatch:
+permissions:
+  contents: read
+jobs:
+  certify:
+    runs-on: ubuntu-latest
+    timeout-minutes: 45
+    defaults:
+      run:
+        working-directory: research/460-adaptive-collision
+        shell: bash
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          ref: ${{github.sha}}
+          persist-credentials: false
+      - name: Pin toolchain and commit
+        run: |
+          test "$(git rev-parse HEAD)" = "${{github.sha}}"
+          curl -fsSL https://raw.githubusercontent.com/leanprover/elan/master/elan-init.sh | sh -s -- -y --default-toolchain none
+          echo "$HOME/.elan/bin" >> "$GITHUB_PATH"
+      - name: Exact source build and independent replay
+        run: |
+          set -euo pipefail
+          lake exe cache get
+          lake build AdaptiveCollision
+          lake env lean -DwarningAsError=true AdaptiveCollision.lean | tee audit.log
+          lake env leanchecker --verbose AdaptiveCollision
+          python3 audit.py

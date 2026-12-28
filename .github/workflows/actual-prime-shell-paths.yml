@@ -1,0 +1,56 @@
+name: Actual prime shell paths
+on:
+  push:
+    branches: [research/460-actual-prime-shell-paths]
+  pull_request:
+    paths:
+      - 'research/actual-prime-shell-paths/**'
+      - '.github/workflows/actual-prime-shell-paths.yml'
+permissions:
+  contents: read
+jobs:
+  verify:
+    runs-on: ubuntu-latest
+    timeout-minutes: 25
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          ref: ${{ github.event.pull_request.head.sha || github.sha }}
+          persist-credentials: false
+      - uses: leanprover/lean-action@v1
+        with:
+          build: false
+          test: false
+          lint: false
+      - name: Strict finite path proof and independent replay
+        run: |
+          set -euo pipefail
+          test "$(git rev-parse HEAD)" = "${{ github.event.pull_request.head.sha || github.sha }}"
+          target=research/actual-prime-shell-paths/PrimeShellPath.lean
+          if grep -En '\b(sorry|admit|native_decide|sorryAx)\b|^[[:space:]]*axiom[[:space:]]' "$target"; then exit 1; fi
+          mkdir -p .lake/build/lib/lean
+          lake env lean -DwarningAsError=true --root=research/actual-prime-shell-paths -o .lake/build/lib/lean/PrimeShellPath.olean "$target" | tee audit.log
+          lake env leanchecker -v PrimeShellPath
+          target2=research/actual-prime-shell-paths/PrimeShellPacked.lean
+          if grep -En '\b(sorry|admit|native_decide|sorryAx)\b|^[[:space:]]*axiom[[:space:]]' "$target2"; then exit 1; fi
+          lake env lean -DwarningAsError=true --root=research/actual-prime-shell-paths -o .lake/build/lib/lean/PrimeShellPacked.olean "$target2" | tee -a audit.log
+          lake env leanchecker -v PrimeShellPacked
+          target3=research/actual-prime-shell-paths/AffineCarrierObstruction.lean
+          if grep -En '\b(sorry|admit|native_decide|sorryAx)\b|^[[:space:]]*axiom[[:space:]]' "$target3"; then exit 1; fi
+          lake env lean -DwarningAsError=true --root=research/actual-prime-shell-paths -o .lake/build/lib/lean/AffineCarrierObstruction.olean "$target3" | tee -a audit.log
+          lake env leanchecker -v AffineCarrierObstruction
+          python3 - <<'PY'
+          import re
+          s=open('audit.log').read()
+          for n in ('pred_mem_shell','pred_injOn','actual_shell_budget','gap_power_capacity','packed_even_gap_dual','gapIndex_exact','actual_gap_capacity','actual_shell_packed','rough_iff_residue_avoidance','affine_rough_residue_avoidance','centered_multiplier_blocked','center_two_small_prime_iff','rough_center_prefix_lift','rough_center_intermediate_blocked','rough_center_unit','rough_center_tail_mono','rough_center_tail_loss','center_payment_shift_unique','rough_center_global_payment'):
+              name='PrimeShellPath.'+n
+              m=re.search(re.escape("'"+name+"'")+" depends on axioms: \\[([^\\]]*)\\]",s)
+              if m: axs={x.strip() for x in m.group(1).split(',') if x.strip()}
+              elif "'"+name+"' does not depend on any axioms" in s: axs=set()
+              else: raise RuntimeError(name)
+              if not axs<={'propext','Classical.choice','Quot.sound'}: raise RuntimeError((name,axs))
+          PY
+          python3 research/actual-prime-shell-paths/check.py
+          python3 -O research/actual-prime-shell-paths/check.py
+
+          node research/actual-prime-shell-paths/check_affine.mjs

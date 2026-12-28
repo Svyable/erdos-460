@@ -1,6 +1,16 @@
 # Erdős 460: proper-only nondivergence
 
-**Lean 4.36 migration candidate, not a registered result.** The analytic input is Eric Li's June 2026 paper, [An Average-Order Theorem for a Shifted Pairwise-Coprime Extremal Problem](https://arxiv.org/abs/2606.17955), and its [MIT-licensed Lean formalization at 2fb556fbe1d9ed4ff30eaf6cf4924d641a63cbc7](https://github.com/ericlisg/erdos1210partial-lean/tree/2fb556fbe1d9ed4ff30eaf6cf4924d641a63cbc7). No analytic priority or source author endorsement is asserted.
+## Publication status (2026-12-26)
+
+- **Registered result:** [PALOMAR-2026-12-24-000019 v1](https://palomar-registry.org/entry.html?id=PALOMAR-2026-12-24-000019&version=1), preserved at [`5f7c482`](https://github.com/PalomarArchive/Svyable--erdos-460--51502518a627/tree/5f7c482b35809d8a544e7e65f3c7f34dd342ee48), proves the negative answer to the anchored proper-only question (ii), with dyadic bound 84 and arbitrarily late values at most every B greater than 42 in both conventions. The registered Comparator config declared four definition holes; independently, the seven FC definition bodies in its actual Challenge and Reference files agree verbatim with FC main [`d3dbc6f`](https://github.com/google-deepmind/formal-conjectures/blob/d3dbc6f0a6e87ee69238d653b045db30ca5a6c63/FormalConjectures/ErdosProblems/460.lean). The 42/84 package is an elementary result, distinct from the historical analytic port below.
+- **Stronger mean theorem, separate submission candidate:** [source proof `7112c0c`](https://github.com/Svyable/erdos-460/tree/7112c0c5f31ebe1ac15c436127f47d49aa944cb3/research/1081-depth-tariff) proves the actual proper-only Cesàro mean exists in both conventions and is strictly below 477/500 (anchored) and 1269/1000 (unanchored). Use the [full-definition Comparator correction #355](https://github.com/Svyable/erdos-460/pull/355), pinned at [`0d5c459`](https://github.com/Svyable/erdos-460/tree/0d5c459a4476c63213e5efd0689563f2c29caad8), which passed the [exact-head official preflight](https://github.com/Svyable/erdos-460/actions/runs/51827731760). The preceding #353 submission-only snapshot has definition holes; neither snapshot should be merged into main. No public registry receipt for the stronger result has been verified in this audit.
+- **Upstream Formal Conjectures:** [#11972](https://github.com/google-deepmind/formal-conjectures/pull/11972) is an open draft, scoped to (ii), with all three official workflows green at `de32613c31a503990b91956782d13da01651171c`. It is not merged into upstream main. The full truncated divergence question (i) and rough-only divergence question (iii) remain unresolved here.
+
+These bounds are not evaluations of the mean, nor global pointwise upper bounds. The registered entry's background-source metadata spells the author of [the January 13 Chojecki note](https://www.ulam.ai/research/erdos-460-v2.pdf#page=1) as Paweł Chojecki; the paper itself credits **Przemyslaw Chojecki**. This correction of the bibliographic name does not modify the preserved registry snapshot.
+
+## Historical analytic port
+
+**Lean 4.36 migration candidate, not itself the registered elementary proof.** The analytic input is Eric Li's June 2026 paper, [An Average-Order Theorem for a Shifted Pairwise-Coprime Extremal Problem](https://arxiv.org/abs/2606.17955), and its [MIT-licensed Lean formalization at 2fb556fbe1d9ed4ff30eaf6cf4924d641a63cbc7](https://github.com/ericlisg/erdos1210partial-lean/tree/2fb556fbe1d9ed4ff30eaf6cf4924d641a63cbc7). No analytic priority or source author endorsement is asserted.
 
 ## Mathematical statement and proof
 
@@ -30,11 +40,11 @@ Copied 35 analytic modules used by the observed source-version build, with publi
 
 ## Elementary proper-only oscillation (Mathlib-only)
 
-See [complete written argument and prior art](research/ElementaryProper.md). The Mathlib-only Lean source is a candidate for the limsup direction; the stronger elementary mean argument is not yet formalized. No Palomar registration or novelty claim. The analytic proper-only negative result above is the Lean 4.36 port landed from PR #2; the original Lean 4.32 candidate is retained in PR #1 for provenance.
+See [complete written argument and prior art](research/ElementaryProper.md). The early Mathlib-only source and written argument were the limsup starting point. The later elementary mean bound was formalized in the separately registered 42/84 package linked above; this paragraph does not assert novelty. The analytic proper-only negative result above is the Lean 4.36 port landed from PR #2; the original Lean 4.32 candidate is retained in PR #1 for provenance.
 
 ## Further mathematical result
 
-[Proper-only limiting law](research/ProperLimitingLaw.md): elementary written proof of weak convergence, convergence of means, positive-density high values and an exponential upper tail of the limiting distribution in both greedy conventions. The new uniform asymptotic L1 tail estimate holds even for arbitrary admissible families. This result is not yet formalized or independently reviewed.
+[Proper-only limiting law](research/ProperLimitingLaw.md): elementary written proof of weak convergence, convergence of means, positive-density high values and an exponential upper tail of the limiting distribution in both greedy conventions. The new uniform asymptotic L1 tail estimate holds even for arbitrary admissible families. The actual mean-existence component now has a separate certified Lean result (see publication status above); the entire limiting-law, high-value and tail package is not claimed certified here.
 
 ## Zero-liminf frontier
 
