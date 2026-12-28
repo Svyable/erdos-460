@@ -1,0 +1,65 @@
+name: 460 weighted-hole finite assembly
+on:
+  pull_request:
+    paths:
+      - 'research/WeightedHoleEscape.lean'
+      - 'research/check_weighted_hole_escape.py'
+      - 'research/CumulativeEscape.lean'
+      - 'ProblemSpec.lean'
+      - 'Finite.lean'
+      - 'Oscillation.lean'
+      - '.github/workflows/weighted-hole-escape.yml'
+      - 'lean-toolchain'
+      - 'lake-manifest.json'
+  push:
+    paths:
+      - 'research/WeightedHoleEscape.lean'
+      - 'research/check_weighted_hole_escape.py'
+      - 'research/CumulativeEscape.lean'
+      - 'ProblemSpec.lean'
+      - 'Finite.lean'
+      - 'Oscillation.lean'
+      - '.github/workflows/weighted-hole-escape.yml'
+      - 'lean-toolchain'
+      - 'lake-manifest.json'
+  workflow_dispatch:
+permissions:
+  contents: read
+jobs:
+  verify:
+    runs-on: ubuntu-latest
+    timeout-minutes: 30
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1
+        with:
+          ref: ${{ github.event.pull_request.head.sha || github.sha }}
+          persist-credentials: false
+      - uses: leanprover/lean-action@38fbc41a8c28c4cbaec22d7f7de508ec2e7c0dd9
+        with:
+          build: false
+          test: false
+      - name: Warning-fatal build, independent kernel replay and axiom audit
+        run: |
+          set -euo pipefail
+          test "$(git rev-parse HEAD)" = "${{ github.event.pull_request.head.sha || github.sha }}"
+          lake build ProblemSpec Oscillation
+          mkdir -p .lake/build/lib/lean/research
+          r=research/WeightedHoleEscape.lean
+          if grep -En '\b(sorry|sorryAx|admit|native_decide)\b|^[[:space:]]*(axiom|constant)[[:space:]]' "$r"; then exit 1; fi
+          lake env lean -DwarningAsError=true -o .lake/build/lib/lean/research/CumulativeEscape.olean research/CumulativeEscape.lean
+          lake env lean -DwarningAsError=true -o .lake/build/lib/lean/research/WeightedHoleEscape.olean "$r" | tee weighted-hole.log
+          lake env leanchecker -v research.WeightedHoleEscape
+          python3 - <<'PY'
+          import re
+          rows = re.findall(r"'Erdos460\.WeightedHoleEscape\.(\w+)' depends on axioms: \[([^\]]*)\]",open("weighted-hole.log").read())
+          names = {'acquire_good','bill_good','unwanted_late','weighted_union_cover',
+                   'weighted_source_cover','source_mass_lower','weighted_escape_one_band',
+                   'holeMass_split','weighted_cumulative_of_band','weighted_cumulative_of_supply'}
+          if len(rows) != len(names) or {name for name, _ in rows} != names:
+              raise RuntimeError(("missing or duplicate audit", rows))
+          for name, axioms in rows:
+              if not set(filter(None, axioms.split(', '))) <= {'propext','Classical.choice','Quot.sound'}:
+                  raise RuntimeError((name, axioms))
+          PY
+          python3 research/check_weighted_hole_escape.py
+          python3 -O research/check_weighted_hole_escape.py

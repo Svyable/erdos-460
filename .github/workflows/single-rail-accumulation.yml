@@ -1,0 +1,78 @@
+name: Single-rail accumulation (Lemma L) audit
+on:
+  push:
+    paths:
+      - 'research/causal-incidence-complex/**'
+      - '.github/workflows/single-rail-accumulation.yml'
+      - 'lean-toolchain'
+      - 'lakefile.toml'
+      - 'lake-manifest.json'
+  pull_request:
+    paths:
+      - 'research/causal-incidence-complex/**'
+      - '.github/workflows/single-rail-accumulation.yml'
+      - 'lean-toolchain'
+      - 'lakefile.toml'
+      - 'lake-manifest.json'
+  workflow_dispatch:
+permissions:
+  contents: read
+jobs:
+  verify:
+    runs-on: ubuntu-latest
+    timeout-minutes: 30
+    steps:
+      - uses: actions/checkout@v4
+      - uses: leanprover/lean-action@v1
+        with:
+          build: false
+          test: false
+      - name: Lemma L proofs and named axiom audit
+        run: |
+          set -o pipefail
+          lake env lean -DwarningAsError=true \
+            research/causal-incidence-complex/SingleRailAccumulation.lean \
+            | tee audit.log
+          python3 - <<'PY'
+          import re
+          from pathlib import Path
+          names = {'Erdos460.SingleRail.' + x for x in (
+              'dvd_sub_of_rail', 'card_le_of_single_rail',
+              'weight_le_card_div', 'weight_le_of_single_rail',
+              'weight_le_one_add_label', 'not_exists_count_bound',
+              'owner_price_ratio_unbounded', 'controls')}
+          source = Path(
+              'research/causal-incidence-complex/'
+              'SingleRailAccumulation.lean').read_text()
+          if re.search(r'\b(sorry|admit|axiom|unsafe|native_decide)\b',
+                       source):
+              raise SystemExit('Forbidden proof escape')
+          rows = re.findall(
+              r"^'([^']+)' (?:depends on axioms: \[([^\]]*)\]"
+              r"|does not depend on any axioms)\s*$",
+              Path('audit.log').read_text(), re.M)
+          if len(rows) != len(names) or {n for n, _ in rows} != names:
+              raise SystemExit(f'Audit inventory mismatch: {rows}')
+          for name, body in rows:
+              axioms = {x.strip() for x in body.split(',') if x.strip()}
+              if not axioms <= {'propext', 'Classical.choice', 'Quot.sound'}:
+                  raise SystemExit(f'{name}: unexpected axioms {axioms}')
+          print(f'PASS: {len(rows)} audited declarations, '
+                'standard axioms only')
+          PY
+      - name: Causal complex core (regression)
+        run: |
+          lean -DwarningAsError=true \
+            research/causal-incidence-complex/CausalIncidenceComplex.lean
+      - name: Independent exact replay
+        run: |
+          python3 research/causal-incidence-complex/replay_single_rail.py
+          python3 -O research/causal-incidence-complex/replay_single_rail.py
+          python3 research/causal-incidence-complex/replay.py
+          python3 -O research/causal-incidence-complex/replay.py
+      - uses: actions/upload-artifact@v4
+        if: always()
+        with:
+          name: single-rail-accumulation-audit
+          path: audit.log
+          if-no-files-found: ignore

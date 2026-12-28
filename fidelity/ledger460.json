@@ -1,0 +1,647 @@
+{
+ "schema": "svyable-fidelity-ledger/v1",
+ "project": "Svyable/erdos-460",
+ "subject": "Erdős #460: the definitions beneath the FC statements and the landed theorems",
+ "toolchain": "leanprover/lean4:v4.36.0",
+ "method_credit": "Anthropic and David Jordan's Golden Library (https://www.anthropic.com/research/tools-for-a-golden-library; formal-math-library/quantum-topology at 4934c65): cataloger/referee split, tests frozen before use, planted wrong definitions, nondegenerate witnesses, faithfulness capped by the weakest dependency, dependents dropped when a definition changes.",
+ "levels": {
+  "-1": "FALSIFIED",
+  "0": "STALE",
+  "1": "READ",
+  "2": "TESTED",
+  "3": "WITNESSED",
+  "4": "AGREED"
+ },
+ "rules": {
+  "effective_level": "min(own level, effective level of every repository definition it uses)",
+  "trust": "min effective level over the source definitions in the theorem statement (conclusion and hypotheses); proof-only definitions do not count; Mathlib is the base and is not graded",
+  "walls": "unproved hypothesis predicates; allowed only in hypotheses; the theorem is then conditional",
+  "invalidation": "a definition whose Lean fingerprint differs from the recorded one is STALE (0) and drags every dependent definition and theorem to 0 until re-verified and re-recorded"
+ },
+ "honesty": [
+  "The cataloger was not blind: the same agent had read the FC definitions before writing the tests. Mitigation: the frozen rows come from fidelity/oracle460.py, written from the source wording only, which reads no Lean.",
+  "No definition here has an all-inputs agreement theorem against an independently written source-shaped definition, so none is above level 3.",
+  "The source itself is stated loosely on two points that the FC file settles: the convention with or without the test against a_0 (both are recorded, as includeZero), and the truncation a_i < n (needed for the sum to be finite)."
+ ],
+ "sources": [
+  {
+   "id": "EP460",
+   "cite": "https://www.erdosproblems.com/460",
+   "passage": "Let $a_0=0$ and $a_1=1$, and in general define $a_k$ to be the least integer $>a_{k-1}$ for which $(n-a_k,n-a_i)=1$ for all $0\\leq i<k$. Does $\\sum_{0<a_i<n}1/a_i\\to\\infty$ as $n\\to\\infty$? What about if we restrict the sum to those $i$ such that $n-a_j$ is divisible by some prime $\\leq a_j$, or the complement of such $i$?",
+   "remarks": "The page notes that [Er77c] and [ErGr80] state it without the restriction a_k < n, and that without it the sum is infinite. Status on the page: open."
+  },
+  {
+   "id": "FC460",
+   "cite": "https://github.com/google-deepmind/formal-conjectures/blob/5f2098d5aa4410777edbbc2d49b5b8671eec7835/FormalConjectures/ErdosProblems/460.lean",
+   "local_copy": "FC460Reference.lean",
+   "def_block_sha256": "6156e66f8c203cc94b77231c2a22e913a99157745989035b631ae9c7588baee3",
+   "note": "definition block normalised by scripts/fidelity_fc_copy.py; CI recomputes it for the upstream file and the local copy"
+  },
+  {
+   "id": "ErGr80",
+   "cite": "[ErGr80] as reported at https://www.erdosproblems.com/460 and in the FC docstring",
+   "passage": "[ErGr80] has $a_0=n$ instead of $a_0=0$ and $1\\leq i<k$ instead of $0\\leq i<k$ (as quoted at erdosproblems.com/460); FC models it as includeZero = false"
+  },
+  {
+   "id": "DENSITY",
+   "cite": "natural density: d(A) = lim |{n < N : n ∈ A}| / N",
+   "passage": "the low set {n : f n ≤ T} has density zero when its counting function over n < N is o(N)"
+  }
+ ],
+ "frozen_tests": [
+  {
+   "id": "rows460",
+   "file": "fidelity/FrozenSourceTests460.lean",
+   "sha256": "bc170620e5f95ec34bac489846335ec8af5302bb46b88d64853fb3d9b64cadbe",
+   "generator": "fidelity/gen_frozen_tests460.py",
+   "oracle": "fidelity/oracle460.py",
+   "content": "74 rows (0 ≤ n ≤ 36, both conventions: selected values and the part (ii) subset) and 12 reciprocal totals",
+   "decls": [
+    {
+     "decl": "Fidelity460.frozenRows",
+     "fingerprint": "0xa8338b603d16ed05"
+    },
+    {
+     "decl": "Fidelity460.frozenTotals",
+     "fingerprint": "0xf3f3e7366277d789"
+    }
+   ]
+  },
+  {
+   "id": "lowcount",
+   "file": "fidelity/LowCountChecks460.lean",
+   "sha256": "42299f52d7f8dd5d4247e8724a97f06d1141be5fd680ee40235b60f9c5002d87",
+   "content": "two hand-computed values of the counting function"
+  }
+ ],
+ "definitions": [
+  {
+   "decl": "FCReference.Erdos460.greedyPrefix",
+   "role": "source",
+   "fingerprint": "0x821f921174772ec9",
+   "source": [
+    "EP460",
+    "FC460",
+    "ErGr80"
+   ],
+   "reading": "the greedy scan a_0 = 0 (kept only when includeZero), a_1 = 1 prescribed, then each candidate t+1 kept iff gcd(n-(t+1), n-b) = 1 for every earlier kept b",
+   "frozen_tests": [
+    "rows460"
+   ],
+   "verified_by": [
+    {
+     "decl": "Fidelity460.fc_passes_frozen",
+     "kind": "frozen"
+    },
+    {
+     "decl": "Fidelity460.selectedNoPrescribe_eq",
+     "kind": "bridge",
+     "note": "the prescribed a_1 clause is harmless: the scan without it gives the same selected values for every n (an equivalent mutant)"
+    }
+   ],
+   "planted": [
+    {
+     "decl": "Fidelity460.Mutant.selLast_rejected",
+     "misreading": "test only against the most recent selected value",
+     "caught_at": "n = 4, main",
+     "result": "rejected"
+    },
+    {
+     "decl": "Fidelity460.Mutant.selOnA_rejected",
+     "misreading": "gcd(a_k, a_i) instead of gcd(n-a_k, n-a_i)",
+     "caught_at": "n = 3, main",
+     "result": "rejected"
+    },
+    {
+     "decl": "Fidelity460.Mutant.selFlip_rejected",
+     "misreading": "the two conventions swapped",
+     "caught_at": "n = 4",
+     "result": "rejected"
+    }
+   ],
+   "witness": [
+    {
+     "decl": "Fidelity460.witness_selected_30",
+     "note": "eight selected values at n = 30"
+    },
+    {
+     "decl": "Fidelity460.witness_conventions_differ_30",
+     "note": "the two conventions differ at n = 30"
+    }
+   ],
+   "level": 3
+  },
+  {
+   "decl": "FCReference.Erdos460.selected",
+   "role": "source",
+   "fingerprint": "0xa32d4476ee9e7711",
+   "source": [
+    "EP460",
+    "FC460"
+   ],
+   "reading": "the positive selected values strictly below n",
+   "frozen_tests": [
+    "rows460"
+   ],
+   "verified_by": [
+    {
+     "decl": "Fidelity460.fc_passes_frozen",
+     "kind": "frozen"
+    }
+   ],
+   "planted": [
+    {
+     "decl": "Fidelity460.Mutant.selLe_rejected",
+     "misreading": "scan and keep 0 < a_i ≤ n",
+     "caught_at": "n = 1",
+     "result": "rejected"
+    },
+    {
+     "decl": "Fidelity460.Mutant.selFlip_rejected",
+     "misreading": "the two conventions swapped",
+     "caught_at": "n = 4",
+     "result": "rejected"
+    }
+   ],
+   "witness": [
+    {
+     "decl": "Fidelity460.witness_selected_30"
+    }
+   ],
+   "level": 3
+  },
+  {
+   "decl": "FCReference.Erdos460.Proper",
+   "role": "source",
+   "fingerprint": "0x9c295df9de99b643",
+   "source": [
+    "EP460",
+    "FC460"
+   ],
+   "reading": "some prime p ≤ a divides n - a",
+   "frozen_tests": [
+    "rows460"
+   ],
+   "verified_by": [
+    {
+     "decl": "Fidelity460.fc_passes_frozen",
+     "kind": "frozen"
+    },
+    {
+     "decl": "Fidelity460.fcProperB_iff",
+     "kind": "bridge",
+     "note": "the Boolean reading used by the tests is equivalent to Proper for all n, a"
+    }
+   ],
+   "planted": [
+    {
+     "decl": "Fidelity460.Mutant.properLt_rejected",
+     "misreading": "prime p < a instead of p ≤ a",
+     "caught_at": "n = 4, [ErGr80] only",
+     "result": "rejected"
+    },
+    {
+     "decl": "Fidelity460.Mutant.properDvdA_rejected",
+     "misreading": "p divides a instead of n - a",
+     "caught_at": "n = 3",
+     "result": "rejected"
+    }
+   ],
+   "witness": [
+    {
+     "decl": "Fidelity460.witness_proper_30",
+     "note": "part (ii) keeps 17, 19, 23 at n = 30"
+    }
+   ],
+   "consumer_blind_spots": [
+    {
+     "decl": "Fidelity460.properSum_eq_properLtSum_true",
+     "note": "in the main convention p ≤ a and p < a give the same properSum for every n, so tests on properSum true alone cannot see that boundary; the definition-level rows and the [ErGr80] rows do"
+    }
+   ],
+   "level": 3
+  },
+  {
+   "decl": "FCReference.Erdos460.Rough",
+   "role": "source",
+   "fingerprint": "0x2213ec33ac584cfa",
+   "source": [
+    "EP460",
+    "FC460"
+   ],
+   "reading": "not Proper: no prime p ≤ a divides n - a (so n - a = 1 counts as rough)",
+   "frozen_tests": [
+    "rows460"
+   ],
+   "verified_by": [
+    {
+     "decl": "Fidelity460.fc_passes_frozen",
+     "kind": "frozen"
+    },
+    {
+     "decl": "Fidelity460.roughSum_eq_B",
+     "kind": "bridge"
+    }
+   ],
+   "planted": [
+    {
+     "decl": "Fidelity460.Mutant.polarityFlip_rejected",
+     "misreading": "part (ii) and part (iii) swapped",
+     "caught_at": "n = 2",
+     "result": "rejected"
+    }
+   ],
+   "witness": [
+    {
+     "decl": "Fidelity460.witness_rough_30",
+     "note": "part (iii) keeps 1, 7, 11, 13, 29 at n = 30"
+    }
+   ],
+   "level": 3
+  },
+  {
+   "decl": "FCReference.Erdos460.totalSum",
+   "role": "source",
+   "fingerprint": "0xec5088ba9caf4578",
+   "source": [
+    "EP460",
+    "FC460"
+   ],
+   "reading": "sum of 1/a over the selected values",
+   "frozen_tests": [
+    "rows460"
+   ],
+   "verified_by": [
+    {
+     "decl": "Fidelity460.fc_passes_totals",
+     "kind": "frozen"
+    }
+   ],
+   "planted": [
+    {
+     "decl": "Fidelity460.Mutant.weight_translate_rejected",
+     "misreading": "weight 1/(n-a) instead of 1/a",
+     "caught_at": "n = 5",
+     "result": "rejected"
+    }
+   ],
+   "witness": [
+    {
+     "decl": "Fidelity460.witness_totalSum_30",
+     "note": "totalSum true 30 = 323507400/215656441"
+    }
+   ],
+   "level": 3
+  },
+  {
+   "decl": "FCReference.Erdos460.properSum",
+   "role": "source",
+   "fingerprint": "0x52c7513d69429a5a",
+   "source": [
+    "EP460",
+    "FC460"
+   ],
+   "reading": "sum of 1/a over the selected values with Proper n a",
+   "frozen_tests": [
+    "rows460"
+   ],
+   "verified_by": [
+    {
+     "decl": "Fidelity460.fc_passes_totals",
+     "kind": "frozen"
+    },
+    {
+     "decl": "Fidelity460.properSum_eq_B",
+     "kind": "bridge"
+    }
+   ],
+   "planted": [
+    {
+     "decl": "Fidelity460.Mutant.weight_translate_rejected",
+     "misreading": "weight 1/(n-a) instead of 1/a",
+     "caught_at": "n = 5",
+     "result": "rejected"
+    },
+    {
+     "decl": "Fidelity460.Mutant.properDvdA_rejected",
+     "misreading": "p divides a instead of n - a",
+     "caught_at": "n = 3",
+     "result": "rejected"
+    }
+   ],
+   "witness": [
+    {
+     "decl": "Fidelity460.witness_properSum_30",
+     "note": "properSum true 30 = 1151/7429"
+    },
+    {
+     "decl": "Fidelity460.witness_properSum_pos_30"
+    }
+   ],
+   "level": 3
+  },
+  {
+   "decl": "FCReference.Erdos460.roughSum",
+   "role": "source",
+   "fingerprint": "0xe221ddfad6cef1b8",
+   "source": [
+    "EP460",
+    "FC460"
+   ],
+   "reading": "sum of 1/a over the selected values with Rough n a",
+   "frozen_tests": [
+    "rows460"
+   ],
+   "verified_by": [
+    {
+     "decl": "Fidelity460.fc_passes_totals",
+     "kind": "frozen"
+    },
+    {
+     "decl": "Fidelity460.roughSum_eq_B",
+     "kind": "bridge"
+    }
+   ],
+   "planted": [
+    {
+     "decl": "Fidelity460.Mutant.weight_translate_rejected",
+     "misreading": "weight 1/(n-a) instead of 1/a",
+     "caught_at": "n = 5",
+     "result": "rejected"
+    },
+    {
+     "decl": "Fidelity460.Mutant.polarityFlip_rejected",
+     "misreading": "part (ii) and part (iii) swapped",
+     "caught_at": "n = 2",
+     "result": "rejected"
+    }
+   ],
+   "witness": [
+    {
+     "decl": "Fidelity460.witness_roughSum_30",
+     "note": "roughSum true 30 = 39049/29029"
+    },
+    {
+     "decl": "Fidelity460.witness_split_30",
+     "note": "proper + rough = total at n = 30"
+    }
+   ],
+   "level": 3
+  },
+  {
+   "decl": "Erdos460.DensityOne.lowCount",
+   "role": "source",
+   "fingerprint": "0x43c99544c8593786",
+   "source": [
+    "DENSITY"
+   ],
+   "reading": "the number of n < N with f n ≤ T",
+   "frozen_tests": [
+    "lowcount"
+   ],
+   "verified_by": [
+    {
+     "decl": "Fidelity460.LowCount.frozen_const_zero",
+     "kind": "frozen"
+    },
+    {
+     "decl": "Fidelity460.LowCount.frozen_id_two_ten",
+     "kind": "frozen"
+    }
+   ],
+   "planted": [
+    {
+     "decl": "Fidelity460.LowCount.lowCountLt_rejected",
+     "misreading": "strict inequality f n < T",
+     "caught_at": "f = id, T = 2, N = 10",
+     "result": "rejected"
+    },
+    {
+     "decl": "Fidelity460.LowCount.lowCountLe_rejected",
+     "misreading": "counts n ≤ N",
+     "caught_at": "f = 0, T = 0, N = 5",
+     "result": "rejected"
+    }
+   ],
+   "witness": [
+    {
+     "decl": "Fidelity460.LowCount.witness_density_conclusion_nontrivial",
+     "note": "for a constant sequence the ratio tends to 1, so 'density zero' is not automatic"
+    }
+   ],
+   "level": 3
+  }
+ ],
+ "walls": [
+  {
+   "decl": "FCReference.Erdos460.RoughTail.GoodScaleMassUnbounded",
+   "fingerprint": "0x8b1c0972e7aa1329",
+   "note": "#300 wall: eventually, good low band scales (band weight at least c/k) carry unbounded harmonic mass. Unproved; vacuous for c ≤ 0, content at c > 0.",
+   "witness": [
+    {
+     "decl": "FCReference.Erdos460.RoughTail.goodScaleMassUnbounded_of_nonpos",
+     "note": "control: for c ≤ 0 the predicate holds trivially, so the bridge's hypothesis 0 < c is where the content is"
+    }
+   ]
+  },
+  {
+   "decl": "FCReference.Erdos460.RoughTail.BandMassUnbounded",
+   "fingerprint": "0x904ced1f57bf054e",
+   "note": "#300 exact wall of the dyadic-band route: eventually some set of low band scales carries band weight at least M, for every M. Unproved."
+  },
+  {
+   "decl": "FCReference.Erdos460.RoughTail.bandWeight",
+   "fingerprint": "0x68d2a8a5712fa31f",
+   "note": "auxiliary to the walls: rough reciprocal mass in one dyadic band"
+  },
+  {
+   "decl": "FCReference.Erdos460.RoughTail.lowBandScales",
+   "fingerprint": "0xdf2468f3919cdec3",
+   "note": "auxiliary to the walls: the range of low dyadic scales"
+  }
+ ],
+ "theorems": [
+  {
+   "decl": "FCReference.Erdos460.erdos_460_parts_ii_neg",
+   "claim": "460(ii): the part (ii) sum does not tend to infinity (main convention)",
+   "conclusion_closure": [
+    "FCReference.Erdos460.Proper",
+    "FCReference.Erdos460.greedyPrefix",
+    "FCReference.Erdos460.properSum",
+    "FCReference.Erdos460.selected"
+   ],
+   "hypothesis_closure": [],
+   "trust": 3,
+   "conditional": false,
+   "landed": "erdos-460 FC460Bridge.lean, workflow fc460-proper.yml"
+  },
+  {
+   "decl": "FCReference.Erdos460.properSum_not_tendsto",
+   "claim": "460(ii) in both conventions",
+   "conclusion_closure": [
+    "FCReference.Erdos460.Proper",
+    "FCReference.Erdos460.greedyPrefix",
+    "FCReference.Erdos460.properSum",
+    "FCReference.Erdos460.selected"
+   ],
+   "hypothesis_closure": [],
+   "trust": 3,
+   "conditional": false
+  },
+  {
+   "decl": "FCReference.Erdos460.properSum_dyadic",
+   "claim": "every dyadic block (m, 2m] has an n with properSum ≤ 84",
+   "conclusion_closure": [
+    "FCReference.Erdos460.Proper",
+    "FCReference.Erdos460.greedyPrefix",
+    "FCReference.Erdos460.properSum",
+    "FCReference.Erdos460.selected"
+   ],
+   "hypothesis_closure": [],
+   "trust": 3,
+   "conditional": false
+  },
+  {
+   "decl": "FCReference.Erdos460.properSum_frequently_le",
+   "claim": "for every B > 42, properSum ≤ B infinitely often",
+   "conclusion_closure": [
+    "FCReference.Erdos460.Proper",
+    "FCReference.Erdos460.greedyPrefix",
+    "FCReference.Erdos460.properSum",
+    "FCReference.Erdos460.selected"
+   ],
+   "hypothesis_closure": [],
+   "trust": 3,
+   "conditional": false
+  },
+  {
+   "decl": "RoughDensityOne460.roughSum_lowCount_density_zero",
+   "claim": "#301: for every T the set {n : roughSum true n ≤ T} has density zero",
+   "conclusion_closure": [
+    "Erdos460.DensityOne.lowCount",
+    "FCReference.Erdos460.Proper",
+    "FCReference.Erdos460.Rough",
+    "FCReference.Erdos460.greedyPrefix",
+    "FCReference.Erdos460.roughSum",
+    "FCReference.Erdos460.selected"
+   ],
+   "hypothesis_closure": [],
+   "trust": 3,
+   "conditional": false,
+   "landed": "#301, roughdensity/RoughDensityOne.lean"
+  },
+  {
+   "decl": "RoughDensityOne460.falsifier_density_zero",
+   "claim": "#301: a counterexample to 460(iii) would live on a density-zero set",
+   "conclusion_closure": [
+    "Erdos460.DensityOne.lowCount",
+    "FCReference.Erdos460.Proper",
+    "FCReference.Erdos460.Rough",
+    "FCReference.Erdos460.greedyPrefix",
+    "FCReference.Erdos460.roughSum",
+    "FCReference.Erdos460.selected"
+   ],
+   "hypothesis_closure": [
+    "FCReference.Erdos460.Proper",
+    "FCReference.Erdos460.Rough",
+    "FCReference.Erdos460.greedyPrefix",
+    "FCReference.Erdos460.roughSum",
+    "FCReference.Erdos460.selected"
+   ],
+   "trust": 3,
+   "conditional": false
+  },
+  {
+   "decl": "RoughDensityOne460.exists_density_one_tendsto",
+   "claim": "#301: the part (iii) sum tends to infinity off a density-zero set",
+   "conclusion_closure": [
+    "FCReference.Erdos460.Proper",
+    "FCReference.Erdos460.Rough",
+    "FCReference.Erdos460.greedyPrefix",
+    "FCReference.Erdos460.roughSum",
+    "FCReference.Erdos460.selected"
+   ],
+   "hypothesis_closure": [],
+   "trust": 3,
+   "conditional": false
+  },
+  {
+   "decl": "FCReference.Erdos460.RoughTail.roughSum_tendsto_of_goodScaleMassUnbounded",
+   "claim": "#300 wall: GoodScaleMassUnbounded c with c > 0 implies 460(iii)",
+   "conclusion_closure": [
+    "FCReference.Erdos460.Proper",
+    "FCReference.Erdos460.Rough",
+    "FCReference.Erdos460.greedyPrefix",
+    "FCReference.Erdos460.roughSum",
+    "FCReference.Erdos460.selected"
+   ],
+   "hypothesis_closure": [
+    "FCReference.Erdos460.Proper",
+    "FCReference.Erdos460.Rough",
+    "FCReference.Erdos460.RoughTail.GoodScaleMassUnbounded",
+    "FCReference.Erdos460.RoughTail.bandWeight",
+    "FCReference.Erdos460.RoughTail.lowBandScales"
+   ],
+   "trust": 3,
+   "conditional": true,
+   "landed": "#300 notes, tail/RoughLevBridge.lean"
+  },
+  {
+   "decl": "FCReference.Erdos460.RoughTail.roughSum_tendsto_of_bandMassUnbounded",
+   "claim": "#300 wall: BandMassUnbounded implies 460(iii)",
+   "conclusion_closure": [
+    "FCReference.Erdos460.Proper",
+    "FCReference.Erdos460.Rough",
+    "FCReference.Erdos460.greedyPrefix",
+    "FCReference.Erdos460.roughSum",
+    "FCReference.Erdos460.selected"
+   ],
+   "hypothesis_closure": [
+    "FCReference.Erdos460.Proper",
+    "FCReference.Erdos460.Rough",
+    "FCReference.Erdos460.RoughTail.BandMassUnbounded",
+    "FCReference.Erdos460.RoughTail.bandWeight",
+    "FCReference.Erdos460.RoughTail.lowBandScales"
+   ],
+   "trust": 3,
+   "conditional": true
+  }
+ ],
+ "targets": [
+  {
+   "statement": "erdos_460.parts.i (FC, open)",
+   "uses": [
+    "FCReference.Erdos460.totalSum"
+   ],
+   "inherited_trust": 3
+  },
+  {
+   "statement": "erdos_460.parts.ii (FC; answered no by erdos_460_parts_ii_neg)",
+   "uses": [
+    "FCReference.Erdos460.properSum"
+   ],
+   "inherited_trust": 3
+  },
+  {
+   "statement": "erdos_460.parts.iii (FC, open)",
+   "uses": [
+    "FCReference.Erdos460.roughSum"
+   ],
+   "inherited_trust": 3
+  },
+  {
+   "statement": "erdos_460.variants.erdos_graham (FC, open)",
+   "uses": [
+    "FCReference.Erdos460.totalSum"
+   ],
+   "inherited_trust": 3
+  },
+  {
+   "statement": "erdos_460.variants.erdos_graham_proper (FC)",
+   "uses": [
+    "FCReference.Erdos460.properSum"
+   ],
+   "inherited_trust": 3
+  }
+ ]
+}
