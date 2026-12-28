@@ -73,3 +73,20 @@ theorem actual_average_wheel10_strict (b : Bool) :
   by sorry
 
 end FCProperMeanWheel10Certificate
+
+open Finset
+namespace AverageTransfers
+noncomputable def window (f : ℕ → ℝ) (m k : ℕ) := (∑ i ∈ Icc (m+1) (m+k), f i)/(k:ℝ)
+end AverageTransfers
+open AverageTransfers FCReference.Erdos460
+
+
+namespace FCReference.Erdos460
+theorem proper_floor (b : Bool) {n : ℕ} (hn : 7 ≤ n) (q : ℕ) :
+    (q : ℝ) * (if b then 96 else 1228) ≤
+      60 * ∑ i ∈ range (60*q), properSum b (n+i) := by sorry
+end FCReference.Erdos460
+
+theorem proper_window_cap (b : Bool) {C : ℝ} (hc : 0 ≤ C) :
+    ∀ᶠ k : ℕ in atTop, ∀ m : ℕ, (m:ℝ) ≤ C*k → window (properSum b) m k <
+      (if b then (953990283:ℝ)/1000000000 else 1268494600/1000000000) := by sorry

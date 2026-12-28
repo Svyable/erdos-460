@@ -2,7 +2,9 @@
   "challenge_module": "Wheel10MeanChallenge",
   "solution_module": "Wheel10MeanSolution",
   "theorem_names": [
-    "FCProperMeanWheel10Certificate.actual_average_wheel10_strict"
+    "FCProperMeanWheel10Certificate.actual_average_wheel10_strict",
+    "FCReference.Erdos460.proper_floor",
+    "proper_window_cap"
   ],
   "permitted_axioms": [
     "propext",

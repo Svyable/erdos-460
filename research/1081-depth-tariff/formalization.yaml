@@ -93,6 +93,14 @@ fidelity:
 alignment:
   namespace: "FCProperMeanWheel10Certificate"
   statements:
+    - source: "Uniform strict caps for moving windows"
+      lean: "proper_window_cap"
+      module: "Wheel10MeanChallenge"
+      status: "proved"
+    - source: "Lower bound on every full-period window"
+      lean: "FCReference.Erdos460.proper_floor"
+      module: "Wheel10MeanChallenge"
+      status: "proved"
     - source: "Actual proper-only Cesàro mean, both conventions (candidate research extension of Erdős 460)"
       lean: "FCProperMeanWheel10Certificate.actual_average_wheel10_strict"
       module: "Wheel10MeanChallenge"
