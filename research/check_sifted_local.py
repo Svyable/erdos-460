@@ -102,3 +102,34 @@ for (m,j),row in bands.items():
 # Dropping the endpoint budget permits a whole progression of residuals.
 require(sum(Fraction(1, 3+b) for b in range(100)) > 2)
 print("transposed prime budgets passed",len(bands),"bands")
+
+# Quotient windows including the square boundary. The divisors need
+# not be prime. For fixed k and cofactor r each p gives a single m.
+cells = squares = 0
+for n in range(4, 2049):
+    H = n.bit_length()-1
+    rows = defaultdict(set)
+    for p in range(isqrt(n), n//2+1):
+        if p*p < n:
+            continue
+        u = n//p
+        x = u.bit_length()-1
+        y = H-2*x
+        require(y >= 0 and 2**(x+y) < 2*p)
+        rows[u].add(p)
+        cells += 1
+        squares += int(p*p == n and u >= 3)
+    for u, ps in rows.items():
+        y = H-2*(u.bit_length()-1)
+        require(max(ps)-min(ps) < 2**(y+1))
+require(cells > 900000 and squares > 40)
+# If p*p >= n is dropped, even x+x <= H may fail.
+require(36//3 == 12 and 2*((12).bit_length()-1) > (36).bit_length()-1)
+# Genuine k=2 link below sqrt(n) with residual one, passing D=2.
+p, r = 101, 127
+t, m = p*(r+2), p*r
+n = t+1
+H = (n-1).bit_length()
+require(prime(p) and prime(r) and n-m == 2*p+1 and p*p < n)
+require(n-m < 2*p**2 and 4*H <= p*(p.bit_length()-1))
+print("quotient window checks", cells, "square boundaries", squares)
