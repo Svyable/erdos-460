@@ -18,7 +18,7 @@ theorem actual_average_wheel10_strict (b : Bool) :
     (∃ μ : ℝ, Tendsto (average b) atTop (𝓝 μ) ∧ μ < (if b then (953990283:ℝ)/1000000000 else 1268494600/1000000000)) ∧
     ∀ᶠ N in atTop, average b N < (if b then (953990283:ℝ)/1000000000 else 1268494600/1000000000) :=
   by
-    have hS : wheel10Primes ⊆ (Finset.range (bandBase (1+1))).filter Nat.Prime := by decide
+    have hS : wheel10Primes ⊆ (Finset.range (_root_.Erdos460.ElementaryDyadic.bandBase (1+1))).filter Nat.Prime := by decide
     obtain ⟨μ,hμ,hbound⟩ := actualProperMean_limit_le_of_owner_tariff b wheel10Primes 1
       (by decide) hS (wheel10Majorant b) (wheel10AverageRat b:ℝ)
       (wheel10Majorant_ge b) (wheel10Majorant_tendsto b)
