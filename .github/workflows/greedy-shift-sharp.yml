@@ -1,0 +1,41 @@
+name: Greedy sharp actual shift tariff
+on:
+  push:
+    branches: ["research/greedy-shift-sharp"]
+  pull_request:
+    paths:
+      - GreedyShiftSharp.lean
+      - research/GreedyShiftSharp.md
+      - .github/workflows/greedy-shift-sharp.yml
+permissions:
+  contents: read
+jobs:
+  certificate:
+    runs-on: ubuntu-latest
+    timeout-minutes: 30
+    steps:
+      - uses: actions/checkout@v4
+      - uses: leanprover/lean-action@v1
+        with:
+          auto-config: false
+          build: false
+          test: false
+          lint: false
+          leanchecker: false
+          use-github-cache: false
+      - name: Build and independently replay
+        shell: bash
+        run: |
+          set -euo pipefail
+          lake exe cache get
+          lake build GreedyShiftSharp
+          lake env lean -DwarningAsError=true GreedyShiftSharp.lean | tee /tmp/greedy-gap.log
+          python3 - <<'PY'
+          import re
+          s=open('/tmp/greedy-gap.log').read()
+          groups=re.findall(r"depends on axioms: \[([^\]]*)\]",s)
+          assert len(groups)+len(re.findall(r'does not depend on any axioms',s))==6,s
+          for g in groups:
+              assert set(x.strip() for x in g.split(',')) <= {'propext','Classical.choice','Quot.sound'},g
+          PY
+          lake env leanchecker -v GreedyShiftSharp

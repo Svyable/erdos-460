@@ -184,3 +184,7 @@ roots = ["GreedyShiftBudget"]
 [[lean_lib]]
 name = "GreedyUniformShell"
 roots = ["GreedyUniformShell"]
+
+[[lean_lib]]
+name = "GreedyShiftSharp"
+roots = ["GreedyShiftSharp"]
