@@ -33,7 +33,12 @@ theorem progression_mass {b : Bool} {k : ℕ} {A : Finset ℕ}
     apply sum_congr rfl
     intro a ha
     have hb := mem_Icc.mp ha
-    rw [← progression_prefix hG (by omega) hb.2]
+    have hmem := progression_prefix hG (by omega : 0<a) hb.2
+    by_cases hsel : 43+210*k-a ∈ A
+    · have hs' := hmem.mpr hsel
+      simp [hsel,hs']
+    · have hs' : 43-a ∉ witnessA := fun hx => hsel (hmem.mp hx)
+      simp [hsel,hs']
   exact h.trans witness_mass
 
 theorem progression_disagreements {b : Bool} {k : ℕ} {A : Finset ℕ}
