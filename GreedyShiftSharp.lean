@@ -14,13 +14,17 @@ namespace Erdos460.GreedyShiftBudget
 def witnessA : Finset ℕ := {42,41,37,31,29,25,23,19,17,13,11,1}
 def witnessD : Finset ℕ := {3,6}
 
-theorem witness_scan (b : Bool) : scan b 43 42 = witnessA := by
-  cases b <;> decide
-
 theorem witness_greedy (b : Bool) : Greedy b 43 witnessA := by
-  have h := scan_greedy b 43
-  change Greedy b 43 (scan b 43 42) at h
-  rwa [witness_scan b] at h
+  have hsub : witnessA ⊆ Ico 1 43 := by decide
+  have hpair : ∀ x∈witnessA, ∀ y∈witnessA, x≠y → Nat.Coprime x y := by
+    decide
+  have hzero : ∀ x∈witnessA, Nat.Coprime x 43 := by decide
+  have hmax : ∀ x∈Ico 1 43, (∀ y∈witnessA, x<y → Nat.Coprime x y) →
+      x∈witnessA := by decide
+  exact ⟨⟨hsub,hpair⟩,fun x hx _ => hzero x hx,fun x hx _ h => hmax x hx h⟩
+
+theorem witness_scan (b : Bool) : scan b 43 42 = witnessA :=
+  scan_eq_greedy (witness_greedy b)
 
 theorem witness_disagreements :
     witnessD ⊆ Icc 3 6 ∧
