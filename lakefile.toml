@@ -172,3 +172,7 @@ roots = ["RoughDensityOne"]
 name = "Fidelity460"
 srcDir = "fidelity"
 roots = ["FrozenSourceTests460", "FidelityChecks460", "FidelityLemmas460", "PlantedMutants460", "LowCountChecks460", "LedgerExtract"]
+
+[[lean_lib]]
+name = "GreedyDilationGap"
+roots = ["GreedyDilationGap"]
