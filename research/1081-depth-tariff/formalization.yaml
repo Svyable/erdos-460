@@ -4,8 +4,8 @@ project:
   description: >-
     For both initial conventions of the literal Formal Conjectures greedy scan,
     the proper-only reciprocal subsum has a finite real Cesàro limit. The limit
-    is strictly below 477/500 with zero initially selected and strictly below
-    1269/1000 when the zero test is omitted. This is an upper bound on the
+    is strictly below 953990283/1000000000 with zero initially selected and strictly below
+    1268494600/1000000000 when the zero test is omitted. This is an upper bound on the
     actual mean, not an evaluation of the limit or a pointwise divergence result.
   authors: ["Sven Hardy Benson"]
   responsible_maintainers: ["Sven Hardy Benson"]
@@ -63,8 +63,7 @@ status:
     candidate bound, zero-liminf claim, or divergence result for (i)/(iii).
     The source was certified at 7112c0c5f31ebe1ac15c436127f47d49aa944cb3
     (CI 51731096174/job 159920074916, 66 standard-only audits).
-    The challenge has an intentional placeholder; the solution is a direct
-    invocation of the certified theorem. The submission wrapper has a separate
+    The challenge has an intentional placeholder; the solution is an application of the owner tariff with exact wheel arithmetic and eventual strict bounds. The submission wrapper has a separate
     exact-head Comparator gate.
   main_results:
     - declaration: "FCProperMeanWheel10Certificate.actual_average_wheel10_strict"
