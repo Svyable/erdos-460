@@ -34,7 +34,7 @@ jobs:
           import re
           s=open('/tmp/greedy-gap.log').read()
           groups=re.findall(r"depends on axioms: \[([^\]]*)\]",s)
-          assert len(groups)==3,s
+          assert len(groups)==8,s
           for g in groups:
               assert set(x.strip() for x in g.split(',')) <= {'propext','Classical.choice','Quot.sound'},g
           PY

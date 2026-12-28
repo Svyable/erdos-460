@@ -99,9 +99,9 @@ theorem unbounded_pointwise_charge (C : ℝ) (K : ℕ) :
     dsimp [D]
     omega
   let n := 1 + D.factorial * (K + D + 2)
+  have hpos : 1 ≤ D.factorial := by have := Nat.factorial_pos D; omega
   have hmul : K+D+2 ≤ D.factorial * (K+D+2) := by
-    simpa only [one_mul] using
-      Nat.mul_le_mul_right (K+D+2) (Nat.succ_le_of_lt (Nat.factorial_pos D))
+    simpa only [one_mul] using Nat.mul_le_mul_right (K+D+2) hpos
   have hn : D+1 < n := by dsimp [n]; omega
   have hnK : K ≤ n := by dsimp [n]; omega
   have hfac : D.factorial ∣ n-1 := by
@@ -113,8 +113,116 @@ theorem unbounded_pointwise_charge (C : ℝ) (K : ℕ) :
   rw [exact_pair_charge hD hn hfac hG P hle]
   exact hP
 
+/-- Both first offsets are forced whenever the endpoint is odd. -/
+theorem odd_first_two {n : ℕ} {b : Bool} {A : Finset ℕ}
+    (hn : 2 < n) (hodd : n % 2 = 1) (hG : Greedy b n A) :
+    n-1 ∈ A ∧ n-2 ∈ A := by
+  refine ⟨selected_of_rough (a := 1) hG (by omega) (by omega)
+    (Or.inr fun _ hp _ ↦ hp.two_le), ?_⟩
+  apply selected_of_rough (a := 2) hG (by omega) hn
+  right
+  intro q hq hd
+  by_contra! hle
+  have hqe : q = 2 := by have := hq.two_le; omega
+  subst q
+  have hmod := Nat.mod_eq_zero_of_dvd hd
+  omega
+
+/-- A first small spent prime already blocks one whole prime residue class. -/
+theorem class_one_block {n p : ℕ} {b : Bool} {A : Finset ℕ}
+    (hmod : n % 6 = 5) (hp : 5 < p) (hpm : p % 3 = 1)
+    (hn : 1+p < n) (hG : Greedy b n A) : n-(1+p) ∉ A := by
+  intro hmem
+  have hodd : n % 2 = 1 := by omega
+  have h2 := (odd_first_two (by omega) hodd hG).2
+  have hd : 3 ∣ n-(1+p) := Nat.dvd_iff_mod_eq_zero.mpr (by omega)
+  have hd2 : 3 ∣ n-2 := Nat.dvd_iff_mod_eq_zero.mpr (by omega)
+  exact (Nat.Prime.not_coprime_iff_dvd.mpr ⟨3, by decide, hd, hd2⟩)
+    (hG.1.2 hmem h2 (by omega))
+
+/-- The no-zero scan at an endpoint 3 modulo 30 has selected offset six.
+Transfer the exact finite local computation via the native prime pattern. -/
+theorem six_selected_class_two {n : ℕ} {A : Finset ℕ}
+    (hn : 6 < n) (hmod : n % 30 = 3) (hG : Greedy false n A) :
+    n-6 ∈ A := by
+  have hn33 : 33 ≤ n := by omega
+  obtain ⟨A0,hG0⟩ := greedy_exists false 33
+  have h32 : 32 ∈ A0 := by
+    simpa using (odd_first_two (n := 33) (by decide) (by decide) hG0).1
+  have h27 : 27 ∈ A0 := by
+    apply hG0.2.2 27 (by decide)
+    · simp
+    · intro t ht ht27
+      have hti := Finset.mem_Ico.mp (hG0.1.1 ht)
+      have hlo : 28 ≤ t := by omega
+      have hhi : t ≤ 32 := by omega
+      interval_cases t
+      · exact False.elim ((by decide : ¬ Nat.Coprime 28 32)
+          (hG0.1.2 ht h32 (by decide)))
+      · decide
+      · exact False.elim ((by decide : ¬ Nat.Coprime 30 32)
+          (hG0.1.2 ht h32 (by decide)))
+      · decide
+      · decide
+  let Q := n-33
+  have hEq : 33+Q = n := by dsimp [Q]; omega
+  have h30 : 30 ∣ Q := Nat.dvd_iff_mod_eq_zero.mpr (by dsimp [Q]; omega)
+  have hQ : ∀ q : ℕ, q.Prime → q ≤ 6 → q ∣ Q := by
+    intro q hq hq6
+    have hq2 := hq.two_le
+    have hq30 : q ∣ 30 := by
+      interval_cases q <;> first | decide | norm_num at hq
+    exact hq30.trans h30
+  have hpat : ∀ q d : ℕ, q.Prime → q ≤ 6 → d ≤ 6 →
+      (q ∣ 33-d ↔ q ∣ n-d) := by
+    rw [← hEq]
+    exact prime_pattern_add (n := 33) (D := 6) (by decide) hQ
+  exact (greedy_offsets_of_pattern (D := 6) (by decide) hn hG0 hG hpat
+    6 (by decide) (by decide)).mp h27
+
+/-- The complementary prime residue class is blocked at n = 3 modulo 30:
+initial zero in the anchored convention, or the selected offset six
+in the unanchored convention. -/
+theorem class_two_block {n p : ℕ} {b : Bool} {A : Finset ℕ}
+    (hmod : n % 30 = 3) (hp : 5 < p) (hpm : p % 3 = 2)
+    (hn : 1+p < n) (hG : Greedy b n A) : n-(1+p) ∉ A := by
+  intro hm
+  have hd : 3 ∣ n-(1+p) := Nat.dvd_iff_mod_eq_zero.mpr (by omega)
+  cases b
+  · have h6 := six_selected_class_two (by omega) hmod hG
+    have hd6 : 3 ∣ n-6 := Nat.dvd_iff_mod_eq_zero.mpr (by omega)
+    exact (Nat.Prime.not_coprime_iff_dvd.mpr ⟨3, by decide, hd, hd6⟩)
+      (hG.1.2 hm h6 (by omega))
+  · have hdn : 3 ∣ n := Nat.dvd_iff_mod_eq_zero.mpr (by omega)
+    exact selected_avoids_prime_of_dvd_n hG hm (by decide : Nat.Prime 3) hdn hd
+
+/-- At each of two low-modulus endpoint classes the relevant prime class
+pays the full pointwise charge, for either actual scan convention. -/
+theorem class_pair_charge {n : ℕ} {b : Bool} {A : Finset ℕ}
+    (hn : 2 < n) (hG : Greedy b n A) (P : Finset Nat.Primes)
+    (hP : ∀ p ∈ P, 5 < (p : ℕ) ∧ 1+(p : ℕ) < n)
+    (hclass : (n % 6 = 5 ∧ ∀ p ∈ P, (p : ℕ) % 3 = 1) ∨
+      (n % 30 = 3 ∧ ∀ p ∈ P, (p : ℕ) % 3 = 2)) :
+    pairCharge n A P = ∑ p ∈ P, (1 / p : ℝ) := by
+  have hodd : n % 2 = 1 := by rcases hclass with h | h <;> omega
+  obtain ⟨h1,h2⟩ := odd_first_two hn hodd hG
+  unfold pairCharge
+  apply Finset.sum_congr rfl
+  intro p hpP
+  have hblock : n-(1+(p : ℕ)) ∉ A := by
+    rcases hclass with h | h
+    · exact class_one_block h.1 (hP p hpP).1 (h.2 p hpP) (hP p hpP).2 hG
+    · exact class_two_block h.1 (hP p hpP).1 (h.2 p hpP) (hP p hpP).2 hG
+  simp [selectedValue, h1, h2, hblock]
+
 end Erdos460.GreedyDilationGap
 
 #print axioms Erdos460.GreedyDilationGap.factorial_pair_gap
 #print axioms Erdos460.GreedyDilationGap.exact_pair_charge
 #print axioms Erdos460.GreedyDilationGap.unbounded_pointwise_charge
+
+#print axioms Erdos460.GreedyDilationGap.odd_first_two
+#print axioms Erdos460.GreedyDilationGap.class_one_block
+#print axioms Erdos460.GreedyDilationGap.six_selected_class_two
+#print axioms Erdos460.GreedyDilationGap.class_two_block
+#print axioms Erdos460.GreedyDilationGap.class_pair_charge
