@@ -68,7 +68,8 @@ def average (b : Bool) (N : ℕ) : ℝ :=
 
 /-- Existence of the actual mean, with a strictly improved bound in both conventions. -/
 theorem actual_average_wheel10_strict (b : Bool) :
-    ∃ μ : ℝ, Tendsto (average b) atTop (𝓝 μ) ∧
-      μ < (if b then (477:ℝ)/500 else 1269/1000) := by sorry
+    (∃ μ : ℝ, Tendsto (average b) atTop (𝓝 μ) ∧ μ < (if b then (953990283:ℝ)/1000000000 else 1268494600/1000000000)) ∧
+    ∀ᶠ N in atTop, average b N < (if b then (953990283:ℝ)/1000000000 else 1268494600/1000000000) :=
+  by sorry
 
 end FCProperMeanWheel10Certificate
