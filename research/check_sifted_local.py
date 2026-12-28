@@ -80,3 +80,25 @@ for p in range(3, 100):
                     checked += 1
 require(checked > 1000)
 print("linear cutoff incidences", checked, "and one-unit mutation passed")
+
+# Transpose the incidence relation. Each endpoint may choose any edge.
+from collections import defaultdict
+bands = defaultdict(dict)
+for m in range(2, 501):
+    for p in range(2,m+1):
+        if m%p or not prime(p):
+            continue
+        for k in range(1,20):
+            t = m+k*p
+            for b in range(p+1):
+                n = t+b
+                H = (n-1).bit_length()
+                J = ((n-m)//p-1).bit_length()
+                if 2*max(1,b)*H*(J+1) <= p*(p.bit_length()-1):
+                    bands[m,k.bit_length()-1][n] = Fraction(1,n-m)
+require(len(bands) > 100)
+for (m,j),row in bands.items():
+    require(sum(row.values()) <= Fraction(2,j+1))
+# Dropping the endpoint budget permits a whole progression of residuals.
+require(sum(Fraction(1, 3+b) for b in range(100)) > 2)
+print("transposed prime budgets passed",len(bands),"bands")
