@@ -1,0 +1,16 @@
+name = "prime-floor-audit"
+version = "0.1.0"
+defaultTargets = ["PrimeFloor"]
+[leanOptions]
+autoImplicit = false
+warn.sorry = true
+[[require]]
+name = "mathlib"
+git = "https://github.com/leanprover-community/mathlib4"
+rev = "fc4f59e577feb1a4956671bc04ac18aaaf8cd842"
+[[lean_lib]]
+name = "Finite"
+[[lean_lib]]
+name = "ProblemSpec"
+[[lean_lib]]
+name = "PrimeFloor"
