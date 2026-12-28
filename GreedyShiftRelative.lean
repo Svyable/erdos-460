@@ -58,10 +58,12 @@ theorem defect_le_relative {n h L U : ℕ} {A D : Finset ℕ}
     obtain ⟨x,hx,rfl⟩ := mem_image.mp ha
     have hh := mem_Icc.mp (hband hx)
     exact mem_Icc.mpr ⟨by omega,by omega⟩
+  change (∑ a ∈ D, (1:ℝ)/a) ≤ selectedWeight n A D +
+    c*selectedWeight n A (D.image (fun a => a+h)) at hpoint
   have hs := selected_mono n A D _ h₀
   have ht := mul_le_mul_of_nonneg_left (selected_mono n A _ _ h₁) hc
   calc
-    _ ≤ selectedWeight n A (Icc L (U+h)) + c*selectedWeight n A (Icc L (U+h)) := by linarith
+    _ ≤ selectedWeight n A (Icc L (U+h)) + c*selectedWeight n A (Icc L (U+h)) := hpoint.trans (add_le_add hs ht)
     _ = _ := by dsimp [c]; ring
 
 theorem wilson_relative_mass {L h : ℕ} (hL : 3≤L) (hp : (2*L+1).Prime)
