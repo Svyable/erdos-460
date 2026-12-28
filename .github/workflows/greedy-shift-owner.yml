@@ -1,0 +1,41 @@
+name: Greedy same-endpoint shift owner certificate
+on:
+  push:
+    branches: ["research/greedy-shift-owner"]
+  pull_request:
+    paths:
+      - GreedyShiftOwner.lean
+      - research/GreedyShiftOwner.md
+      - .github/workflows/greedy-shift-owner.yml
+permissions:
+  contents: read
+jobs:
+  certificate:
+    runs-on: ubuntu-latest
+    timeout-minutes: 30
+    steps:
+      - uses: actions/checkout@v4
+      - uses: leanprover/lean-action@v1
+        with:
+          auto-config: false
+          build: false
+          test: false
+          lint: false
+          leanchecker: false
+          use-github-cache: false
+      - name: Build and independently replay
+        shell: bash
+        run: |
+          set -euo pipefail
+          lake exe cache get
+          lake build GreedyShiftOwner
+          lake env lean -DwarningAsError=true GreedyShiftOwner.lean | tee /tmp/greedy-gap.log
+          python3 - <<'PY'
+          import re
+          s=open('/tmp/greedy-gap.log').read()
+          groups=re.findall(r"depends on axioms: \[([^\]]*)\]",s)
+          assert len(groups)==5,s
+          for g in groups:
+              assert set(x.strip() for x in g.split(',')) <= {'propext','Classical.choice','Quot.sound'},g
+          PY
+          lake env leanchecker -v GreedyShiftOwner
