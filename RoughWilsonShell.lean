@@ -179,7 +179,7 @@ theorem growing_ratio {L : ℕ} (hL : 3≤L) (hp : (2*L+1).Prime) :
 theorem arbitrarily_large_window (K : ℕ) :
     ∃ L : ℕ, K≤L ∧ 3≤L ∧ (2*L+1).Prime ∧
       ∀ a : ℕ, L+1≤a → a≤3*L →
-        Rough (endpoint L-a) a ↔ a=2*L := by
+        (Rough (endpoint L-a) a ↔ a=2*L) := by
   obtain ⟨p,hpK,hp⟩ := Nat.exists_infinite_primes (2*K+7)
   have hodd := hp.eq_two_or_odd.resolve_left (by omega)
   let L := p/2
