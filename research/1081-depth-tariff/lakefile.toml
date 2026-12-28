@@ -26,3 +26,9 @@ name = "LimitingTariff"
 [[lean_lib]]
 name = "ProperTransfer"
 roots = ["ProperCutoffOptimizer", "ProperMeanTailCap", "FC460Bridge", "FC460Reference", "ElementaryConsequences", "ElementaryMean", "ElementaryCharge", "ElementaryTail", "OffsetTransport", "Finite", "ElementaryDyadic", "ElementaryCoprime", "Oscillation", "ProperTransfer", "RoughBand", "PrefixTariff", "FiniteTail", "ActualBound", "PopulationBound", "SharpPopulation", "PrefixMask"]
+
+[[lean_lib]]
+name = "Wheel10MeanChallenge"
+
+[[lean_lib]]
+name = "Wheel10MeanSolution"

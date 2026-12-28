@@ -1,0 +1,13 @@
+{
+  "challenge_module": "Wheel10MeanChallenge",
+  "solution_module": "Wheel10MeanSolution",
+  "theorem_names": [
+    "FCProperMeanWheel10Certificate.actual_average_wheel10_strict"
+  ],
+  "permitted_axioms": [
+    "propext",
+    "Classical.choice",
+    "Quot.sound"
+  ],
+  "enable_nanoda": true
+}

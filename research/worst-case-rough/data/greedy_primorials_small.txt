@@ -1,5 +1,0 @@
-n=30030 total=2.068504439 rough=1.809063045 proper=0.259441393 nsel=3211 nrough=1500 rough_not_selected=0 lln=2.333110
-n=510510 total=2.198951401 rough=1.973511049 proper=0.225440351 nsel=42209 nrough=19880 rough_not_selected=0 lln=2.575902
-n=9699690 total=2.283145875 rough=2.048932224 proper=0.234213651 nsel=645596 nrough=307395 rough_not_selected=0 lln=2.778049
-n=223092870 total=2.401786071 rough=2.126273061 proper=0.275513010 nsel=12281811 nrough=5897137 rough_not_selected=0 lln=2.956113
-n=2310 total=1.962582297 rough=1.762275944 proper=0.200306354 nsel=331 nrough=155 rough_not_selected=0 lln=2.047048
