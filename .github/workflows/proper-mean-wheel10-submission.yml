@@ -1,7 +1,7 @@
 name: Strict actual proper mean submission Comparator
 on:
   push:
-    branches: ['palomar/actual-proper-mean-wheel10']
+    branches: ['palomar/actual-proper-mean-wheel10', 'claude/460-mean-exact-defs']
   workflow_dispatch:
 permissions:
   contents: read

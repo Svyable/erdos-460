@@ -51,7 +51,7 @@ sources:
     relationship: "adapts"
     note: "Exact source theorem FCReference.Erdos460.actualProperMean_wheel10_strict. This submission adapts the same author's prior Lean source presentation, retaining the full source dependency graph and Mathlib pin."
 related_formalizations:
-  - id: "https://palomar-registry.org/entry?id=PALOMAR-2026-12-24-000019&version=1"
+  - id: "https://palomar-registry.org/entry.html?id=PALOMAR-2026-12-24-000019&version=1"
     relationship: "builds-on"
     note: "Predecessor bounded-proper-mean result (42/84); registered snapshot unchanged. This package states the stronger actual mean result, not a new part-(ii) resolution."
 status:
@@ -98,4 +98,4 @@ alignment:
       lean: "FCProperMeanWheel10Certificate.actual_average_wheel10_strict"
       module: "Wheel10MeanChallenge"
       status: "proved"
-      note: "Solution imports only the certified source dependency path; Comparator checks the exact endpoint and definitions."
+      note: "Solution imports only the certified source dependency path; Comparator compares the endpoint statement and, through its declaration closure, the full bodies of the FC definitions it uses (none is configured as a definition hole)."
