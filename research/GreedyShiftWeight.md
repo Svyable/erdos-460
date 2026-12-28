@@ -1,0 +1,7 @@
+# Exact harmonic weight of the actual masked shift defect
+
+Let (D) be any finite subset of offsets a in [L,U] with a+h<n, gcd(n-a,h)=1, and exactly one of the two translated endpoints selected by literal Greedy (with either anchor convention). Assign a to the least prime p(a) not dividing h witnessing rejection at the rejected endpoint. This is a canonical finite set, not an assumed charge or independent thinning. Let P be the image of p on D.
+
+Exact W(D) = sum over p in P of sum of 1/a for a in D with p(a)=p. A charge belongs to a residue row a≡n or a≡n−h (mod p), so each row has at most 2(1+floor((U-L)/p)) marks. Thus W(D) ≤ sum over p in P of 2(1+floor((U−L)/p))/L. In a dyadic shell the bound is ≤ 2|P|/L+2∑_{p∈P}1/p, because width≤L. The exact fibers avoid counting the multiple actual blockers of one mark. All p are prime, not divisors of h. No assumption of independence or raw label count. This does not bound P asymptotically; that is the remaining pointwise issue.
+
+Independent rational controls on n=4..180, h≤20, both conventions, dyadic shell bounds: 44,038 shells, 191,653 disagreements, 50,009 nonempty charged prime rows all passed exact rational identities and row tariff. Raw union over actual blocker primes strictly overcounts in 23,775 shells. This is neither full #460 divergence nor a claim concerning an average over endpoints. The actual source is based on the independently verified GreedyShiftOwner leaf.
