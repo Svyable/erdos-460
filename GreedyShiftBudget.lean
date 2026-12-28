@@ -37,6 +37,7 @@ theorem shifted_weight (n h : ℕ) (A D : Finset ℕ) :
   unfold selectedWeight
   apply sum_image
   intro a _ b _ he
+  change a+h=b+h at he
   omega
 
 /-- Every disagreement costs the harmonic mass of one selected endpoint;
@@ -55,7 +56,7 @@ theorem defect_le_selected {n h L : ℕ} {A D : Finset ℕ}
     intro a ha
     rcases hd a ha with h₁ | h₂
     · simp [h₁.1,h₁.2]
-    · simp only [h₂.1,h₂.2,if_true,if_false,zero_add]
+    · simp only [h₂.1,h₂.2,ite_true,ite_false,zero_add]
       have ha' : 0<a := by have := hband a ha; omega
       have ht : 0<a+h := by omega
       have hle : a+h ≤ 2*a := by have := hband a ha; omega
@@ -109,6 +110,7 @@ theorem selected_full_eq_weight {n : ℕ} {A : Finset ℕ} (hA : A⊆Ico 1 n) :
   rw [← sum_filter, ← himage]
   apply sum_image
   intro x hx y hy he
+  change n-x=n-y at he
   have hx' := mem_Ico.mp (hA hx)
   have hy' := mem_Ico.mp (hA hy)
   omega
