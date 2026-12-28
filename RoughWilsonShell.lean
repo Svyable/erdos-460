@@ -33,8 +33,8 @@ theorem square_dvd {L p : ℕ} (hp : p.Prime) (hle : p ≤ 2*L) :
 
 theorem wilson_square {L : ℕ} (hp : (2*L+1).Prime) :
     2*L+1 ∣ square L-1 := by
-  letI : Fact (2*L+1).Prime := ⟨hp⟩
-  have hpos : 1 ≤ square L := by unfold square; positivity
+  let _ : Fact (2*L+1).Prime := ⟨hp⟩
+  have hpos : 1 ≤ square L := Nat.succ_le_of_lt (pow_pos (Nat.factorial_pos _) _)
   rw [← ZMod.natCast_eq_zero_iff, Nat.cast_sub hpos, Nat.cast_one]
   unfold square
   rw [Nat.cast_pow]
@@ -172,7 +172,8 @@ theorem growing_ratio {L : ℕ} (hL : 3≤L) (hp : (2*L+1).Prime) :
   rw [sum_insert hne, sum_singleton, growing_shell_mass hL hp]
   push_cast
   have hpos : (0:ℝ)<(L:ℝ) := by exact_mod_cast (by omega : 0<L)
-  field_simp [ne_of_gt hpos, ne_of_gt (show (0:ℝ)<(L:ℝ)+1 by linarith)] <;> ring
+  field_simp [ne_of_gt hpos, ne_of_gt (show (0:ℝ)<(L:ℝ)+1 by linarith)]
+  ring
 
 /-- There are arbitrary large scales, not only a fixed CRT prefix. -/
 theorem arbitrarily_large_window (K : ℕ) :
@@ -186,7 +187,7 @@ theorem arbitrarily_large_window (K : ℕ) :
   have hprime : (2*L+1).Prime := by rw [hL]; exact hp
   have hLK : K≤L := by dsimp [L]; omega
   have hL3 : 3≤L := by dsimp [L]; omega
-  exact ⟨L,hLK,hL3,hprime,fun a ha ha' => rough_singleton hL3 hprime ha ha'⟩
+  exact ⟨L,hLK,hL3,hprime,fun a ha ha' => rough_singleton (a := a) hL3 hprime ha ha'⟩
 
 end Erdos460.RoughWilsonShell
 
