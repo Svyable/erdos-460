@@ -1,0 +1,40 @@
+name: Rough prime-packet replay
+on:
+  pull_request:
+    paths:
+      - 'research/primorial-shifts/**'
+      - 'Finite.lean'
+      - '.github/workflows/primorial-shifts.yml'
+  push:
+    paths:
+      - 'research/primorial-shifts/**'
+      - 'Finite.lean'
+      - '.github/workflows/primorial-shifts.yml'
+  workflow_dispatch:
+permissions:
+  contents: read
+jobs:
+  verify:
+    runs-on: ubuntu-latest
+    timeout-minutes: 45
+    steps:
+      - uses: actions/checkout@v4
+      - uses: leanprover/lean-action@v1
+        with:
+          build: false
+          test: false
+      - name: Replay the exact Finite module and both probe directions
+        run: |
+          set -euo pipefail
+          src="$PWD/research/primorial-shifts"
+          w="$(mktemp -d)"
+          cp Finite.lean "$src/PrimorialShifts.lean" "$w/"
+          lake env bash -c '
+            set -euo pipefail
+            cd "$1"
+            export LEAN_PATH="$PWD:${LEAN_PATH:-}"
+            lean -DwarningAsError=true -Dlinter.unusedVariables=false -Dlinter.unreachableTactic=false -Dlinter.unusedTactic=false -o Finite.olean Finite.lean
+            lean -DwarningAsError=true -o PrimorialShifts.olean PrimorialShifts.lean | tee audit.log
+          ' _ "$w"
+          python3 -I -O "$src/audit.py" "$src/PrimorialShifts.lean" "$w/audit.log"
+          python3 -I -O "$src/check_primorial_shifts.py"
