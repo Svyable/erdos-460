@@ -2,6 +2,8 @@
 
 Erdős 460(i) and (iii). Finite reduction for the strict anchored process on main b8239c46c9c78dba60356739499300e62af9ea51. The initial zero is selected and never contributes reciprocal mass. The analytic supply needed for divergence is open.
 
+[Fixed-wheel counterexample and GLₙ scale check](Obstruction.md) · The later proof stress-tests the six-slot diagnostic.
+
 ## Arbitrary mixtures with the actual owner clock
 
 [Mixed.lean](Mixed.lean) removes the ordering restriction on the queries and needs only a frozen **selected** prefix at each left cut. Choose greedy selection or self-roughness independently at each target. For every lost target d there is a prime p dividing n−d whose actual acquisition time τ(p) lies in the same band. In particular the number of compromised bands is bounded by the number of distinct actual acquisition times of the tested primes. The theorem supplies Charges directly to joint_loss, clean_band, no_simultaneous_drought and mass_bound.
