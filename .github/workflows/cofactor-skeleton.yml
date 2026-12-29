@@ -1,0 +1,61 @@
+name: Anchored cofactor prime-skeleton certificate
+on:
+  push:
+    paths:
+      - 'research/cofactor-skeleton/**'
+      - '.github/workflows/cofactor-skeleton.yml'
+      - 'Finite.lean'
+      - 'lake-manifest.json'
+      - 'lakefile.toml'
+      - 'lean-toolchain'
+  pull_request:
+    paths:
+      - 'research/cofactor-skeleton/**'
+      - '.github/workflows/cofactor-skeleton.yml'
+      - 'Finite.lean'
+      - 'lake-manifest.json'
+      - 'lakefile.toml'
+      - 'lean-toolchain'
+  workflow_dispatch:
+permissions:
+  contents: read
+jobs:
+  strict-lean:
+    runs-on: ubuntu-latest
+    timeout-minutes: 45
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1
+        with:
+          persist-credentials: false
+      - name: Replay genuine greedy scans and exact prime-skeleton arithmetic
+        run: |
+          set -euo pipefail
+          python3 research/cofactor-skeleton/replay.py
+          python3 -O research/cofactor-skeleton/replay.py
+      - uses: leanprover/lean-action@38fbc41a8c28c4cbaec22d7f7de508ec2e7c0dd9
+        with:
+          build: false
+          test: false
+      - name: Compile exact anchored definitions and proof
+        run: |
+          set -euo pipefail
+          lake build Finite
+          lake env lean -DwarningAsError=true research/cofactor-skeleton/CofactorSkeleton.lean | tee /tmp/anchored-cofactor-axioms.log
+      - name: Audit kernel axioms, source escapes and all declarations
+        run: |
+          python3 - <<'PY'
+          import pathlib, re
+          p = pathlib.Path('research/cofactor-skeleton/CofactorSkeleton.lean')
+          src = p.read_text()
+          assert not re.search(r'\b(?:sorry|admit)\b', src), 'admission in source'
+          assert not re.search(r'^\s*axiom\s+', src, flags=re.M), 'custom axiom in source'
+          expected = re.findall(r'^#print axioms (\w+)', src, flags=re.M)
+          assert len(expected) == 4, expected
+          out = pathlib.Path('/tmp/anchored-cofactor-axioms.log').read_text()
+          rows = re.findall(r"'Erdos460\.(\w+)' (?:depends on axioms: \[([^\]]*)\]|does not depend on any axioms)", out)
+          assert sorted(x for x, _ in rows) == sorted(expected), (rows,expected)
+          allowed = {'propext', 'Classical.choice', 'Quot.sound'}
+          for name, ax in rows:
+              assert set(filter(None, (x.strip() for x in ax.split(',')))) <= allowed, (name,ax)
+          print('4 exact declarations; only standard transitive axioms; no admissions')
+          PY
