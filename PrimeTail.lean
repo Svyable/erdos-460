@@ -1,3 +1,4 @@
+-- SPDX-License-Identifier: MIT
 import Supply
 import Mathlib.Tactic.NormNum
 import Mathlib.Data.Nat.Factorial.Basic
