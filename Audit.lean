@@ -53,3 +53,9 @@ import ElementaryCharge
 #print axioms Erdos460.ElementaryCharge.near_row_le_offset_budget
 #print axioms Erdos460.ElementaryCharge.near_prefix_le_translate_budget
 #print axioms Erdos460.ElementaryCharge.proper_prefix_le_charging_budgets
+
+#print axioms Erdos460.primeReplay_rigid
+#print axioms Erdos460.greedy_primeReplay
+#print axioms Erdos460.primeReplay_certifies_prefix
+#print axioms Erdos460.primeReplay_sparse_shift
+#print axioms Erdos460.greedy_sparse_prefix_period
