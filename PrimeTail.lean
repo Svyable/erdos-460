@@ -25,13 +25,13 @@ theorem scale (S : Finset ℕ) {p : ℕ} (hp : 0 < p) :
     total (S.image (p * ·)) = wt p * total S := by
   unfold total
   rw [sum_image (fun _ _ _ _ h => Nat.eq_of_mul_eq_mul_left hp h), mul_sum]
-  simp [wt, mul_inv]
+  simp [wt, mul_comm]
 
 theorem cover {S T U : Finset ℕ} (h : S ⊆ T ∪ U) :
     total S ≤ total T + total U := by
   refine (mono h).trans ?_
   have he : total (T ∪ U) + total (T ∩ U) = total T + total U :=
-    sum_union_inter _ _ _
+    sum_union_inter
   have z : 0 ≤ total (T ∩ U) := sum_nonneg fun i _ => nn i
   linarith
 
@@ -40,7 +40,7 @@ theorem union_total (P : Finset ℕ) (f : ℕ → Finset ℕ) :
   induction P using Finset.induction_on with
   | empty => simp [total]
   | @insert p P hp ih =>
-    rw [insert_biUnion, sum_insert hp]
+    rw [biUnion_insert, sum_insert hp]
     exact (cover (Subset.refl _)).trans (add_le_add le_rfl ih)
 
 def smooth (k n : ℕ) := (Ioc 0 n).filter fun d => ∀ p ∈ d.primeFactors, p ≤ k
@@ -84,11 +84,11 @@ theorem smooth_bound (k n : ℕ) : total (smooth k n) ≤ 2^k := by
         intro d hd
         obtain ⟨a,b'⟩ := mem_filter.mp hd
         exact mem_filter.mpr ⟨a,fun p hp => False.elim
-          (((Nat.mem_primeFactors.mp hp).1.two_le).not_gt (b' p hp))⟩
+          (((Nat.mem_primeFactors.mp hp).1.two_le).not_gt (by have := b' p hp; omega))⟩
       exact (mono sub).trans (ih.trans (by norm_num))
     have half : wt (k+1) ≤ 1/2 := by
-      rw [wt, inv_eq_one_div]
-      exact one_div_le_one_div_of_le (by norm_num) (by exact_mod_cast (show 2 ≤ k+1 by omega))
+      rw [wt, one_div]
+      exact inv_anti₀ (by norm_num) (by exact_mod_cast (show 2 ≤ k+1 by omega))
     have zero : 0 ≤ total S := sum_nonneg fun i _ => nn i
     rw [pow_succ]
     change total S ≤ _
@@ -98,7 +98,9 @@ def primes (k n : ℕ) := (Ioc k n).filter Nat.Prime
 
 theorem harm (k : ℕ) : (k : ℚ) / 2 ≤ total (Ioc 0 (2^k)) := by
   induction k with
-  | zero => simp [total,wt]
+  | zero =>
+    rw [Nat.cast_zero,zero_div]
+    exact sum_nonneg fun i _ => nn i
   | succ k ih =>
     have hp : 0 < 2^k := Nat.two_pow_pos _
     have ha : 2^k ≤ 2^(k+1) := by rw [pow_succ]; omega
@@ -108,6 +110,8 @@ theorem harm (k : ℕ) : (k : ℚ) / 2 ≤ total (Ioc 0 (2^k)) := by
           rw [sum_const, Nat.card_Ioc, nsmul_eq_mul, show 2^(k+1)-2^k = 2^k by rw [pow_succ];omega]
           simp only [wt, Nat.cast_pow, Nat.cast_ofNat, pow_succ]
           field_simp
+          push_cast
+          ring
         _ ≤ _ := sum_le_sum fun d hd => by
           obtain ⟨lo,hi⟩ := mem_Ioc.mp hd
           exact inv_anti₀ (by exact_mod_cast hp.trans lo) (by exact_mod_cast hi)
@@ -151,7 +155,7 @@ theorem block (k : ℕ) : ∃ n ≥ k, (1:ℚ)/2 < total (primes k n) := by
     Ioc_subset_Ioc_right (Nat.le_add_right _ _)))
   dsimp [j] at lower
   push_cast at lower
-  refine ⟨n,by unfold n; omega,?_⟩
+  refine ⟨n,Nat.le_add_left _ _,?_⟩
   by_contra! small
   have h := mul_le_mul_of_nonneg_right small (show 0 ≤ total (Ioc 0 n) from sum_nonneg fun i _ => nn i)
   linarith [smooth_bound k n,split_sum k n]

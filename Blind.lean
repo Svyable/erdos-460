@@ -72,12 +72,12 @@ theorem early {D n q : ℕ} (hq : q.Prime)
   have b := cover split
   rw [scale S hq.pos, show total {1} = 1 by simp [total,wt]] at b
   have half : wt q ≤ 1/2 := by
-    rw [wt, inv_eq_one_div]
-    exact one_div_le_one_div_of_le (by norm_num) (by exact_mod_cast hq.two_le)
+    rw [wt, one_div]
+    exact inv_anti₀ (by norm_num) (by exact_mod_cast hq.two_le)
   have zero : 0 ≤ total S := sum_nonneg fun i _ => nn i
   linarith [mul_le_mul_of_nonneg_right half zero,mono sub]
 
-theorem high {n M Y : ℕ} (lt : Y < n)
+theorem high {n M Y : ℕ} (positive : 0 < M) (lt : Y < n)
     (h : ∀ p : ℕ, p.Prime → p ≤ Y → p ∣ n+M) :
     total (primes M Y) ≤ total (rough n Y) := by
   let S := primes M Y
@@ -92,7 +92,7 @@ theorem high {n M Y : ℕ} (lt : Y < n)
     have dp : s ∣ p := by
       have g := Nat.dvd_sub (h s ps ((Nat.le_of_dvd (by omega) sr).trans (by omega))) (sr.trans dv)
       rwa [show n+M-(n-(p-M)) = p by omega] at g
-    have := (Nat.prime_dvd_prime_iff_eq ps pr).mp dp
+    have same := (Nat.prime_dvd_prime_iff_eq ps pr).mp dp
     have := Nat.le_of_dvd (by omega) sr
     omega
   refine (mono sub).trans ?_
@@ -189,9 +189,24 @@ theorem blind (Z B N : ℕ) :
     exact dvd_mul_of_dvd_right (Nat.dvd_factorial hp.pos le) _
   have anchor : ∀ p : ℕ, p.Prime → p ≤ D → p ≠ q → p ∣ n := by
     intro p hp le ne
-    exact (Nat.dvd_add_iff_left (base p hp le ne)).mp (per p hp (le.trans dy))
+    have r := Nat.dvd_sub (per p hp (le.trans dy)) (base p hp le ne)
+    rwa [Nat.add_sub_cancel] at r
+  have positive : 0 < M := by
+    by_contra! h
+    have em : M = 0 := by omega
+    rw [em, zero_add, Nat.mod_eq_of_lt ht] at hM
+    have empty : P = ∅ := by
+      apply eq_empty_iff_forall_notMem.mpr
+      intro p hp
+      obtain ⟨pr,lb,_,eq⟩ := rows p hp
+      have dv := Nat.dvd_of_mod_eq_zero (eq.trans hM)
+      have same := (Nat.prime_dvd_prime_iff_eq hq pr).mp dv
+      have := hq.pos
+      omega
+    rw [empty,total,sum_empty] at hP
+    exact (Nat.cast_nonneg _).not_gt hP
   have hi : ((B+2 : ℕ) : ℚ) < total (rough n Y) := by
-    refine lt_of_lt_of_le ?_ (high (M := M) yn per)
+    refine lt_of_lt_of_le ?_ (high positive yn per)
     have h : primes (M+D+N) Y ⊆ primes M Y := by
       intro p hp
       simp only [primes,mem_filter,mem_Ioc] at hp ⊢
