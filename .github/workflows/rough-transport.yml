@@ -1,0 +1,37 @@
+name: Rough endpoint transport
+on:
+  push:
+    paths:
+      - 'research/rough-transport/**'
+      - '.github/workflows/rough-transport.yml'
+      - 'Finite.lean'
+      - 'ProblemSpec.lean'
+      - 'lean-toolchain'
+      - 'lakefile.toml'
+      - 'lake-manifest.json'
+  pull_request:
+    paths:
+      - 'research/rough-transport/**'
+      - '.github/workflows/rough-transport.yml'
+      - 'Finite.lean'
+      - 'ProblemSpec.lean'
+      - 'lean-toolchain'
+      - 'lakefile.toml'
+      - 'lake-manifest.json'
+permissions:
+  contents: read
+jobs:
+  verify:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - uses: leanprover/lean-action@v1
+        with:
+          build: false
+          test: false
+      - name: Verify endpoint transport and axiom closure
+        run: |
+          set -euo pipefail
+          lake build ProblemSpec
+          lake env lean -DwarningAsError=true research/rough-transport/RoughTransport.lean | tee audit.log
+          python3 research/rough-transport/audit.py audit.log
