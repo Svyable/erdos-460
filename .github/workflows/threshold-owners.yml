@@ -1,0 +1,35 @@
+name: Same endpoint threshold owners
+on:
+  pull_request:
+    paths:
+      - 'research/threshold-owners/**'
+      - 'research/AcquisitionFixedPoint.lean'
+      - 'research/forced-residue-descent/ForcedDescent.lean'
+      - '.github/workflows/threshold-owners.yml'
+  workflow_dispatch:
+permissions:
+  contents: read
+jobs:
+  verify:
+    runs-on: ubuntu-latest
+    timeout-minutes: 25
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          ref: ${{ github.event.pull_request.head.sha || github.sha }}
+          persist-credentials: false
+      - name: Check revision and install Lean
+        run: |
+          set -euo pipefail
+          test "$(git rev-parse HEAD)" = "${{ github.event.pull_request.head.sha || github.sha }}"
+          curl -fsSL https://raw.githubusercontent.com/leanprover/elan/master/elan-init.sh | sh -s -- -y --default-toolchain none
+          echo "$HOME/.elan/bin" >> "$GITHUB_PATH"
+      - name: Compile, replay, audit and test
+        working-directory: research/threshold-owners
+        run: |
+          set -euo pipefail
+          cp ../AcquisitionFixedPoint.lean ../forced-residue-descent/ForcedDescent.lean .
+          lake update
+          test "$(git -C .lake/packages/mathlib rev-parse HEAD)" = fc4f59e577feb1a4956671bc04ac18aaaf8cd842
+          lake exe cache get Mathlib.Algebra.Order.BigOperators.Group.Finset Mathlib.Data.Finset.Lattice.Fold Mathlib.Data.Finset.Card Mathlib.Algebra.Order.Field.Rat Mathlib.Algebra.BigOperators.Ring.Finset
+          lake env bash -c 'export LEAN_PATH=".:$LEAN_PATH"; bash run.sh'
