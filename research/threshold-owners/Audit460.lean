@@ -1,3 +1,4 @@
+import Wheel
 import Supply
 import Controls
 open Erdos460.Threshold
@@ -23,3 +24,8 @@ open Erdos460.Threshold
 #print axioms Erdos460.Threshold.rough_supply
 #print axioms Erdos460.Threshold.reversed_switch
 #print axioms Erdos460.Threshold.cross_factor
+#print axioms Erdos460.Threshold.Row
+#print axioms Erdos460.Threshold.two_slots
+#print axioms Erdos460.Threshold.row_price
+#print axioms Erdos460.Threshold.rough_wheel
+#print axioms Erdos460.Threshold.sharp

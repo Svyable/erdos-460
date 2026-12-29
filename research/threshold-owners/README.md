@@ -44,3 +44,17 @@ If wᵢ(d)d ≤ D with D positive and total target weight covers the joint bill 
 See [the workflow](../../.github/workflows/threshold-owners.yml). It stages the existing AcquisitionFixedPoint and ForcedDescent sources unchanged, uses Lean 4.36.0 and Mathlib fc4f59e5, compiles warning-fatal, replays each module with leanchecker, audits public names and runs the GCD scan. This is a research certificate, outside the Comparator challenge modules.
 
 [Monotone.exists_gap](https://github.com/constantterm/gln/blob/9924a353b78b2920c20fdf585ae0e302d6206451/ForMathlib/Combinatorics/CardBound.lean) motivated the ordered-cut argument. The proof here is independent. Compare [first-hit triangularity](../first-hit/FirstHitTriangle.lean) and [weighted Hall](../weighted-hall/ActualOwnerHall.lean). The extra ingredient is one clock for two acceptance predicates, with cross-factor rejection of possible owners from later open targets.
+
+## An independent price bound for the rough-only case
+
+Ablation on the 745 rough-only systems found no improvement from the later-target exclusion. This is structural. A later target tested against the whole prefix already avoids every earlier translate. For (iii) we therefore use a different relaxation that needs no full prefix.
+
+[Wheel.lean](Wheel.lean) takes a finite union T of arbitrary offset bands at the same n. Require all n−d to be coprime to 6 and free of prime factors p with 7p ≤ d. Any nonrough target must have a prime label with p ≤ d < 7p. For any fixed p let R be the set of its such hits. Its cofactors (n−d)/p are 1 or 5 mod 6. Two identical residues would force a gap of at least 6p. Thus there are at most two hits, separated by at least 2p. They cost at most
+
+$$
+\sum_{d\in R}\frac1d\le \frac1p+\frac1{3p}=\frac4{3p}.
+$$
+
+The Lean statement permits arbitrary nonnegative integer weights with d w(d) ≤ D. The theorem rough_wheel sums the resulting floors over a covering set of labels. The price is paid once across the union. At n=40, p=5, offsets 5 and 15 attain equality. Including the endpoint 35 would add a third hit and violate the price. The pointwise row bound is sharp. Simultaneous sharpness over many labels does not follow. An independent rational scan through n=500 also checks composite row labels.
+
+The unresolved inequality is to beat the sum of these charges across a growing range of scales at every large n. Neither a positive net supply nor the needed growth is assumed as a conclusion of the wheel argument.

@@ -60,3 +60,30 @@ if __name__=='__main__':
  result=sum((test(n) for n in range(2,151)),Counter())
  print(dict(result))
  assert result['improved']>0
+
+def wheel_scan():
+    from fractions import Fraction
+    from collections import defaultdict
+    rows = tight = doubles = 0
+    for n in range(2,501):
+        slots = defaultdict(list)
+        for d in range(1,n):
+            if gcd(n-d,6)!=1:
+                continue
+            for p in range(5,min(n-d,d)+1):
+                if (n-d)%p or d>=7*p:
+                    continue
+                slots[p].append(d)
+        for p,ds in slots.items():
+            rows += 1
+            assert len(ds)<=2
+            doubles += len(ds)==2
+            value = sum(Fraction(1,d) for d in ds)
+            limit = Fraction(4,3*p)
+            assert value<=limit
+            tight += value==limit
+    assert tight and doubles
+    print('wheel rows, double hits, equality', rows, doubles, tight)
+
+if __name__=='__main__':
+    wheel_scan()
