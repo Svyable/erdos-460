@@ -1,0 +1,8 @@
+Buchstab check (random family, log n = 22.43): band k, u = log n / log(1.5A), omega(u)/e^-gamma
+13 2.38 0.990
+14 2.22 0.961
+15 2.08 0.921
+16 1.95 0.913
+17 1.84 0.968
+18 1.74 1.023
+19 1.65 1.078
