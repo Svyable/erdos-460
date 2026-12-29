@@ -4,13 +4,23 @@ from pathlib import Path
 
 root = Path(__file__).resolve().parents[2]
 targets = [
+    ("research/resonance/OverlapCounterexample.lean", "Erdos460.OverlapCounterexample", [
+        "overlap_counts", "actual_composite_positive_prefix"]),
     ("research/signed-sieve/Prefix.lean", "Erdos460.SignedSieve", [
         "positive_multiples", "abel_identity", "kernel_prefix_exact", "defect_nonneg",
         "normalized_prefix_exact", "normalized_weighted_row_nonpos"]),
     ("research/resonance/Resonance.lean", "Erdos460.Resonance", [
         "kernel_productTerms", "valid_productTerms", "mass_productTerms",
         "product_prefix_exact", "product_weighted_prefix_le",
-        "overlap_mod_two_falsifier", "coprime_fixture"])
+        "overlap_mod_two_falsifier", "coprime_fixture"]),
+    ("research/resonance/AllFactors.lean", "Erdos460.WheelDefect", [
+        "kernel_flatten", "valid_flatten", "weighted_prefix_exact", "weighted_defect_nonneg",
+        "all_factor_weighted_exact", "all_factor_weighted_le", "mass_product_coprime",
+        "wheel_kernel", "wheel_mass", "wheel_mixture_mass",
+        "wheel_weighted_exact", "wheel_weighted_le", "repeated_two_falsifier"]),
+    ("research/resonance/NestedCount.lean", "Erdos460.NestedCount", [
+        "hit_sum", "local_single_exact", "local_joint_both", "residue_shift_iff",
+        "local_nested_law", "nested_count_transport", "separated_filter", "nested_count_row_le"])
 ]
 allowed = {"propext", "Classical.choice", "Quot.sound"}
 actual_head = subprocess.check_output(["git", "rev-parse", "HEAD"], cwd=root, text=True).strip()
