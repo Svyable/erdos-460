@@ -13,7 +13,7 @@ private theorem first {n : ℕ} {S : ℕ → Prop} (hs : Greedy n S)
   rw [Nat.sub_zero]
   exact hcop
 
-/-- A reverse switch is unsound. At 43, label 5 takes out rough target 8
+/-- Reversing the switch while insisting on the same witness fails. At 43, label 5 takes out rough target 8
 and later takes out greedy target 38, despite both passing their old prefixes. -/
 theorem reversed_switch {S : ℕ → Prop} (h : Greedy 43 S) :
     43 % 5 = 3 ∧ 5 ∣ 43-8 ∧ Nat.Coprime (43-8) 43 ∧ ¬ Forced 43 8 ∧

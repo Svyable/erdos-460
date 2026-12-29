@@ -2,7 +2,16 @@
 
 Erdős 460(i) and (iii). Finite reduction for the strict anchored process on main b8239c46c9c78dba60356739499300e62af9ea51. The initial zero is selected and never contributes reciprocal mass. The analytic supply needed for divergence is open.
 
-## What the certificate sees
+## Arbitrary mixtures with the actual owner clock
+
+[Mixed.lean](Mixed.lean) removes the ordering restriction on the queries and needs only a frozen **selected** prefix at each left cut. Choose greedy selection or self-roughness independently at each target. For every lost target d there is a prime p dividing n−d whose actual acquisition time τ(p) lies in the same band. In particular the number of compromised bands is bounded by the number of distinct actual acquisition times of the tested primes. The theorem supplies Charges directly to joint_loss, clean_band, no_simultaneous_drought and mass_bound.
+
+1. If d was rejected, choose a genuine earlier selected blocker, even for a rough query. Its owner lies after the left cut because d passed the frozen test.
+2. If d was selected, a loss must be a roughness failure. Take a small prime divisor p of n−d. Its owner is **d itself**. Its first residue n mod p is earlier, positive, and cannot be forced, since a forced offset is selected. Every later frozen target must be coprime to n−d.
+
+The distinction between an earlier blocker and a current payment is essential. In the second case charging the owner time does not assert that a mark blocks itself. Risk allows exactly these two types of possible charges as an upper bound. The prime witness may depend on selection. At 43, use prime 7 owned at 1 to explain the early loss at 8 and prime 5 owned at 18 for the loss at 38. A preassigned label 5 for both would fail. The independent mixed test enumerates all assignments of the two predicates on small frozen bands.
+
+## An alternative certificate with a single switch
 
 Fix a single endpoint n and nondecreasing natural cuts u. Take any finite set I of band indices, allowing gaps and repeated cuts. Targets Tᵢ are subsets of (uᵢ,uᵢ₊₁] strictly below n. At a chosen switch c, count actual greedy selections through c, then demand self-roughness. A self-rough offset d has no prime divisor of n−d at most d. By ForcedDescent.forced_iff_all_earlier it passes every earlier comparison, so it is also greedily selected. The switch can be inside a band.
 
@@ -35,7 +44,7 @@ If wᵢ(d)d ≤ D with D positive and total target weight covers the joint bill 
 
 ## Regressions
 
-* At n=43, prime 5 has first residue 3 and defeats roughness at 8. Its actual owner 18 blocks 38. Both targets pass their respective old prefixes for cuts 0,8,38 in the reverse order of conventions. One clock need not work in that order.
+* At n=43, prime 5 has first residue 3 and defeats roughness at 8. Its actual owner 18 blocks 38. Both targets pass their respective old prefixes for cuts 0,8,38 in the reverse order of conventions. This rules out insisting on that same predetermined label in both bands. It does not rule out choosing better witnesses as above.
 * At n=73, target 8 and potential owner 3 share factor 5. Later target 24 passes the selected prefix through 8. Its translate 49 shares 7 with 70 at 3, excluding 3. Target 8 is selected but fails self-roughness.
 * The independent Python scan exhausts n from 2 through 150 for three switches and five widths with integer weights floor(10000/d). It compares the joint bill to the sum of unpruned local prices. The tests include equal bills and strict improvements. This is a finite comparison, not asymptotic evidence.
 

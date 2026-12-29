@@ -1,3 +1,4 @@
+import Mixed
 import Wheel
 import Supply
 import Controls
@@ -29,3 +30,7 @@ open Erdos460.Threshold
 #print axioms Erdos460.Threshold.row_price
 #print axioms Erdos460.Threshold.rough_wheel
 #print axioms Erdos460.Threshold.sharp
+#print axioms Erdos460.Threshold.Goal
+#print axioms Erdos460.Threshold.Risk
+#print axioms Erdos460.Threshold.forced_selected
+#print axioms Erdos460.Threshold.mixed_charges
