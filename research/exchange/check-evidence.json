@@ -1,0 +1,17 @@
+{
+  "status": "PASS",
+  "maximum_n": 18,
+  "admissible_sets": 4746,
+  "rough_insertions": 10569,
+  "genuine_conflicts": 3240,
+  "two_blocker_numerators": 808,
+  "two_factor_insertions": 10569,
+  "simultaneous_replacements": 4746,
+  "maximal_sets": 17,
+  "anchored_compatibility": 245,
+  "perturbation_pairs": 1,
+  "hypothesis_nulls": 2,
+  "shared_blocker_fixtures": 1,
+  "rough_negative_gain_fixtures": 1,
+  "scope": "Independent finite regression checks; not a proof or a novelty claim."
+}

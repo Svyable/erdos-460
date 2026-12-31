@@ -1,0 +1,104 @@
+{
+  "date": "2026-12-12",
+  "source_base_commit": "2135b685d348a47f104cb2a21ce682fdb3fe8851",
+  "compiler": "Lean 4.36.0, x86_64-unknown-linux-gnu, commit 611c117bfaf7b7ae1cfcf246ce6fba31e8f509e9",
+  "all_gates_passed": false,
+  "configured_audit_targets": 34,
+  "locally_verified_declarations": 6,
+  "modules": [
+    {
+      "path": "research/signed-sieve/Prefix.lean",
+      "source_sha256": "5603af2c2b18a768c412d794d6af7e7e418a9308d4a5126a93cb06b4d0e5effa",
+      "status": "compiled",
+      "exit_code": 0,
+      "warning_as_error": true,
+      "names": [
+        "positive_multiples",
+        "abel_identity",
+        "kernel_prefix_exact",
+        "defect_nonneg",
+        "normalized_prefix_exact",
+        "normalized_weighted_row_nonpos"
+      ],
+      "transitive_axioms": [
+        "propext",
+        "Classical.choice",
+        "Quot.sound"
+      ]
+    },
+    {
+      "path": "research/signed-sieve/Variance.lean",
+      "source_sha256": "0c853acf49c047218177966b132a1aeb7795f49481fdecbcccc135d3b50b47d2",
+      "status": "pending_final_compile_after_mechanical_fixes",
+      "axiom_audit": null
+    },
+    {
+      "path": "research/signed-sieve/IntegerWitness.lean",
+      "source_sha256": "257b7a505692f1a7362fad488eff8eded367c080d9867ca9b2decd6978c25c59",
+      "status": "pending_compile",
+      "axiom_audit": null
+    },
+    {
+      "path": "research/exchange/Blocker.lean",
+      "source_sha256": "1cd512521b7e584dcf92f0d48c298e81f1c22e4ecddd9ebeb7b1c2b4e6e64723",
+      "status": "pending_compile",
+      "axiom_audit": null
+    }
+  ],
+  "infrastructure": "Repeated executor disconnects. Subsequently even a minimal import/Init probe exceeded its timeout without a Lean diagnostic. Pending modules are not certified by this record.",
+  "tests": [
+    {
+      "path": "research/signed-sieve/check.py",
+      "source_sha256": "fd299809391aebdd018e3d29ec537edd606615bf196831f8bbdf7fbc489e1ba3",
+      "executions": [
+        {
+          "command": "python3 research/signed-sieve/check.py",
+          "exit_code": 0
+        },
+        {
+          "command": "python3 -O research/signed-sieve/check.py",
+          "exit_code": 0
+        }
+      ],
+      "counts": {
+        "prefix_defects": 1184,
+        "nested_CRT_distributions": 1000,
+        "rough_harmonic_tails": 78,
+        "coprime_step_witness_distributions": 450,
+        "hypothesis_falsifiers": 5,
+        "integer_and_coefficient_fixtures": 5
+      }
+    },
+    {
+      "path": "research/exchange/check.mjs",
+      "source_sha256": "50e7d1930fb8270855d5a40e263faf802548e9bfbc50e26ae1abbd0c030f1e0e",
+      "command": "node research/exchange/check.mjs",
+      "exit_code": 0,
+      "counts": {
+        "status": "PASS",
+        "maximum_n": 18,
+        "admissible_sets": 4746,
+        "rough_insertions": 10569,
+        "genuine_conflicts": 3240,
+        "two_blocker_numerators": 808,
+        "two_factor_insertions": 10569,
+        "simultaneous_replacements": 4746,
+        "maximal_sets": 17,
+        "anchored_compatibility": 245,
+        "perturbation_pairs": 1,
+        "hypothesis_nulls": 2,
+        "shared_blocker_fixtures": 1,
+        "rough_negative_gain_fixtures": 1,
+        "scope": "Independent finite regression checks; not a proof or a novelty claim."
+      }
+    }
+  ],
+  "ci_observation": {
+    "head": "2135b685d348a47f104cb2a21ce682fdb3fe8851",
+    "run_id": 48986283098,
+    "job_id": 150670396338,
+    "status": "queued",
+    "conclusion": null
+  },
+  "scope": "No #460 resolution, completed CRT transport, mathematical novelty clearance, or Palomar submission is claimed."
+}
