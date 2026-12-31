@@ -1,0 +1,44 @@
+name: Empirical moment transfer audit
+on:
+  push:
+    paths:
+      - 'research/empirical-transfer/**'
+      - '.github/workflows/empirical-transfer.yml'
+  pull_request:
+    paths:
+      - 'research/empirical-transfer/**'
+      - '.github/workflows/empirical-transfer.yml'
+permissions:
+  contents: read
+jobs:
+  replay:
+    runs-on: ubuntu-latest
+    timeout-minutes: 15
+    steps:
+      - uses: actions/checkout@11bd71901bbe5b1630ceea73d27597364c9af683
+      - name: Install pinned Lean
+        run: |
+          curl -fsSL https://elan.lean-lang.org/elan-init.sh | sh -s -- -y --no-modify-path --default-toolchain leanprover/lean4:v4.36.0
+          echo "$HOME/.elan/bin" >> "$GITHUB_PATH"
+      - name: Compile all three finite modules and audit transitive axioms
+        working-directory: research/empirical-transfer
+        env:
+          LEAN_PATH: .
+        run: |
+          set -euo pipefail
+          git rev-parse HEAD
+          lean --version
+          lean -DwarningAsError=true -o SignedKernelRat.olean SignedKernelRat.lean | tee kernel-axioms.log
+          python3 audit_core.py SignedKernelRat.lean kernel-axioms.log
+          lean -DwarningAsError=true -o EmpiricalMomentTransfer.olean EmpiricalMomentTransfer.lean | tee transfer-axioms.log
+          python3 check.py transfer-axioms.log
+          python3 -O check.py transfer-axioms.log
+          lean -DwarningAsError=true KernelRowTransfer.lean | tee adapter-axioms.log
+          python3 audit_kernel_rows.py adapter-axioms.log
+          python3 -O audit_kernel_rows.py adapter-axioms.log
+          sha256sum *.lean
+      - uses: actions/upload-artifact@v4
+        if: always()
+        with:
+          name: finite-covariance-evidence
+          path: research/empirical-transfer/*-axioms.log
