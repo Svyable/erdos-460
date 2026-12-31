@@ -1,0 +1,68 @@
+name: First-hit wheel bridge audit
+on:
+  pull_request:
+    paths:
+      - 'research/first-hit-wheel/**'
+      - 'research/CausalPeeling.lean'
+      - 'research/AcquisitionFixedPoint.lean'
+      - 'research/shift-tail/**'
+      - '.github/workflows/first-hit-wheel.yml'
+  push:
+    branches: ['research/460-first-hit-wheel-bridge']
+    paths:
+      - 'research/first-hit-wheel/**'
+      - 'research/CausalPeeling.lean'
+      - 'research/AcquisitionFixedPoint.lean'
+      - 'research/shift-tail/**'
+      - '.github/workflows/first-hit-wheel.yml'
+  workflow_dispatch:
+permissions:
+  contents: read
+concurrency:
+  group: first-hit-wheel-${{ github.head_ref || github.ref_name }}
+  cancel-in-progress: true
+jobs:
+  core:
+    runs-on: ubuntu-latest
+    timeout-minutes: 30
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          ref: ${{ github.event.pull_request.head.sha || github.sha }}
+      - uses: leanprover/lean-action@v1
+        with:
+          auto-config: false
+          build: false
+          test: false
+          lint: false
+          use-mathlib-cache: false
+          use-github-cache: false
+          lake-package-directory: research/first-hit-wheel
+      - name: Verify exact core and independent kernel replay
+        run: bash research/first-hit-wheel/check.sh core
+      - uses: actions/upload-artifact@v4
+        if: always()
+        with:
+          name: first-hit-core
+          path: research/first-hit-wheel/evidence/core
+  weight:
+    runs-on: ubuntu-latest
+    timeout-minutes: 60
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          ref: ${{ github.event.pull_request.head.sha || github.sha }}
+      - uses: leanprover/lean-action@v1
+        with:
+          build: false
+          test: false
+          lint: false
+          use-mathlib-cache: true
+          lake-package-directory: research/first-hit-wheel
+      - name: Verify rational mass and square-root cutoff
+        run: bash research/first-hit-wheel/check.sh weight
+      - uses: actions/upload-artifact@v4
+        if: always()
+        with:
+          name: first-hit-weight
+          path: research/first-hit-wheel/evidence/weight
