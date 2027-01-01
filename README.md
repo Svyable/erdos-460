@@ -1,4 +1,21 @@
-# Erdős 460: proper-only nondivergence
+# Erdős Problem 460: a greedy coprime sequence
+
+Fix `n`. Start with `a₀ = 0` and `a₁ = 1`, then keep choosing the next integer `a` for which `n − a` is coprime to every earlier `n − aᵢ`. [Erdős Problem 460](https://www.erdosproblems.com/460) asks whether the sum of `1/aᵢ` over `0 < aᵢ < n` must grow without bound as `n` grows. It also asks the same about two parts of that sum.
+
+| Question | Status here |
+| --- | --- |
+| The full sum | Open |
+| Terms where `n − a` has a prime factor at most `a` | **Answered: no.** It does not tend to infinity. |
+| The remaining terms | Open |
+
+For the answered part, the sum is at most 42 on average. It is at most 84 for some `n` in every interval `(m, 2m]`, yet it also exceeds any given bound for arbitrarily large `n`. These hold for both published versions of the starting rule.
+
+- **Proof:** [`offset_family_proper_not_tendsto`](ElementaryConsequences.lean) and the average bound [`proper_mean_42`](ElementaryMean.lean), both elementary and in Lean.
+- **Verification:** CI passed for the [average bound](https://github.com/Svyable/erdos-460/actions/runs/52391265775) and its [consequences](https://github.com/Svyable/erdos-460/actions/runs/52391265736) on December 28, 2026.
+- **Public record:** [Palomar PALOMAR-2026-12-24-000019](https://palomar-registry.org/entry.html?id=PALOMAR-2026-12-24-000019&version=1).
+- **Credit:** a separate analytic route builds on [Eric Li's average-order theorem](https://arxiv.org/abs/2606.17955) and its Lean proof. See [NOTICE.md](NOTICE.md).
+
+To cite this work, use [CITATION.cff](CITATION.cff). Detailed status, provenance and exploratory lemmas follow.
 
 ## Publication status (2026-12-26)
 
