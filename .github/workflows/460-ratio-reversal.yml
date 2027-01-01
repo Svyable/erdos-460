@@ -1,0 +1,66 @@
+name: 460 normalized predecessor reversal
+on:
+  pull_request:
+    paths:
+      - 'research/RatioReversal.lean'
+      - 'research/ActualPacketDelay.lean'
+      - 'research/AcquisitionFixedPoint.lean'
+      - 'research/audit_ratio_reversal.py'
+      - '.github/workflows/460-ratio-reversal.yml'
+  workflow_dispatch:
+permissions:
+  contents: read
+jobs:
+  proof:
+    runs-on: ubuntu-latest
+    timeout-minutes: 30
+    env:
+      EXPECTED_SHA: ${{ github.event.pull_request.head.sha || github.sha }}
+    steps:
+      - uses: actions/checkout@11d5960a326750d5838078e36cf38b85af677262
+        with:
+          ref: ${{ env.EXPECTED_SHA }}
+          persist-credentials: false
+      - run: test "$(git rev-parse HEAD)" = "$EXPECTED_SHA"
+      - uses: actions/checkout@11d5960a326750d5838078e36cf38b85af677262
+        with:
+          repository: leanprover-community/mathlib4
+          ref: fc4f59e577feb1a4956671bc04ac18aaaf8cd842
+          path: mathlib
+          persist-credentials: false
+      - uses: leanprover/lean-action@50fcf42d2e460296f1a34b402e990d1b24f8b596
+        with:
+          lake-package-directory: mathlib
+          auto-config: 'false'
+          build: 'false'
+          test: 'false'
+          lint: 'false'
+          use-mathlib-cache: 'true'
+          use-github-cache: 'false'
+      - name: Proof and independent replay
+        run: |
+          set -euo pipefail
+          mkdir -p mathlib/research
+          cp research/{AcquisitionFixedPoint,ActualPacketDelay,RatioReversal}.lean mathlib/research/
+          cd mathlib
+          lake env bash -c '
+            set -euo pipefail
+            export LEAN_PATH="$LEAN_PATH:$PWD"
+            for m in AcquisitionFixedPoint ActualPacketDelay RatioReversal; do
+              lean -DwarningAsError=true -o "research/$m.olean" "research/$m.lean" | tee "$m.log"
+              leanchecker "research.$m"
+            done
+          '
+          python3 - <<'PY'
+          import re
+          allowed={"propext","Classical.choice","Quot.sound"}
+          names={"crt_large","prime_rough_sum","reversal_endpoint","reversal_at_endpoint","no_normalized_predecessor_contraction"}
+          rows=dict(re.findall(r"'Erdos460\.RatioReversal\.([^']+)' depends on axioms:\s*\[([^\]]*)\]",open("RatioReversal.log").read()))
+          if set(rows)!=names or any(not set(s.strip() for s in ax.split(","))<=allowed for ax in rows.values()):
+              raise SystemExit(f"Bad audit: {rows}")
+          print("Five named theorems: standard axioms only")
+          PY
+      - name: Independent exact controls
+        run: |
+          python3 research/audit_ratio_reversal.py
+          python3 -O research/audit_ratio_reversal.py
