@@ -4,6 +4,7 @@ Run under lake env after compiling the eight modules of the original PR.
 All compilations use private search paths. No tracked source is edited.
 """
 
+import argparse
 import os
 from pathlib import Path
 import re
@@ -33,12 +34,16 @@ BLOBS = {
 }
 
 
-def pinned():
+def pinned(when_pinned):
     for path, expected in BLOBS.items():
         got = subprocess.check_output(["git", "hash-object", str(path)], text=True).strip()
         if got != expected:
+            if when_pinned:
+                print(f"Skipping historical #363 experiment, {path.name} differs from {PIN}")
+                return False
             raise RuntimeError(f"{path.name} does not match {PIN}")
     print(f"Verified the eight Lean sources, toolchain and manifest at {PIN}", flush=True)
+    return True
 
 
 def without_theorem(source):
@@ -84,7 +89,11 @@ def test_case(work, mode, donor):
 
 
 if __name__ == "__main__":
-    pinned()
+    parser = argparse.ArgumentParser(description=__doc__)
+    parser.add_argument("--when-pinned", action="store_true",
+                        help="Skip on future revisions that change the original inputs")
+    if not pinned(parser.parse_args().when_pinned):
+        raise SystemExit(0)
     original = (HERE / f"{DONOR}.lean").read_text()
     with tempfile.TemporaryDirectory() as tmp:
         work = Path(tmp)

@@ -1,7 +1,7 @@
 name: Actual prime shell paths
 on:
   push:
-    branches: [research/460-actual-prime-shell-paths, research/460-common-endpoint-packets]
+    branches: [research/460-actual-prime-shell-paths]
   pull_request:
     paths:
       - 'research/actual-prime-shell-paths/**'
@@ -30,7 +30,7 @@ jobs:
           test "$(git rev-parse HEAD)" = "${{ github.event.pull_request.head.sha || github.sha }}"
           mkdir -p .lake/build/lib/lean
           : >audit.log
-          for mod in PrimeShellPath PrimeShellPacked AffineCarrierObstruction PathGapBudget ShortOwnerSpacing ExternalRoots ExternalWitness ExternalSharp; do
+          for mod in PrimeShellPath PrimeShellPacked AffineCarrierObstruction PathGapBudget ShortOwnerSpacing ExternalRoots ExternalWitness ExternalSharp PacketSieve PacketCapacity PacketCRT PacketLimit PacketBlocking; do
             case "$mod" in
               PathGapBudget|ShortOwnerSpacing) dir=research/same-endpoint-path-gap ;;
               *) dir=research/actual-prime-shell-paths ;;
@@ -47,7 +47,11 @@ jobs:
                     'packed_survivor_bound','external_spec','mem_survivors_iff','root_accounting','external_reflection','external_odd',
                     'external_gap_dvd','odd_staircase','external_gap_staircase','pooled_external_dvd',
                     'centered_dvd_iff','pred_eq_center_distance','shellCenter_profile','full_external_shell',
-                    'full_external_shell_impossible','two_external_roots','full_outside_iff','sharp_external_charge'):
+                    'full_external_shell_impossible','two_external_roots','full_outside_iff','sharp_external_charge',
+                    'packet_sieve','packet_density','packet_count_upper','packet_reserve',
+                    'coprime_packet_prod','packet_residues','packet_crt','prime_avoiding_residues',
+                    'packet_residue_iff','fixed_bottom_limit','realize_packet','simultaneous_prime_blocking',
+                    'packet_all_outside','simultaneous_dyadic_shells'):
               name='PrimeShellPath.'+n
               m=re.search(re.escape("'"+name+"'")+" depends on axioms: \\[([^\\]]*)\\]",s)
               if m: axs={x.strip() for x in m.group(1).split(',') if x.strip()}
@@ -55,24 +59,13 @@ jobs:
               else: raise RuntimeError(name)
               if not axs<={'propext','Classical.choice','Quot.sound'}: raise RuntimeError((name,axs))
           PY
-          # This experiment deliberately checks the exact sources from #363.
-          if [[ "${GITHUB_HEAD_REF:-$GITHUB_REF_NAME}" == "research/460-common-endpoint-packets" ]]; then
-            lake env python3 research/actual-prime-shell-paths/check_removal.py
-          fi
-          failed=0
-          for mod in PacketSieve PacketCRT PacketCapacity; do
-            dir=research/actual-prime-shell-paths
-            if grep -En '\b(sorry|admit|native_decide|sorryAx)\b|^[[:space:]]*(axiom|constant)[[:space:]]' "$dir/$mod.lean"; then exit 1; fi
-            if lake env lean -DwarningAsError=true --root="$dir" -o ".lake/build/lib/lean/$mod.olean" "$dir/$mod.lean" | tee -a audit.log; then
-              lake env leanchecker -v "$mod"
-            else
-              failed=1
-            fi
-          done
-          test "$failed" = 0
           python3 research/actual-prime-shell-paths/check.py
           python3 -O research/actual-prime-shell-paths/check.py
 
           python3 research/actual-prime-shell-paths/check_external.py
           python3 -O research/actual-prime-shell-paths/check_external.py
+          python3 research/actual-prime-shell-paths/check_packet.py
+          python3 -O research/actual-prime-shell-paths/check_packet.py
           node research/actual-prime-shell-paths/check_affine.mjs
+      - name: Replay the original dependency while the inputs match PR 363
+        run: lake env python3 research/actual-prime-shell-paths/check_removal.py --when-pinned

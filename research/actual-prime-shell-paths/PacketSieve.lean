@@ -1,4 +1,5 @@
 import PrimeShellPath
+import Mathlib.Order.Interval.Finset.Nat
 
 /-!
 # Finite sieve for a common endpoint
@@ -51,8 +52,8 @@ theorem packet_sieve (P T : Finset ℕ) (hP : ∀ p ∈ P, 0 < p) :
       have hq : ∀ q ∈ P, s q = r q := by
         intro q h
         have hne : q ≠ p := fun e => hp (e ▸ h)
-        exact if_neg hne
-      have hsp : s p = a := if_pos rfl
+        exact ite_eq_right hne
+      have hsp : s p = a := ite_eq_left rfl
       rw [hsp]
       exact ⟨fun h => ⟨⟨h.1, fun q hmem => by rw [← hq q hmem]; exact h.2.2 q hmem⟩, h.2.1⟩,
         fun h => ⟨h.1.1, h.2, fun q hmem => by rw [hq q hmem]; exact h.1.2 q hmem⟩⟩

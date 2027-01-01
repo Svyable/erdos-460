@@ -1,3 +1,86 @@
+# Simultaneous blocking at one endpoint
+
+Fix **any finite number k of consecutive dyadic shells**. At every
+sufficiently large integer scale A, there are arbitrarily large even n
+above 2^k A for which **every** prime t in [A, 2^k A) satisfies
+
+* t does not divide n, so the shell keeps t.
+* The least prime divisor of n − t is strictly below A.
+
+[PacketBlocking.lean](PacketBlocking.lean) proves this in
+`simultaneous_dyadic_shells`. The same n works for all k shells. Each
+shell is nonempty, all vertices are outside-blocked roots, and there are
+no internal targets, cross-shell blockers or rough survivors. The proof
+also works for any fixed integer expansion factor G in place of 2^k.
+
+The threshold A₀ depends on k. The result puts no useful upper bound on
+n relative to A. It rules out obtaining positive rough weight from any
+fixed number of these prime shells uniformly in n. It leaves open growing
+numbers of scales tied to n, contributions from other offsets, and
+Erdős 460(i) and (iii).
+
+## How one endpoint can do this
+
+1. [PacketCapacity.lean](PacketCapacity.lean) uses Chebyshev's bounds to
+   show that the number of targets is at most 2G π(A). After removing
+   any fixed finite sieve P, at least π(A)/2 unused odd primes remain
+   strictly below A for all sufficiently large A.
+2. [PacketSieve.lean](PacketSieve.lean) chooses P so that
+   ∏(1 − 1/p) ≤ 1/(4G) for G ≥ 1. The proof uses integer weights
+   ⌊N/m⌋ on dyadic intervals. Taking a largest remaining residue class
+   at each p leaves at most π(A)/2 exceptions.
+3. [PacketCRT.lean](PacketCRT.lean) assigns a fresh unused prime to each
+   exception. It combines all these congruences with n even and n ≡ 1
+   modulo every target. The actual least divisor may be smaller than
+   the assigned prime.
+
+## Why the bottom cannot stay fixed
+
+[PacketLimit.lean](PacketLimit.lean) proves two complementary statements.
+
+* `packet_residue_iff` reduces feasibility to a finite search. Put
+  M = ∏_{3 ≤ q < A, q prime} q. A single m below M must agree with
+  each target t modulo some q in this product. Any such m lifts to
+  arbitrarily large even endpoints retaining every target.
+* `fixed_bottom_limit` gives a finite length bound for each A ≥ 3,
+  uniform in n. For each m, choose a nonzero residue different from m
+  at every q. Dirichlet's theorem gives a prime t > A in the resulting
+  progression. Maximize over the finitely many m. A long enough interval
+  contains an offending prime for every n. Its least blocker is at least
+  A, which by itself does not imply that it is rough.
+
+[check_packet.py](check_packet.py) checks these finite examples with
+ordinary integer arithmetic. Counts refer to residue classes m modulo M,
+before imposing parity and retention by the Chinese remainder theorem.
+
+| A | M | One shell | Two shells | Three shells | Maximum depth |
+|---:|---:|---:|---:|---:|---:|
+| 8 | 105 | 24 | 0 | — | 1 |
+| 16 | 15,015 | 937 | 10 | 0 | 2 |
+
+For A = 16, the example in `PacketBlocking.lean` checks n = 2,606 by
+kernel reduction. In increasing order of the twelve prime targets in
+[16,64), their least blockers are 3, 13, 3, 3, 5, 7, 3, 11, 3, 3, 3, 5.
+
+At A = 2,048 the script constructs one 94,028-bit endpoint. All five
+shells retain every prime (255, 464, 872, 1,612 and 3,030), and the
+script recovers each least blocker by scanning primes in increasing
+order. These are regression tests. Lean proves the general results.
+
+## Checking the dependency in #363
+
+After building the original eight modules as in the
+[workflow](../../.github/workflows/actual-prime-shell-paths.yml), run
+`lake env python3 research/actual-prime-shell-paths/check_removal.py`.
+The script verifies the source, manifest and toolchain blobs against
+[the reviewed revision](https://github.com/Svyable/erdos-460/commit/f5f34e99f82371207f89d8b147ed28267e0f1610).
+It compares a baseline, deletion of `full_external_shell` and its audit,
+and restoration. The reduced donor must still pass kernel replay. The
+unchanged client must fail at the use in `full_outside_iff` and pass
+again after restoration. This tests the dependency of that proof.
+
+---
+
 # How many prime offsets can be blocked from below?
 
 For **every integer A ≥ 6** and every lower bound N, some even n ≥ N with
@@ -11,9 +94,8 @@ For 3 ≤ A ≤ 5 the two properties are incompatible at even n > 2A.
 `PrimeShellPath.full_outside_iff`. In particular, all the prime offsets in
 this full shell are roots and none is rough. The weighted share of rough
 roots can be zero even at arbitrarily large scales and arbitrarily late
-endpoints. The endpoint depends on A. This leaves open the behavior of
-many scales at the same n and makes no claim about nonprime offsets or
-the greedy ownership graph. It does not resolve Erdős 460(i) or (iii).
+endpoints. The construction below treats a single shell. The result above
+covers arbitrary finite packets with a moving bottom scale.
 
 ## Why the threshold is six
 

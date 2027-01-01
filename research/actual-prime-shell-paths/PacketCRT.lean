@@ -16,7 +16,7 @@ namespace PrimeShellPath
 
 open Finset
 
-private theorem coprime_packet_prod {p : ℕ} {S : Finset ℕ}
+theorem coprime_packet_prod {p : ℕ} {S : Finset ℕ}
     (h : ∀ q ∈ S, p.Coprime q) : p.Coprime (∏ q ∈ S, q) := by
   induction S using Finset.induction_on with
   | empty => simp
@@ -24,7 +24,7 @@ private theorem coprime_packet_prod {p : ℕ} {S : Finset ℕ}
     rw [prod_insert hq, Nat.coprime_mul_iff_right]
     exact ⟨h q (mem_insert_self _ _), ih fun i hi => h i (mem_insert_of_mem hi)⟩
 
-private theorem packet_residues (S : Finset ℕ) (c : ℕ → ℕ)
+theorem packet_residues (S : Finset ℕ) (c : ℕ → ℕ)
     (hS : ∀ p ∈ S, p.Prime) : ∃ k : ℕ, ∀ p ∈ S, k ≡ c p [MOD p] := by
   induction S using Finset.induction_on with
   | empty => exact ⟨0, by simp⟩
@@ -100,15 +100,21 @@ theorem packet_crt {A : ℕ} (N : ℕ) {T P Q U : Finset ℕ} {r : ℕ → ℕ}
         have hv : v (f u) = t := f.injective.extend_apply _ _ u
         refine ⟨f u, h3, hlt, ?_⟩
         rw [hres (f u) (by simp [S, hq])]
-        simp only [c, if_neg (show f u ≠ 2 by omega), if_neg hlt.not_ge, if_neg hnot, hv]
+        simp only [c, ite_eq_right (show f u ≠ 2 by omega), ite_eq_right hlt.not_ge, ite_eq_right hnot, hv]
       · obtain ⟨_, h3, hlt⟩ := hP _ hp
         refine ⟨p, h3, hlt, ?_⟩
         rw [hres p (by simp [S, hp])]
-        simpa only [c, if_neg (show p ≠ 2 by omega), if_neg hlt.not_ge, if_pos hp] using htp'
+        simpa only [c, ite_eq_right (show p ≠ 2 by omega), ite_eq_right hlt.not_ge, ite_eq_left hp] using htp'
     obtain ⟨p, h3, hlt, hmod⟩ := hb
     have hdvd : p ∣ n - t := (Nat.modEq_iff_dvd' (by omega : t ≤ n)).mp hmod
     exact (Nat.minFac_le_of_dvd (by omega : 2 ≤ p) hdvd).trans_lt hlt
 
+/-- The raw prime interval, before discarding divisors of the endpoint. -/
+def packetPrimes (A G : ℕ) : Finset ℕ :=
+  (range (G * A)).filter fun t => A ≤ t ∧ t.Prime
+
 end PrimeShellPath
 
 #print axioms PrimeShellPath.packet_crt
+#print axioms PrimeShellPath.coprime_packet_prod
+#print axioms PrimeShellPath.packet_residues
