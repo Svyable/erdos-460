@@ -39,8 +39,9 @@ theorem full_outside_iff {A : ℕ} (hA : 3 ≤ A) :
     refine ⟨n, hN, hn, he, hs, ?_, ?_⟩
     · unfold outside external
       rw [hr]
-      ext p
-      simp only [mem_filter, vertices, biUnion_singleton]
+      apply Finset.ext
+      intro p
+      simp only [Finset.mem_filter, vertices, Finset.singleton_biUnion]
       exact ⟨fun h => h.1.1, fun h =>
         ⟨⟨h, hb p h⟩, fun hm => (hp p h).2.not_ge (shell_mem hm).1⟩⟩
     · unfold survivors
