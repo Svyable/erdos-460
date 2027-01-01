@@ -1,0 +1,68 @@
+name: Uniform progressions for Erdos 460
+on:
+  push:
+    branches: ['research/460-uniform-progression-sparsity']
+  pull_request:
+    paths:
+      - 'research/uniform-progressions/**'
+      - '.github/workflows/uniform-progressions.yml'
+      - 'FC460Reference.lean'
+      - 'lean-toolchain'
+      - 'lake-manifest.json'
+permissions:
+  contents: read
+
+jobs:
+  progressions:
+    runs-on: ubuntu-24.04
+    timeout-minutes: 25
+    env:
+      PROOF_HEAD: ${{ github.event.pull_request.head.sha || github.sha }}
+    defaults:
+      run:
+        working-directory: research/uniform-progressions
+        shell: bash
+    steps:
+      - uses: actions/checkout@11bd71901bbe5b1630ceea73d27597364c9af683
+        with:
+          ref: ${{ env.PROOF_HEAD }}
+          persist-credentials: false
+      - name: Check commit, source, anchored definitions and pins
+        run: |
+          set -euo pipefail
+          test "$(git rev-parse HEAD)" = "$PROOF_HEAD"
+          git rev-parse HEAD
+          cmp lean-toolchain ../../lean-toolchain
+          echo '2277170ab725c41aacc4dd1fd3b34795b82bf0b2295ed77bb3ac04f137d0ba75  Uniform460.lean' | sha256sum -c -
+          python3 - <<'PY'
+          import json, re, tomllib
+          from pathlib import Path
+          def reference(file):
+              return Path(file).read_text().split('namespace FCReference.Erdos460\n', 1)[1].split('end FCReference.Erdos460', 1)[0]
+          if reference('Uniform460.lean') != reference('../../FC460Reference.lean'):
+              raise SystemExit('Mismatch with the anchored specification')
+          source = Path('Uniform460.lean').read_text()
+          if re.search(r'\b(sorry|admit|native_decide|sorryAx|unsafe|implemented_by|axiom)\b', source):
+              raise SystemExit('Disallowed proof mechanism')
+          packages = json.loads(Path('../../lake-manifest.json').read_text())['packages']
+          pin = next(p['rev'] for p in packages if p['name'] == 'mathlib')
+          if tomllib.loads(Path('lakefile.toml').read_text())['require'][0]['rev'] != pin:
+              raise SystemExit('Mathlib pin differs from the repository')
+          print('Specification matches. Mathlib revision', pin)
+          PY
+      - name: Install pinned Lean
+        run: |
+          set -euo pipefail
+          curl -fsSL --retry 3 https://raw.githubusercontent.com/leanprover/elan/master/elan-init.sh | sh -s -- -y --no-modify-path --default-toolchain none
+          "$HOME/.elan/bin/elan" toolchain install "$(cat lean-toolchain)"
+          echo "$HOME/.elan/bin" >> "$GITHUB_PATH"
+      - name: Fetch pinned dependencies and selected Mathlib cache
+        run: |
+          set -euo pipefail
+          MATHLIB_NO_CACHE_ON_UPDATE=1 lake update
+          lake exe cache get $(awk '/^public import Mathlib\./ {print $3}' Uniform460.lean)
+      - name: Compile, audit named axioms, replay the module and run exact finite checks
+        run: |
+          set -euo pipefail
+          lake env bash verify.sh --env-ready
+          python3 -O check.py
