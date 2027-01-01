@@ -1,0 +1,38 @@
+name: "Erdős 460 partial results — bounded exceptions and consecutive blocks"
+on:
+  push:
+    paths:
+      - 'research/finite-exceptions/**'
+      - '.github/workflows/finite-exceptions-460.yml'
+      - 'FC460Reference.lean'
+      - 'lean-toolchain'
+      - 'lake-manifest.json'
+  pull_request:
+    paths:
+      - 'research/finite-exceptions/**'
+      - '.github/workflows/finite-exceptions-460.yml'
+      - 'FC460Reference.lean'
+      - 'lean-toolchain'
+      - 'lake-manifest.json'
+  workflow_dispatch:
+permissions:
+  contents: read
+jobs:
+  replay:
+    runs-on: ubuntu-latest
+    timeout-minutes: 35
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1
+        with:
+          ref: ${{ github.event.pull_request.head.sha || github.sha }}
+          persist-credentials: false
+      - uses: leanprover/lean-action@38fbc41a8c28c4cbaec22d7f7de508ec2e7c0dd9
+        with:
+          build: false
+          test: false
+          lint: false
+      - name: Reference match, twelve builds, kernel replays and numerical controls
+        run: |
+          set -euo pipefail
+          test "$(git rev-parse HEAD)" = "${{ github.event.pull_request.head.sha || github.sha }}"
+          bash research/finite-exceptions/replay.sh "$PWD"
