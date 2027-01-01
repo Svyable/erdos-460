@@ -1,0 +1,17 @@
+cff-version: 1.2.0
+message: If you use this work, please cite it with the commit you used, and cite the mathematical sources named in the README.
+type: software
+title: "Erdős Problem 460: Lean proofs on a greedy coprime sequence"
+abstract: >-
+  Lean 4 proofs for Erdős Problem 460, including a negative answer to the subsidiary question restricted to terms with a small prime factor. The full question remains open.
+authors:
+  - family-names: Benson
+    given-names: Sven Hardy
+    alias: Svyable
+license: MIT
+repository-code: https://github.com/Svyable/erdos-460
+keywords:
+  - Lean 4
+  - number theory
+  - Erdős problems
+  - formal verification
