@@ -1,4 +1,9 @@
-import Mathlib
+import Mathlib.Data.Nat.Factorization.Basic
+import Mathlib.Data.Nat.ModEq
+import Mathlib.Basic.Real.Basic
+import Mathlib.Algebra.Order.BigOperators.Ring.Finset
+import Mathlib.Tactic.Linarith
+import Mathlib.Tactic.Ring
 
 namespace PrimeShellPath
 
