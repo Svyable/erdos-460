@@ -1,7 +1,7 @@
 name: Actual prime shell paths
 on:
   push:
-    branches: [research/460-actual-prime-shell-paths]
+    branches: [research/460-actual-prime-shell-paths, research/460-common-endpoint-packets]
   pull_request:
     paths:
       - 'research/actual-prime-shell-paths/**'
@@ -55,6 +55,21 @@ jobs:
               else: raise RuntimeError(name)
               if not axs<={'propext','Classical.choice','Quot.sound'}: raise RuntimeError((name,axs))
           PY
+          # This experiment deliberately checks the exact sources from #363.
+          if [[ "${GITHUB_HEAD_REF:-$GITHUB_REF_NAME}" == "research/460-common-endpoint-packets" ]]; then
+            lake env python3 research/actual-prime-shell-paths/check_removal.py
+          fi
+          failed=0
+          for mod in PacketSieve PacketCRT PacketCapacity; do
+            dir=research/actual-prime-shell-paths
+            if grep -En '\b(sorry|admit|native_decide|sorryAx)\b|^[[:space:]]*(axiom|constant)[[:space:]]' "$dir/$mod.lean"; then exit 1; fi
+            if lake env lean -DwarningAsError=true --root="$dir" -o ".lake/build/lib/lean/$mod.olean" "$dir/$mod.lean" | tee -a audit.log; then
+              lake env leanchecker -v "$mod"
+            else
+              failed=1
+            fi
+          done
+          test "$failed" = 0
           python3 research/actual-prime-shell-paths/check.py
           python3 -O research/actual-prime-shell-paths/check.py
 
