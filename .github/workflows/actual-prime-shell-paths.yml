@@ -5,6 +5,8 @@ on:
   pull_request:
     paths:
       - 'research/actual-prime-shell-paths/**'
+      - 'research/same-endpoint-path-gap/PathGapBudget.lean'
+      - 'research/same-endpoint-path-gap/ShortOwnerSpacing.lean'
       - '.github/workflows/actual-prime-shell-paths.yml'
 permissions:
   contents: read
@@ -26,23 +28,26 @@ jobs:
         run: |
           set -euo pipefail
           test "$(git rev-parse HEAD)" = "${{ github.event.pull_request.head.sha || github.sha }}"
-          target=research/actual-prime-shell-paths/PrimeShellPath.lean
-          if grep -En '\b(sorry|admit|native_decide|sorryAx)\b|^[[:space:]]*axiom[[:space:]]' "$target"; then exit 1; fi
           mkdir -p .lake/build/lib/lean
-          lake env lean -DwarningAsError=true --root=research/actual-prime-shell-paths -o .lake/build/lib/lean/PrimeShellPath.olean "$target" | tee audit.log
-          lake env leanchecker -v PrimeShellPath
-          target2=research/actual-prime-shell-paths/PrimeShellPacked.lean
-          if grep -En '\b(sorry|admit|native_decide|sorryAx)\b|^[[:space:]]*axiom[[:space:]]' "$target2"; then exit 1; fi
-          lake env lean -DwarningAsError=true --root=research/actual-prime-shell-paths -o .lake/build/lib/lean/PrimeShellPacked.olean "$target2" | tee -a audit.log
-          lake env leanchecker -v PrimeShellPacked
-          target3=research/actual-prime-shell-paths/AffineCarrierObstruction.lean
-          if grep -En '\b(sorry|admit|native_decide|sorryAx)\b|^[[:space:]]*axiom[[:space:]]' "$target3"; then exit 1; fi
-          lake env lean -DwarningAsError=true --root=research/actual-prime-shell-paths -o .lake/build/lib/lean/AffineCarrierObstruction.olean "$target3" | tee -a audit.log
-          lake env leanchecker -v AffineCarrierObstruction
+          : >audit.log
+          for mod in PrimeShellPath PrimeShellPacked AffineCarrierObstruction PathGapBudget ShortOwnerSpacing ExternalRoots ExternalWitness ExternalSharp; do
+            case "$mod" in
+              PathGapBudget|ShortOwnerSpacing) dir=research/same-endpoint-path-gap ;;
+              *) dir=research/actual-prime-shell-paths ;;
+            esac
+            target="$dir/$mod.lean"
+            if grep -En '\b(sorry|admit|native_decide|sorryAx)\b|^[[:space:]]*(axiom|constant)[[:space:]]' "$target"; then exit 1; fi
+            lake env lean -DwarningAsError=true --root="$dir" -o ".lake/build/lib/lean/$mod.olean" "$target" | tee -a audit.log
+            lake env leanchecker -v "$mod"
+          done
           python3 - <<'PY'
           import re
           s=open('audit.log').read()
-          for n in ('pred_mem_shell','pred_injOn','actual_shell_budget','gap_power_capacity','packed_even_gap_dual','gapIndex_exact','actual_gap_capacity','actual_shell_packed','rough_iff_residue_avoidance','affine_rough_residue_avoidance','centered_multiplier_blocked','center_two_small_prime_iff','rough_center_prefix_lift','rough_center_intermediate_blocked','rough_center_unit','rough_center_tail_mono','rough_center_tail_loss','center_payment_shift_unique','rough_center_global_payment'):
+          for n in ('pred_mem_shell','pred_injOn','actual_shell_budget','gap_power_capacity','packed_even_gap_dual','gapIndex_exact','actual_gap_capacity','actual_shell_packed','rough_iff_residue_avoidance','affine_rough_residue_avoidance','centered_multiplier_blocked','center_two_small_prime_iff','rough_center_prefix_lift','rough_center_intermediate_blocked','rough_center_unit','rough_center_tail_mono','rough_center_tail_loss','center_payment_shift_unique','rough_center_global_payment',
+                    'packed_survivor_bound','external_spec','mem_survivors_iff','root_accounting','external_reflection','external_odd',
+                    'external_gap_dvd','odd_staircase','external_gap_staircase','pooled_external_dvd',
+                    'centered_dvd_iff','pred_eq_center_distance','shellCenter_profile','full_external_shell',
+                    'full_external_shell_impossible','two_external_roots','full_outside_iff','sharp_external_charge'):
               name='PrimeShellPath.'+n
               m=re.search(re.escape("'"+name+"'")+" depends on axioms: \\[([^\\]]*)\\]",s)
               if m: axs={x.strip() for x in m.group(1).split(',') if x.strip()}
@@ -53,4 +58,6 @@ jobs:
           python3 research/actual-prime-shell-paths/check.py
           python3 -O research/actual-prime-shell-paths/check.py
 
+          python3 research/actual-prime-shell-paths/check_external.py
+          python3 -O research/actual-prime-shell-paths/check_external.py
           node research/actual-prime-shell-paths/check_affine.mjs

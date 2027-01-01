@@ -1,3 +1,73 @@
+# How many prime offsets can be blocked from below?
+
+For **every integer A ≥ 6** and every lower bound N, some even n ≥ N with
+n > 2A has both of the following properties.
+
+* Every prime t in [A,2A) is retained, meaning t does not divide n.
+* The least prime divisor of n−t is below A for every such t.
+
+For 3 ≤ A ≤ 5 the two properties are incompatible at even n > 2A.
+[ExternalSharp.lean](ExternalSharp.lean) proves the equivalence in
+`PrimeShellPath.full_outside_iff`. In particular, all the prime offsets in
+this full shell are roots and none is rough. The weighted share of rough
+roots can be zero even at arbitrarily large scales and arbitrarily late
+endpoints. The endpoint depends on A. This leaves open the behavior of
+many scales at the same n and makes no claim about nonprime offsets or
+the greedy ownership graph. It does not resolve Erdős 460(i) or (iii).
+
+## Why the threshold is six
+
+In [ExternalWitness.lean](ExternalWitness.lean), for A ≥ 18 take the first
+c ≥ A congruent to 4 modulo 30. Then c < 2A. The three positions c−1, c,
+c+1 are composite by divisibility by 3, 2 and 5 respectively. For each
+shell prime t this gives 2 ≤ |t−c| < A. Put
+
+    n = c + (N + 2A + 1) · (2A + c)!
+
+Then t does not divide n. Every prime through |t−c| divides n−c, so
+the least prime dividing n−t equals the least prime dividing |t−c|.
+The same proof handles A = 6 through 17 using six small centers checked
+in the kernel. At A = 4 or 5, both 5 and 7 would have to use 3, impossible
+since their difference is 2. At A = 3 no odd prime is small enough.
+
+## What a packet still certifies
+
+[ExternalRoots.lean](ExternalRoots.lean) separates the roots of #343
+into rough survivors, roots blocked in another selected shell, and roots
+blocked outside the packet. The partition works for arbitrary additive
+weights, including 1/t. `mem_survivors_iff` identifies the first class
+with `RoughOffset` inside the chosen prime shells. For any desired rough
+weight B on these shells, the exact test is whether the total root weight
+is at least B plus both blocked weights. The translate 1 is handled separately.
+`packed_survivor_bound` subtracts the external cost directly from the
+packed path estimate in #343.
+
+Let n be even, q the actual least prime dividing n−t and g = t−q. For a
+nonempty group of k external targets sharing g and satisfying t ≥ L,
+
+    2 · ∏_{i=0}^{k−1} (max(3,L−g) + 2i) ≤ n−g.
+
+Indeed each q divides n−g. The q are distinct odd primes, so 2 times
+their product divides n−g and successive q increase by at least two.
+`pooled_external_dvd` charges one factor n−g per occupied gap across
+all chosen shells, including for a restriction g ≤ 2H. A prime used at
+different gaps is counted with multiplicity. `external_reflection` uses
+the least-divisor alternative from #309 with its minimality premise proved.
+
+At A = 8, n = 38, the offsets 11 and 13 give 27 and 25, so q = 3 and 5.
+Both gaps are 8 = 2H for H = 4. The two bounds meet exactly at
+38−8 = 2·3·5 = 5(5+1). The same two edges recur at 38 + 4290k.
+
+## Reproduction
+
+The [workflow](../../.github/workflows/actual-prime-shell-paths.yml) compiles
+the modules in dependency order with Lean 4.36, runs `leanchecker`, checks
+the named axiom reports and runs [the trial-division controls](check_external.py).
+The Python checks are finite regression tests. The general statements
+are proved in Lean. AI-assisted development for [issue #310](https://github.com/Svyable/erdos-460/issues/310).
+
+---
+
 # Actual prime-offset path ledger at one n
 
 Written theorem plus Lean candidate of the actual least-blocker map and boundary budget. Existing #306/#307/#311 already establish generic owner/gap charging; not re-claiming those. This connects the generic path budget to the real prime-offset graph, not the full greedy graph. No pointwise divergence claim.

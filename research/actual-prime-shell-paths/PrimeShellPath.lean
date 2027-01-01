@@ -1,4 +1,9 @@
-import Mathlib
+import Mathlib.Data.Nat.Factors
+import Mathlib.Data.Nat.Factorization.Basic
+import Mathlib.Data.Nat.Factorial.Basic
+import Mathlib.Algebra.Order.BigOperators.Ring.Finset
+import Mathlib.Tactic.Linarith
+import Mathlib.Tactic.Ring
 
 open Finset
 open scoped BigOperators
